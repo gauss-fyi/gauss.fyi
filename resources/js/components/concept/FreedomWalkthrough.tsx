@@ -8,7 +8,8 @@ import { DraggableCenter } from '@/components/viz/CenterMarker';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { useMemo, useState } from 'react';
 
-import { squareUnit } from '@/components/viz/DeviationChart';
+import { DataFrame, columnName } from '@/components/viz/DataFrame';
+import { DeviationChart, squareUnit } from '@/components/viz/DeviationChart';
 import { Histogram } from '@/components/viz/Histogram';
 import { LinePlot } from '@/components/viz/LinePlot';
 import { PairPlot } from '@/components/viz/PairPlot';
@@ -18,8 +19,10 @@ import {
     type FreedomState,
     SAMPLE_SIZES,
     SAMPLES,
+    SAMPLE_OF,
     TOLERANCES,
     drawPairs,
+    drawSample,
     drawValues,
     fitLine,
     lockedPair,
@@ -100,6 +103,12 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const averageByN = runs.byN.reduce((sum, value) => sum + value, 0) / SAMPLES;
     const averageByDf = runs.byDf.reduce((sum, value) => sum + value, 0) / SAMPLES;
     const squared = squareUnit(critter.unit);
+    // The sample of ten on the sample standard deviation step, its mean, and the
+    // point whose deviation is worked out from the others.
+    const sample = useMemo(() => drawSample(critter, state.sampleSeed), [critter, state.sampleSeed]);
+    const sampleMean = mean(sample);
+    const samplePlaces = meanPlaces(critter, SAMPLE_OF);
+    const [forced, setForced] = useState(SAMPLE_OF - 1);
     // The histograms reach the 99.5th percentile of the larger estimates, so a
     // large sample's narrow pile fills the chart rather than a sliver of it.
     const histogramTop = useMemo(() => {
@@ -400,10 +409,102 @@ export function FreedomWalkthrough({ state, update }: Props) {
         },
         {
             label: 'DF & sampling distribution',
-            title: 'Degrees of freedom and sampling',
+            title: 'Degrees of freedom and the sample standard deviation',
             slots: { size: state.size },
             body: (
                 <>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Select
+                            label="Subject"
+                            value={state.critter}
+                            options={SUBJECTS.map((subject) => ({
+                                value: subject.id,
+                                label: capitalize(subject.many),
+                            }))}
+                            onChange={(id) => redraw({ critter: id as CritterId })}
+                        />
+                        <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => update({ sampleSeed: state.sampleSeed + 1 })}
+                        >
+                            Draw a new sample
+                        </button>
+                    </div>
+                    <p>
+                        Suppose we collect a random sample of {SAMPLE_OF} {critter.many} from the population of all{' '}
+                        {critter.many}. Here’s the data:
+                    </p>
+                    <DataFrame
+                        caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
+                        rows={sample}
+                        columns={[
+                            {
+                                name: columnName(critter.one, 'id'),
+                                value: (_, i) => i + 1,
+                                muted: true,
+                                sortBy: (_, i) => i,
+                            },
+                            {
+                                name: columnName(critter.measure, critter.unit),
+                                value: (value) => fixed(value, critter.digits),
+                                align: 'right',
+                                sortBy: (value) => value,
+                            },
+                        ]}
+                    />
+                    <p>
+                        We calculate a mean of {fixed(sampleMean, samplePlaces)} {critter.unit}.
+                    </p>
+                    <p>
+                        Now, we want to calculate the standard deviation, so we calculate all the deviations from the
+                        mean:
+                    </p>
+                    <DataFrame
+                        caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the sample mean`}
+                        rows={sample}
+                        columns={[
+                            {
+                                name: columnName(critter.one, 'id'),
+                                value: (_, i) => i + 1,
+                                muted: true,
+                                sortBy: (_, i) => i,
+                            },
+                            {
+                                name: columnName(critter.measure, critter.unit),
+                                value: (value) => fixed(value, critter.digits),
+                                align: 'right',
+                                sortBy: (value) => value,
+                            },
+                            {
+                                name: 'deviation',
+                                value: (value) => fixed(value - sampleMean, samplePlaces),
+                                align: 'right',
+                                sortBy: (value) => value - sampleMean,
+                            },
+                        ]}
+                    />
+                    <p>
+                        But wait: when calculating the deviations in each row, we used the sample mean. This means that
+                        not every one of our data points is allowed to vary, just like we showed in{' '}
+                        <button
+                            type="button"
+                            className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
+                            onClick={() => update({ step: 0 })}
+                        >
+                            the first step
+                        </button>
+                        .
+                    </p>
+                    <DeviationChart
+                        critter={critter}
+                        values={sample}
+                        mean={sampleMean}
+                        places={samplePlaces}
+                        selected={forced}
+                        onSelect={setForced}
+                    />
+                    <Derivation lines={sampleForcedLines(critter, sample, forced, samplePlaces)} />
                     <p>
                         Whether we divide the sum of squares by <Tex>n</Tex> or <Tex>n - 1</Tex> matters when the data
                         are a sample from a larger population.
@@ -642,4 +743,18 @@ function MeanInput({ value, places, unit, step, onChange }: MeanInputProps) {
             <span className="font-normal">{unit}</span>
         </label>
     );
+}
+
+// One deviation in the sample worked out from the other nine, which it must
+// balance because deviations from the sample mean sum to zero.
+function sampleForcedLines(critter: Critter, values: number[], index: number, places: number): string[] {
+    const k = index + 1;
+    const center = mean(values);
+    const others = values.filter((_, i) => i !== index).map((value) => value - center);
+    const rest = others.reduce((sum, d) => sum + d, 0);
+
+    return [
+        `d_{${k}} &= -\\textstyle\\sum_{i \\ne ${k}} d_i`,
+        `&= -(${texNumber(rest, places)}) = ${texNumber(-rest, places)}\\text{ ${critter.unit}}`,
+    ];
 }

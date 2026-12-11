@@ -38,6 +38,8 @@ export interface FreedomState {
     lineFixed: boolean;
     // The sample size in the variance experiment.
     size: number;
+    // The seed for the sample of ten on the sample standard deviation step.
+    sampleSeed: number;
 }
 
 // The subject's first measure, such as a cat's weight.
@@ -101,6 +103,7 @@ export function defaultFreedomState(): FreedomState {
         heights: drawPairs(critter, n, seed).map((pair) => pair.y),
         lineFixed: true,
         size: 3,
+        sampleSeed: 3,
     };
 }
 
@@ -157,6 +160,7 @@ export function parseFreedomState(saved: unknown): FreedomState {
         heights,
         lineFixed: record.lineFixed !== false && record.lineFixed !== 0,
         size: SAMPLE_SIZES.includes(size) ? size : defaults.size,
+        sampleSeed: Math.round(Math.max(0, number(record.sampleSeed, defaults.sampleSeed))),
     };
 }
 
@@ -264,3 +268,15 @@ export const TOLERANCES = [0.1, 0.05, 0.01, 0.001];
 // n ≥ 1/t.
 export const relativeBias = (n: number) => 1 / n;
 export const sizeForTolerance = (tolerance: number) => Math.ceil(1 / tolerance - 1e-9);
+
+// The sample on the sample standard deviation step always has ten values.
+export const SAMPLE_OF = 10;
+
+// A random sample of `SAMPLE_OF` values from the population, on the measure's grid.
+export function drawSample(critter: Critter, seed: number): number[] {
+    const { mean, sd } = populationOf(critter);
+    const random = seeded(seed + 501);
+    const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+
+    return Array.from({ length: SAMPLE_OF }, () => snap(critter, mean + sd * normal()));
+}
