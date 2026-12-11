@@ -151,15 +151,15 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`x = [1, 2, ?], \quad \bar{x} = 2`}
                     </Tex>
-                    <p>The mean tells us what it has to be:</p>
+                    <p>The mean determines the missing number:</p>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \frac{1 + 2 + x_3}{3} &= 2 \\[6pt] 1 + 2 + x_3 &= 6 \\[6pt] x_3 &= 3 \end{aligned}`}
                     </Tex>
-                    <p>It doesn’t matter which number is missing:</p>
+                    <p>Any one of the three numbers can be the unknown:</p>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} x &= [1, ?, 3], \quad \bar{x} = 2 \\[6pt] x_2 &= 6 - 1 - 3 = 2 \end{aligned}`}
                     </Tex>
-                    <p>Or the mean can be the unknown:</p>
+                    <p>The mean can be the unknown instead:</p>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} x &= [1, 2, 3], \quad \bar{x} = {?} \\[6pt] \bar{x} &= \frac{1 + 2 + 3}{3} = 2 \end{aligned}`}
                     </Tex>
@@ -208,7 +208,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 },
                             ]}
                         />
-                        <p className="text-sm text-ink-3">Click the lock on the mean, or either box, to switch.</p>
+                        <p className="text-sm text-ink-3">Click the lock on the mean or either box to switch.</p>
                         <CritterLine
                             critter={critter}
                             values={values}
@@ -273,7 +273,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                         value={String(locked)}
                                         options={values.map((_, i) => ({
                                             value: String(i),
-                                            label: `${capitalize(critter.one)} ${i + 1}`,
+                                            label: `Point ${i + 1}`,
                                         }))}
                                         onChange={(key) => lockPoint(Number(key))}
                                     />
@@ -283,7 +283,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 <Field heading={`Point ${k}, forced by the mean`}>
                                     <Derivation lines={forcedLines(critter, values, locked, places)} />
                                 </Field>
-                                <Field heading="Its deviation">
+                                <Field heading={`Deviation of point ${k}`}>
                                     <Derivation lines={forcedDeviationLines(critter, values, locked, places)} />
                                 </Field>
                             </div>
@@ -417,20 +417,21 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         {String.raw`\sum_{i=1}^{n} (x_i - \bar{x})^2 \le \sum_{i=1}^{n} (x_i - \mu)^2`}
                     </Tex>
                     <p>
-                        So the sum of squares around <Tex>{String.raw`\bar{x}`}</Tex> runs small, and dividing it by{' '}
-                        <Tex>n</Tex> underestimates the population variance <Tex>\sigma^2</Tex>, on average by a factor
-                        of <Tex>{String.raw`(n - 1)/n`}</Tex>. Dividing by <Tex>n - 1</Tex>, the degrees of freedom left
-                        after estimating the mean, removes the bias. This is called Bessel’s correction.
+                        The sum of squares around <Tex>{String.raw`\bar{x}`}</Tex> is never larger than around{' '}
+                        <Tex>\mu</Tex>. So dividing it by <Tex>n</Tex> tends to underestimate the population variance{' '}
+                        <Tex>\sigma^2</Tex>. On average the estimate equals <Tex>{String.raw`(n - 1)/n`}</Tex> of{' '}
+                        <Tex>\sigma^2</Tex>. Dividing by the remaining degrees of freedom (<Tex>n - 1</Tex>) removes the
+                        bias. This is called Bessel’s correction.
                     </p>
                     <p>
-                        The bias shrinks as samples grow. On average, dividing by <Tex>n</Tex> comes out short by{' '}
-                        <Tex>{String.raw`\sigma^2 / n`}</Tex>, or <Tex>1/n</Tex> of the variance: a third with 3 values,
-                        a tenth with 10, and a hundredth with 100. To keep the bias within a tolerance <Tex>t</Tex>, we
-                        need <Tex>{String.raw`n \ge 1/t`}</Tex>.
+                        The bias shrinks as sample size grows. Dividing by <Tex>n</Tex> underestimates the variance by{' '}
+                        <Tex>{String.raw`\sigma^2 / n`}</Tex> on average (<Tex>1/n</Tex> of the variance). That is a
+                        third with 3 values, a tenth with 10, and a hundredth with 100. Keeping the bias within a
+                        tolerance <Tex>t</Tex> requires <Tex>{String.raw`n \ge 1/t`}</Tex>.
                     </p>
                     <p>
-                        The correction makes the variance unbiased, but not the standard deviation. Its square root
-                        still runs slightly low on average.
+                        Bessel’s correction makes the sample variance unbiased. The sample standard deviation (its
+                        square root) still underestimates the population standard deviation slightly on average.
                     </p>
                 </>
             ),
@@ -466,7 +467,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 ]}
                                 label={`variance estimate (${squared})`}
                                 format={(tick) => String(Number(tick.toFixed(4)))}
-                                description={`${SAMPLES.toLocaleString()} variance estimates from samples of ${state.size} ${critter.many}, each the sum of squares divided by ${heading.includes('− 1') ? 'n − 1' : 'n'}.`}
+                                description={`${SAMPLES.toLocaleString()} variance estimates from samples of ${state.size} ${critter.many}. Each is the sum of squares divided by ${heading.includes('− 1') ? 'n − 1' : 'n'}.`}
                             />
                         </Field>
                     ))}
@@ -517,7 +518,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                     label: `${state.size} per sample: ${Number((100 * relativeBias(state.size)).toPrecision(2))}%`,
                                 },
                             ]}
-                            description={`The bias of dividing the sum of squares by n, 1/n of the variance, falls as n grows. Keeping it within ${tolerance * 100}% takes at least ${needed} values. Samples of ${state.size} have a bias of ${Number((100 * relativeBias(state.size)).toPrecision(2))}%.`}
+                            description={`The bias of dividing the sum of squares by n (1/n of the variance) falls as n grows. Keeping it within ${tolerance * 100}% requires at least ${needed} values. Samples of ${state.size} have a bias of ${Number((100 * relativeBias(state.size)).toPrecision(2))}%.`}
                         />
                         <Derivation lines={[String.raw`n &\ge \frac{1}{t} = \frac{1}{${tolerance}} = ${needed}`]} />
                     </Field>
