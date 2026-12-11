@@ -458,10 +458,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 domain={[0, histogramTop]}
                                 bins={42}
                                 markers={[
-                                    { value: runs.variance, label: `σ² = ${fixed(runs.variance, varianceDigits)}` },
+                                    {
+                                        value: runs.variance,
+                                        label: `true σ² = ${fixed(runs.variance, varianceDigits)}`,
+                                    },
                                     {
                                         value: i === 0 ? averageByN : averageByDf,
-                                        label: `average = ${fixed(i === 0 ? averageByN : averageByDf, varianceDigits)}`,
+                                        label: `mean of ${i === 0 ? 'SS/n' : 'SS/(n − 1)'} = ${fixed(i === 0 ? averageByN : averageByDf, varianceDigits)}`,
                                         tone: 'series-3',
                                     },
                                 ]}
@@ -471,12 +474,12 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             />
                         </Field>
                     ))}
-                    <Field heading={`Averages over ${SAMPLES.toLocaleString()} samples`}>
+                    <Field heading={`Over ${SAMPLES.toLocaleString()} samples`}>
                         <Derivation
                             lines={[
                                 String.raw`\sigma^2 &= ${runs.variance.toFixed(varianceDigits)}`,
-                                String.raw`\text{average of } \tfrac{\text{SS}}{n} &= ${averageByN.toFixed(varianceDigits)} \approx \tfrac{n-1}{n}\sigma^2 = ${(((state.size - 1) / state.size) * runs.variance).toFixed(varianceDigits)}`,
-                                String.raw`\text{average of } \tfrac{\text{SS}}{n-1} &= ${averageByDf.toFixed(varianceDigits)} \approx \sigma^2`,
+                                String.raw`\text{mean of } \tfrac{\text{SS}}{n} &= ${averageByN.toFixed(varianceDigits)} \approx \tfrac{n-1}{n}\sigma^2 = ${(((state.size - 1) / state.size) * runs.variance).toFixed(varianceDigits)}`,
+                                String.raw`\text{mean of } \tfrac{\text{SS}}{n-1} &= ${averageByDf.toFixed(varianceDigits)} \approx \sigma^2`,
                             ]}
                         />
                     </Field>

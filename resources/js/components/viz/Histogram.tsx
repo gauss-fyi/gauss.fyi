@@ -1,3 +1,4 @@
+import { type Anchor, dodge } from './dodge';
 import { tickValues } from './DotPile';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
@@ -27,6 +28,9 @@ interface Props {
     height?: number;
     description: string;
 }
+
+// The width of one character of the 12px monospace label.
+const LABEL_CHAR = 7.2;
 
 const MARGIN = { top: 22, right: 12, bottom: 40, left: 12 };
 
@@ -67,6 +71,28 @@ export function Histogram(props: Props) {
         .filter((m) => m.value >= lo && m.value <= hi)
         .sort((a, b) => a.value - b.value);
 
+    // Each label sits beside its line: a lone one faces the middle, two face away
+    // from each other. A label that would run off the chart switches sides, and
+    // labels that then collide are moved apart.
+    const labels = dodge(
+        shown.map((m, i) => {
+            const at = x(m.value);
+            const textWidth = m.label.length * LABEL_CHAR;
+            let toLeft = shown.length > 1 ? i === 0 : at > width / 2;
+            if (toLeft && at - 6 - textWidth < 0) toLeft = false;
+            if (!toLeft && at + 6 + textWidth > width) toLeft = true;
+
+            return {
+                x: at + (toLeft ? -6 : 6),
+                y: 12,
+                anchor: (toLeft ? 'end' : 'start') as Anchor,
+                text: m.label,
+                tone: m.tone,
+            };
+        }),
+        { top: 0, bottom: base },
+    );
+
     const ticks = tickValues(domain).filter((_, i, all) => all.length <= width / 60 || i % 2 === 0);
 
     return (
@@ -106,31 +132,28 @@ export function Histogram(props: Props) {
                         </text>
                     </g>
                 ))}
-                {shown.map((m, i) => {
-                    // A lone label faces the middle; two labels face away from each other.
-                    const toLeft = shown.length > 1 ? i === 0 : x(m.value) > width / 2;
-
-                    return (
-                        <g key={i}>
-                            <Sketch
-                                drawable={sketch.line(x(m.value), 16, x(m.value), base + 2, {
-                                    strokeWidth: 2,
-                                    disableMultiStroke: true,
-                                })}
-                                stroke={m.tone ?? 'gold'}
-                                dash="6 5"
-                            />
-                            <text
-                                x={x(m.value) + (toLeft ? -6 : 6)}
-                                y={12}
-                                textAnchor={toLeft ? 'end' : 'start'}
-                                className={`${m.tone === 'series-3' ? 'fill-series-3' : 'fill-gold'} font-mono text-[12px]`}
-                            >
-                                {m.label}
-                            </text>
-                        </g>
-                    );
-                })}
+                {shown.map((m, i) => (
+                    <Sketch
+                        key={i}
+                        drawable={sketch.line(x(m.value), 16, x(m.value), base + 2, {
+                            strokeWidth: 2,
+                            disableMultiStroke: true,
+                        })}
+                        stroke={m.tone ?? 'gold'}
+                        dash="6 5"
+                    />
+                ))}
+                {labels.map((placed, i) => (
+                    <text
+                        key={i}
+                        x={placed.x}
+                        y={placed.y}
+                        textAnchor={placed.anchor}
+                        className={`${placed.tone === 'series-3' ? 'fill-series-3' : 'fill-gold'} font-mono text-[12px]`}
+                    >
+                        {placed.text}
+                    </text>
+                ))}
                 <text x={width / 2} y={base + 37} textAnchor="middle" className="fill-ink-2 font-mono text-[12px]">
                     {label}
                 </text>
