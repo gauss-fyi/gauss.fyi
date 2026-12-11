@@ -25,6 +25,8 @@ interface Props {
     onMove?: (index: number, value: number) => void;
     // A critter that can't be moved, drawn faded inside a dashed outline.
     locked?: number;
+    // Called with a critter's index when it is double-clicked.
+    onPick?: (index: number) => void;
     // A note over the data, such as "Evenly spaced".
     note?: string;
     // Extra room above the critters, for labels drawn with `over`.
@@ -66,7 +68,18 @@ export function niceTicks([lo, hi]: [number, number]): number[] {
 
 // A number line with one critter per value, stacked where they crowd. With
 // `onMove`, each critter can be dragged or moved with the arrow keys.
-export function CritterLine({ critter, values, onMove, locked, note, headroom = 0, under, over, description }: Props) {
+export function CritterLine({
+    critter,
+    values,
+    onMove,
+    locked,
+    onPick,
+    note,
+    headroom = 0,
+    under,
+    over,
+    description,
+}: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const svg = useRef<SVGSVGElement>(null);
     const [active, setActive] = useState<number | null>(null);
@@ -218,6 +231,7 @@ export function CritterLine({ critter, values, onMove, locked, note, headroom = 
                                     if (event.currentTarget.hasPointerCapture(event.pointerId)) move(i, valueAt(event));
                                 })
                             }
+                            onDoubleClick={onPick && (() => onPick(i))}
                             onPointerUp={() => setActive(null)}
                             onPointerCancel={() => setActive(null)}
                             onFocus={() => move && setActive(i)}

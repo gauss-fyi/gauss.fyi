@@ -3,9 +3,9 @@ import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
-import { CenterMarker } from '@/components/viz/CenterMarker';
+import { DraggableCenter } from '@/components/viz/CenterMarker';
 import { CritterLine } from '@/components/viz/CritterLine';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { squareUnit } from '@/components/viz/DeviationChart';
 import { Histogram } from '@/components/viz/Histogram';
@@ -23,6 +23,7 @@ import {
     measureOf,
     moveFree,
     moveOnLine,
+    setMean,
     varianceRuns,
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean } from '@/lib/spread';
@@ -50,6 +51,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
             heights: drawPairs(next.critter, next.n, next.seed).map((pair) => pair.y),
         });
     };
+
+    const changeMean = (mean: number) => update({ values: setMean(critter, values, locked, mean) });
 
     // The pairs on the line step: horizontal positions from the seed, heights as dragged.
     const [xAxis, yAxis] = axesOf(state.critter);
@@ -135,25 +138,42 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <Field heading="A fixed mean" hint="Drag any point but the locked one.">
+                    <Field
+                        heading="A fixed mean"
+                        hint="Drag any point but the locked one, or drag the mean. Double-click a point to lock it."
+                    >
                         <CritterLine
                             critter={critter}
                             values={values}
                             locked={locked}
+                            onPick={(index) => update({ locked: index })}
                             onMove={(index, value) =>
                                 update({ values: moveFree(critter, values, locked, index, value) })
                             }
                             headroom={22}
                             over={(scale) => (
-                                <CenterMarker
+                                <DraggableCenter
                                     scale={scale}
                                     value={center}
                                     label={`mean = ${fixed(center, places)} ${critter.unit}`}
+                                    name="Mean"
+                                    domain={critter.domain}
+                                    step={critter.step / n}
+                                    onChange={changeMean}
                                 />
                             )}
                             description={`${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with their mean fixed at ${fixed(center, places)} ${critter.unit}. ${capitalize(critter.one)} ${k} is locked; the others can be moved with the arrow keys.`}
                         />
-                        {controls()}
+                        <div className="flex flex-col items-center gap-3">
+                            <MeanInput
+                                value={center}
+                                places={places}
+                                unit={critter.unit}
+                                step={critter.step / n}
+                                onChange={changeMean}
+                            />
+                            {controls()}
+                        </div>
                     </Field>
                     <Field heading="Locked point">
                         <Choices
@@ -402,3 +422,41 @@ function forcedDeviationLines(critter: Critter, values: number[], locked: number
 }
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+interface MeanInputProps {
+    value: number;
+    places: number;
+    unit: string;
+    step: number;
+    onChange: (mean: number) => void;
+}
+
+// A box for typing a new mean, applied on Enter or when the box loses focus.
+// While it has focus, what the reader types stays as typed.
+function MeanInput({ value, places, unit, step, onChange }: MeanInputProps) {
+    const [draft, setDraft] = useState<string | null>(null);
+    const commit = () => {
+        const parsed = Number(draft);
+        if (draft !== null && draft.trim() !== '' && Number.isFinite(parsed)) onChange(parsed);
+        setDraft(null);
+    };
+
+    return (
+        <label className="flex items-center gap-2 rounded-full bg-paper-2 py-1 pr-3.5 pl-3.5 text-sm font-semibold text-ink-2">
+            Mean
+            <input
+                type="number"
+                inputMode="decimal"
+                step={step}
+                value={draft ?? value.toFixed(places)}
+                onChange={(event) => setDraft(event.target.value)}
+                onBlur={commit}
+                onKeyDown={(event) => {
+                    if (event.key === 'Enter') commit();
+                }}
+                className="w-24 rounded-lg border-2 border-rule bg-card px-2 py-0.5 text-right font-mono text-ink tabular-nums outline-none focus:border-ink"
+            />
+            <span className="font-normal">{unit}</span>
+        </label>
+    );
+}

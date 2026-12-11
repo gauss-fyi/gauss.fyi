@@ -62,6 +62,22 @@ export function moveFree(critter: Critter, values: number[], locked: number, ind
     return moved;
 }
 
+// Sets a new mean by moving only the locked value. The mean snaps to the grid
+// its values allow (the measure's step over n), and stops where the locked value
+// would leave the number line.
+export function setMean(critter: Critter, values: number[], locked: number, mean: number): number[] {
+    const n = values.length;
+    const [lo, hi] = critter.domain;
+    const others = total(values) - values[locked];
+    const grain = critter.step / n;
+    const bounded = Math.min((others + hi) / n, Math.max((others + lo) / n, mean));
+    const snapped = Math.round(bounded / grain) * grain;
+    const moved = [...values];
+    moved[locked] = snap(critter, n * snapped - others);
+
+    return moved;
+}
+
 export function defaultFreedomState(): FreedomState {
     const critter: CritterId = 'cats';
     const n = 10;
