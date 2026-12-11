@@ -30,8 +30,11 @@ export interface FreedomState {
     meanFixed: boolean;
     seed: number;
     values: number[];
-    // The vertical measure of each pair on the line step; the horizontal ones come from the seed.
+    // Each pair on the line step: its horizontal and vertical measures.
+    across: number[];
     heights: number[];
+    // Whether the least-squares line is held in place. A free line follows the points.
+    lineFixed: boolean;
     // The sample size in the variance experiment.
     size: number;
 }
@@ -93,7 +96,9 @@ export function defaultFreedomState(): FreedomState {
         meanFixed: true,
         seed,
         values: drawValues(measureOf(critter), n, seed),
+        across: drawPairs(critter, n, seed).map((pair) => pair.x),
         heights: drawPairs(critter, n, seed).map((pair) => pair.y),
+        lineFixed: true,
         size: 3,
     };
 }
@@ -116,14 +121,27 @@ export function parseFreedomState(saved: unknown): FreedomState {
             ? savedValues.map((value) => snap(critter, Math.min(hi, Math.max(lo, value))))
             : drawValues(critter, n, seed);
 
-    const [, yAxis] = axesOf(subject.id);
-    const savedHeights = Array.isArray(record.heights)
-        ? record.heights.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-        : [];
-    const heights =
-        savedHeights.length === n
-            ? savedHeights.map((value) => Math.min(yAxis.domain[1], Math.max(yAxis.domain[0], value)))
-            : drawPairs(subject.id, n, seed).map((pair) => pair.y);
+    const [xAxis, yAxis] = axesOf(subject.id);
+    const drawn = drawPairs(subject.id, n, seed);
+    const savedSeries = (saved: unknown, axis: Critter, fallback: number[]) => {
+        const series = Array.isArray(saved)
+            ? saved.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+            : [];
+
+        return series.length === n
+            ? series.map((value) => Math.min(axis.domain[1], Math.max(axis.domain[0], value)))
+            : fallback;
+    };
+    const across = savedSeries(
+        record.across,
+        xAxis,
+        drawn.map((pair) => pair.x),
+    );
+    const heights = savedSeries(
+        record.heights,
+        yAxis,
+        drawn.map((pair) => pair.y),
+    );
     const size = number(record.size, defaults.size);
 
     return {
@@ -134,13 +152,20 @@ export function parseFreedomState(saved: unknown): FreedomState {
         meanFixed: record.meanFixed !== false && record.meanFixed !== 0,
         seed,
         values,
+        across,
         heights,
+        lineFixed: record.lineFixed !== false && record.lineFixed !== 0,
         size: SAMPLE_SIZES.includes(size) ? size : defaults.size,
     };
 }
 
 export function serializeFreedomState(state: FreedomState): Record<string, string | number | number[]> {
-    return { version: FREEDOM_STATE_VERSION, ...state, meanFixed: state.meanFixed ? 1 : 0 };
+    return {
+        version: FREEDOM_STATE_VERSION,
+        ...state,
+        meanFixed: state.meanFixed ? 1 : 0,
+        lineFixed: state.lineFixed ? 1 : 0,
+    };
 }
 
 type Pair = { x: number; y: number };

@@ -1,4 +1,5 @@
 import { Choices } from '@/components/controls/Choices';
+import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
 import { Derivation } from '@/components/math/Derivation';
@@ -48,6 +49,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
         update({
             ...change,
             values: drawValues(measureOf(next.critter), next.n, next.seed),
+            across: drawPairs(next.critter, next.n, next.seed).map((pair) => pair.x),
             heights: drawPairs(next.critter, next.n, next.seed).map((pair) => pair.y),
         });
     };
@@ -72,12 +74,16 @@ export function FreedomWalkthrough({ state, update }: Props) {
         update({ values: next });
     };
 
-    // The pairs on the line step: horizontal positions from the seed, heights as dragged.
+    // The pairs on the line step, as dragged.
     const [xAxis, yAxis] = axesOf(state.critter);
-    const pairs = drawPairs(state.critter, n, state.seed).map((pair, i) => ({
-        x: pair.x,
-        y: state.heights[i] ?? pair.y,
-    }));
+    const { lineFixed } = state;
+    const pairs = state.heights.map((y, i) => ({ x: state.across[i], y }));
+    const movePair = (index: number, point: { x: number; y: number }) => {
+        const next = lineFixed
+            ? moveOnLine(state.critter, pairs, index, point.y)
+            : pairs.map((pair, i) => (i === index ? point : pair));
+        update({ across: next.map((pair) => pair.x), heights: next.map((pair) => pair.y) });
+    };
     const pinned = lockedPair(pairs);
     const line = fitLine(pairs);
 
@@ -157,63 +163,33 @@ export function FreedomWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     <Field heading="Explore degrees of freedom">
-                        <div role="radiogroup" aria-label="Fixed or free mean" className="grid gap-3 sm:grid-cols-2">
-                            {(
-                                [
-                                    {
-                                        fixes: true,
-                                        title: `Mean fixed: df = n − 1 = ${n - 1}`,
-                                        lines: [
-                                            'One data point is not free to vary.',
-                                            `Drag any ${critter.one} except the locked one.`,
-                                            `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
-                                            `Double-click any ${critter.one} to make it the locked one.`,
-                                            `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
-                                        ],
-                                    },
-                                    {
-                                        fixes: false,
-                                        title: `Mean free: df = n = ${n}`,
-                                        lines: [
-                                            `All ${n} data points are free to vary.`,
-                                            `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
-                                            'You cannot move the mean while it is free.',
-                                        ],
-                                    },
-                                ] as const
-                            ).map((mode) => {
-                                const active = mode.fixes === meanFixed;
-
-                                return (
-                                    <div
-                                        key={mode.title}
-                                        role="radio"
-                                        aria-checked={active}
-                                        tabIndex={active ? 0 : -1}
-                                        onClick={() => update({ meanFixed: mode.fixes })}
-                                        onKeyDown={(event) => {
-                                            if (event.key !== ' ' && event.key !== 'Enter') return;
-                                            event.preventDefault();
-                                            update({ meanFixed: mode.fixes });
-                                        }}
-                                        className={`flex cursor-pointer flex-col gap-1.5 rounded-2xl border-2 px-4 py-3 text-[15px] leading-relaxed transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
-                                            active
-                                                ? 'border-ink bg-card text-ink-2'
-                                                : 'border-rule bg-paper-2/50 text-ink-3 hover:border-ink-3'
-                                        }`}
-                                    >
-                                        <span className={`font-semibold ${active ? 'text-ink' : ''}`}>
-                                            {mode.title}
-                                        </span>
-                                        <ul className="flex list-disc flex-col gap-1 pl-5">
-                                            {mode.lines.map((line) => (
-                                                <li key={line}>{line}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                        <ModeCards
+                            label="Fixed or free mean"
+                            active={meanFixed}
+                            onSelect={(fixes) => update({ meanFixed: fixes })}
+                            modes={[
+                                {
+                                    key: true,
+                                    title: `Mean fixed: df = n − 1 = ${n - 1}`,
+                                    lines: [
+                                        'One data point is not free to vary.',
+                                        `Drag any ${critter.one} except the locked one.`,
+                                        `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
+                                        `Double-click any ${critter.one} to make it the locked one.`,
+                                        `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
+                                    ],
+                                },
+                                {
+                                    key: false,
+                                    title: `Mean free: df = n = ${n}`,
+                                    lines: [
+                                        `All ${n} data points are free to vary.`,
+                                        `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
+                                        'You cannot move the mean while it is free.',
+                                    ],
+                                },
+                            ]}
+                        />
                         <p className="text-sm text-ink-3">Click the lock on the mean, or either box, to switch.</p>
                         <CritterLine
                             critter={critter}
@@ -347,23 +323,48 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <Field heading="A fixed line" hint="Drag any point up or down except the locked ones.">
+                    <Field heading="Explore degrees of freedom">
+                        <ModeCards
+                            label="Fixed or free line"
+                            active={lineFixed}
+                            onSelect={(fixes) => update({ lineFixed: fixes })}
+                            modes={[
+                                {
+                                    key: true,
+                                    title: `Line fixed: df = n − 2 = ${n - 2}`,
+                                    lines: [
+                                        'Two data points are not free to vary.',
+                                        `Drag any ${critter.one} up or down except the locked ones.`,
+                                        `The locked ${critter.many} move in a deterministic way, so the intercept and slope stay put.`,
+                                    ],
+                                },
+                                {
+                                    key: false,
+                                    title: `Line free: df = n = ${n}`,
+                                    lines: [
+                                        `All ${n} data points are free to vary.`,
+                                        `Drag any ${critter.one} in any direction, and the line is re-estimated.`,
+                                    ],
+                                },
+                            ]}
+                        />
+                        <p className="text-sm text-ink-3">Click either box to switch.</p>
                         <PairPlot
                             xAxis={xAxis}
                             yAxis={yAxis}
                             pairs={pairs}
                             fit
                             fitLabel={`slope = ${fixed(line.slope, 2)}`}
-                            locked={pinned}
-                            onMove={(index, y) =>
-                                update({ heights: moveOnLine(state.critter, pairs, index, y).map((pair) => pair.y) })
+                            locked={lineFixed ? pinned : []}
+                            onMove={movePair}
+                            dragAxes={lineFixed ? 'y' : 'xy'}
+                            description={
+                                lineFixed
+                                    ? `${n} ${critter.many} by ${xAxis.measure} and ${yAxis.measure}, with their least-squares line fixed. The leftmost and rightmost are locked; the others can be moved up and down.`
+                                    : `${n} ${critter.many} by ${xAxis.measure} and ${yAxis.measure}, with a least-squares line re-estimated as any of them moves.`
                             }
-                            description={`${n} ${critter.many} by ${xAxis.measure} and ${yAxis.measure}, with their least-squares line fixed. The leftmost and rightmost are locked; the others can be moved up and down.`}
                         />
                         {controls()}
-                    </Field>
-                    <Field heading="Degrees of freedom">
-                        <Derivation lines={[String.raw`\text{df} &= n - k`, String.raw`&= ${n} - 2 = ${n - 2}`]} />
                     </Field>
                 </div>
             ),

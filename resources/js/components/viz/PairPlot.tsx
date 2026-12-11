@@ -46,7 +46,9 @@ interface Props {
     compact?: boolean;
     // With `onMove`, each point can be dragged up and down, except the `locked` ones,
     // which are drawn faded inside a dashed outline.
-    onMove?: (index: number, y: number) => void;
+    onMove?: (index: number, point: Pair) => void;
+    // Whether dragging moves points only up and down (the default) or anywhere.
+    dragAxes?: 'y' | 'xy';
     locked?: number[];
     description: string;
 }
@@ -58,7 +60,7 @@ export function PairPlot(props: Props) {
     const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
     const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
     const { numbered = false, note, fit = false, fitLabel } = props;
-    const { square = false, compact = false, onMove, locked = [] } = props;
+    const { square = false, compact = false, onMove, locked = [], dragAxes = 'y' } = props;
     const [dragging, setDragging] = useState<number | null>(null);
     // The first of the two picked points, and the line previewed through it and the pointer.
     const [anchor, setAnchor] = useState<{ u: number; v: number } | null>(null);
@@ -376,11 +378,18 @@ export function PairPlot(props: Props) {
                     const faded = isLocked || (selected !== undefined && !isSelected && (guides || arrows));
                     const move = isLocked ? undefined : onMove;
                     const [lo, hi] = yAxis.domain;
-                    const valueAt = (event: PointerEvent<SVGGElement>) => {
+                    const [xLo, xHi] = xAxis.domain;
+                    const clampY = (y: number) => Math.min(hi, Math.max(lo, y));
+                    const clampX = (x: number) => Math.min(xHi, Math.max(xLo, x));
+                    const pointAt = (event: PointerEvent<SVGGElement>): Pair => {
                         const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
-                        const fraction = (f.bottom - (event.clientY - bounds.top)) / (f.bottom - f.top);
+                        const up = (f.bottom - (event.clientY - bounds.top)) / (f.bottom - f.top);
+                        const across = (event.clientX - bounds.left - f.left) / (f.right - f.left);
 
-                        return Math.min(hi, Math.max(lo, lo + fraction * (hi - lo)));
+                        return {
+                            x: dragAxes === 'xy' ? clampX(xLo + across * (xHi - xLo)) : pair.x,
+                            y: clampY(lo + up * (hi - lo)),
+                        };
                     };
 
                     return (
@@ -402,7 +411,7 @@ export function PairPlot(props: Props) {
                             onPointerMove={
                                 move &&
                                 ((event) => {
-                                    if (event.currentTarget.hasPointerCapture(event.pointerId)) move(i, valueAt(event));
+                                    if (event.currentTarget.hasPointerCapture(event.pointerId)) move(i, pointAt(event));
                                 })
                             }
                             onPointerUp={() => setDragging(null)}
@@ -410,13 +419,22 @@ export function PairPlot(props: Props) {
                             onKeyDown={
                                 move &&
                                 ((event) => {
-                                    const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
-                                    if (step === undefined) return;
+                                    // Up and down move the vertical measure; left and right move the horizontal
+                                    // one when points move anywhere, and the vertical one otherwise.
+                                    const vertical = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+                                    const horizontal = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+                                    if (vertical === undefined && horizontal === undefined) return;
                                     event.preventDefault();
-                                    move(i, Math.min(hi, Math.max(lo, pair.y + step * yAxis.step)));
+                                    if (horizontal !== undefined && dragAxes === 'xy')
+                                        move(i, { x: clampX(pair.x + horizontal * xAxis.step), y: pair.y });
+                                    else
+                                        move(i, {
+                                            x: pair.x,
+                                            y: clampY(pair.y + (vertical ?? horizontal ?? 0) * yAxis.step),
+                                        });
                                 })
                             }
-                            className={`outline-none ${onSelect ? 'cursor-pointer' : ''} ${move ? 'cursor-ns-resize touch-none focus-visible:[&>rect]:stroke-focus' : ''} ${faded ? 'opacity-40' : ''} ${onMove ? '' : 'transition-transform duration-500 ease-out motion-reduce:transition-none'}`}
+                            className={`outline-none ${onSelect ? 'cursor-pointer' : ''} ${move ? `${dragAxes === 'xy' ? 'cursor-move' : 'cursor-ns-resize'} touch-none focus-visible:[&>rect]:stroke-focus` : ''} ${faded ? 'opacity-40' : ''} ${onMove ? '' : 'transition-transform duration-500 ease-out motion-reduce:transition-none'}`}
                             style={{ transform: `translate(${f.x(pair.x)}px, ${f.y(pair.y)}px)` }}
                         >
                             {(isLocked || move) && (
