@@ -508,6 +508,8 @@ function forcedDeviationLines(critter: Critter, values: number[], locked: number
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
+const MEAN_BUTTON_STEP = 0.25;
+
 interface MeanInputProps {
     value: number;
     places: number;
@@ -535,8 +537,8 @@ function MeanInput({ value, places, unit, step, canDecrease, canIncrease, onChan
             increaseLabel="Increase mean"
             canDecrease={canDecrease}
             canIncrease={canIncrease}
-            onDecrease={() => onChange(value - step)}
-            onIncrease={() => onChange(value + step)}
+            onDecrease={() => onChange(value - MEAN_BUTTON_STEP)}
+            onIncrease={() => onChange(value + MEAN_BUTTON_STEP)}
             value={
                 <label className="flex items-center gap-2">
                     Mean
