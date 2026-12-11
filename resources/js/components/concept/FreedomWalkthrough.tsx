@@ -628,19 +628,25 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                         key: true,
                         title: `Mean fixed: df = n − 1 = ${n - 1}`,
                         lines: [
-                            'Drag a point to change its value. The locked point moves by the same amount in the opposite direction.',
-                            'Double-click a point to lock it.',
-                            'Drag the mean or type a new value to adjust the locked point.',
+                            'One data point is not free to vary.',
+                            `Drag any ${critter.one} except the locked one.`,
+                            `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
+                            `Double-click any ${critter.one} to make it the locked one.`,
+                            `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
                         ],
                     },
                     {
                         key: false,
                         title: `Mean free: df = n = ${n}`,
-                        lines: ['Drag any point to change its value.', 'We recalculate the mean from all the values.'],
+                        lines: [
+                            `All ${n} data points are free to vary.`,
+                            `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
+                            'You cannot move the mean while it is free.',
+                        ],
                     },
                 ]}
             />
-            <p className="text-sm text-ink-3">Click the lock next to the mean to switch modes.</p>
+            <p className="text-sm text-ink-3">Click the lock on the mean or either box to switch.</p>
             <CritterLine
                 critter={critter}
                 values={values}
