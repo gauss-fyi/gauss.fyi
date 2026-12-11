@@ -131,20 +131,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         <strong>Degrees of freedom</strong> are the number of values in a calculation that are free to
                         vary.
                     </p>
-                    <p>
-                        The same holds for any number of values. With <Tex>n</Tex> values and their mean,{' '}
-                        <Tex>n - 1</Tex> are free, and the last one makes up the difference:
-                    </p>
-                    <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`x_n = n\bar{x} - (x_1 + x_2 + \cdots + x_{n-1})`}
-                    </Tex>
-                    <p>
-                        Deviations from the mean behave the same way. They always sum to zero, so the last deviation is
-                        the negative of the sum of the others:
-                    </p>
-                    <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`d_n = -(d_1 + d_2 + \cdots + d_{n-1})`}
-                    </Tex>
                 </>
             ),
             figure: (
