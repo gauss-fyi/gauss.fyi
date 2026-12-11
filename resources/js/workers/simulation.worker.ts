@@ -61,15 +61,17 @@ function simulate(wasm: Stats, request: RunRequest, start: number, count: number
         return slopes;
     }
 
-    const { lo, hi, weights, sampleSize, center } = source;
-    if (source.kind === 'sample-t') {
+    const { lo, hi, weights, sampleSize } = source;
+    if (source.kind === 'sample-t' || source.kind === 'sample-variance') {
         const stats = wasm.simulate_sample_stats(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
+        // The second half holds the sample SD with n − 1 degrees of freedom.
+        if (source.kind === 'sample-variance') return stats.subarray(count).map((sd) => sd * sd);
         const root = Math.sqrt(sampleSize);
-        return Float64Array.from({ length: count }, (_, i) => ((stats[i] - center) * root) / stats[count + i]);
+        return Float64Array.from({ length: count }, (_, i) => ((stats[i] - source.center) * root) / stats[count + i]);
     }
 
     const means = wasm.simulate_sample_means(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
-    for (let i = 0; i < means.length; i++) means[i] -= center;
+    for (let i = 0; i < means.length; i++) means[i] -= source.center;
 
     return means;
 }

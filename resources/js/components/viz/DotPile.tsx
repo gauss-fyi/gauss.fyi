@@ -15,7 +15,9 @@ interface Props {
     center: number;
     domain: [number, number];
     // The normal curve's density at `curve.xs` (absolute units).
-    curve: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
+    curve?: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
+    // Used only to size the bins when the distribution has no normal overlay.
+    spread?: number;
     unit: string;
     digits: number;
     // Formats a value with its unit, for units that are not a plain suffix (such as dollars).
@@ -51,17 +53,18 @@ export function DotPile(props: Props) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const [hoverBin, setHoverBin] = useState<number>();
 
+    const sd = curve?.sd ?? props.spread ?? (domain[1] - domain[0]) / 6;
     const base = HEIGHT - MARGIN.bottom;
-    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, curve.sd);
+    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd);
 
     // The y scale holds the tallest pile of the full run, so dots keep their size while they arrive.
     // Only the first `total` draws count, so a step that shows part of a run can size dots for that part.
     const maxCount = useMemo(() => {
         const sized = Math.min(received, total);
         const all = binCounts(values, sized, domain, binWidth, center);
-        const expected = (total * binWidth) / (curve.sd * Math.sqrt(2 * Math.PI));
+        const expected = (total * binWidth) / (sd * Math.sqrt(2 * Math.PI));
         return Math.max(Math.max(0, ...all) * 1.05, expected * 1.2, 10);
-    }, [values, received, center, domain, binWidth, total, curve.sd]);
+    }, [values, received, center, domain, binWidth, total, sd]);
 
     const dotStep = Math.min(binPx, (base - MARGIN.top) / Math.max(1, maxCount));
     const radius = Math.min(binPx, dotStep) * 0.46;
@@ -120,10 +123,13 @@ export function DotPile(props: Props) {
     // The normal curve in pile units: expected dots per bin = shown · width · density.
     const curvePoints = useMemo(
         () =>
-            Array.from(
-                curve.xs,
-                (value, i) => [x(value), base - dotStep * shown * binWidth * curve.density[i]] as [number, number],
-            ),
+            curve
+                ? Array.from(
+                      curve.xs,
+                      (value, i) =>
+                          [x(value), base - dotStep * shown * binWidth * curve.density[i]] as [number, number],
+                  )
+                : [],
         // x depends on width and domain, which are listed.
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [curve, shown, dotStep, binWidth, width, domain],
@@ -148,7 +154,9 @@ export function DotPile(props: Props) {
 
     return (
         <figure className="flex flex-col gap-1.5">
-            {!plain && <Legend item={item} shown={shown} latest={latest !== undefined} />}
+            {!plain && (
+                <Legend item={item} shown={shown} latest={latest !== undefined} showCurve={!!curve && shown >= 20} />
+            )}
             <div className="relative" ref={ref} style={{ height: HEIGHT }}>
                 <canvas
                     ref={canvas}
@@ -183,7 +191,7 @@ export function DotPile(props: Props) {
                             </text>
                         </g>
                     ))}
-                    {shown >= 20 && (
+                    {curve && shown >= 20 && (
                         <Sketch
                             drawable={sketch.curve(curvePoints, { strokeWidth: 2.6, roughness: 0.9 })}
                             stroke="series-2"
@@ -239,14 +247,24 @@ export function DotPile(props: Props) {
 
 // Names each mark by its own glyph, in a row above the chart: the dots, the
 // normal curve once it is drawn, and the highlighted latest draw.
-function Legend({ item, shown, latest }: { item: { one: string; many: string }; shown: number; latest: boolean }) {
+function Legend({
+    item,
+    shown,
+    latest,
+    showCurve,
+}: {
+    showCurve: boolean;
+    item: { one: string; many: string };
+    shown: number;
+    latest: boolean;
+}) {
     return (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-ink-2" aria-label="Legend">
             <li className="flex items-center gap-1.5">
                 <span className="inline-block size-2 rounded-full bg-series-1" aria-hidden="true" />
                 {shown > MAX_DOTS ? `stacked ${item.many}` : item.one}
             </li>
-            {shown >= 20 && (
+            {showCurve && (
                 <li className="flex items-center gap-1.5">
                     <span className="inline-block h-0.5 w-4 rounded-full bg-series-2" aria-hidden="true" />
                     normal curve

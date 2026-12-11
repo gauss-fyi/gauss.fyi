@@ -38,6 +38,7 @@ export interface SlopeParams {
 export type DrawSource =
     | ({ kind: 'process' } & ProcessParams)
     | ({ kind: 'sample-means' } & SampleMeanParams)
+    | ({ kind: 'sample-variance' } & Omit<SampleMeanParams, 'center'>)
     | ({ kind: 'sample-t' } & SampleMeanParams)
     | ({ kind: 'regression-slopes' } & SlopeParams);
 
