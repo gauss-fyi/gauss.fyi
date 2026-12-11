@@ -75,6 +75,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
     // point whose deviation is worked out from the others.
     const { sample, sampleLocked, sampleMeanFixed } = state;
     const sampleMean = mean(sample);
+    const sampleTotal = fixed(sampleMean * sample.length, critter.digits);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
 
     const controls = (
@@ -338,8 +339,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
                 <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
                     <Field heading="The sum of the deviations">
                         <p>
-                            We subtract the sample mean from each of the ten observations. In all, we subtract ten times
-                            the mean, which is exactly the sum of the observations. That leaves zero.
+                            Our ten observations add up to {sampleTotal} {critter.unit}. We divided that total by ten to
+                            get the sample mean of {fixed(sampleMean, samplePlaces)} {critter.unit}.
+                        </p>
+                        <p>
+                            Now we subtract {fixed(sampleMean, samplePlaces)} {critter.unit} from each observation.
+                            Since we do this ten times, we’ve subtracted the full {sampleTotal} {critter.unit} we
+                            started with. That’s why the deviations add up to zero.
                         </p>
                         <Derivation lines={deviationSumLines(sample, samplePlaces)} />
                     </Field>
