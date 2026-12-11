@@ -77,7 +77,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const sampleMean = mean(sample);
     const sampleTotal = fixed(sampleMean * sample.length, critter.digits);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
-    const otherDeviations = sample.reduce((sum, x, i) => (i === sampleLocked ? sum : sum + (x - sampleMean)), 0);
 
     const controls = (
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -350,21 +349,18 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         </p>
                         <Derivation lines={deviationSumLines(sample, samplePlaces)} />
                     </Field>
-                    <p>
-                        Let’s leave the deviation for point {sampleLocked + 1} out of the sum. The other nine add up to{' '}
-                        {fixed(otherDeviations, samplePlaces)} {critter.unit}. For all ten to add up to zero, the
-                        missing deviation has to be {fixed(-otherDeviations, samplePlaces)} {critter.unit}.
-                    </p>
-                    <Derivation lines={forcedDeviationLines(critter, sample, sampleLocked, samplePlaces)} />
-                    <p>
-                        Even when all ten observations are free to vary, their deviations must sum to zero. The
-                        deviations therefore have <Tex>n - 1 = 10 - 1 = 9</Tex> degrees of freedom.
-                    </p>
-                    <Field heading="Calculating the sample standard deviation">
+                    <Field heading="Implications of the above">
                         <p>
-                            We square all ten deviations and divide the sum of the squares by the nine degrees of
-                            freedom. This gives us the sample variance. We take its square root to calculate the sample
-                            standard deviation.
+                            We started with ten observations, each of which was free to vary. We then used those
+                            observations to estimate the population mean.
+                        </p>
+                        <p>
+                            Because we used the sample mean to calculate our deviations, we lost one degree of freedom.
+                            Of our ten deviations, only nine are free to vary.
+                        </p>
+                        <p>
+                            This is why, when calculating the sample variance, we divide the sum of squared deviations
+                            by <Tex>n - 1</Tex>.
                         </p>
                         <Derivation
                             lines={[
