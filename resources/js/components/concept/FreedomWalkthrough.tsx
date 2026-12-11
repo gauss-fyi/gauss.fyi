@@ -1,3 +1,4 @@
+import { Cite } from '@/components/cite/Cite';
 import { Choices } from '@/components/controls/Choices';
 import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
@@ -318,6 +319,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
             label: 'DF & sample SD',
             title: 'Degrees of freedom and the sample standard deviation',
             slots: { size: state.size },
+            sources: ['siegristVariance', 'weissteinBessel'],
             body: (
                 <>
                     <div className="flex flex-wrap items-center gap-3">
@@ -343,10 +345,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             Draw a new sample
                         </button>
                     </div>
-                    <p>
-                        Suppose we collect a random sample of {SAMPLE_OF} {critter.many} from the population of all{' '}
-                        {critter.many}. Here’s the data:
-                    </p>
+                    <p>We draw a random sample of {SAMPLE_OF} observations from a simulated population.</p>
                     <DataFrame
                         caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
                         rows={sample}
@@ -369,8 +368,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         We calculate a mean of {fixed(sampleMean, samplePlaces)} {critter.unit}.
                     </p>
                     <p>
-                        Now, we want to calculate the standard deviation, so we calculate all the deviations from the
-                        mean:
+                        To calculate the standard deviation, we first subtract the sample mean from each observation.
+                        Each difference is a deviation.
                     </p>
                     <DataFrame
                         caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the sample mean`}
@@ -397,8 +396,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         ]}
                     />
                     <p>
-                        But wait: when calculating the deviations in each row, we used the sample mean. This means that
-                        not every one of our data points is allowed to vary, just like we showed in{' '}
+                        The deviations sum to zero because we subtracted the sample mean from every observation. We can
+                        use this total to find a missing deviation just as we used the mean to find a missing value in{' '}
                         <button
                             type="button"
                             className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
@@ -408,7 +407,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         </button>
                         .
                     </p>
-                    <Field heading="Fixed parameters when solving for a deviation">
+                    <Field heading="Deviations from the sample mean">
                         <FreeValues
                             critter={critter}
                             values={sample}
@@ -427,8 +426,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             <Field
                                 heading={
                                     sampleMeanFixed
-                                        ? `${capitalize(critter.one)} ${sampleLocked + 1}, forced by the mean`
-                                        : 'The mean, from the data'
+                                        ? `Value of point ${sampleLocked + 1} at the fixed mean`
+                                        : 'Sample mean'
                                 }
                             >
                                 <Derivation
@@ -445,33 +444,54 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         </div>
                     </Field>
                     <p>
-                        Whether we divide the sum of squares by <Tex>n</Tex> or <Tex>n - 1</Tex> matters when the data
-                        are a sample from a larger population.
+                        When we let the mean change, all ten observations can vary freely. The deviations still sum to
+                        zero. Once we know nine deviations, the tenth must equal the negative of their sum. In a sample
+                        of size <Tex>n</Tex>, the deviations have <Tex>n - 1</Tex> degrees of freedom{' '}
+                        <Cite id="siegristVariance" />.
                     </p>
+                    <h3 className="text-lg font-semibold text-ink">Sample variance and standard deviation</h3>
                     <p>
-                        We measure deviations from the sample mean <Tex>{String.raw`\bar{x}`}</Tex>, which sits in the
-                        middle of the sample by construction. No other center gives a smaller sum of squares, including
-                        the population mean <Tex>\mu</Tex>:
+                        We square each deviation and add the squares. To calculate the sample variance <Tex>s^2</Tex>,
+                        we divide this sum of squares (SS) by the degrees of freedom. We take the square root to get the
+                        sample standard deviation <Tex>s</Tex> <Cite id="siegristVariance" />.
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\sum_{i=1}^{n} (x_i - \bar{x})^2 \le \sum_{i=1}^{n} (x_i - \mu)^2`}
+                        {String.raw`\begin{aligned}
+                            \text{SS} &= \sum_{i=1}^{n}(x_i - \bar{x})^2 \\[6pt]
+                            s^2 &= \frac{\text{SS}}{n-1} = \frac{\text{SS}}{9} \\[6pt]
+                            s &= \sqrt{s^2}
+                        \end{aligned}`}
                     </Tex>
+                    <h3 className="text-lg font-semibold text-ink">Bessel’s correction</h3>
                     <p>
-                        The sum of squares around <Tex>{String.raw`\bar{x}`}</Tex> is never larger than around{' '}
-                        <Tex>\mu</Tex>. So dividing it by <Tex>n</Tex> tends to underestimate the population variance{' '}
-                        <Tex>\sigma^2</Tex>. On average the estimate equals <Tex>{String.raw`(n - 1)/n`}</Tex> of{' '}
-                        <Tex>\sigma^2</Tex>. Dividing by the remaining degrees of freedom (<Tex>n - 1</Tex>) removes the
-                        bias. This is called Bessel’s correction.
+                        The sample mean minimizes the sum of squared deviations. Whenever the sample mean differs from
+                        the population mean, we get a smaller sum of squares using the sample mean{' '}
+                        <Cite id="siegristVariance" />.
                     </p>
                     <p>
-                        Bessel’s correction makes the sample variance unbiased. The sample standard deviation (its
-                        square root) still underestimates the population standard deviation slightly on average.
+                        For random samples of ten, the average sum of squares is nine times the population variance{' '}
+                        <Cite id="siegristVariance" />. Dividing by ten gives us 90% of the population variance on
+                        average. Dividing by nine gives us 100%. We call this adjustment Bessel’s correction{' '}
+                        <Cite id="weissteinBessel" />.
+                    </p>
+                    <p>
+                        The sample variance is therefore an unbiased estimate of the population variance. Taking the
+                        square root introduces some bias. On average, the sample standard deviation underestimates the
+                        population standard deviation <Cite id="siegristVariance" />.
+                    </p>
+                    <h3 className="text-lg font-semibold text-ink">Variance estimates across samples</h3>
+                    <p>
+                        We draw {SAMPLES.toLocaleString()} random samples from a normal population with known variance{' '}
+                        <Tex>\sigma^2</Tex>. For each sample, we calculate both estimates. With{' '}
+                        <Tex>{`n = ${state.size}`}</Tex>, dividing by <Tex>n</Tex> gives us{' '}
+                        {Number(((100 * (state.size - 1)) / state.size).toFixed(1))}% of the population variance on
+                        average <Cite id="weissteinBessel" />.
                     </p>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <Field heading={`How many ${critter.many} per sample?`}>
+                    <Field heading="Sample size">
                         <Choices
                             label="Sample size"
                             options={SAMPLE_SIZES.map((size) => ({ key: String(size), label: String(size) }))}
@@ -508,7 +528,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             />
                         </Field>
                     ))}
-                    <Field heading={`Over ${SAMPLES.toLocaleString()} samples`}>
+                    <Field heading={`Average estimates across ${SAMPLES.toLocaleString()} samples`}>
                         <Derivation
                             lines={[
                                 String.raw`\sigma^2 &= ${runs.variance.toFixed(varianceDigits)}`,
@@ -719,25 +739,19 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                         key: true,
                         title: `Mean fixed: df = n − 1 = ${n - 1}`,
                         lines: [
-                            'One data point is not free to vary.',
-                            `Drag any ${critter.one} except the locked one.`,
-                            `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
-                            `Double-click any ${critter.one} to make it the locked one.`,
-                            `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
+                            'Drag a point to change its value. The locked point moves by the same amount in the opposite direction.',
+                            'Double-click a point to lock it.',
+                            'Drag the mean or type a new value to adjust the locked point.',
                         ],
                     },
                     {
                         key: false,
                         title: `Mean free: df = n = ${n}`,
-                        lines: [
-                            `All ${n} data points are free to vary.`,
-                            `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
-                            'You cannot move the mean while it is free.',
-                        ],
+                        lines: ['Drag any point to change its value.', 'We recalculate the mean from all the values.'],
                     },
                 ]}
             />
-            <p className="text-sm text-ink-3">Click the lock on the mean or either box to switch.</p>
+            <p className="text-sm text-ink-3">Click the lock next to the mean to switch modes.</p>
             <CritterLine
                 critter={critter}
                 values={values}
@@ -761,14 +775,12 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                 )}
                 description={
                     meanFixed
-                        ? `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with their mean fixed at ${fixed(center, places)} ${critter.unit}. ${capitalize(critter.one)} ${k} is locked; the others can be moved with the arrow keys.`
-                        : `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
+                        ? `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit} with their mean fixed at ${fixed(center, places)} ${critter.unit}. Point ${k} is locked. The others can be moved with the arrow keys.`
+                        : `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit} with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
                 }
             />
             <p role="status" className="min-h-5 text-center text-sm text-red">
-                {blocked
-                    ? `The locked ${critter.one} is at the end of the line. Lock a different ${critter.one} to keep going.`
-                    : ''}
+                {blocked ? `The locked point is at the end of the line. Double-click another point to lock it.` : ''}
             </p>
             <div className="flex flex-col items-center gap-3">
                 <MeanInput
