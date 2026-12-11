@@ -141,11 +141,29 @@ export function FreedomWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     <Field heading="Explore degrees of freedom">
-                        <p className="text-[15px] leading-relaxed text-ink-2" aria-live="polite">
-                            {meanFixed
-                                ? `Currently, the mean is fixed, so one data point is not free to vary. You can drag all but one ${critter.one}. The locked ${critter.one} moves in a deterministic way, because it is not free to vary. You can also drag the mean, or type a new one, and the locked ${critter.one} follows. Click the lock to free the mean.`
-                                : `Currently, the mean is free, so all ${n} data points are free to vary. You can drag every ${critter.one}, and the mean moves deterministically as a result of the data; you cannot move the mean when it is free. Click the lock to fix the mean.`}
-                        </p>
+                        <ul
+                            className="flex list-disc flex-col gap-1 pl-5 text-[15px] leading-relaxed text-ink-2"
+                            aria-live="polite"
+                        >
+                            {(meanFixed
+                                ? [
+                                      'The mean is fixed, so one data point is not free to vary.',
+                                      `Drag any ${critter.one} except the locked one.`,
+                                      `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
+                                      `Double-click any ${critter.one} to make it the locked one.`,
+                                      `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
+                                      'Click the lock to free the mean.',
+                                  ]
+                                : [
+                                      `The mean is free, so all ${n} data points are free to vary.`,
+                                      `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
+                                      'You cannot move the mean while it is free.',
+                                      'Click the lock to fix the mean.',
+                                  ]
+                            ).map((line) => (
+                                <li key={line}>{line}</li>
+                            ))}
+                        </ul>
                         <CritterLine
                             critter={critter}
                             values={values}
