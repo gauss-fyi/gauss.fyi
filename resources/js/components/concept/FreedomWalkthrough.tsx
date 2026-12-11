@@ -77,6 +77,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const sampleMean = mean(sample);
     const sampleTotal = fixed(sampleMean * sample.length, critter.digits);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
+    const otherDeviations = sample.reduce((sum, x, i) => (i === sampleLocked ? sum : sum + (x - sampleMean)), 0);
 
     const controls = (
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -350,8 +351,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         <Derivation lines={deviationSumLines(sample, samplePlaces)} />
                     </Field>
                     <p>
-                        If we know any nine deviations, we can calculate the remaining one. For example, to find the
-                        deviation of point {sampleLocked + 1}, we add the other nine deviations and reverse the sign.
+                        Let’s leave the deviation for point {sampleLocked + 1} out of the sum. The other nine add up to{' '}
+                        {fixed(otherDeviations, samplePlaces)} {critter.unit}. For all ten to add up to zero, the
+                        missing deviation has to be {fixed(-otherDeviations, samplePlaces)} {critter.unit}.
                     </p>
                     <Derivation lines={forcedDeviationLines(critter, sample, sampleLocked, samplePlaces)} />
                     <p>
