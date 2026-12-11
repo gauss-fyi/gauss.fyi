@@ -3,7 +3,8 @@ import { memo } from 'react';
 import { Sketch, sketch } from './rough';
 
 // Carl Friedrich Gauss in a witch's hat shaped like a bivariate normal surface,
-// smiling a normal curve. Every shape is fixed, so the sketch is the same on
+// with a buckled band, a peaked-normal cravat, a skewed nose, and a
+// normal-curve smile. Every shape is fixed, so the sketch is the same on
 // every load.
 
 const line = { strokeWidth: 1.6, roughness: 0.8 };
@@ -20,12 +21,41 @@ const HAT = Array.from({ length: 49 }, (_, i): [number, number] => {
     return [80 + z * HAT_SD, HAT_BASE - HAT_HEIGHT * Math.exp((-z * z) / 2)];
 });
 
-// Contours of the surface, at a quarter, half, and three quarters of its height,
+// Contours of the surface, at half and most of its height,
 // drawn as ellipses in perspective around the cone.
-const CONTOURS = [0.25, 0.5, 0.75].map((level) => {
+const CONTOURS = [0.5, 0.78].map((level) => {
     const halfWidth = HAT_SD * Math.sqrt(-2 * Math.log(level));
 
     return { y: HAT_BASE - HAT_HEIGHT * level, width: 2 * halfWidth, height: 0.3 * halfWidth };
+});
+
+// Where the hat's side is at a height above the brim, as a half-width.
+const hatHalfWidth = (y: number) => HAT_SD * Math.sqrt(-2 * Math.log((HAT_BASE - y) / HAT_HEIGHT));
+
+// A band around the bottom of the hat, following its flare.
+const BAND_TOP = 59;
+const BAND_BOTTOM = 72;
+const BAND: [number, number][] = [
+    [80 - hatHalfWidth(BAND_TOP), BAND_TOP],
+    [80 + hatHalfWidth(BAND_TOP), BAND_TOP],
+    [80 + hatHalfWidth(BAND_BOTTOM), BAND_BOTTOM],
+    [80 - hatHalfWidth(BAND_BOTTOM), BAND_BOTTOM],
+];
+
+// The cravat: a sharply peaked normal curve hanging from the collar.
+const CRAVAT = Array.from({ length: 33 }, (_, i): [number, number] => {
+    const z = (i - 16) / 5.3;
+
+    return [80 + z * 6, 158 + 28 * Math.exp((-z * z) / 2)];
+});
+
+// The nose: a steep, right-skewed density, t³e^(−3t) peaking at t = 1, rising
+// from a baseline at the nostrils.
+const NOSE = Array.from({ length: 33 }, (_, i): [number, number] => {
+    const t = i / 8;
+    const density = t ** 3 * Math.exp(3 - 3 * t);
+
+    return [75 + t * 4, 132 - 22 * density];
 });
 
 // The mouth: a normal curve turned upside down, so its peak dips into a smile.
@@ -62,17 +92,7 @@ export const GaussPortrait = memo(function GaussPortrait() {
                 )}
                 fill="ink-2"
             />
-            <Sketch
-                drawable={sketch.polygon(
-                    [
-                        [62, 158],
-                        [80, 186],
-                        [98, 158],
-                    ],
-                    { ...solid, seed: 2 },
-                )}
-                fill="card"
-            />
+            <Sketch drawable={sketch.polygon(CRAVAT, { ...solid, roughness: 0.4, seed: 2 })} fill="card" />
 
             {/* Hair, then the face over it */}
             {[...curls(-1), ...curls(1)].map((curl, i) => (
@@ -85,16 +105,7 @@ export const GaussPortrait = memo(function GaussPortrait() {
             <Sketch drawable={sketch.circle(93, 112, 5, { ...solid, seed: 5 })} fill="ink" />
             <Sketch drawable={sketch.line(60, 102, 72, 100, { ...line, seed: 6 })} stroke="ink-3" />
             <Sketch drawable={sketch.line(88, 100, 100, 102, { ...line, seed: 7 })} stroke="ink-3" />
-            <Sketch
-                drawable={sketch.path(
-                    [
-                        [81, 114],
-                        [76, 131],
-                        [84, 132],
-                    ],
-                    { ...line, seed: 8 },
-                )}
-            />
+            <Sketch drawable={sketch.curve(NOSE, { ...line, roughness: 0.3, seed: 8 })} />
             <Sketch drawable={sketch.curve(MOUTH, { ...line, roughness: 0.4, seed: 9 })} />
 
             {/* The hat: a bivariate normal surface, its contours, and a brim */}
@@ -107,9 +118,19 @@ export const GaussPortrait = memo(function GaussPortrait() {
                         roughness: 0.5,
                         seed: 20 + i,
                     })}
-                    stroke="series-1"
+                    stroke="ink-3"
                 />
             ))}
+            <Sketch drawable={sketch.polygon(BAND, { ...solid, seed: 11 })} fill="ink-2" />
+            <Sketch
+                drawable={sketch.rectangle(72, 56, 16, 15, { ...solid, strokeWidth: 2.2, roughness: 0.5, seed: 13 })}
+                stroke="gold"
+                fill="card"
+            />
+            <Sketch
+                drawable={sketch.line(80, 58, 80, 69, { strokeWidth: 1.8, roughness: 0.3, seed: 14 })}
+                stroke="gold"
+            />
             <Sketch drawable={sketch.ellipse(80, 82, 150, 18, { ...hatched, seed: 12 })} fill="ink" />
         </svg>
     );
