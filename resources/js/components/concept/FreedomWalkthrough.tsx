@@ -141,29 +141,64 @@ export function FreedomWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     <Field heading="Explore degrees of freedom">
-                        <ul
-                            className="flex list-disc flex-col gap-1 pl-5 text-[15px] leading-relaxed text-ink-2"
-                            aria-live="polite"
-                        >
-                            {(meanFixed
-                                ? [
-                                      'The mean is fixed, so one data point is not free to vary.',
-                                      `Drag any ${critter.one} except the locked one.`,
-                                      `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
-                                      `Double-click any ${critter.one} to make it the locked one.`,
-                                      `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
-                                      'Click the lock to free the mean.',
-                                  ]
-                                : [
-                                      `The mean is free, so all ${n} data points are free to vary.`,
-                                      `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
-                                      'You cannot move the mean while it is free.',
-                                      'Click the lock to fix the mean.',
-                                  ]
-                            ).map((line) => (
-                                <li key={line}>{line}</li>
-                            ))}
-                        </ul>
+                        <div role="radiogroup" aria-label="Fixed or free mean" className="grid gap-3 sm:grid-cols-2">
+                            {(
+                                [
+                                    {
+                                        fixes: true,
+                                        title: `Mean fixed: df = n − 1 = ${n - 1}`,
+                                        lines: [
+                                            'One data point is not free to vary.',
+                                            `Drag any ${critter.one} except the locked one.`,
+                                            `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
+                                            `Double-click any ${critter.one} to make it the locked one.`,
+                                            `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
+                                        ],
+                                    },
+                                    {
+                                        fixes: false,
+                                        title: `Mean free: df = n = ${n}`,
+                                        lines: [
+                                            `All ${n} data points are free to vary.`,
+                                            `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
+                                            'You cannot move the mean while it is free.',
+                                        ],
+                                    },
+                                ] as const
+                            ).map((mode) => {
+                                const active = mode.fixes === meanFixed;
+
+                                return (
+                                    <div
+                                        key={mode.title}
+                                        role="radio"
+                                        aria-checked={active}
+                                        tabIndex={active ? 0 : -1}
+                                        onClick={() => update({ meanFixed: mode.fixes })}
+                                        onKeyDown={(event) => {
+                                            if (event.key !== ' ' && event.key !== 'Enter') return;
+                                            event.preventDefault();
+                                            update({ meanFixed: mode.fixes });
+                                        }}
+                                        className={`flex cursor-pointer flex-col gap-1.5 rounded-2xl border-2 px-4 py-3 text-[15px] leading-relaxed transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
+                                            active
+                                                ? 'border-ink bg-card text-ink-2'
+                                                : 'border-rule bg-paper-2/50 text-ink-3 hover:border-ink-3'
+                                        }`}
+                                    >
+                                        <span className={`font-semibold ${active ? 'text-ink' : ''}`}>
+                                            {mode.title}
+                                        </span>
+                                        <ul className="flex list-disc flex-col gap-1 pl-5">
+                                            {mode.lines.map((line) => (
+                                                <li key={line}>{line}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <p className="text-sm text-ink-3">Click the lock on the mean, or either box, to switch.</p>
                         <CritterLine
                             critter={critter}
                             values={values}
@@ -206,15 +241,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             />
                             {controls()}
                         </div>
-                    </Field>
-                    <Field heading="Degrees of freedom">
-                        <Derivation
-                            lines={
-                                meanFixed
-                                    ? [String.raw`\text{df} &= n - 1 = ${n} - 1 = ${n - 1}`]
-                                    : [String.raw`\text{df} &= n = ${n}`]
-                            }
-                        />
                     </Field>
                     {meanFixed && (
                         <>
