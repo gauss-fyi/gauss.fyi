@@ -331,31 +331,41 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         </button>
                         .
                     </p>
-                    <Field heading="Deviations from the sample mean">
-                        {sampleLine(true)}
-                        <Field heading="Mean of the deviations">
-                            <Derivation lines={deviationMeanLines(critter, sample, samplePlaces)} />
-                        </Field>
-                    </Field>
+                    <Field heading="Deviations from the sample mean">{sampleLine(true)}</Field>
                 </>
             ),
             figure: (
                 <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
+                    <Field heading="The sum of the deviations">
+                        <p>
+                            We subtract the sample mean from each of the ten observations. In all, we subtract ten times
+                            the mean, which is exactly the sum of the observations. That leaves zero.
+                        </p>
+                        <Derivation lines={deviationSumLines(sample, samplePlaces)} />
+                    </Field>
                     <p>
-                        Even when we let the sample mean change, the deviations still sum to zero. The ten deviations
-                        have <Tex>n - 1 = 10 - 1 = 9</Tex> degrees of freedom.
+                        If we know any nine deviations, we can calculate the remaining one. For example, to find the
+                        deviation of point {sampleLocked + 1}, we add the other nine deviations and reverse the sign.
                     </p>
+                    <Derivation lines={forcedDeviationLines(critter, sample, sampleLocked, samplePlaces)} />
                     <p>
-                        We square each deviation and add the squares. We divide the sum by the nine degrees of freedom
-                        to calculate the sample variance. Its square root is the sample standard deviation.
+                        Even when all ten observations are free to vary, their deviations must sum to zero. The
+                        deviations therefore have <Tex>n - 1 = 10 - 1 = 9</Tex> degrees of freedom.
                     </p>
-                    <Derivation
-                        lines={[
-                            String.raw`\text{SS} &= \sum_{i=1}^{10}(x_i - \bar{x})^2 = ${texNumber(ss, samplePlaces * 2)}`,
-                            String.raw`s^2 &= \frac{\text{SS}}{9} \approx ${texNumber(ss / 9, 3)}`,
-                            String.raw`s &= \sqrt{s^2} \approx ${texNumber(Math.sqrt(ss / 9), 3)}\text{ ${critter.unit}}`,
-                        ]}
-                    />
+                    <Field heading="Calculating the sample standard deviation">
+                        <p>
+                            We square all ten deviations and divide the sum of the squares by the nine degrees of
+                            freedom. This gives us the sample variance. We take its square root to calculate the sample
+                            standard deviation.
+                        </p>
+                        <Derivation
+                            lines={[
+                                String.raw`\text{SS} &= \sum_{i=1}^{10}(x_i - \bar{x})^2 = ${texNumber(ss, samplePlaces * 2)}`,
+                                String.raw`s^2 &= \frac{\text{SS}}{9} \approx ${texNumber(ss / 9, 3)}`,
+                                String.raw`s &= \sqrt{s^2} \approx ${texNumber(Math.sqrt(ss / 9), 3)}\text{ ${critter.unit}}`,
+                            ]}
+                        />
+                    </Field>
                 </div>
             ),
         },
@@ -633,8 +643,7 @@ function meanSolveLines(critter: Critter, values: number[], places: number): str
     ];
 }
 
-// The deviations from the sample mean, which always average to zero.
-function deviationMeanLines(critter: Critter, values: number[], places: number): string[] {
+function deviationSumLines(values: number[], places: number): string[] {
     const n = values.length;
     const center = mean(values);
     // Negative deviations are written as subtractions, five to a line.
@@ -645,14 +654,12 @@ function deviationMeanLines(critter: Critter, values: number[], places: number):
         return d.startsWith('-') ? `- ${d.slice(1)}` : `+ ${d}`;
     });
     const lines = Array.from({ length: Math.ceil(n / 5) }, (_, i) => terms.slice(i * 5, i * 5 + 5).join(' '));
-    lines[0] = `(${lines[0]}`;
-    lines[lines.length - 1] += ')';
 
     return [
-        `\\bar{d} &= \\tfrac{1}{${n}} \\textstyle\\sum_{i} (x_i - \\bar{x})`,
-        `&= \\tfrac{1}{${n}} ${lines[0]}`,
+        String.raw`\sum_{i=1}^{${n}} d_i &= \sum_{i=1}^{${n}} (x_i - \bar{x})`,
+        `&= ${lines[0]}`,
         ...lines.slice(1).map((line) => `&\\quad ${line}`),
-        `&= \\tfrac{0}{${n}} = 0`,
+        '&= 0',
     ];
 }
 
