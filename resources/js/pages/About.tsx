@@ -62,8 +62,9 @@ export default function About({ page, previewingDraft }: Props) {
                     <div className="h-52 w-40">
                         <GaussPortrait />
                     </div>
-                    <figcaption className="font-mono text-xs whitespace-nowrap text-ink-3">
-                        Gauss (not historically accurate)
+                    <figcaption className="flex flex-col items-center font-mono text-xs whitespace-nowrap text-ink-3">
+                        <span>Friedrich Gauss</span>
+                        <span>(not historically accurate)</span>
                     </figcaption>
                 </figure>
                 {sections.map((section) => (

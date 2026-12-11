@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { Sketch, sketch } from './rough';
 
 // Carl Friedrich Gauss in a witch's hat shaped like a bivariate normal surface,
-// with a buckled band, a peaked-normal cravat, a skewed nose, and a
+// with a bell-curve buckle on its band, bell-curve eyebrows, a peaked-normal cravat, a skewed nose, and a
 // normal-curve smile. Every shape is fixed, so the sketch is the same on
 // every load.
 
@@ -41,6 +41,15 @@ const BAND: [number, number][] = [
     [80 + hatHalfWidth(BAND_BOTTOM), BAND_BOTTOM],
     [80 - hatHalfWidth(BAND_BOTTOM), BAND_BOTTOM],
 ];
+
+// A small normal curve centered at `x` on a baseline at `y`, `width` wide on
+// each side and `height` tall: the buckle and the eyebrows.
+const bell = (x: number, y: number, width: number, height: number) =>
+    Array.from({ length: 21 }, (_, i): [number, number] => {
+        const z = (i - 10) / 3.4;
+
+        return [x + (z * width) / 3, y - height * Math.exp((-z * z) / 2)];
+    });
 
 // The cravat: a sharply peaked normal curve hanging from the collar.
 const CRAVAT = Array.from({ length: 33 }, (_, i): [number, number] => {
@@ -107,8 +116,8 @@ export const GaussPortrait = memo(function GaussPortrait() {
             {/* Eyes, brows, nose, and a small, knowing smile */}
             <Sketch drawable={sketch.circle(67, 112, 5, { ...solid, seed: 4 })} fill="ink" />
             <Sketch drawable={sketch.circle(93, 112, 5, { ...solid, seed: 5 })} fill="ink" />
-            <Sketch drawable={sketch.line(60, 102, 72, 100, { ...line, seed: 6 })} stroke="ink-3" />
-            <Sketch drawable={sketch.line(88, 100, 100, 102, { ...line, seed: 7 })} stroke="ink-3" />
+            <Sketch drawable={sketch.curve(bell(66, 103, 9, 4), { ...line, roughness: 0.3, seed: 6 })} stroke="ink-3" />
+            <Sketch drawable={sketch.curve(bell(94, 103, 9, 4), { ...line, roughness: 0.3, seed: 7 })} stroke="ink-3" />
             <Sketch drawable={sketch.curve(NOSE, { ...line, roughness: 0.3, seed: 8 })} />
             <Sketch drawable={sketch.curve(MOUTH, { ...line, roughness: 0.4, seed: 9 })} />
 
@@ -127,12 +136,17 @@ export const GaussPortrait = memo(function GaussPortrait() {
             ))}
             <Sketch drawable={sketch.polygon(BAND, { ...solid, seed: 11 })} fill="ink-2" />
             <Sketch
-                drawable={sketch.rectangle(72, 56, 16, 15, { ...solid, strokeWidth: 2.2, roughness: 0.5, seed: 13 })}
+                drawable={sketch.polygon(bell(80, 71, 15, 11), {
+                    ...solid,
+                    strokeWidth: 2.2,
+                    roughness: 0.4,
+                    seed: 13,
+                })}
                 stroke="gold"
                 fill="card"
             />
             <Sketch
-                drawable={sketch.line(80, 58, 80, 69, { strokeWidth: 1.8, roughness: 0.3, seed: 14 })}
+                drawable={sketch.line(80, 59, 80, 71, { strokeWidth: 1.8, roughness: 0.3, seed: 14 })}
                 stroke="gold"
             />
             <Sketch drawable={sketch.ellipse(80, 82, 150, 18, { ...hatched, seed: 12 })} fill="ink" />
