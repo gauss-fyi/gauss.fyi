@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 
 import { squareUnit } from '@/components/viz/DeviationChart';
 import { Histogram } from '@/components/viz/Histogram';
+import { LinePlot } from '@/components/viz/LinePlot';
 import { PairPlot } from '@/components/viz/PairPlot';
 import { axesOf } from '@/lib/covariance';
 import {
@@ -17,6 +18,7 @@ import {
     type FreedomState,
     SAMPLE_SIZES,
     SAMPLES,
+    TOLERANCES,
     drawPairs,
     drawValues,
     fitLine,
@@ -24,7 +26,9 @@ import {
     measureOf,
     moveFree,
     moveOnLine,
+    relativeBias,
     setMean,
+    sizeForTolerance,
     varianceRuns,
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
@@ -96,6 +100,16 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const averageByN = runs.byN.reduce((sum, value) => sum + value, 0) / SAMPLES;
     const averageByDf = runs.byDf.reduce((sum, value) => sum + value, 0) / SAMPLES;
     const squared = squareUnit(critter.unit);
+    // The histograms reach the 99.5th percentile of the larger estimates, so a
+    // large sample's narrow pile fills the chart rather than a sliver of it.
+    const histogramTop = useMemo(() => {
+        const sorted = Float64Array.from(runs.byDf).sort();
+
+        return Math.max(1.3 * runs.variance, sorted[Math.floor(0.995 * (sorted.length - 1))]);
+    }, [runs]);
+    // The bias tolerance on the sample-size chart, and the n it takes.
+    const [tolerance, setTolerance] = useState(0.05);
+    const needed = sizeForTolerance(tolerance);
     const varianceDigits = critter.digits + 2;
 
     const controls = (sized = true) => (
@@ -409,6 +423,12 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         after estimating the mean, removes the bias. This is called Bessel’s correction.
                     </p>
                     <p>
+                        The bias shrinks as samples grow. On average, dividing by <Tex>n</Tex> comes out short by{' '}
+                        <Tex>{String.raw`\sigma^2 / n`}</Tex>, or <Tex>1/n</Tex> of the variance: a third with 3 values,
+                        a tenth with 10, and a hundredth with 100. To keep the bias within a tolerance <Tex>t</Tex>, we
+                        need <Tex>{String.raw`n \ge 1/t`}</Tex>.
+                    </p>
+                    <p>
                         The correction makes the variance unbiased, but not the standard deviation. Its square root
                         still runs slightly low on average.
                     </p>
@@ -434,7 +454,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             <Histogram
                                 values={values}
                                 count={SAMPLES}
-                                domain={[0, 3.5 * runs.variance]}
+                                domain={[0, histogramTop]}
                                 bins={42}
                                 markers={[
                                     { value: runs.variance, label: `σ² = ${fixed(runs.variance, varianceDigits)}` },
@@ -458,6 +478,48 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 String.raw`\text{average of } \tfrac{\text{SS}}{n-1} &= ${averageByDf.toFixed(varianceDigits)} \approx \sigma^2`,
                             ]}
                         />
+                    </Field>
+                    <Field heading="How large a sample keeps the bias small?">
+                        <Choices
+                            label="Bias tolerance"
+                            options={TOLERANCES.map((t) => ({ key: String(t), label: `${t * 100}%` }))}
+                            selected={String(tolerance)}
+                            onSelect={(key) => setTolerance(Number(key))}
+                        />
+                        <LinePlot
+                            xDomain={[Math.log10(2), Math.log10(2000)]}
+                            yDomain={[Math.log10(0.05), Math.log10(60)]}
+                            xTicks={[2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].map(Math.log10)}
+                            yTicks={[0.1, 1, 10, 50].map(Math.log10)}
+                            formatX={(v) => String(Math.round(10 ** v))}
+                            formatY={(v) => `${Number((10 ** v).toPrecision(2))}%`}
+                            xLabel="values per sample, n"
+                            yLabel="bias of dividing by n"
+                            height={260}
+                            lines={[
+                                {
+                                    points: Array.from({ length: 61 }, (_, i) => {
+                                        const v = Math.log10(2) + (i / 60) * (Math.log10(2000) - Math.log10(2));
+                                        return [v, Math.log10(100 * relativeBias(10 ** v))] as [number, number];
+                                    }),
+                                    tone: 'series-1',
+                                },
+                            ]}
+                            horizontals={[
+                                { value: Math.log10(tolerance * 100), label: `${tolerance * 100}%`, tone: 'gold' },
+                            ]}
+                            verticals={[{ value: Math.log10(needed), label: `n = ${needed}`, tone: 'gold' }]}
+                            points={[
+                                {
+                                    x: Math.log10(state.size),
+                                    y: Math.log10(100 * relativeBias(state.size)),
+                                    tone: 'series-3',
+                                    label: `${state.size} per sample: ${Number((100 * relativeBias(state.size)).toPrecision(2))}%`,
+                                },
+                            ]}
+                            description={`The bias of dividing the sum of squares by n, 1/n of the variance, falls as n grows. Keeping it within ${tolerance * 100}% takes at least ${needed} values. Samples of ${state.size} have a bias of ${Number((100 * relativeBias(state.size)).toPrecision(2))}%.`}
+                        />
+                        <Derivation lines={[String.raw`n &\ge \frac{1}{t} = \frac{1}{${tolerance}} = ${needed}`]} />
                     </Field>
                     {controls(false)}
                 </div>

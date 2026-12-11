@@ -15,8 +15,9 @@ import {
 
 export const FREEDOM_SIZES = [5, 10, 25, 50];
 export const FREEDOM_STEPS = 3;
-// Sample sizes for the variance experiment, where small samples show the gap best.
-export const SAMPLE_SIZES = [2, 3, 5, 10, 25];
+// Sample sizes for the variance experiment. Small samples show the gap best;
+// large ones show it closing.
+export const SAMPLE_SIZES = [2, 3, 5, 10, 25, 50, 100];
 export const SAMPLES = 2000;
 export const FREEDOM_STATE_VERSION = 1;
 
@@ -254,3 +255,12 @@ export function varianceRuns(critter: Critter, size: number, seed: number) {
 
     return { byN, byDf, variance: sd ** 2 };
 }
+
+// Bias tolerances for the sample-size chart, as shares of the variance.
+export const TOLERANCES = [0.1, 0.05, 0.01, 0.001];
+
+// Dividing the sum of squares by n underestimates the variance by σ²/n on
+// average, so its relative bias is 1/n, and staying within a tolerance t takes
+// n ≥ 1/t.
+export const relativeBias = (n: number) => 1 / n;
+export const sizeForTolerance = (tolerance: number) => Math.ceil(1 / tolerance - 1e-9);
