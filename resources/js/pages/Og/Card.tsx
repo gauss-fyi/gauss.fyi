@@ -57,7 +57,9 @@ function SiteCard() {
                     <Sketch drawable={sketch.curve(BELL, { strokeWidth: 2.4, roughness: 0.6 })} stroke="series-1" />
                 </svg>
                 <div className="text-[110px] leading-none font-bold tracking-tight text-ink">gauss.fyi</div>
-                <p className="text-[40px] leading-tight text-ink-2">Non-normal statistics explainers</p>
+                <p className="text-[40px] leading-tight whitespace-nowrap text-ink-2">
+                    Non-normal statistics explainers
+                </p>
             </div>
         </div>
     );
