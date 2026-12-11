@@ -106,18 +106,29 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         <strong>Degrees of freedom</strong> are the number of values in a calculation that are free to
                         vary.
                     </p>
+                    <p>Suppose we have three numbers and their mean, but one number is missing:</p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`x = [1, 2, ?], \quad \bar{x} = 2`}
+                    </Tex>
+                    <p>The mean tells us what it has to be:</p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\begin{aligned} \frac{1 + 2 + x_3}{3} &= 2 \\[6pt] 1 + 2 + x_3 &= 6 \\[6pt] x_3 &= 3 \end{aligned}`}
+                    </Tex>
+                    <p>It doesn’t matter which number is missing:</p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\begin{aligned} x &= [1, ?, 3], \quad \bar{x} = 2 \\[6pt] x_2 &= 6 - 1 - 3 = 2 \end{aligned}`}
+                    </Tex>
                     <p>
-                        Suppose we know the mean of <Tex>n</Tex> values. We can set any <Tex>n - 1</Tex> of them to
-                        whatever we like, but the last one is then forced. The values have to add up to{' '}
-                        <Tex>{String.raw`n\bar{x}`}</Tex>, so the last one makes up the difference:
+                        Any two of the three numbers can be anything, but once they are set, the mean decides the third.
+                        Three numbers with a known mean have two degrees of freedom.
+                    </p>
+                    <p>
+                        The same holds for any number of values. With <Tex>n</Tex> values and their mean,{' '}
+                        <Tex>n - 1</Tex> are free, and the last one makes up the difference:
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`x_n = n\bar{x} - (x_1 + x_2 + \cdots + x_{n-1})`}
                     </Tex>
-                    <p>
-                        Once the mean is fixed, only <Tex>n - 1</Tex> values are free. It doesn’t matter which value is
-                        forced, only that one is.
-                    </p>
                     <p>
                         Deviations from the mean behave the same way. They always sum to zero, so the last deviation is
                         the negative of the sum of the others:
