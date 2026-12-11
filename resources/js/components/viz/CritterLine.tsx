@@ -27,6 +27,8 @@ interface Props {
     locked?: number;
     // Called with a critter's index when it is double-clicked.
     onPick?: (index: number) => void;
+    // Outlines the locked critter in red, when it has blocked a move.
+    lockedBlocked?: boolean;
     // A note over the data, such as "Evenly spaced".
     note?: string;
     // Extra room above the critters, for labels drawn with `over`.
@@ -74,6 +76,7 @@ export function CritterLine({
     onMove,
     locked,
     onPick,
+    lockedBlocked = false,
     note,
     headroom = 0,
     under,
@@ -245,7 +248,7 @@ export function CritterLine({
                                 height={36 * size}
                                 rx={8}
                                 strokeDasharray={isLocked ? '4 3' : undefined}
-                                className={`fill-transparent stroke-2 ${isActive || isLocked ? 'stroke-ink-3' : 'stroke-transparent'}`}
+                                className={`fill-transparent stroke-2 ${isLocked && lockedBlocked ? 'stroke-red' : isActive || isLocked ? 'stroke-ink-3' : 'stroke-transparent'}`}
                             />
                             <g
                                 transform={`scale(${isActive ? size * 1.08 : size})`}

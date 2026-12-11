@@ -26,7 +26,7 @@ import {
     setMean,
     varianceRuns,
 } from '@/lib/freedom';
-import { type Critter, type CritterId, SUBJECTS, fixed, mean } from '@/lib/spread';
+import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
 
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -54,7 +54,23 @@ export function FreedomWalkthrough({ state, update }: Props) {
 
     const { meanFixed } = state;
     // Setting the mean, by dragging or typing, fixes it.
-    const changeMean = (mean: number) => update({ values: setMean(critter, values, locked, mean), meanFixed: true });
+    // Whether the last move was cut short because the locked critter reached the end of the line.
+    const [blocked, setBlocked] = useState(false);
+    const changeMean = (target: number) => {
+        const next = setMean(critter, values, locked, target);
+        setBlocked(Math.abs(mean(next) - target) > critter.step / n / 2);
+        update({ values: next, meanFixed: true });
+    };
+    const moveCritter = (index: number, value: number) => {
+        if (!meanFixed) {
+            setBlocked(false);
+            update({ values: values.map((current, i) => (i === index ? value : current)) });
+            return;
+        }
+        const next = moveFree(critter, values, locked, index, value);
+        setBlocked(next[index] !== snap(critter, value));
+        update({ values: next });
+    };
 
     // The pairs on the line step: horizontal positions from the seed, heights as dragged.
     const [xAxis, yAxis] = axesOf(state.critter);
@@ -203,14 +219,12 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             critter={critter}
                             values={values}
                             locked={meanFixed ? locked : undefined}
-                            onPick={(index) => update({ locked: index, meanFixed: true })}
-                            onMove={(index, value) =>
-                                update({
-                                    values: meanFixed
-                                        ? moveFree(critter, values, locked, index, value)
-                                        : values.map((current, i) => (i === index ? value : current)),
-                                })
-                            }
+                            onPick={(index) => {
+                                setBlocked(false);
+                                update({ locked: index, meanFixed: true });
+                            }}
+                            onMove={moveCritter}
+                            lockedBlocked={meanFixed && blocked}
                             headroom={30}
                             over={(scale) => (
                                 <DraggableCenter
@@ -231,6 +245,11 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                     : `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
                             }
                         />
+                        <p role="status" className="min-h-5 text-center text-sm text-red">
+                            {meanFixed && blocked
+                                ? `The locked ${critter.one} is at the end of the line. Lock a different ${critter.one} to keep going.`
+                                : ''}
+                        </p>
                         <div className="flex flex-col items-center gap-3">
                             <MeanInput
                                 value={center}
@@ -249,7 +268,10 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                     label="Locked point"
                                     options={values.map((_, i) => ({ key: String(i), label: String(i + 1) }))}
                                     selected={String(locked)}
-                                    onSelect={(key) => update({ locked: Number(key) })}
+                                    onSelect={(key) => {
+                                        setBlocked(false);
+                                        update({ locked: Number(key) });
+                                    }}
                                 />
                             </Field>
                             <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
