@@ -524,6 +524,7 @@ interface MeanInputProps {
 // While it has focus, what the reader types stays as typed.
 function MeanInput({ value, places, unit, step, canDecrease, canIncrease, onChange }: MeanInputProps) {
     const [draft, setDraft] = useState<string | null>(null);
+    const roundedMean = Math.round(value / MEAN_BUTTON_STEP) * MEAN_BUTTON_STEP;
     const commit = () => {
         const parsed = Number(draft);
         if (draft !== null && draft.trim() !== '' && Number.isFinite(parsed)) onChange(parsed);
@@ -537,8 +538,8 @@ function MeanInput({ value, places, unit, step, canDecrease, canIncrease, onChan
             increaseLabel="Increase mean"
             canDecrease={canDecrease}
             canIncrease={canIncrease}
-            onDecrease={() => onChange(value - MEAN_BUTTON_STEP)}
-            onIncrease={() => onChange(value + MEAN_BUTTON_STEP)}
+            onDecrease={() => onChange(roundedMean - MEAN_BUTTON_STEP)}
+            onIncrease={() => onChange(roundedMean + MEAN_BUTTON_STEP)}
             value={
                 <label className="flex items-center gap-2">
                     Mean
