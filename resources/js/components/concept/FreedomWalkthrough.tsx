@@ -2,6 +2,7 @@ import { Choices } from '@/components/controls/Choices';
 import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
+import { Stepper } from '@/components/controls/Stepper';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { DraggableCenter } from '@/components/viz/CenterMarker';
@@ -512,12 +513,14 @@ interface MeanInputProps {
     places: number;
     unit: string;
     step: number;
+    canDecrease: boolean;
+    canIncrease: boolean;
     onChange: (mean: number) => void;
 }
 
 // A box for typing a new mean, applied on Enter or when the box loses focus.
 // While it has focus, what the reader types stays as typed.
-function MeanInput({ value, places, unit, step, onChange }: MeanInputProps) {
+function MeanInput({ value, places, unit, step, canDecrease, canIncrease, onChange }: MeanInputProps) {
     const [draft, setDraft] = useState<string | null>(null);
     const commit = () => {
         const parsed = Number(draft);
@@ -526,22 +529,33 @@ function MeanInput({ value, places, unit, step, onChange }: MeanInputProps) {
     };
 
     return (
-        <label className="flex items-center gap-2 rounded-full bg-paper-2 py-1 pr-3.5 pl-3.5 text-sm font-semibold text-ink-2">
-            Mean
-            <input
-                type="number"
-                inputMode="decimal"
-                step={step}
-                value={draft ?? value.toFixed(places)}
-                onChange={(event) => setDraft(event.target.value)}
-                onBlur={commit}
-                onKeyDown={(event) => {
-                    if (event.key === 'Enter') commit();
-                }}
-                className="w-24 rounded-lg border-2 border-rule bg-card px-2 py-0.5 text-right font-mono text-ink tabular-nums outline-none focus:border-ink"
-            />
-            <span className="font-normal">{unit}</span>
-        </label>
+        <Stepper
+            label=""
+            decreaseLabel="Decrease mean"
+            increaseLabel="Increase mean"
+            canDecrease={canDecrease}
+            canIncrease={canIncrease}
+            onDecrease={() => onChange(value - step)}
+            onIncrease={() => onChange(value + step)}
+            value={
+                <label className="flex items-center gap-2">
+                    Mean
+                    <input
+                        type="number"
+                        inputMode="decimal"
+                        step={step}
+                        value={draft ?? value.toFixed(places)}
+                        onChange={(event) => setDraft(event.target.value)}
+                        onBlur={commit}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter') commit();
+                        }}
+                        className="w-24 rounded-lg border-2 border-rule bg-card px-2 py-0.5 text-right font-mono text-ink tabular-nums outline-none focus:border-ink"
+                    />
+                    <span className="font-normal">{unit}</span>
+                </label>
+            }
+        />
     );
 }
 
@@ -683,6 +697,8 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                     places={places}
                     unit={critter.unit}
                     step={critter.step / n}
+                    canDecrease={values[locked] > critter.domain[0]}
+                    canIncrease={values[locked] < critter.domain[1]}
                     onChange={changeMean}
                 />
                 {children}

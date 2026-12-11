@@ -1,6 +1,8 @@
+import type { ReactElement } from 'react';
+
 interface Props {
     label: string;
-    value: string;
+    value: string | ReactElement;
     onDecrease: () => void;
     onIncrease: () => void;
     canDecrease: boolean;
@@ -29,9 +31,13 @@ export function Stepper(props: Props) {
             >
                 −
             </button>
-            <output aria-live="polite" className="min-w-[4ch] text-center font-mono text-ink tabular-nums">
-                {value}
-            </output>
+            {typeof value === 'string' ? (
+                <output aria-live="polite" className="min-w-[4ch] text-center font-mono text-ink tabular-nums">
+                    {value}
+                </output>
+            ) : (
+                value
+            )}
             <button
                 type="button"
                 className={button}
