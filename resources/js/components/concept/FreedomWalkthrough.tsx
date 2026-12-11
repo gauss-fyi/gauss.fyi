@@ -140,14 +140,12 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <Field
-                        heading={meanFixed ? 'A fixed mean' : 'A free mean'}
-                        hint={
-                            meanFixed
-                                ? 'Drag any point but the locked one, or drag the mean. Click the padlock to free the mean, or double-click a point to lock it.'
-                                : 'Drag any point, and the mean follows. Click the padlock to fix the mean.'
-                        }
-                    >
+                    <Field heading="Explore degrees of freedom">
+                        <p className="text-[15px] leading-relaxed text-ink-2" aria-live="polite">
+                            {meanFixed
+                                ? `Currently, the mean is fixed, so one data point is not free to vary. You can drag all but one ${critter.one}. The locked ${critter.one} moves in a deterministic way, because it is not free to vary. You can also drag the mean, or type a new one, and the locked ${critter.one} follows. Click the lock to free the mean.`
+                                : `Currently, the mean is free, so all ${n} data points are free to vary. You can drag every ${critter.one}, and the mean moves deterministically as a result of the data; you cannot move the mean when it is free. Click the lock to fix the mean.`}
+                        </p>
                         <CritterLine
                             critter={critter}
                             values={values}
