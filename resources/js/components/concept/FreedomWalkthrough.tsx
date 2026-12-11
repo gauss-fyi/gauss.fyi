@@ -144,8 +144,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         heading={meanFixed ? 'A fixed mean' : 'A free mean'}
                         hint={
                             meanFixed
-                                ? 'Drag any point but the locked one, or drag the mean. Double-click a point to lock it, or the mean to free it.'
-                                : 'Drag any point, and the mean follows. Double-click the mean to fix it.'
+                                ? 'Drag any point but the locked one, or drag the mean. Click the padlock to free the mean, or double-click a point to lock it.'
+                                : 'Drag any point, and the mean follows. Click the padlock to fix the mean.'
                         }
                     >
                         <CritterLine

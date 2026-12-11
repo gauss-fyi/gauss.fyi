@@ -10,23 +10,32 @@ interface Props {
     label: string;
     // Draws a small triangle under the number line, as if the line rested on it.
     fulcrum?: boolean;
-    // Drawn gray with a padlock beside its label, for a center held in place.
+    // Drawn gray, for a center held in place.
     fixed?: boolean;
+    // A padlock beside the label, closed when `fixed` and open when not.
+    padlock?: boolean;
 }
 
 // Roughly how wide a character of the 13px semibold label is.
 const LABEL_CHAR = 7;
 
 // A dashed line marking a center on a CritterLine, drawn with its `over` prop.
-export function CenterMarker({ scale, value, label, fulcrum = false, fixed = false }: Props) {
+// Where the label and its padlock go: the label makes room for the padlock on its left.
+export function labelLayout(scale: LineScale, value: number, label: string, padlock: boolean) {
     const x = scale.x(value);
     const anchor = x < scale.left + 60 ? 'start' : x > scale.right - 60 ? 'end' : 'middle';
-    const tone = fixed ? 'ink-3' : 'series-3';
-    // A fixed label makes room for the padlock on its left.
     const width = label.length * LABEL_CHAR;
-    const textX = fixed && anchor === 'start' ? x + 14 : fixed && anchor === 'middle' ? x + 7 : x;
+    const textX = padlock && anchor === 'start' ? x + 14 : padlock && anchor === 'middle' ? x + 7 : x;
     const textStart = anchor === 'start' ? textX : anchor === 'end' ? textX - width : textX - width / 2;
-    const lock = textStart - 9;
+
+    return { x, anchor, textX, lock: textStart - 9 } as const;
+}
+
+export function CenterMarker({ scale, value, label, fulcrum = false, fixed = false, padlock = false }: Props) {
+    const { x, anchor, textX, lock } = labelLayout(scale, value, label, padlock);
+    const tone = fixed ? 'ink-3' : 'series-3';
+    // An open padlock's shackle lifts out of the body on the left.
+    const lift = fixed ? 0 : 3.5;
 
     return (
         <g aria-hidden="true" className="pointer-events-none">
@@ -47,20 +56,20 @@ export function CenterMarker({ scale, value, label, fulcrum = false, fixed = fal
             >
                 {label}
             </text>
-            {fixed && (
+            {padlock && (
                 <>
                     <Sketch
                         drawable={sketch.curve(
                             [
-                                [lock - 2.8, scale.top - 7],
-                                [lock - 2.8, scale.top - 10.5],
-                                [lock, scale.top - 13],
-                                [lock + 2.8, scale.top - 10.5],
+                                [lock - 2.8, scale.top - 7 - lift],
+                                [lock - 2.8, scale.top - 10.5 - lift],
+                                [lock, scale.top - 13 - lift],
+                                [lock + 2.8, scale.top - 10.5 - lift],
                                 [lock + 2.8, scale.top - 7],
                             ],
                             { strokeWidth: 1.5, roughness: 0.2 },
                         )}
-                        stroke="ink-3"
+                        stroke={tone}
                     />
                     <Sketch
                         drawable={sketch.rectangle(lock - 4.5, scale.top - 7, 9, 7.5, {
@@ -69,8 +78,8 @@ export function CenterMarker({ scale, value, label, fulcrum = false, fixed = fal
                             strokeWidth: 1.2,
                             roughness: 0.2,
                         })}
-                        stroke="ink-3"
-                        fill="ink-3"
+                        stroke={tone}
+                        fill={tone}
                     />
                 </>
             )}
@@ -107,6 +116,7 @@ interface DraggableProps extends Props {
 // dragged along the line or moved with the arrow keys.
 export function DraggableCenter({ domain, step, onChange, onToggle, name, ...marker }: DraggableProps) {
     const { scale, value, label, fixed = false } = marker;
+    const { lock: lockAt } = labelLayout(scale, value, label, true);
     const [lo, hi] = domain;
     const x = scale.x(value);
     const valueAt = (event: PointerEvent<SVGGElement>) => {
@@ -144,7 +154,7 @@ export function DraggableCenter({ domain, step, onChange, onToggle, name, ...mar
             onDoubleClick={onToggle}
             onKeyDown={onKeyDown}
         >
-            <CenterMarker {...marker} />
+            <CenterMarker {...marker} padlock />
             {/* A wide, invisible strip along the line and its label, so it is easy to grab. */}
             <rect
                 x={x - 9}
@@ -153,6 +163,18 @@ export function DraggableCenter({ domain, step, onChange, onToggle, name, ...mar
                 height={scale.baseline - scale.top + 16}
                 rx={6}
                 className="fill-transparent stroke-transparent stroke-2"
+            />
+            {/* The padlock itself is a button: one click fixes or frees the center. */}
+            <rect
+                aria-hidden="true"
+                x={lockAt - 8}
+                y={scale.top - 20}
+                width={16}
+                height={21}
+                className="cursor-pointer fill-transparent"
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={onToggle}
+                onDoubleClick={(event) => event.stopPropagation()}
             />
         </g>
     );
