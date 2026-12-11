@@ -10,12 +10,23 @@ interface Props {
     label: string;
     // Draws a small triangle under the number line, as if the line rested on it.
     fulcrum?: boolean;
+    // Drawn gray with a padlock beside its label, for a center held in place.
+    fixed?: boolean;
 }
 
+// Roughly how wide a character of the 13px semibold label is.
+const LABEL_CHAR = 7;
+
 // A dashed line marking a center on a CritterLine, drawn with its `over` prop.
-export function CenterMarker({ scale, value, label, fulcrum = false }: Props) {
+export function CenterMarker({ scale, value, label, fulcrum = false, fixed = false }: Props) {
     const x = scale.x(value);
     const anchor = x < scale.left + 60 ? 'start' : x > scale.right - 60 ? 'end' : 'middle';
+    const tone = fixed ? 'ink-3' : 'series-3';
+    // A fixed label makes room for the padlock on its left.
+    const width = label.length * LABEL_CHAR;
+    const textX = fixed && anchor === 'start' ? x + 14 : fixed && anchor === 'middle' ? x + 7 : x;
+    const textStart = anchor === 'start' ? textX : anchor === 'end' ? textX - width : textX - width / 2;
+    const lock = textStart - 9;
 
     return (
         <g aria-hidden="true" className="pointer-events-none">
@@ -25,12 +36,44 @@ export function CenterMarker({ scale, value, label, fulcrum = false }: Props) {
                     roughness: 0.4,
                     disableMultiStroke: true,
                 })}
-                stroke="series-3"
+                stroke={tone}
                 dashed
             />
-            <text x={x} y={scale.top} textAnchor={anchor} className="fill-series-3 text-[13px] font-semibold">
+            <text
+                x={textX}
+                y={scale.top}
+                textAnchor={anchor}
+                className={`${fixed ? 'fill-ink-3' : 'fill-series-3'} text-[13px] font-semibold`}
+            >
                 {label}
             </text>
+            {fixed && (
+                <>
+                    <Sketch
+                        drawable={sketch.curve(
+                            [
+                                [lock - 2.8, scale.top - 7],
+                                [lock - 2.8, scale.top - 10.5],
+                                [lock, scale.top - 13],
+                                [lock + 2.8, scale.top - 10.5],
+                                [lock + 2.8, scale.top - 7],
+                            ],
+                            { strokeWidth: 1.5, roughness: 0.2 },
+                        )}
+                        stroke="ink-3"
+                    />
+                    <Sketch
+                        drawable={sketch.rectangle(lock - 4.5, scale.top - 7, 9, 7.5, {
+                            fill: 'fill',
+                            fillStyle: 'solid',
+                            strokeWidth: 1.2,
+                            roughness: 0.2,
+                        })}
+                        stroke="ink-3"
+                        fill="ink-3"
+                    />
+                </>
+            )}
             {fulcrum && (
                 <Sketch
                     drawable={sketch.polygon(
@@ -54,13 +97,16 @@ interface DraggableProps extends Props {
     // The size of one arrow-key step.
     step: number;
     onChange: (value: number) => void;
+    // Double-clicking, or Enter, fixes a free center or frees a fixed one.
+    onToggle: () => void;
     // Read by screen readers, such as "Mean".
     name: string;
 }
 
-// A CenterMarker that can be dragged along the line or moved with the arrow keys.
-export function DraggableCenter({ domain, step, onChange, name, ...marker }: DraggableProps) {
-    const { scale, value, label } = marker;
+// A center that is either free, following its data, or fixed, when it can be
+// dragged along the line or moved with the arrow keys.
+export function DraggableCenter({ domain, step, onChange, onToggle, name, ...marker }: DraggableProps) {
+    const { scale, value, label, fixed = false } = marker;
     const [lo, hi] = domain;
     const x = scale.x(value);
     const valueAt = (event: PointerEvent<SVGGElement>) => {
@@ -70,26 +116,32 @@ export function DraggableCenter({ domain, step, onChange, name, ...marker }: Dra
         return lo + fraction * (hi - lo);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            onToggle();
+            return;
+        }
         const moves: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
-        if (!(event.key in moves)) return;
+        if (!fixed || !(event.key in moves)) return;
         event.preventDefault();
         onChange(value + moves[event.key] * step);
     };
 
     return (
         <g
-            role="slider"
+            role={fixed ? 'slider' : 'button'}
             tabIndex={0}
-            aria-label={name}
-            aria-valuemin={lo}
-            aria-valuemax={hi}
-            aria-valuenow={value}
-            aria-valuetext={label}
-            className="cursor-ew-resize touch-none outline-none [&:focus-visible>rect]:stroke-focus"
-            onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+            aria-label={fixed ? `${name}, fixed` : `${name}, free`}
+            aria-valuemin={fixed ? lo : undefined}
+            aria-valuemax={fixed ? hi : undefined}
+            aria-valuenow={fixed ? value : undefined}
+            aria-valuetext={fixed ? label : undefined}
+            className={`touch-none outline-none [&:focus-visible>rect]:stroke-focus ${fixed ? 'cursor-ew-resize' : 'cursor-pointer'}`}
+            onPointerDown={fixed ? (event) => event.currentTarget.setPointerCapture(event.pointerId) : undefined}
             onPointerMove={(event) => {
-                if (event.currentTarget.hasPointerCapture(event.pointerId)) onChange(valueAt(event));
+                if (fixed && event.currentTarget.hasPointerCapture(event.pointerId)) onChange(valueAt(event));
             }}
+            onDoubleClick={onToggle}
             onKeyDown={onKeyDown}
         >
             <CenterMarker {...marker} />

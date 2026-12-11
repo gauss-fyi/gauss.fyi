@@ -24,8 +24,10 @@ export interface FreedomState {
     step: number;
     critter: CritterId;
     n: number;
-    // The critter whose value the mean forces.
+    // The critter whose value the mean forces, when the mean is fixed.
     locked: number;
+    // Whether the mean is held in place. A free mean follows every value.
+    meanFixed: boolean;
     seed: number;
     values: number[];
     // The vertical measure of each pair on the line step; the horizontal ones come from the seed.
@@ -88,6 +90,7 @@ export function defaultFreedomState(): FreedomState {
         critter,
         n,
         locked: n - 1,
+        meanFixed: true,
         seed,
         values: drawValues(measureOf(critter), n, seed),
         heights: drawPairs(critter, n, seed).map((pair) => pair.y),
@@ -128,6 +131,7 @@ export function parseFreedomState(saved: unknown): FreedomState {
         critter: subject.id,
         n,
         locked: Math.round(Math.min(n - 1, Math.max(0, number(record.locked, n - 1)))),
+        meanFixed: record.meanFixed !== false && record.meanFixed !== 0,
         seed,
         values,
         heights,
@@ -136,7 +140,7 @@ export function parseFreedomState(saved: unknown): FreedomState {
 }
 
 export function serializeFreedomState(state: FreedomState): Record<string, string | number | number[]> {
-    return { version: FREEDOM_STATE_VERSION, ...state };
+    return { version: FREEDOM_STATE_VERSION, ...state, meanFixed: state.meanFixed ? 1 : 0 };
 }
 
 type Pair = { x: number; y: number };

@@ -52,7 +52,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
         });
     };
 
-    const changeMean = (mean: number) => update({ values: setMean(critter, values, locked, mean) });
+    const { meanFixed } = state;
+    // Setting the mean, by dragging or typing, fixes it.
+    const changeMean = (mean: number) => update({ values: setMean(critter, values, locked, mean), meanFixed: true });
 
     // The pairs on the line step: horizontal positions from the seed, heights as dragged.
     const [xAxis, yAxis] = axesOf(state.critter);
@@ -139,30 +141,44 @@ export function FreedomWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     <Field
-                        heading="A fixed mean"
-                        hint="Drag any point but the locked one, or drag the mean. Double-click a point to lock it."
+                        heading={meanFixed ? 'A fixed mean' : 'A free mean'}
+                        hint={
+                            meanFixed
+                                ? 'Drag any point but the locked one, or drag the mean. Double-click a point to lock it, or the mean to free it.'
+                                : 'Drag any point, and the mean follows. Double-click the mean to fix it.'
+                        }
                     >
                         <CritterLine
                             critter={critter}
                             values={values}
-                            locked={locked}
-                            onPick={(index) => update({ locked: index })}
+                            locked={meanFixed ? locked : undefined}
+                            onPick={(index) => update({ locked: index, meanFixed: true })}
                             onMove={(index, value) =>
-                                update({ values: moveFree(critter, values, locked, index, value) })
+                                update({
+                                    values: meanFixed
+                                        ? moveFree(critter, values, locked, index, value)
+                                        : values.map((current, i) => (i === index ? value : current)),
+                                })
                             }
-                            headroom={22}
+                            headroom={30}
                             over={(scale) => (
                                 <DraggableCenter
                                     scale={scale}
                                     value={center}
                                     label={`mean = ${fixed(center, places)} ${critter.unit}`}
+                                    fixed={meanFixed}
                                     name="Mean"
                                     domain={critter.domain}
                                     step={critter.step / n}
                                     onChange={changeMean}
+                                    onToggle={() => update({ meanFixed: !meanFixed })}
                                 />
                             )}
-                            description={`${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with their mean fixed at ${fixed(center, places)} ${critter.unit}. ${capitalize(critter.one)} ${k} is locked; the others can be moved with the arrow keys.`}
+                            description={
+                                meanFixed
+                                    ? `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with their mean fixed at ${fixed(center, places)} ${critter.unit}. ${capitalize(critter.one)} ${k} is locked; the others can be moved with the arrow keys.`
+                                    : `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
+                            }
                         />
                         <div className="flex flex-col items-center gap-3">
                             <MeanInput
@@ -175,22 +191,35 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             {controls()}
                         </div>
                     </Field>
-                    <Field heading="Locked point">
-                        <Choices
-                            label="Locked point"
-                            options={values.map((_, i) => ({ key: String(i), label: String(i + 1) }))}
-                            selected={String(locked)}
-                            onSelect={(key) => update({ locked: Number(key) })}
+                    <Field heading="Degrees of freedom">
+                        <Derivation
+                            lines={
+                                meanFixed
+                                    ? [String.raw`\text{df} &= n - 1 = ${n} - 1 = ${n - 1}`]
+                                    : [String.raw`\text{df} &= n = ${n}`]
+                            }
                         />
                     </Field>
-                    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-                        <Field heading={`Point ${k}, forced by the mean`}>
-                            <Derivation lines={forcedLines(critter, values, locked, places)} />
-                        </Field>
-                        <Field heading="Its deviation">
-                            <Derivation lines={forcedDeviationLines(critter, values, locked, places)} />
-                        </Field>
-                    </div>
+                    {meanFixed && (
+                        <>
+                            <Field heading="Locked point">
+                                <Choices
+                                    label="Locked point"
+                                    options={values.map((_, i) => ({ key: String(i), label: String(i + 1) }))}
+                                    selected={String(locked)}
+                                    onSelect={(key) => update({ locked: Number(key) })}
+                                />
+                            </Field>
+                            <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+                                <Field heading={`Point ${k}, forced by the mean`}>
+                                    <Derivation lines={forcedLines(critter, values, locked, places)} />
+                                </Field>
+                                <Field heading="Its deviation">
+                                    <Derivation lines={forcedDeviationLines(critter, values, locked, places)} />
+                                </Field>
+                            </div>
+                        </>
+                    )}
                 </div>
             ),
         },
