@@ -118,9 +118,18 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} x &= [1, ?, 3], \quad \bar{x} = 2 \\[6pt] x_2 &= 6 - 1 - 3 = 2 \end{aligned}`}
                     </Tex>
+                    <p>Or the mean can be the unknown:</p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\begin{aligned} x &= [1, 2, 3], \quad \bar{x} = {?} \\[6pt] \bar{x} &= \frac{1 + 2 + 3}{3} = 2 \end{aligned}`}
+                    </Tex>
                     <p>
-                        Any two of the three numbers can be anything, but once they are set, the mean decides the third.
-                        Three numbers with a known mean have two degrees of freedom.
+                        These are restatements of the same basic problem. In each formulation, there are four quantities
+                        (three values and their mean), tied together by one equation. As long as there is only one
+                        unknown, we can solve for it.
+                    </p>
+                    <p>
+                        So once we know the mean, two of the three values are free to vary, but the third is not.
+                        Another way of putting this is that the data have two degrees of freedom: <Tex>n - 1</Tex>.
                     </p>
                     <p>
                         The same holds for any number of values. With <Tex>n</Tex> values and their mean,{' '}
