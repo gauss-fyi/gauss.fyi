@@ -44,20 +44,19 @@ export default function Card({ concept, simulation }: Props) {
     );
 }
 
-// The site's own card: Gauss beside the name and what the site is.
+// The site's own card: Gauss standing on the page, with the logo, name, and
+// what the site is set beside him along his baseline.
 function SiteCard() {
     return (
-        <div className="flex h-[630px] w-[1200px] items-center gap-20 overflow-hidden bg-paper px-24">
-            <div className="flex h-[500px] w-[400px] shrink-0 items-center justify-center rounded-[36px] bg-card px-10 py-8 shadow-[0_20px_50px_-24px_rgba(43,33,24,0.45)]">
+        <div className="flex h-[630px] w-[1200px] items-end gap-16 overflow-hidden bg-paper px-24 pb-20">
+            <div className="h-[490px] w-[380px] shrink-0">
                 <GaussPortrait />
             </div>
-            <div className="flex flex-col gap-6">
-                <div className="flex items-center gap-5 text-[96px] leading-none font-bold tracking-tight text-ink">
-                    <svg width="120" height="72" viewBox="0 0 30 18" aria-hidden="true">
-                        <Sketch drawable={sketch.curve(BELL, { strokeWidth: 2.4, roughness: 0.6 })} stroke="series-1" />
-                    </svg>
-                    gauss.fyi
-                </div>
+            <div className="flex flex-col gap-5 pb-2">
+                <svg width="150" height="90" viewBox="0 0 30 18" aria-hidden="true">
+                    <Sketch drawable={sketch.curve(BELL, { strokeWidth: 2.4, roughness: 0.6 })} stroke="series-1" />
+                </svg>
+                <div className="text-[110px] leading-none font-bold tracking-tight text-ink">gauss.fyi</div>
                 <p className="text-[40px] leading-tight text-ink-2">Non-normal statistics explainers</p>
             </div>
         </div>
