@@ -2,18 +2,37 @@ import { memo } from 'react';
 
 import { Sketch, sketch } from './rough';
 
-// Carl Friedrich Gauss in a pilgrim hat whose buckle is a normal curve. Every
-// shape is fixed, so the sketch is the same on every load.
+// Carl Friedrich Gauss in a witch's hat shaped like a bivariate normal surface,
+// smiling a normal curve. Every shape is fixed, so the sketch is the same on
+// every load.
 
 const line = { strokeWidth: 1.6, roughness: 0.8 };
 const solid = { ...line, fill: 'x', fillStyle: 'solid' };
 const hatched = { ...line, fill: 'x', fillStyle: 'hachure', hachureGap: 4, hachureAngle: -50 };
 
-// The buckle's bell, centered in a 36 × 24 frame at (62, 50).
-const BELL = Array.from({ length: 25 }, (_, i): [number, number] => {
-    const z = (i - 12) / 4;
+// The hat seen from the side: a normal curve standing on the brim, 3 SDs each way.
+const HAT_BASE = 80;
+const HAT_HEIGHT = 78;
+const HAT_SD = 20;
+const HAT = Array.from({ length: 49 }, (_, i): [number, number] => {
+    const z = (i - 24) / 8;
 
-    return [65 + i * 1.25, 70 - 15 * Math.exp((-z * z) / 2)];
+    return [80 + z * HAT_SD, HAT_BASE - HAT_HEIGHT * Math.exp((-z * z) / 2)];
+});
+
+// Contours of the surface, at a quarter, half, and three quarters of its height,
+// drawn as ellipses in perspective around the cone.
+const CONTOURS = [0.25, 0.5, 0.75].map((level) => {
+    const halfWidth = HAT_SD * Math.sqrt(-2 * Math.log(level));
+
+    return { y: HAT_BASE - HAT_HEIGHT * level, width: 2 * halfWidth, height: 0.3 * halfWidth };
+});
+
+// The mouth: a normal curve turned upside down, so its peak dips into a smile.
+const MOUTH = Array.from({ length: 17 }, (_, i): [number, number] => {
+    const z = (i - 8) / 3.4;
+
+    return [80 + z * 7, 138 + 9 * Math.exp((-z * z) / 2)];
 });
 
 // White curls on each side of the head, below the brim.
@@ -76,38 +95,22 @@ export const GaussPortrait = memo(function GaussPortrait() {
                     { ...line, seed: 8 },
                 )}
             />
-            <Sketch
-                drawable={sketch.curve(
-                    [
-                        [69, 142],
-                        [80, 148],
-                        [92, 141],
-                    ],
-                    { ...line, seed: 9 },
-                )}
-            />
+            <Sketch drawable={sketch.curve(MOUTH, { ...line, roughness: 0.4, seed: 9 })} />
 
-            {/* Pilgrim hat: crown, band, brim, and the bell-curve buckle */}
-            <Sketch
-                drawable={sketch.polygon(
-                    [
-                        [46, 8],
-                        [114, 8],
-                        [122, 80],
-                        [38, 80],
-                    ],
-                    { ...hatched, seed: 10 },
-                )}
-                fill="ink"
-            />
-            <Sketch drawable={sketch.rectangle(41, 56, 78, 20, { ...solid, seed: 11 })} fill="ink-2" />
-            <Sketch drawable={sketch.ellipse(80, 82, 140, 18, { ...hatched, seed: 12 })} fill="ink" />
-            <Sketch
-                drawable={sketch.rectangle(62, 50, 36, 24, { ...solid, strokeWidth: 2.4, seed: 13 })}
-                stroke="gold"
-                fill="card"
-            />
-            <Sketch drawable={sketch.curve(BELL, { strokeWidth: 2, roughness: 0.5, seed: 14 })} stroke="series-1" />
+            {/* The hat: a bivariate normal surface, its contours, and a brim */}
+            <Sketch drawable={sketch.polygon(HAT, { ...hatched, roughness: 0.5, seed: 10 })} fill="ink" />
+            {CONTOURS.map((contour, i) => (
+                <Sketch
+                    key={i}
+                    drawable={sketch.ellipse(80, contour.y, contour.width, contour.height, {
+                        strokeWidth: 1.4,
+                        roughness: 0.5,
+                        seed: 20 + i,
+                    })}
+                    stroke="series-1"
+                />
+            ))}
+            <Sketch drawable={sketch.ellipse(80, 82, 150, 18, { ...hatched, seed: 12 })} fill="ink" />
         </svg>
     );
 });
