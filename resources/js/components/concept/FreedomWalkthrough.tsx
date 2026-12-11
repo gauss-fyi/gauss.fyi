@@ -374,9 +374,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         ]}
                     />
                     <p>
-                        We used the sample mean to calculate each deviation. Estimating the mean from these same ten
-                        observations costs us one degree of freedom. The deviations must sum to zero, so nine of them
-                        determine the tenth, as in{' '}
+                        But wait: when calculating the deviations in each row, we used the sample mean. This means that
+                        not every one of our data points is allowed to vary, just like we showed in{' '}
                         <button
                             type="button"
                             className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
