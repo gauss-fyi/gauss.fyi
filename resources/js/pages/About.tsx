@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 
 import { Prose } from '@/components/concept/Prose';
+import { GaussPortrait } from '@/components/viz/GaussPortrait';
 import { SiteLayout } from '@/layouts/SiteLayout';
 
 interface Props {
@@ -26,7 +27,7 @@ export default function About({ page, previewingDraft }: Props) {
 
     return (
         <SiteLayout>
-            <article className="flex max-w-2xl flex-col gap-5 text-[17px] leading-relaxed text-ink-2">
+            <article className="relative flex max-w-2xl flex-col gap-5 text-[17px] leading-relaxed text-ink-2">
                 {previewingDraft && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-series-4/50 bg-series-4/10 px-4 py-2.5 text-sm text-ink">
                         <span className="font-medium">
@@ -56,6 +57,15 @@ export default function About({ page, previewingDraft }: Props) {
                     )}
                 </div>
                 {intro && <Prose text={intro.body} />}
+                {/* Beside the text column on wide screens, under the intro on narrow ones. */}
+                <figure className="flex flex-col items-center gap-1 self-center lg:absolute lg:top-2 lg:left-[calc(100%+4rem)]">
+                    <div className="h-52 w-40">
+                        <GaussPortrait />
+                    </div>
+                    <figcaption className="font-mono text-xs whitespace-nowrap text-ink-3">
+                        Gauss (not historically accurate)
+                    </figcaption>
+                </figure>
                 {sections.map((section) => (
                     <section key={section.key} className="flex flex-col gap-5">
                         <h2 id={section.key} className="mt-4 scroll-mt-6 text-2xl font-bold tracking-tight text-ink">
