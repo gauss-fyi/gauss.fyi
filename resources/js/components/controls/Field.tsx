@@ -11,7 +11,7 @@ interface Props {
 // row at a time: "Pick a subject", "How many?", "Draw a distribution".
 export function Field({ heading, hint, children }: Props) {
     return (
-        <section className="flex flex-col gap-2.5">
+        <section className="flex flex-col gap-2.5 not-first:mt-4 [.grid>&]:mt-0">
             <div className="flex flex-col gap-0.5">
                 <h3 className="text-base font-bold text-ink">{heading}</h3>
                 {hint && <p className="text-sm text-ink-3">{hint}</p>}

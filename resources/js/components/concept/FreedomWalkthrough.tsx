@@ -6,7 +6,7 @@ import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { DraggableCenter } from '@/components/viz/CenterMarker';
 import { CritterLine } from '@/components/viz/CritterLine';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
 import { DataFrame, columnName } from '@/components/viz/DataFrame';
 import { DeviationChart, squareUnit } from '@/components/viz/DeviationChart';
@@ -43,7 +43,6 @@ interface Props {
 export function FreedomWalkthrough({ state, update }: Props) {
     const critter = measureOf(state.critter);
     const { values, n, locked } = state;
-    const center = mean(values);
     const places = meanPlaces(critter, n);
     const k = locked + 1;
 
@@ -59,28 +58,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
     };
 
     const { meanFixed } = state;
-    // Setting the mean, by dragging or typing, fixes it.
-    // Whether the last move was cut short because the locked critter reached the end of the line.
-    const [blocked, setBlocked] = useState(false);
-    const changeMean = (target: number) => {
-        const next = setMean(critter, values, locked, target);
-        setBlocked(Math.abs(mean(next) - target) > critter.step / n / 2);
-        update({ values: next, meanFixed: true });
-    };
-    const lockPoint = (index: number) => {
-        setBlocked(false);
-        update({ locked: index });
-    };
-    const moveCritter = (index: number, value: number) => {
-        if (!meanFixed) {
-            setBlocked(false);
-            update({ values: values.map((current, i) => (i === index ? value : current)) });
-            return;
-        }
-        const next = moveFree(critter, values, locked, index, value);
-        setBlocked(next[index] !== snap(critter, value));
-        update({ values: next });
-    };
+    const lockPoint = (index: number) => update({ locked: index });
 
     // The pairs on the line step, as dragged.
     const [xAxis, yAxis] = axesOf(state.critter);
@@ -102,29 +80,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const squared = squareUnit(critter.unit);
     // The sample of ten on the sample standard deviation step, its mean, and the
     // point whose deviation is worked out from the others.
-    const { sample, solveFor } = state;
+    const { sample, sampleLocked, sampleMeanFixed } = state;
     const sampleMean = mean(sample);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
-    const solvingMean = solveFor === SAMPLE_OF;
-    // Whether the last edit stopped short because the solved value reached the end of the scale.
-    const [sampleBlocked, setSampleBlocked] = useState(false);
-    const setSampleValue = (index: number, value: number) => {
-        const wanted = snap(critter, value);
-        const next = solvingMean
-            ? sample.map((current, i) => (i === index ? wanted : current))
-            : moveFree(critter, sample, solveFor, index, wanted);
-        setSampleBlocked(next[index] !== wanted);
-        update({ sample: next });
-    };
-    const setSampleMean = (target: number) => {
-        const next = setMean(critter, sample, solveFor, target);
-        setSampleBlocked(Math.abs(mean(next) - target) > critter.step / SAMPLE_OF / 2);
-        update({ sample: next });
-    };
-    const solveForIndex = (index: number) => {
-        setSampleBlocked(false);
-        update({ solveFor: index });
-    };
     // The histograms reach the 99.5th percentile of the larger estimates, so a
     // large sample's narrow pile fills the chart rather than a sliver of it.
     const histogramTop = useMemo(() => {
@@ -203,79 +161,15 @@ export function FreedomWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     <Field heading="Explore degrees of freedom">
-                        <ModeCards
-                            label="Fixed or free mean"
-                            active={meanFixed}
-                            onSelect={(fixes) => update({ meanFixed: fixes })}
-                            modes={[
-                                {
-                                    key: true,
-                                    title: `Mean fixed: df = n − 1 = ${n - 1}`,
-                                    lines: [
-                                        'One data point is not free to vary.',
-                                        `Drag any ${critter.one} except the locked one.`,
-                                        `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
-                                        `Double-click any ${critter.one} to make it the locked one.`,
-                                        `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
-                                    ],
-                                },
-                                {
-                                    key: false,
-                                    title: `Mean free: df = n = ${n}`,
-                                    lines: [
-                                        `All ${n} data points are free to vary.`,
-                                        `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
-                                        'You cannot move the mean while it is free.',
-                                    ],
-                                },
-                            ]}
-                        />
-                        <p className="text-sm text-ink-3">Click the lock on the mean or either box to switch.</p>
-                        <CritterLine
+                        <FreeValues
                             critter={critter}
                             values={values}
-                            locked={meanFixed ? locked : undefined}
-                            onPick={(index) => {
-                                setBlocked(false);
-                                update({ locked: index, meanFixed: true });
-                            }}
-                            onMove={moveCritter}
-                            lockedBlocked={meanFixed && blocked}
-                            headroom={30}
-                            over={(scale) => (
-                                <DraggableCenter
-                                    scale={scale}
-                                    value={center}
-                                    label={`mean = ${fixed(center, places)} ${critter.unit}`}
-                                    fixed={meanFixed}
-                                    name="Mean"
-                                    domain={critter.domain}
-                                    step={critter.step / n}
-                                    onChange={changeMean}
-                                    onToggle={() => update({ meanFixed: !meanFixed })}
-                                />
-                            )}
-                            description={
-                                meanFixed
-                                    ? `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with their mean fixed at ${fixed(center, places)} ${critter.unit}. ${capitalize(critter.one)} ${k} is locked; the others can be moved with the arrow keys.`
-                                    : `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
-                            }
-                        />
-                        <p role="status" className="min-h-5 text-center text-sm text-red">
-                            {meanFixed && blocked
-                                ? `The locked ${critter.one} is at the end of the line. Lock a different ${critter.one} to keep going.`
-                                : ''}
-                        </p>
-                        <div className="flex flex-col items-center gap-3">
-                            <MeanInput
-                                value={center}
-                                places={places}
-                                unit={critter.unit}
-                                step={critter.step / n}
-                                onChange={changeMean}
-                            />
+                            locked={locked}
+                            meanFixed={meanFixed}
+                            onChange={(change) => update(change)}
+                        >
                             {controls()}
-                        </div>
+                        </FreeValues>
                     </Field>
                     {meanFixed && (
                         <>
@@ -440,7 +334,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             type="button"
                             className="btn btn-sm"
                             onClick={() => {
-                                setSampleBlocked(false);
                                 update({
                                     sampleSeed: state.sampleSeed + 1,
                                     sample: drawSample(critter, state.sampleSeed + 1),
@@ -515,39 +408,48 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         </button>
                         .
                     </p>
-                    <Field
-                        heading="Set any ten numbers, and the eleventh is solved"
-                        hint="Type a new weight or mean, or choose which number to solve for."
-                    >
-                        <SolveTable
+                    <Field heading="Fixed parameters when solving for a deviation">
+                        <FreeValues
                             critter={critter}
                             values={sample}
-                            places={samplePlaces}
-                            solveFor={solveFor}
-                            onSolveFor={solveForIndex}
-                            onValue={setSampleValue}
-                            onMean={setSampleMean}
+                            locked={sampleLocked}
+                            meanFixed={sampleMeanFixed}
+                            onChange={({ values: next, locked: lock, meanFixed: fixes }) =>
+                                update({
+                                    ...(next && { sample: next }),
+                                    ...(lock !== undefined && { sampleLocked: lock }),
+                                    ...(fixes !== undefined && { sampleMeanFixed: fixes }),
+                                })
+                            }
                         />
-                        <p role="status" className="min-h-5 text-sm text-red">
-                            {sampleBlocked
-                                ? `${solvingMean ? 'That' : `${capitalize(critter.one)} ${solveFor + 1}`} would leave the scale, so the change stopped at its end.`
-                                : ''}
-                        </p>
                         <DeviationChart
                             critter={critter}
                             values={sample}
                             mean={sampleMean}
                             places={samplePlaces}
-                            selected={solvingMean ? -1 : solveFor}
-                            onSelect={solveForIndex}
+                            selected={sampleMeanFixed ? sampleLocked : -1}
+                            onSelect={(index) => update({ sampleLocked: index, sampleMeanFixed: true })}
                         />
-                        <Derivation
-                            lines={
-                                solvingMean
-                                    ? meanSolveLines(critter, sample, samplePlaces)
-                                    : forcedLines(critter, sample, solveFor, samplePlaces)
-                            }
-                        />
+                        <div className="flex flex-col gap-6">
+                            <Field
+                                heading={
+                                    sampleMeanFixed
+                                        ? `${capitalize(critter.one)} ${sampleLocked + 1}, forced by the mean`
+                                        : 'The mean, from the data'
+                                }
+                            >
+                                <Derivation
+                                    lines={
+                                        sampleMeanFixed
+                                            ? forcedLines(critter, sample, sampleLocked, samplePlaces)
+                                            : meanSolveLines(critter, sample, samplePlaces)
+                                    }
+                                />
+                            </Field>
+                            <Field heading="Mean of the deviations">
+                                <Derivation lines={deviationMeanLines(critter, sample, samplePlaces)} />
+                            </Field>
+                        </div>
                     </Field>
                     <p>
                         Whether we divide the sum of squares by <Tex>n</Tex> or <Tex>n - 1</Tex> matters when the data
@@ -752,130 +654,137 @@ function meanSolveLines(critter: Critter, values: number[], places: number): str
     ];
 }
 
-interface SolveTableProps {
+// The deviations from the sample mean, which always average to zero.
+function deviationMeanLines(critter: Critter, values: number[], places: number): string[] {
+    const n = values.length;
+    const center = mean(values);
+    // Negative deviations are written as subtractions, five to a line.
+    const terms = values.map((value, i) => {
+        const d = texNumber(value - center, places);
+        if (i === 0) return d;
+
+        return d.startsWith('-') ? `- ${d.slice(1)}` : `+ ${d}`;
+    });
+    const lines = Array.from({ length: Math.ceil(n / 5) }, (_, i) => terms.slice(i * 5, i * 5 + 5).join(' '));
+    lines[0] = `(${lines[0]}`;
+    lines[lines.length - 1] += ')';
+
+    return [
+        `\\bar{d} &= \\tfrac{1}{${n}} \\textstyle\\sum_{i} (x_i - \\bar{x})`,
+        `&= \\tfrac{1}{${n}} ${lines[0]}`,
+        ...lines.slice(1).map((line) => `&\\quad ${line}`),
+        `&= \\tfrac{0}{${n}} = 0`,
+    ];
+}
+
+interface FreeValuesProps {
     critter: Critter;
     values: number[];
-    places: number;
-    // Which number is solved for: a value's index, or values.length for the mean.
-    solveFor: number;
-    onSolveFor: (index: number) => void;
-    onValue: (index: number, value: number) => void;
-    onMean: (mean: number) => void;
+    locked: number;
+    meanFixed: boolean;
+    onChange: (change: { values?: number[]; locked?: number; meanFixed?: boolean }) => void;
+    // Controls shown beside the mean box, such as the subject and sample size.
+    children?: ReactNode;
 }
 
-// The sample as a data frame whose values and mean can all be typed in, except
-// the one marked as solved, which is worked out from the rest.
-function SolveTable({ critter, values, places, solveFor, onSolveFor, onValue, onMean }: SolveTableProps) {
+// Critters on a number line with a mean that is either fixed, so one locked
+// critter is forced by the rest, or free, so it follows them all.
+function FreeValues({ critter, values, locked, meanFixed, onChange, children }: FreeValuesProps) {
+    const n = values.length;
     const center = mean(values);
-    const rows = [
-        ...values.map((value, i) => ({ key: i, id: String(i + 1), value, digits: critter.digits })),
-        { key: values.length, id: 'mean', value: center, digits: places },
-    ];
-    const cell = 'px-3 py-1.5 sm:px-5';
-
-    return (
-        <div className="flex w-fit max-w-full flex-col overflow-hidden rounded-xl border-2 border-ink bg-card shadow-[2px_2px_0_var(--color-ink)]">
-            <div className="overflow-x-auto">
-                <table className="w-full font-mono text-xs text-ink tabular-nums">
-                    <caption className="sr-only">
-                        The sample's {critter.measure} values and their mean, with one of them solved from the others
-                    </caption>
-                    <thead className="bg-paper-2">
-                        <tr>
-                            <th scope="col" className={`${cell} pt-3 pb-2 text-left font-semibold`}>
-                                {columnName(critter.one, 'id')}
-                            </th>
-                            <th scope="col" className={`${cell} pt-3 pb-2 text-right font-semibold`}>
-                                {columnName(critter.measure, critter.unit)}
-                            </th>
-                            <th scope="col" className={`${cell} pt-3 pb-2 text-right font-semibold`}>
-                                deviation
-                            </th>
-                            <th scope="col" className={`${cell} pt-3 pb-2 text-center font-semibold`}>
-                                solve_for
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.map((row) => {
-                            const solved = row.key === solveFor;
-                            const isMean = row.key === values.length;
-                            const label = isMean ? 'the mean' : `${critter.one} ${row.id}`;
-
-                            return (
-                                <tr
-                                    key={row.key}
-                                    className={`${isMean ? 'border-t-2 border-ink' : 'border-t border-rule'} ${solved ? 'bg-paper-2' : ''}`}
-                                >
-                                    <th scope="row" className={`${cell} text-left font-normal text-ink-3`}>
-                                        {row.id}
-                                    </th>
-                                    <td className={`${cell} text-right`}>
-                                        {solved ? (
-                                            <span className="text-ink-3">{fixed(row.value, row.digits)}</span>
-                                        ) : (
-                                            <NumberCell
-                                                value={row.value}
-                                                digits={row.digits}
-                                                step={isMean ? critter.step / values.length : critter.step}
-                                                label={`${capitalize(label)}'s ${critter.measure} in ${critter.unit}`}
-                                                onCommit={(value) => (isMean ? onMean(value) : onValue(row.key, value))}
-                                            />
-                                        )}
-                                    </td>
-                                    <td className={`${cell} text-right text-ink-2`}>
-                                        {isMean ? '' : fixed(row.value - center, places)}
-                                    </td>
-                                    <td className={`${cell} text-center`}>
-                                        <input
-                                            type="radio"
-                                            name="solve-for"
-                                            checked={solved}
-                                            onChange={() => onSolveFor(row.key)}
-                                            aria-label={`Solve for ${label}`}
-                                            className="size-4 accent-ink"
-                                        />
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    );
-}
-
-interface NumberCellProps {
-    value: number;
-    digits: number;
-    step: number;
-    label: string;
-    onCommit: (value: number) => void;
-}
-
-// A number typed into a table cell, applied on Enter or when the cell loses focus.
-function NumberCell({ value, digits, step, label, onCommit }: NumberCellProps) {
-    const [draft, setDraft] = useState<string | null>(null);
-    const commit = () => {
-        const parsed = Number(draft);
-        if (draft !== null && draft.trim() !== '' && Number.isFinite(parsed)) onCommit(parsed);
-        setDraft(null);
+    const places = meanPlaces(critter, n);
+    const k = locked + 1;
+    // The values a move was cut short at, because the locked critter reached the
+    // end of the line. Any later change makes a new array, which clears the note.
+    const [blockedAt, setBlockedAt] = useState<number[] | null>(null);
+    const blocked = meanFixed && blockedAt === values;
+    const changeMean = (target: number) => {
+        const next = setMean(critter, values, locked, target);
+        setBlockedAt(Math.abs(mean(next) - target) > critter.step / n / 2 ? next : null);
+        onChange({ values: next, meanFixed: true });
+    };
+    const moveCritter = (index: number, value: number) => {
+        if (!meanFixed) {
+            onChange({ values: values.map((current, i) => (i === index ? value : current)) });
+            return;
+        }
+        const next = moveFree(critter, values, locked, index, value);
+        setBlockedAt(next[index] !== snap(critter, value) ? next : null);
+        onChange({ values: next });
     };
 
     return (
-        <input
-            type="number"
-            inputMode="decimal"
-            step={step}
-            aria-label={label}
-            value={draft ?? value.toFixed(digits)}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={commit}
-            onKeyDown={(event) => {
-                if (event.key === 'Enter') commit();
-            }}
-            className="w-20 rounded-md border border-rule bg-card px-1.5 py-0.5 text-right font-mono text-ink tabular-nums outline-none focus:border-ink"
-        />
+        <>
+            <ModeCards
+                label="Fixed or free mean"
+                active={meanFixed}
+                onSelect={(fixes) => onChange({ meanFixed: fixes })}
+                modes={[
+                    {
+                        key: true,
+                        title: `Mean fixed: df = n − 1 = ${n - 1}`,
+                        lines: [
+                            'One data point is not free to vary.',
+                            `Drag any ${critter.one} except the locked one.`,
+                            `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
+                            `Double-click any ${critter.one} to make it the locked one.`,
+                            `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
+                        ],
+                    },
+                    {
+                        key: false,
+                        title: `Mean free: df = n = ${n}`,
+                        lines: [
+                            `All ${n} data points are free to vary.`,
+                            `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
+                            'You cannot move the mean while it is free.',
+                        ],
+                    },
+                ]}
+            />
+            <p className="text-sm text-ink-3">Click the lock on the mean or either box to switch.</p>
+            <CritterLine
+                critter={critter}
+                values={values}
+                locked={meanFixed ? locked : undefined}
+                onPick={(index) => onChange({ locked: index, meanFixed: true })}
+                onMove={moveCritter}
+                lockedBlocked={blocked}
+                headroom={30}
+                over={(scale) => (
+                    <DraggableCenter
+                        scale={scale}
+                        value={center}
+                        label={`mean = ${fixed(center, places)} ${critter.unit}`}
+                        fixed={meanFixed}
+                        name="Mean"
+                        domain={critter.domain}
+                        step={critter.step / n}
+                        onChange={changeMean}
+                        onToggle={() => onChange({ meanFixed: !meanFixed })}
+                    />
+                )}
+                description={
+                    meanFixed
+                        ? `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with their mean fixed at ${fixed(center, places)} ${critter.unit}. ${capitalize(critter.one)} ${k} is locked; the others can be moved with the arrow keys.`
+                        : `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
+                }
+            />
+            <p role="status" className="min-h-5 text-center text-sm text-red">
+                {blocked
+                    ? `The locked ${critter.one} is at the end of the line. Lock a different ${critter.one} to keep going.`
+                    : ''}
+            </p>
+            <div className="flex flex-col items-center gap-3">
+                <MeanInput
+                    value={center}
+                    places={places}
+                    unit={critter.unit}
+                    step={critter.step / n}
+                    onChange={changeMean}
+                />
+                {children}
+            </div>
+        </>
     );
 }

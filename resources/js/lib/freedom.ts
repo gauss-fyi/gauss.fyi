@@ -38,11 +38,12 @@ export interface FreedomState {
     lineFixed: boolean;
     // The sample size in the variance experiment.
     size: number;
-    // The sample of ten on the sample standard deviation step, its seed, and which
-    // of its eleven numbers (ten values, then the mean at index 10) is solved for.
+    // The sample of ten on the sample standard deviation step, its seed, the value
+    // its mean forces, and whether that mean is held in place.
     sampleSeed: number;
     sample: number[];
-    solveFor: number;
+    sampleLocked: number;
+    sampleMeanFixed: boolean;
 }
 
 // The subject's first measure, such as a cat's weight.
@@ -108,7 +109,8 @@ export function defaultFreedomState(): FreedomState {
         size: 3,
         sampleSeed: 3,
         sample: drawSample(measureOf(critter), 3),
-        solveFor: SAMPLE_OF - 1,
+        sampleLocked: SAMPLE_OF - 1,
+        sampleMeanFixed: true,
     };
 }
 
@@ -169,7 +171,8 @@ export function parseFreedomState(saved: unknown): FreedomState {
         size: SAMPLE_SIZES.includes(size) ? size : defaults.size,
         sampleSeed,
         sample: savedSeries(record.sample, critter, drawSample(critter, sampleSeed)),
-        solveFor: Math.round(Math.min(SAMPLE_OF, Math.max(0, number(record.solveFor, SAMPLE_OF - 1)))),
+        sampleLocked: Math.round(Math.min(SAMPLE_OF - 1, Math.max(0, number(record.sampleLocked, SAMPLE_OF - 1)))),
+        sampleMeanFixed: record.sampleMeanFixed !== false && record.sampleMeanFixed !== 0,
     };
 }
 
@@ -179,6 +182,7 @@ export function serializeFreedomState(state: FreedomState): Record<string, strin
         ...state,
         meanFixed: state.meanFixed ? 1 : 0,
         lineFixed: state.lineFixed ? 1 : 0,
+        sampleMeanFixed: state.sampleMeanFixed ? 1 : 0,
     };
 }
 
