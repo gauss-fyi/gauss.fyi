@@ -421,14 +421,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                     ...(fixes !== undefined && { sampleMeanFixed: fixes }),
                                 })
                             }
-                        />
-                        <DeviationChart
-                            critter={critter}
-                            values={sample}
-                            mean={sampleMean}
-                            places={samplePlaces}
-                            selected={sampleMeanFixed ? sampleLocked : -1}
-                            onSelect={(index) => update({ sampleLocked: index, sampleMeanFixed: true })}
+                            deviations
                         />
                         <div className="flex flex-col gap-6">
                             <Field
@@ -685,11 +678,13 @@ interface FreeValuesProps {
     onChange: (change: { values?: number[]; locked?: number; meanFixed?: boolean }) => void;
     // Controls shown beside the mean box, such as the subject and sample size.
     children?: ReactNode;
+    // Adds a chart of each critter's deviation from the mean, whose critters drag too.
+    deviations?: boolean;
 }
 
 // Critters on a number line with a mean that is either fixed, so one locked
 // critter is forced by the rest, or free, so it follows them all.
-function FreeValues({ critter, values, locked, meanFixed, onChange, children }: FreeValuesProps) {
+function FreeValues({ critter, values, locked, meanFixed, onChange, children, deviations = false }: FreeValuesProps) {
     const n = values.length;
     const center = mean(values);
     const places = meanPlaces(critter, n);
@@ -785,6 +780,18 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children }: 
                 />
                 {children}
             </div>
+            {deviations && (
+                <DeviationChart
+                    critter={critter}
+                    values={values}
+                    mean={center}
+                    places={places}
+                    selected={meanFixed ? locked : -1}
+                    onSelect={(index) => onChange({ locked: index, meanFixed: true })}
+                    onMove={moveCritter}
+                    selectedFixed={meanFixed}
+                />
+            )}
         </>
     );
 }

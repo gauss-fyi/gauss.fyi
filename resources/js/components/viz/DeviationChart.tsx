@@ -1,6 +1,6 @@
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
 
-import { type Critter as CritterInfo, fixed } from '@/lib/spread';
+import { type Critter as CritterInfo, fixed, snap } from '@/lib/spread';
 
 import { Axes, frame } from './chart';
 import { Critter } from './Critters';
@@ -24,6 +24,10 @@ interface Props {
     squared?: boolean;
     // Shades a band this far either side of the mean, such as one standard deviation.
     band?: { spread: number; label: string };
+    // Lets each critter be dragged along its row. A double-click then selects it,
+    // and with `selectedFixed` the selected critter stays where it is.
+    onMove?: (index: number, value: number) => void;
+    selectedFixed?: boolean;
 }
 
 // Past this many values, the labels are smaller and sit closer to their critters.
@@ -42,7 +46,21 @@ const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, 
 // left of it are red. With `squared`, each bar instead runs from zero to the
 // squared deviation, all on one side, in gold.
 export function DeviationChart(props: Props) {
-    const { critter, values, mean, places, selected, onSelect, sorted = false, squared = false, band } = props;
+    const {
+        critter,
+        values,
+        mean,
+        places,
+        selected,
+        onSelect,
+        sorted = false,
+        squared = false,
+        band,
+        onMove,
+        selectedFixed = false,
+    } = props;
+    const svg = useRef<SVGSVGElement>(null);
+    const [dragging, setDragging] = useState<number | null>(null);
     // A band's label and arrow need room above the rows.
     const top = band && !squared ? 58 : TOP;
     const [ref, width] = useWidth<HTMLDivElement>();
@@ -83,6 +101,15 @@ export function DeviationChart(props: Props) {
         return away ? end + room <= width : end - room < f.left + 4;
     };
 
+    const draggable = (i: number) => onMove && !squared && !(selectedFixed && i === selected);
+    const valueAt = (event: PointerEvent) => {
+        const bounds = svg.current!.getBoundingClientRect();
+        const [lo, hi] = critter.domain;
+        const fraction = (event.clientX - bounds.left - f.left) / (f.right - f.left);
+
+        return snap(critter, Math.min(hi, Math.max(lo, lo + fraction * (hi - lo))));
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
         const offset = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
         if (!offset) return;
@@ -92,7 +119,7 @@ export function DeviationChart(props: Props) {
 
     return (
         <div ref={ref}>
-            <svg width={width} height={height} className="overflow-visible select-none" aria-hidden="true">
+            <svg ref={svg} width={width} height={height} className="overflow-visible select-none" aria-hidden="true">
                 <Axes
                     frame={{ ...f, y: rowMiddle }}
                     xTicks={niceTicks(domain)}
@@ -131,7 +158,12 @@ export function DeviationChart(props: Props) {
                     const y = middle(i);
 
                     return (
-                        <g key={i} onClick={() => onSelect(i)} className="cursor-pointer">
+                        <g
+                            key={i}
+                            onClick={onMove ? undefined : () => onSelect(i)}
+                            onDoubleClick={onMove ? () => onSelect(i) : undefined}
+                            className={onMove ? undefined : 'cursor-pointer'}
+                        >
                             <rect
                                 x={f.left}
                                 y={y - row / 2}
@@ -153,7 +185,39 @@ export function DeviationChart(props: Props) {
                                 })}
                                 stroke={tone}
                             />
-                            <g transform={`translate(${end} ${y + 13 * icon}) scale(${icon})`}>
+                            <g
+                                transform={`translate(${end} ${y + 13 * icon}) scale(${icon})`}
+                                opacity={onMove && selectedFixed && isSelected ? 0.55 : undefined}
+                                className={draggable(i) ? 'cursor-ew-resize touch-none' : undefined}
+                                onPointerDown={
+                                    draggable(i)
+                                        ? (event) => {
+                                              event.currentTarget.setPointerCapture(event.pointerId);
+                                              setDragging(i);
+                                          }
+                                        : undefined
+                                }
+                                onPointerMove={
+                                    draggable(i)
+                                        ? (event) => {
+                                              if (event.currentTarget.hasPointerCapture(event.pointerId))
+                                                  onMove?.(i, valueAt(event));
+                                          }
+                                        : undefined
+                                }
+                                onPointerUp={() => setDragging(null)}
+                                onPointerCancel={() => setDragging(null)}
+                            >
+                                {draggable(i) && (
+                                    <rect
+                                        x={-22}
+                                        y={-40}
+                                        width={44}
+                                        height={44}
+                                        rx={8}
+                                        className={`fill-transparent stroke-2 ${dragging === i ? 'stroke-ink-3' : 'stroke-transparent'}`}
+                                    />
+                                )}
                                 <Critter id={critter.id} />
                             </g>
                             <text
