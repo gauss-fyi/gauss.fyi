@@ -3,8 +3,8 @@ import { memo } from 'react';
 import { Sketch, sketch } from './rough';
 
 // Carl Friedrich Gauss in a witch's hat shaped like a bivariate normal surface,
-// with a bell-curve buckle on its band, bell-curve eyebrows, a peaked-normal cravat, a skewed nose, and a
-// normal-curve smile. Every shape is fixed, so the sketch is the same on
+// with a bell-curve buckle on its band, bell-curve eyebrows, a peaked-normal cravat, a skewed nose, normal-curve
+// ears, and a normal-curve smile. Every shape is fixed, so the sketch is the same on
 // every load.
 
 const line = { strokeWidth: 1.6, roughness: 0.8 };
@@ -50,6 +50,17 @@ const bell = (x: number, y: number, width: number, height: number) =>
 
         return [x + (z * width) / 3, y - height * Math.exp((-z * z) / 2)];
     });
+
+// The ears: normal curves on their sides, peeking out between the curls, their
+// baselines tucked just inside the face.
+const ear = (side: 1 | -1) =>
+    Array.from({ length: 17 }, (_, i): [number, number] => {
+        const z = (i - 8) / 2.7;
+
+        return [80 + side * (33 + 11 * Math.exp((-z * z) / 2)), 118 + z * 4];
+    });
+const EAR_LEFT = ear(-1);
+const EAR_RIGHT = ear(1);
 
 // The cravat: a sharply peaked normal curve hanging from the collar.
 const CRAVAT = Array.from({ length: 33 }, (_, i): [number, number] => {
@@ -110,6 +121,13 @@ export const GaussPortrait = memo(function GaussPortrait() {
             {/* Hair, then the face over it */}
             {[...curls(-1), ...curls(1)].map((curl, i) => (
                 <Sketch key={i} drawable={curl} stroke="ink-3" />
+            ))}
+            {[EAR_LEFT, EAR_RIGHT].map((ear, i) => (
+                <Sketch
+                    key={i}
+                    drawable={sketch.polygon(ear, { ...solid, roughness: 0.4, seed: 30 + i })}
+                    fill="card"
+                />
             ))}
             <Sketch drawable={sketch.ellipse(80, 118, 72, 84, { ...solid, seed: 3 })} fill="card" />
 
