@@ -288,18 +288,24 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'More parameters',
-            title: 'Estimate more parameters',
+            label: 'Estimation & DF',
+            title: 'Estimation of parameters and degrees of freedom',
             slots: { n, df: n - 2 },
             body: (
                 <>
                     <p>
-                        Each quantity we estimate from the data uses up one degree of freedom. The mean is one estimate,
-                        so it leaves <Tex>n - 1</Tex>.
+                        Each quantity we estimate from the data uses up one degree of freedom. When we calculate a
+                        sample mean, that counts as one estimate, so it leaves <Tex>n - 1</Tex> degrees of freedom.
                     </p>
                     <p>
-                        A straight line through the points takes two: an intercept and a slope. Once the line is fixed,
-                        two of the points are forced, and <Tex>n - 2</Tex> are free.
+                        Now, consider if we use this data to estimate a simple least squares regression, such as below:
+                    </p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\text{${yAxis.measure}}_i = \beta_0 + \beta_1 \, \text{${xAxis.measure}}_i + \varepsilon_i`}
+                    </Tex>
+                    <p>
+                        To draw a line of best fit through the points, we need an intercept and a slope. In this case,
+                        once the line is fixed, two of the points are forced, and <Tex>n - 2</Tex> are free.
                     </p>
                     <p>
                         In general, estimating <Tex>k</Tex> parameters from <Tex>n</Tex> values leaves{' '}
