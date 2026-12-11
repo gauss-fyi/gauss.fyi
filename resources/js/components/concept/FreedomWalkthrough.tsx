@@ -102,10 +102,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
             slots: { n, free: n - 1, one: critter.one, many: critter.many },
             body: (
                 <>
-                    <p>
-                        <strong>Degrees of freedom</strong> are the number of values in a calculation that are free to
-                        vary.
-                    </p>
                     <p>Suppose we have three numbers and their mean, but one number is missing:</p>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`x = [1, 2, ?], \quad \bar{x} = 2`}
@@ -130,6 +126,10 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     <p>
                         So once we know the mean, two of the three values are free to vary, but the third is not.
                         Another way of putting this is that the data have two degrees of freedom: <Tex>n - 1</Tex>.
+                    </p>
+                    <p>
+                        <strong>Degrees of freedom</strong> are the number of values in a calculation that are free to
+                        vary.
                     </p>
                     <p>
                         The same holds for any number of values. With <Tex>n</Tex> values and their mean,{' '}
