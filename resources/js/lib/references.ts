@@ -12,7 +12,7 @@
 export interface Reference {
     // Short author list as cited: "Yengo et al.", "Hald", "NCD Risk Factor Collaboration".
     authors: string;
-    year: number | 'n.d.';
+    year: number;
     title: string;
     // Journal, publisher, or site, with volume and pages where they exist.
     venue: string;
@@ -25,17 +25,15 @@ export interface Reference {
 }
 
 export const REFERENCES = {
-    siegristVariance: {
-        authors: 'Siegrist',
-        year: 'n.d.',
-        title: 'The Sample Variance',
-        venue: 'Random, §5.5',
-        url: 'https://www.randomservices.org/random/sample/Variance.html',
-        verify: { text: 'The Standard Sample Variance' },
+    barcikowskiBrooks2025: {
+        authors: 'Barcikowski and Brooks',
+        year: 2025,
+        title: 'Random Samples, Sampling Distributions, and Point Estimates',
+        venue: 'The Stat-Pro Book: A Guide for Data Analysts, Ohio University, Ch. 10',
+        url: 'https://people.ohio.edu/brooksg/Rmarkdown/BB_Statpro_Chapter_10_2025.html#unbiased-estimate-the-variance',
+        verify: { text: 'Unbiased Estimate: The Variance' },
         supports: [
-            'Deviations from the sample mean sum to zero and have n − 1 degrees of freedom (Variance and Standard Deviation).',
-            'The sample mean minimizes the sum of squared deviations (Measures of Center and Spread).',
-            'The expected sum of squared deviations is (n − 1)σ². Sample variance is unbiased and its square root tends to underestimate σ (The Standard Sample Variance).',
+            'Dividing the sum of squared deviations from the sample mean by n − 1 gives an unbiased estimate of the population variance (Ch. 10, Unbiased Estimate: The Variance).',
         ],
     },
     hald1998: {

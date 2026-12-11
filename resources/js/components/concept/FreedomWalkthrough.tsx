@@ -363,20 +363,23 @@ export function FreedomWalkthrough({ state, update }: Props) {
             label: 'Variance bias',
             blockKey: 'variance-bias',
             title: 'Bias in the sample variance',
-            sources: ['siegristVariance'],
+            sources: ['barcikowskiBrooks2025'],
             body: (
                 <>
                     <p>
-                        Why do we divide by <Tex>n - 1</Tex>? We can compare the two estimates if we know the population
-                        variance.
+                        We lose one degree of freedom when we estimate the population mean from the sample. The
+                        deviations from the sample mean must sum to zero, so only <Tex>n - 1</Tex> of them are free to
+                        vary.
+                    </p>
+                    <p>
+                        On average, the sum of squared deviations (SS) is <Tex>n - 1</Tex> times the population
+                        variance. That’s why we divide by <Tex>n - 1</Tex>. If we divide by <Tex>n</Tex>, we
+                        underestimate the variance on average. We call this bias.
                     </p>
                     <p>
                         We draw independent observations from a uniform distribution between 2 and 8. The population
-                        mean is 5 and the population variance is 3.
-                    </p>
-                    <p>
-                        For each sample, we calculate the sum of squared deviations from the sample mean (SS). We divide
-                        that same sum by <Tex>n</Tex> and by <Tex>n - 1</Tex>.
+                        variance is 3. For each sample, we divide the same sum of squares by <Tex>n</Tex> and by{' '}
+                        <Tex>n - 1</Tex>.
                     </p>
                 </>
             ),

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { NumberControl } from '@/components/controls/NumberControl';
-import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
 import { usePrefersDark, usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { useDraws } from '@/hooks/useSimulation';
@@ -84,28 +83,6 @@ export function VarianceExperiment({ state, update }: Props) {
                 </span>
             </div>
             <VarianceResults key={`${seed}-${n}`} n={n} count={count} seed={seed} />
-            <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
-                <p>
-                    Either estimate can be too high or too low for a single sample. If we underestimate the variance on
-                    average across repeated samples, we say the estimate is biased downward.
-                </p>
-                <p>
-                    We use the same observations to estimate the mean and to measure the spread around it. The sample
-                    mean gives us the smallest possible sum of squared deviations. Unless the sample mean is exactly 5,
-                    we get a smaller sum than we would using the population mean of 5.
-                </p>
-                <p>
-                    With {n} observations per sample, we have {n - 1} {n === 2 ? 'degree' : 'degrees'} of freedom. The
-                    expected sum of squares is <Tex>{String.raw`${n - 1} \times 3 = ${(n - 1) * variance}`}</Tex>.
-                    Dividing by {n} gives us {Number(((variance * (n - 1)) / n).toFixed(3))} on average. Dividing by{' '}
-                    {n - 1} gives us 3, the population variance.
-                </p>
-                <p>
-                    Adding samples makes the averages more stable. To reduce the bias from dividing by <Tex>n</Tex>, we
-                    need more observations in each sample. At this sample size, we underestimate the variance by{' '}
-                    {Number((100 / n).toFixed(1))}% on average.
-                </p>
-            </div>
         </div>
     );
 }
