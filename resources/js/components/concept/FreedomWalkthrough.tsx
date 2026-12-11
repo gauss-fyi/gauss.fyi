@@ -29,6 +29,7 @@ import {
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
 
+import { VarianceExperiment } from './VarianceExperiment';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -100,6 +101,49 @@ export function FreedomWalkthrough({ state, update }: Props) {
                 Draw again
             </button>
         </div>
+    );
+
+    const ss = sample.reduce((sum, value) => sum + (value - sampleMean) ** 2, 0);
+    const sampleControls = (
+        <div className="flex flex-wrap items-center gap-3">
+            <Select
+                label="Subject"
+                value={state.critter}
+                options={SUBJECTS.map((subject) => ({
+                    value: subject.id,
+                    label: capitalize(subject.many),
+                }))}
+                onChange={(id) => redraw({ critter: id as CritterId })}
+            />
+            <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                    update({
+                        sampleSeed: state.sampleSeed + 1,
+                        sample: drawSample(critter, state.sampleSeed + 1),
+                    });
+                }}
+            >
+                Draw a new sample
+            </button>
+        </div>
+    );
+    const sampleLine = (deviations: boolean) => (
+        <FreeValues
+            critter={critter}
+            values={sample}
+            locked={sampleLocked}
+            meanFixed={sampleMeanFixed}
+            onChange={({ values: next, locked: lock, meanFixed: fixes }) =>
+                update({
+                    ...(next && { sample: next }),
+                    ...(lock !== undefined && { sampleLocked: lock }),
+                    ...(fixes !== undefined && { sampleMeanFixed: fixes }),
+                })
+            }
+            deviations={deviations}
+        />
     );
 
     const steps: Step[] = [
@@ -191,14 +235,162 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
         },
         {
+            label: 'The sample mean',
+            blockKey: 'sample-mean',
+            title: 'Estimating the population mean',
+            body: (
+                <>
+                    <p>We often don’t know the population mean. We estimate it with the mean of a random sample.</p>
+                    {sampleControls}
+                    <p>We draw a random sample of {SAMPLE_OF} observations from a simulated population.</p>
+                    <DataFrame
+                        caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
+                        rows={sample}
+                        columns={[
+                            {
+                                name: columnName(critter.one, 'id'),
+                                value: (_, i) => i + 1,
+                                muted: true,
+                                sortBy: (_, i) => i,
+                            },
+                            {
+                                name: columnName(critter.measure, critter.unit),
+                                value: (value) => fixed(value, critter.digits),
+                                align: 'right',
+                                sortBy: (value) => value,
+                            },
+                        ]}
+                    />
+                    <p>
+                        We calculate a mean of {fixed(sampleMean, samplePlaces)} {critter.unit}.
+                    </p>
+                    <Derivation lines={meanSolveLines(critter, sample, samplePlaces)} />
+                    <p>
+                        All ten observations can vary when we draw the sample. Once we hold the sample mean constant, we
+                        also hold the sum constant. If we know nine observations, we can calculate the tenth.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-5">
+                    {sampleLine(false)}
+                    {sampleMeanFixed && (
+                        <Field heading={`Value of point ${sampleLocked + 1} at the fixed mean`}>
+                            <Derivation lines={forcedLines(critter, sample, sampleLocked, samplePlaces)} />
+                        </Field>
+                    )}
+                </div>
+            ),
+        },
+        {
+            label: 'DF & sample SD',
+            title: 'Degrees of freedom and the sample standard deviation',
+            body: (
+                <>
+                    {sampleControls}
+                    <p>
+                        The sample mean is {fixed(sampleMean, samplePlaces)} {critter.unit}.
+                    </p>
+                    <p>
+                        To calculate the standard deviation, we first subtract the sample mean from each observation.
+                        Each difference is a deviation.
+                    </p>
+                    <DataFrame
+                        caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the sample mean`}
+                        rows={sample}
+                        columns={[
+                            {
+                                name: columnName(critter.one, 'id'),
+                                value: (_, i) => i + 1,
+                                muted: true,
+                                sortBy: (_, i) => i,
+                            },
+                            {
+                                name: columnName(critter.measure, critter.unit),
+                                value: (value) => fixed(value, critter.digits),
+                                align: 'right',
+                                sortBy: (value) => value,
+                            },
+                            {
+                                name: 'deviation',
+                                value: (value) => fixed(value - sampleMean, samplePlaces),
+                                align: 'right',
+                                sortBy: (value) => value - sampleMean,
+                            },
+                        ]}
+                    />
+                    <p>
+                        But wait: when calculating the deviations in each row, we used the sample mean. This means that
+                        not every one of our data points is allowed to vary, just like we showed in{' '}
+                        <button
+                            type="button"
+                            className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
+                            onClick={() => update({ step: 0 })}
+                        >
+                            the first step
+                        </button>
+                        .
+                    </p>
+                    <Field heading="Deviations from the sample mean">
+                        {sampleLine(true)}
+                        <Field heading="Mean of the deviations">
+                            <Derivation lines={deviationMeanLines(critter, sample, samplePlaces)} />
+                        </Field>
+                    </Field>
+                </>
+            ),
+            figure: (
+                <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
+                    <p>
+                        Even when we let the sample mean change, the deviations still sum to zero. The ten deviations
+                        have <Tex>n - 1 = 10 - 1 = 9</Tex> degrees of freedom.
+                    </p>
+                    <p>
+                        We square each deviation and add the squares. We divide the sum by the nine degrees of freedom
+                        to calculate the sample variance. Its square root is the sample standard deviation.
+                    </p>
+                    <Derivation
+                        lines={[
+                            String.raw`\text{SS} &= \sum_{i=1}^{10}(x_i - \bar{x})^2 = ${texNumber(ss, samplePlaces * 2)}`,
+                            String.raw`s^2 &= \frac{\text{SS}}{9} \approx ${texNumber(ss / 9, 3)}`,
+                            String.raw`s &= \sqrt{s^2} \approx ${texNumber(Math.sqrt(ss / 9), 3)}\text{ ${critter.unit}}`,
+                        ]}
+                    />
+                </div>
+            ),
+        },
+        {
+            label: 'Variance bias',
+            blockKey: 'variance-bias',
+            title: 'Bias in the sample variance',
+            sources: ['siegristVariance'],
+            body: (
+                <>
+                    <p>
+                        Why do we divide by <Tex>n - 1</Tex>? We can compare the two estimates if we know the population
+                        variance.
+                    </p>
+                    <p>
+                        We draw independent observations from a uniform distribution between 2 and 8. The population
+                        mean is 5 and the population variance is 3.
+                    </p>
+                    <p>
+                        For each sample, we calculate the sum of squared deviations from the sample mean (SS). We divide
+                        that same sum by <Tex>n</Tex> and by <Tex>n - 1</Tex>.
+                    </p>
+                </>
+            ),
+            figure: <VarianceExperiment state={state} update={update} />,
+        },
+        {
             label: 'Estimation & DF',
+            blockKey: 'step-2',
             title: 'Estimation of parameters and degrees of freedom',
             slots: { n, df: n - 2 },
             body: (
                 <>
                     <p>
-                        Each quantity we estimate from the data uses up one degree of freedom. When we calculate a
-                        sample mean, that counts as one estimate, so it leaves <Tex>n - 1</Tex> degrees of freedom.
+                        Estimating the mean leaves <Tex>n - 1</Tex> degrees of freedom for the deviations.
                     </p>
                     <p>
                         Now, consider if we use this data to estimate a simple least squares regression, such as below:
@@ -211,8 +403,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         once the line is fixed, two of the points are forced, and <Tex>n - 2</Tex> are free.
                     </p>
                     <p>
-                        In general, estimating <Tex>k</Tex> parameters from <Tex>n</Tex> values leaves{' '}
-                        <Tex>{String.raw`\text{df} = n - k`}</Tex>.
+                        In a linear regression with <Tex>n</Tex> observations and <Tex>k</Tex> independently estimable
+                        parameters, the residual degrees of freedom are <Tex>{String.raw`\text{df} = n - k`}</Tex>.
                     </p>
                     <table className="w-full text-[15px] tabular-nums">
                         <caption className="sr-only">Degrees of freedom left after each estimate</caption>
@@ -294,141 +486,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         {controls}
                     </Field>
                 </div>
-            ),
-        },
-        {
-            label: 'DF & sample SD',
-            title: 'Degrees of freedom and the sample standard deviation',
-            body: (
-                <>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Select
-                            label="Subject"
-                            value={state.critter}
-                            options={SUBJECTS.map((subject) => ({
-                                value: subject.id,
-                                label: capitalize(subject.many),
-                            }))}
-                            onChange={(id) => redraw({ critter: id as CritterId })}
-                        />
-                        <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => {
-                                update({
-                                    sampleSeed: state.sampleSeed + 1,
-                                    sample: drawSample(critter, state.sampleSeed + 1),
-                                });
-                            }}
-                        >
-                            Draw a new sample
-                        </button>
-                    </div>
-                    <p>We draw a random sample of {SAMPLE_OF} observations from a simulated population.</p>
-                    <DataFrame
-                        caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
-                        rows={sample}
-                        columns={[
-                            {
-                                name: columnName(critter.one, 'id'),
-                                value: (_, i) => i + 1,
-                                muted: true,
-                                sortBy: (_, i) => i,
-                            },
-                            {
-                                name: columnName(critter.measure, critter.unit),
-                                value: (value) => fixed(value, critter.digits),
-                                align: 'right',
-                                sortBy: (value) => value,
-                            },
-                        ]}
-                    />
-                    <p>
-                        We calculate a mean of {fixed(sampleMean, samplePlaces)} {critter.unit}.
-                    </p>
-                    <p>
-                        To calculate the standard deviation, we first subtract the sample mean from each observation.
-                        Each difference is a deviation.
-                    </p>
-                    <DataFrame
-                        caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the sample mean`}
-                        rows={sample}
-                        columns={[
-                            {
-                                name: columnName(critter.one, 'id'),
-                                value: (_, i) => i + 1,
-                                muted: true,
-                                sortBy: (_, i) => i,
-                            },
-                            {
-                                name: columnName(critter.measure, critter.unit),
-                                value: (value) => fixed(value, critter.digits),
-                                align: 'right',
-                                sortBy: (value) => value,
-                            },
-                            {
-                                name: 'deviation',
-                                value: (value) => fixed(value - sampleMean, samplePlaces),
-                                align: 'right',
-                                sortBy: (value) => value - sampleMean,
-                            },
-                        ]}
-                    />
-                    <p>
-                        But wait: when calculating the deviations in each row, we used the sample mean. This means that
-                        not every one of our data points is allowed to vary, just like we showed in{' '}
-                        <button
-                            type="button"
-                            className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
-                            onClick={() => update({ step: 0 })}
-                        >
-                            the first step
-                        </button>
-                        .
-                    </p>
-                    <Field heading="Deviations from the sample mean">
-                        <FreeValues
-                            critter={critter}
-                            values={sample}
-                            locked={sampleLocked}
-                            meanFixed={sampleMeanFixed}
-                            onChange={({ values: next, locked: lock, meanFixed: fixes }) =>
-                                update({
-                                    ...(next && { sample: next }),
-                                    ...(lock !== undefined && { sampleLocked: lock }),
-                                    ...(fixes !== undefined && { sampleMeanFixed: fixes }),
-                                })
-                            }
-                            deviations
-                        />
-                        <div className="flex flex-col gap-6">
-                            <Field
-                                heading={
-                                    sampleMeanFixed
-                                        ? `Value of point ${sampleLocked + 1} at the fixed mean`
-                                        : 'Sample mean'
-                                }
-                            >
-                                <Derivation
-                                    lines={
-                                        sampleMeanFixed
-                                            ? forcedLines(critter, sample, sampleLocked, samplePlaces)
-                                            : meanSolveLines(critter, sample, samplePlaces)
-                                    }
-                                />
-                            </Field>
-                            <Field heading="Mean of the deviations">
-                                <Derivation lines={deviationMeanLines(critter, sample, samplePlaces)} />
-                            </Field>
-                        </div>
-                    </Field>
-                </>
-            ),
-            figure: (
-                <p className="max-w-2xl leading-relaxed text-ink-2">
-                    Even when we let the sample mean change, the deviations still sum to zero. The ten deviations we use
-                    to calculate the sample standard deviation have <Tex>n - 1 = 10 - 1 = 9</Tex> degrees of freedom.
-                </p>
             ),
         },
     ];

@@ -12,7 +12,7 @@
 export interface Reference {
     // Short author list as cited: "Yengo et al.", "Hald", "NCD Risk Factor Collaboration".
     authors: string;
-    year: number;
+    year: number | 'n.d.';
     title: string;
     // Journal, publisher, or site, with volume and pages where they exist.
     venue: string;
@@ -25,6 +25,19 @@ export interface Reference {
 }
 
 export const REFERENCES = {
+    siegristVariance: {
+        authors: 'Siegrist',
+        year: 'n.d.',
+        title: 'The Sample Variance',
+        venue: 'Random, §5.5',
+        url: 'https://www.randomservices.org/random/sample/Variance.html',
+        verify: { text: 'The Standard Sample Variance' },
+        supports: [
+            'Deviations from the sample mean sum to zero and have n − 1 degrees of freedom (Variance and Standard Deviation).',
+            'The sample mean minimizes the sum of squared deviations (Measures of Center and Spread).',
+            'The expected sum of squared deviations is (n − 1)σ². Sample variance is unbiased and its square root tends to underestimate σ (The Standard Sample Variance).',
+        ],
+    },
     hald1998: {
         authors: 'Hald',
         year: 1998,

@@ -14,8 +14,13 @@ import {
 } from '@/lib/spread';
 
 export const FREEDOM_SIZES = [5, 10, 25, 50];
-export const FREEDOM_STEPS = 3;
-export const FREEDOM_STATE_VERSION = 1;
+export const FREEDOM_STEPS = 5;
+export const FREEDOM_STATE_VERSION = 2;
+// Concept, regression, and sample SD in the original walkthrough.
+const STEPS_FROM_V1 = [0, 4, 2];
+
+export const MAX_VARIANCE_SAMPLES = 10_000;
+export const MAX_SAMPLE_SIZE = 100;
 
 export interface FreedomState {
     step: number;
@@ -38,6 +43,8 @@ export interface FreedomState {
     sample: number[];
     sampleLocked: number;
     sampleMeanFixed: boolean;
+    sampleSize: number;
+    sampleCount: number;
 }
 
 // The subject's first measure, such as a cat's weight.
@@ -104,6 +111,8 @@ export function defaultFreedomState(): FreedomState {
         sample: drawSample(measureOf(critter), 3),
         sampleLocked: SAMPLE_OF - 1,
         sampleMeanFixed: true,
+        sampleSize: 3,
+        sampleCount: 1,
     };
 }
 
@@ -149,8 +158,12 @@ export function parseFreedomState(saved: unknown): FreedomState {
     );
     const sampleSeed = Math.round(Math.max(0, number(record.sampleSeed, defaults.sampleSeed)));
 
+    const step = Math.round(Math.min(FREEDOM_STEPS - 1, Math.max(0, number(record.step, 0))));
+    const legacy = record.version === 1 || record.version === undefined;
     return {
-        step: Math.round(Math.min(FREEDOM_STEPS - 1, Math.max(0, number(record.step, 0)))),
+        step: legacy ? (STEPS_FROM_V1[step] ?? 0) : step,
+        sampleSize: Math.round(Math.min(MAX_SAMPLE_SIZE, Math.max(2, number(record.sampleSize, defaults.sampleSize)))),
+        sampleCount: Math.round(Math.min(MAX_VARIANCE_SAMPLES, Math.max(1, number(record.sampleCount, 1)))),
         critter: subject.id,
         n,
         locked: Math.round(Math.min(n - 1, Math.max(0, number(record.locked, n - 1)))),
