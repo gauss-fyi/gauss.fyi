@@ -11,7 +11,6 @@ import { useMemo, useState } from 'react';
 import { DataFrame, columnName } from '@/components/viz/DataFrame';
 import { DeviationChart, squareUnit } from '@/components/viz/DeviationChart';
 import { Histogram } from '@/components/viz/Histogram';
-import { LinePlot } from '@/components/viz/LinePlot';
 import { PairPlot } from '@/components/viz/PairPlot';
 import { axesOf } from '@/lib/covariance';
 import {
@@ -20,7 +19,6 @@ import {
     SAMPLE_SIZES,
     SAMPLES,
     SAMPLE_OF,
-    TOLERANCES,
     drawPairs,
     drawSample,
     drawValues,
@@ -29,9 +27,7 @@ import {
     measureOf,
     moveFree,
     moveOnLine,
-    relativeBias,
     setMean,
-    sizeForTolerance,
     varianceRuns,
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
@@ -58,6 +54,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
             values: drawValues(measureOf(next.critter), next.n, next.seed),
             across: drawPairs(next.critter, next.n, next.seed).map((pair) => pair.x),
             heights: drawPairs(next.critter, next.n, next.seed).map((pair) => pair.y),
+            sample: drawSample(measureOf(next.critter), next.sampleSeed),
         });
     };
 
@@ -105,10 +102,29 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const squared = squareUnit(critter.unit);
     // The sample of ten on the sample standard deviation step, its mean, and the
     // point whose deviation is worked out from the others.
-    const sample = useMemo(() => drawSample(critter, state.sampleSeed), [critter, state.sampleSeed]);
+    const { sample, solveFor } = state;
     const sampleMean = mean(sample);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
-    const [forced, setForced] = useState(SAMPLE_OF - 1);
+    const solvingMean = solveFor === SAMPLE_OF;
+    // Whether the last edit stopped short because the solved value reached the end of the scale.
+    const [sampleBlocked, setSampleBlocked] = useState(false);
+    const setSampleValue = (index: number, value: number) => {
+        const wanted = snap(critter, value);
+        const next = solvingMean
+            ? sample.map((current, i) => (i === index ? wanted : current))
+            : moveFree(critter, sample, solveFor, index, wanted);
+        setSampleBlocked(next[index] !== wanted);
+        update({ sample: next });
+    };
+    const setSampleMean = (target: number) => {
+        const next = setMean(critter, sample, solveFor, target);
+        setSampleBlocked(Math.abs(mean(next) - target) > critter.step / SAMPLE_OF / 2);
+        update({ sample: next });
+    };
+    const solveForIndex = (index: number) => {
+        setSampleBlocked(false);
+        update({ solveFor: index });
+    };
     // The histograms reach the 99.5th percentile of the larger estimates, so a
     // large sample's narrow pile fills the chart rather than a sliver of it.
     const histogramTop = useMemo(() => {
@@ -116,9 +132,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
 
         return Math.max(1.3 * runs.variance, sorted[Math.floor(0.995 * (sorted.length - 1))]);
     }, [runs]);
-    // The bias tolerance on the sample-size chart, and the n it takes.
-    const [tolerance, setTolerance] = useState(0.05);
-    const needed = sizeForTolerance(tolerance);
     const varianceDigits = critter.digits + 2;
 
     const controls = (sized = true) => (
@@ -408,7 +421,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'DF & sampling distribution',
+            label: 'DF & sample SD',
             title: 'Degrees of freedom and the sample standard deviation',
             slots: { size: state.size },
             body: (
@@ -426,7 +439,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         <button
                             type="button"
                             className="btn btn-sm"
-                            onClick={() => update({ sampleSeed: state.sampleSeed + 1 })}
+                            onClick={() => {
+                                setSampleBlocked(false);
+                                update({
+                                    sampleSeed: state.sampleSeed + 1,
+                                    sample: drawSample(critter, state.sampleSeed + 1),
+                                });
+                            }}
                         >
                             Draw a new sample
                         </button>
@@ -496,15 +515,40 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         </button>
                         .
                     </p>
-                    <DeviationChart
-                        critter={critter}
-                        values={sample}
-                        mean={sampleMean}
-                        places={samplePlaces}
-                        selected={forced}
-                        onSelect={setForced}
-                    />
-                    <Derivation lines={sampleForcedLines(critter, sample, forced, samplePlaces)} />
+                    <Field
+                        heading="Set any ten numbers, and the eleventh is solved"
+                        hint="Type a new weight or mean, or choose which number to solve for."
+                    >
+                        <SolveTable
+                            critter={critter}
+                            values={sample}
+                            places={samplePlaces}
+                            solveFor={solveFor}
+                            onSolveFor={solveForIndex}
+                            onValue={setSampleValue}
+                            onMean={setSampleMean}
+                        />
+                        <p role="status" className="min-h-5 text-sm text-red">
+                            {sampleBlocked
+                                ? `${solvingMean ? 'That' : `${capitalize(critter.one)} ${solveFor + 1}`} would leave the scale, so the change stopped at its end.`
+                                : ''}
+                        </p>
+                        <DeviationChart
+                            critter={critter}
+                            values={sample}
+                            mean={sampleMean}
+                            places={samplePlaces}
+                            selected={solvingMean ? -1 : solveFor}
+                            onSelect={solveForIndex}
+                        />
+                        <Derivation
+                            lines={
+                                solvingMean
+                                    ? meanSolveLines(critter, sample, samplePlaces)
+                                    : forcedLines(critter, sample, solveFor, samplePlaces)
+                            }
+                        />
+                    </Field>
                     <p>
                         Whether we divide the sum of squares by <Tex>n</Tex> or <Tex>n - 1</Tex> matters when the data
                         are a sample from a larger population.
@@ -523,12 +567,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         <Tex>\sigma^2</Tex>. On average the estimate equals <Tex>{String.raw`(n - 1)/n`}</Tex> of{' '}
                         <Tex>\sigma^2</Tex>. Dividing by the remaining degrees of freedom (<Tex>n - 1</Tex>) removes the
                         bias. This is called Bessel’s correction.
-                    </p>
-                    <p>
-                        The bias shrinks as sample size grows. Dividing by <Tex>n</Tex> underestimates the variance by{' '}
-                        <Tex>{String.raw`\sigma^2 / n`}</Tex> on average (<Tex>1/n</Tex> of the variance). That is a
-                        third with 3 values, a tenth with 10, and a hundredth with 100. Keeping the bias within a
-                        tolerance <Tex>t</Tex> requires <Tex>{String.raw`n \ge 1/t`}</Tex>.
                     </p>
                     <p>
                         Bessel’s correction makes the sample variance unbiased. The sample standard deviation (its
@@ -583,48 +621,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 String.raw`\text{mean of } \tfrac{\text{SS}}{n-1} &= ${averageByDf.toFixed(varianceDigits)} \approx \sigma^2`,
                             ]}
                         />
-                    </Field>
-                    <Field heading="How large a sample keeps the bias small?">
-                        <Choices
-                            label="Bias tolerance"
-                            options={TOLERANCES.map((t) => ({ key: String(t), label: `${t * 100}%` }))}
-                            selected={String(tolerance)}
-                            onSelect={(key) => setTolerance(Number(key))}
-                        />
-                        <LinePlot
-                            xDomain={[Math.log10(2), Math.log10(2000)]}
-                            yDomain={[Math.log10(0.05), Math.log10(60)]}
-                            xTicks={[2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].map(Math.log10)}
-                            yTicks={[0.1, 1, 10, 50].map(Math.log10)}
-                            formatX={(v) => String(Math.round(10 ** v))}
-                            formatY={(v) => `${Number((10 ** v).toPrecision(2))}%`}
-                            xLabel="values per sample, n"
-                            yLabel="bias of dividing by n"
-                            height={260}
-                            lines={[
-                                {
-                                    points: Array.from({ length: 61 }, (_, i) => {
-                                        const v = Math.log10(2) + (i / 60) * (Math.log10(2000) - Math.log10(2));
-                                        return [v, Math.log10(100 * relativeBias(10 ** v))] as [number, number];
-                                    }),
-                                    tone: 'series-1',
-                                },
-                            ]}
-                            horizontals={[
-                                { value: Math.log10(tolerance * 100), label: `${tolerance * 100}%`, tone: 'gold' },
-                            ]}
-                            verticals={[{ value: Math.log10(needed), label: `n = ${needed}`, tone: 'gold' }]}
-                            points={[
-                                {
-                                    x: Math.log10(state.size),
-                                    y: Math.log10(100 * relativeBias(state.size)),
-                                    tone: 'series-3',
-                                    label: `${state.size} per sample: ${Number((100 * relativeBias(state.size)).toPrecision(2))}%`,
-                                },
-                            ]}
-                            description={`The bias of dividing the sum of squares by n (1/n of the variance) falls as n grows. Keeping it within ${tolerance * 100}% requires at least ${needed} values. Samples of ${state.size} have a bias of ${Number((100 * relativeBias(state.size)).toPrecision(2))}%.`}
-                        />
-                        <Derivation lines={[String.raw`n &\ge \frac{1}{t} = \frac{1}{${tolerance}} = ${needed}`]} />
                     </Field>
                     {controls(false)}
                 </div>
@@ -745,16 +741,141 @@ function MeanInput({ value, places, unit, step, onChange }: MeanInputProps) {
     );
 }
 
-// One deviation in the sample worked out from the other nine, which it must
-// balance because deviations from the sample mean sum to zero.
-function sampleForcedLines(critter: Critter, values: number[], index: number, places: number): string[] {
-    const k = index + 1;
-    const center = mean(values);
-    const others = values.filter((_, i) => i !== index).map((value) => value - center);
-    const rest = others.reduce((sum, d) => sum + d, 0);
+// The mean worked out from all ten values, when it is the number solved for.
+function meanSolveLines(critter: Critter, values: number[], places: number): string[] {
+    const n = values.length;
+    const total = values.reduce((sum, value) => sum + value, 0);
 
     return [
-        `d_{${k}} &= -\\textstyle\\sum_{i \\ne ${k}} d_i`,
-        `&= -(${texNumber(rest, places)}) = ${texNumber(-rest, places)}\\text{ ${critter.unit}}`,
+        String.raw`\bar{x} &= \frac{x_1 + x_2 + \cdots + x_{${n}}}{${n}}`,
+        String.raw`&= \frac{${texNumber(total, critter.digits)}}{${n}} = ${texNumber(total / n, places)}\text{ ${critter.unit}}`,
     ];
+}
+
+interface SolveTableProps {
+    critter: Critter;
+    values: number[];
+    places: number;
+    // Which number is solved for: a value's index, or values.length for the mean.
+    solveFor: number;
+    onSolveFor: (index: number) => void;
+    onValue: (index: number, value: number) => void;
+    onMean: (mean: number) => void;
+}
+
+// The sample as a data frame whose values and mean can all be typed in, except
+// the one marked as solved, which is worked out from the rest.
+function SolveTable({ critter, values, places, solveFor, onSolveFor, onValue, onMean }: SolveTableProps) {
+    const center = mean(values);
+    const rows = [
+        ...values.map((value, i) => ({ key: i, id: String(i + 1), value, digits: critter.digits })),
+        { key: values.length, id: 'mean', value: center, digits: places },
+    ];
+    const cell = 'px-3 py-1.5 sm:px-5';
+
+    return (
+        <div className="flex w-fit max-w-full flex-col overflow-hidden rounded-xl border-2 border-ink bg-card shadow-[2px_2px_0_var(--color-ink)]">
+            <div className="overflow-x-auto">
+                <table className="w-full font-mono text-xs text-ink tabular-nums">
+                    <caption className="sr-only">
+                        The sample's {critter.measure} values and their mean, with one of them solved from the others
+                    </caption>
+                    <thead className="bg-paper-2">
+                        <tr>
+                            <th scope="col" className={`${cell} pt-3 pb-2 text-left font-semibold`}>
+                                {columnName(critter.one, 'id')}
+                            </th>
+                            <th scope="col" className={`${cell} pt-3 pb-2 text-right font-semibold`}>
+                                {columnName(critter.measure, critter.unit)}
+                            </th>
+                            <th scope="col" className={`${cell} pt-3 pb-2 text-right font-semibold`}>
+                                deviation
+                            </th>
+                            <th scope="col" className={`${cell} pt-3 pb-2 text-center font-semibold`}>
+                                solve_for
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((row) => {
+                            const solved = row.key === solveFor;
+                            const isMean = row.key === values.length;
+                            const label = isMean ? 'the mean' : `${critter.one} ${row.id}`;
+
+                            return (
+                                <tr
+                                    key={row.key}
+                                    className={`${isMean ? 'border-t-2 border-ink' : 'border-t border-rule'} ${solved ? 'bg-paper-2' : ''}`}
+                                >
+                                    <th scope="row" className={`${cell} text-left font-normal text-ink-3`}>
+                                        {row.id}
+                                    </th>
+                                    <td className={`${cell} text-right`}>
+                                        {solved ? (
+                                            <span className="text-ink-3">{fixed(row.value, row.digits)}</span>
+                                        ) : (
+                                            <NumberCell
+                                                value={row.value}
+                                                digits={row.digits}
+                                                step={isMean ? critter.step / values.length : critter.step}
+                                                label={`${capitalize(label)}'s ${critter.measure} in ${critter.unit}`}
+                                                onCommit={(value) => (isMean ? onMean(value) : onValue(row.key, value))}
+                                            />
+                                        )}
+                                    </td>
+                                    <td className={`${cell} text-right text-ink-2`}>
+                                        {isMean ? '' : fixed(row.value - center, places)}
+                                    </td>
+                                    <td className={`${cell} text-center`}>
+                                        <input
+                                            type="radio"
+                                            name="solve-for"
+                                            checked={solved}
+                                            onChange={() => onSolveFor(row.key)}
+                                            aria-label={`Solve for ${label}`}
+                                            className="size-4 accent-ink"
+                                        />
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}
+
+interface NumberCellProps {
+    value: number;
+    digits: number;
+    step: number;
+    label: string;
+    onCommit: (value: number) => void;
+}
+
+// A number typed into a table cell, applied on Enter or when the cell loses focus.
+function NumberCell({ value, digits, step, label, onCommit }: NumberCellProps) {
+    const [draft, setDraft] = useState<string | null>(null);
+    const commit = () => {
+        const parsed = Number(draft);
+        if (draft !== null && draft.trim() !== '' && Number.isFinite(parsed)) onCommit(parsed);
+        setDraft(null);
+    };
+
+    return (
+        <input
+            type="number"
+            inputMode="decimal"
+            step={step}
+            aria-label={label}
+            value={draft ?? value.toFixed(digits)}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commit}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') commit();
+            }}
+            className="w-20 rounded-md border border-rule bg-card px-1.5 py-0.5 text-right font-mono text-ink tabular-nums outline-none focus:border-ink"
+        />
+    );
 }

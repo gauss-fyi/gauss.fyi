@@ -38,8 +38,11 @@ export interface FreedomState {
     lineFixed: boolean;
     // The sample size in the variance experiment.
     size: number;
-    // The seed for the sample of ten on the sample standard deviation step.
+    // The sample of ten on the sample standard deviation step, its seed, and which
+    // of its eleven numbers (ten values, then the mean at index 10) is solved for.
     sampleSeed: number;
+    sample: number[];
+    solveFor: number;
 }
 
 // The subject's first measure, such as a cat's weight.
@@ -104,6 +107,8 @@ export function defaultFreedomState(): FreedomState {
         lineFixed: true,
         size: 3,
         sampleSeed: 3,
+        sample: drawSample(measureOf(critter), 3),
+        solveFor: SAMPLE_OF - 1,
     };
 }
 
@@ -128,11 +133,12 @@ export function parseFreedomState(saved: unknown): FreedomState {
     const [xAxis, yAxis] = axesOf(subject.id);
     const drawn = drawPairs(subject.id, n, seed);
     const savedSeries = (saved: unknown, axis: Critter, fallback: number[]) => {
+        const length = fallback.length;
         const series = Array.isArray(saved)
             ? saved.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
             : [];
 
-        return series.length === n
+        return series.length === length
             ? series.map((value) => Math.min(axis.domain[1], Math.max(axis.domain[0], value)))
             : fallback;
     };
@@ -147,6 +153,7 @@ export function parseFreedomState(saved: unknown): FreedomState {
         drawn.map((pair) => pair.y),
     );
     const size = number(record.size, defaults.size);
+    const sampleSeed = Math.round(Math.max(0, number(record.sampleSeed, defaults.sampleSeed)));
 
     return {
         step: Math.round(Math.min(FREEDOM_STEPS - 1, Math.max(0, number(record.step, 0)))),
@@ -160,7 +167,9 @@ export function parseFreedomState(saved: unknown): FreedomState {
         heights,
         lineFixed: record.lineFixed !== false && record.lineFixed !== 0,
         size: SAMPLE_SIZES.includes(size) ? size : defaults.size,
-        sampleSeed: Math.round(Math.max(0, number(record.sampleSeed, defaults.sampleSeed))),
+        sampleSeed,
+        sample: savedSeries(record.sample, critter, drawSample(critter, sampleSeed)),
+        solveFor: Math.round(Math.min(SAMPLE_OF, Math.max(0, number(record.solveFor, SAMPLE_OF - 1)))),
     };
 }
 
@@ -259,15 +268,6 @@ export function varianceRuns(critter: Critter, size: number, seed: number) {
 
     return { byN, byDf, variance: sd ** 2 };
 }
-
-// Bias tolerances for the sample-size chart, as shares of the variance.
-export const TOLERANCES = [0.1, 0.05, 0.01, 0.001];
-
-// Dividing the sum of squares by n underestimates the variance by σ²/n on
-// average, so its relative bias is 1/n, and staying within a tolerance t takes
-// n ≥ 1/t.
-export const relativeBias = (n: number) => 1 / n;
-export const sizeForTolerance = (tolerance: number) => Math.ceil(1 / tolerance - 1e-9);
 
 // The sample on the sample standard deviation step always has ten values.
 export const SAMPLE_OF = 10;
