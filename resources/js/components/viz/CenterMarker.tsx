@@ -10,7 +10,7 @@ interface Props {
     label: string;
     // Draws a small triangle under the number line, as if the line rested on it.
     fulcrum?: boolean;
-    // Drawn gray, for a center held in place.
+    // A center held in place, which can then be dragged.
     fixed?: boolean;
     // A padlock beside the label, closed when `fixed` and open when not.
     padlock?: boolean;
@@ -33,7 +33,10 @@ export function labelLayout(scale: LineScale, value: number, label: string, padl
 
 export function CenterMarker({ scale, value, label, fulcrum = false, fixed = false, padlock = false }: Props) {
     const { x, anchor, textX, lock } = labelLayout(scale, value, label, padlock);
-    const tone = fixed ? 'ink-3' : 'series-3';
+    // Green marks what can be moved: a fixed mean can be dragged, and a free mean's
+    // open padlock can be clicked to fix it. A free mean itself follows the data, so it is gray.
+    const tone = padlock && !fixed ? 'ink-3' : 'series-3';
+    const lockTone = fixed ? 'ink-3' : 'series-3';
     // An open padlock's shackle lifts out of the body on the left.
     const lift = fixed ? 0 : 3.5;
 
@@ -52,7 +55,7 @@ export function CenterMarker({ scale, value, label, fulcrum = false, fixed = fal
                 x={textX}
                 y={scale.top}
                 textAnchor={anchor}
-                className={`${fixed ? 'fill-ink-3' : 'fill-series-3'} text-[13px] font-semibold`}
+                className={`${tone === 'ink-3' ? 'fill-ink-3' : 'fill-series-3'} text-[13px] font-semibold`}
             >
                 {label}
             </text>
@@ -69,7 +72,7 @@ export function CenterMarker({ scale, value, label, fulcrum = false, fixed = fal
                             ],
                             { strokeWidth: 1.5, roughness: 0.2 },
                         )}
-                        stroke={tone}
+                        stroke={lockTone}
                     />
                     <Sketch
                         drawable={sketch.rectangle(lock - 4.5, scale.top - 7, 9, 7.5, {
@@ -78,8 +81,8 @@ export function CenterMarker({ scale, value, label, fulcrum = false, fixed = fal
                             strokeWidth: 1.2,
                             roughness: 0.2,
                         })}
-                        stroke={tone}
-                        fill={tone}
+                        stroke={lockTone}
+                        fill={lockTone}
                     />
                 </>
             )}

@@ -2,7 +2,7 @@
 
 Sketches from 2026-12-11. Built so far: covariance (seven steps) and degrees of
 freedom (`/concepts/degrees-of-freedom/free-values`, flagged off in production)
-with three steps: Fix the mean, More parameters (a least-squares line that
+with three steps: Free to vary, More parameters (a least-squares line that
 locks two points), and DF & sampling distribution (2,000 samples, variance by
 n and by n − 1). Its text is a placeholder for Erik to rewrite.
 

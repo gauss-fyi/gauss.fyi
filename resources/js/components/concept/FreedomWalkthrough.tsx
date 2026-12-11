@@ -102,8 +102,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
 
     const steps: Step[] = [
         {
-            label: 'Fix the mean',
-            title: 'Fix the mean',
+            label: 'Free to vary',
+            title: 'Free to vary',
             slots: { n, free: n - 1, one: critter.one, many: critter.many },
             body: (
                 <>
