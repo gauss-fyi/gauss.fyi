@@ -63,6 +63,10 @@ export function FreedomWalkthrough({ state, update }: Props) {
         setBlocked(Math.abs(mean(next) - target) > critter.step / n / 2);
         update({ values: next, meanFixed: true });
     };
+    const lockPoint = (index: number) => {
+        setBlocked(false);
+        update({ locked: index });
+    };
     const moveCritter = (index: number, value: number) => {
         if (!meanFixed) {
             setBlocked(false);
@@ -240,15 +244,26 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     {meanFixed && (
                         <>
                             <Field heading="Locked point">
-                                <Choices
-                                    label="Locked point"
-                                    options={values.map((_, i) => ({ key: String(i), label: String(i + 1) }))}
-                                    selected={String(locked)}
-                                    onSelect={(key) => {
-                                        setBlocked(false);
-                                        update({ locked: Number(key) });
-                                    }}
-                                />
+                                {n <= 10 ? (
+                                    <Choices
+                                        label="Locked point"
+                                        options={values.map((_, i) => ({ key: String(i), label: String(i + 1) }))}
+                                        selected={String(locked)}
+                                        onSelect={(key) => lockPoint(Number(key))}
+                                    />
+                                ) : (
+                                    <Select
+                                        label="Locked point"
+                                        mono
+                                        className="self-start"
+                                        value={String(locked)}
+                                        options={values.map((_, i) => ({
+                                            value: String(i),
+                                            label: `${capitalize(critter.one)} ${i + 1}`,
+                                        }))}
+                                        onChange={(key) => lockPoint(Number(key))}
+                                    />
+                                )}
                             </Field>
                             <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
                                 <Field heading={`Point ${k}, forced by the mean`}>
@@ -491,7 +506,9 @@ function forcedLines(critter: Critter, values: number[], locked: number, places:
     const others = values.filter((_, i) => i !== locked);
     const rest = others.reduce((sum, value) => sum + value, 0);
     const unit = `\\text{ ${critter.unit}}`;
-    const terms = others.map((value) => texNumber(value, critter.digits));
+    // Long sums show their first and last three terms.
+    const shown = others.map((value) => texNumber(value, critter.digits));
+    const terms = shown.length > 10 ? [...shown.slice(0, 3), '\\cdots', ...shown.slice(-3)] : shown;
     terms[0] = `(${terms[0]}`;
     terms[terms.length - 1] += ')';
 

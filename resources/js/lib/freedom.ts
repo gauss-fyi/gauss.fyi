@@ -13,7 +13,7 @@ import {
     subjectById,
 } from '@/lib/spread';
 
-export const FREEDOM_SIZES = [5, 10];
+export const FREEDOM_SIZES = [5, 10, 25, 50];
 export const FREEDOM_STEPS = 3;
 // Sample sizes for the variance experiment, where small samples show the gap best.
 export const SAMPLE_SIZES = [2, 3, 5, 10, 25];
