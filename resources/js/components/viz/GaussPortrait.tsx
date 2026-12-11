@@ -49,14 +49,18 @@ const CRAVAT = Array.from({ length: 33 }, (_, i): [number, number] => {
     return [80 + z * 6, 158 + 28 * Math.exp((-z * z) / 2)];
 });
 
-// The nose: a steep, right-skewed density, t³e^(−3t) peaking at t = 1, rising
-// from a baseline at the nostrils.
-const NOSE = Array.from({ length: 33 }, (_, i): [number, number] => {
-    const t = i / 8;
-    const density = t ** 3 * Math.exp(3 - 3 * t);
+// The nose: a steep, skewed density, t³e^(−3t) peaking at t = 1, turned on its
+// side. Its baseline runs up the bridge, so the peak is the tip and the long
+// tail climbs to the brow; a short stroke to the right is the nostril.
+const NOSE: [number, number][] = [
+    [86, 131],
+    ...Array.from({ length: 28 }, (_, i): [number, number] => {
+        const t = 0.6 + i / 8;
+        const density = t ** 3 * Math.exp(3 - 3 * t);
 
-    return [75 + t * 4, 132 - 22 * density];
-});
+        return [83 - 9 * density, 133 - t * 4.8];
+    }),
+];
 
 // The mouth: a normal curve turned upside down, so its peak dips into a smile.
 const MOUTH = Array.from({ length: 17 }, (_, i): [number, number] => {
