@@ -1,4 +1,3 @@
-import { Cite } from '@/components/cite/Cite';
 import { Choices } from '@/components/controls/Choices';
 import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
@@ -319,7 +318,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
             label: 'DF & sample SD',
             title: 'Degrees of freedom and the sample standard deviation',
             slots: { size: state.size },
-            sources: ['siegristVariance', 'weissteinBessel'],
             body: (
                 <>
                     <div className="flex flex-wrap items-center gap-3">
@@ -396,8 +394,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         ]}
                     />
                     <p>
-                        The deviations sum to zero because we subtracted the sample mean from every observation. We can
-                        use this total to find a missing deviation just as we used the mean to find a missing value in{' '}
+                        We used the sample mean to calculate each deviation. Estimating the mean from these same ten
+                        observations costs us one degree of freedom. The deviations must sum to zero, so nine of them
+                        determine the tenth, as in{' '}
                         <button
                             type="button"
                             className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
@@ -443,49 +442,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             </Field>
                         </div>
                     </Field>
-                    <p>
-                        When we let the mean change, all ten observations can vary freely. The deviations still sum to
-                        zero. Once we know nine deviations, the tenth must equal the negative of their sum. In a sample
-                        of size <Tex>n</Tex>, the deviations have <Tex>n - 1</Tex> degrees of freedom{' '}
-                        <Cite id="siegristVariance" />.
-                    </p>
-                    <h3 className="text-lg font-semibold text-ink">Sample variance and standard deviation</h3>
-                    <p>
-                        We square each deviation and add the squares. To calculate the sample variance <Tex>s^2</Tex>,
-                        we divide this sum of squares (SS) by the degrees of freedom. We take the square root to get the
-                        sample standard deviation <Tex>s</Tex> <Cite id="siegristVariance" />.
-                    </p>
-                    <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\begin{aligned}
-                            \text{SS} &= \sum_{i=1}^{n}(x_i - \bar{x})^2 \\[6pt]
-                            s^2 &= \frac{\text{SS}}{n-1} = \frac{\text{SS}}{9} \\[6pt]
-                            s &= \sqrt{s^2}
-                        \end{aligned}`}
-                    </Tex>
-                    <h3 className="text-lg font-semibold text-ink">Bessel’s correction</h3>
-                    <p>
-                        The sample mean minimizes the sum of squared deviations. Whenever the sample mean differs from
-                        the population mean, we get a smaller sum of squares using the sample mean{' '}
-                        <Cite id="siegristVariance" />.
-                    </p>
-                    <p>
-                        For random samples of ten, the average sum of squares is nine times the population variance{' '}
-                        <Cite id="siegristVariance" />. Dividing by ten gives us 90% of the population variance on
-                        average. Dividing by nine gives us 100%. We call this adjustment Bessel’s correction{' '}
-                        <Cite id="weissteinBessel" />.
-                    </p>
-                    <p>
-                        The sample variance is therefore an unbiased estimate of the population variance. Taking the
-                        square root introduces some bias. On average, the sample standard deviation underestimates the
-                        population standard deviation <Cite id="siegristVariance" />.
-                    </p>
                     <h3 className="text-lg font-semibold text-ink">Variance estimates across samples</h3>
                     <p>
                         We draw {SAMPLES.toLocaleString()} random samples from a normal population with known variance{' '}
-                        <Tex>\sigma^2</Tex>. For each sample, we calculate both estimates. With{' '}
-                        <Tex>{`n = ${state.size}`}</Tex>, dividing by <Tex>n</Tex> gives us{' '}
-                        {Number(((100 * (state.size - 1)) / state.size).toFixed(1))}% of the population variance on
-                        average <Cite id="weissteinBessel" />.
+                        <Tex>\sigma^2</Tex>. For each sample, we add the squared deviations from the sample mean. We
+                        divide this sum of squares (SS) by <Tex>n</Tex> for the first estimate and by the degrees of
+                        freedom <Tex>n - 1</Tex> for the second. The square root of the second estimate is the sample
+                        standard deviation.
                     </p>
                 </>
             ),
