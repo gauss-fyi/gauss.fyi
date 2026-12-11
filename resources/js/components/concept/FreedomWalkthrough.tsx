@@ -6,18 +6,15 @@ import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { DraggableCenter } from '@/components/viz/CenterMarker';
 import { CritterLine } from '@/components/viz/CritterLine';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { DataFrame, columnName } from '@/components/viz/DataFrame';
-import { DeviationChart, squareUnit } from '@/components/viz/DeviationChart';
-import { Histogram } from '@/components/viz/Histogram';
+import { DeviationChart } from '@/components/viz/DeviationChart';
 import { PairPlot } from '@/components/viz/PairPlot';
 import { axesOf } from '@/lib/covariance';
 import {
     FREEDOM_SIZES,
     type FreedomState,
-    SAMPLE_SIZES,
-    SAMPLES,
     SAMPLE_OF,
     drawPairs,
     drawSample,
@@ -28,7 +25,6 @@ import {
     moveFree,
     moveOnLine,
     setMean,
-    varianceRuns,
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
 
@@ -73,26 +69,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const pinned = lockedPair(pairs);
     const line = fitLine(pairs);
 
-    // The variance experiment: many samples from a known population.
-    const runs = useMemo(() => varianceRuns(critter, state.size, state.seed), [critter, state.size, state.seed]);
-    const averageByN = runs.byN.reduce((sum, value) => sum + value, 0) / SAMPLES;
-    const averageByDf = runs.byDf.reduce((sum, value) => sum + value, 0) / SAMPLES;
-    const squared = squareUnit(critter.unit);
     // The sample of ten on the sample standard deviation step, its mean, and the
     // point whose deviation is worked out from the others.
     const { sample, sampleLocked, sampleMeanFixed } = state;
     const sampleMean = mean(sample);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
-    // The histograms reach the 99.5th percentile of the larger estimates, so a
-    // large sample's narrow pile fills the chart rather than a sliver of it.
-    const histogramTop = useMemo(() => {
-        const sorted = Float64Array.from(runs.byDf).sort();
 
-        return Math.max(1.3 * runs.variance, sorted[Math.floor(0.995 * (sorted.length - 1))]);
-    }, [runs]);
-    const varianceDigits = critter.digits + 2;
-
-    const controls = (sized = true) => (
+    const controls = (
         <div className="flex flex-wrap items-center justify-center gap-3">
             <Select
                 label="Subject"
@@ -103,17 +86,15 @@ export function FreedomWalkthrough({ state, update }: Props) {
                 }))}
                 onChange={(id) => redraw({ critter: id as CritterId })}
             />
-            {sized && (
-                <Select
-                    label="How many"
-                    value={String(n)}
-                    options={FREEDOM_SIZES.map((size) => ({
-                        value: String(size),
-                        label: `${size} ${critter.many}`,
-                    }))}
-                    onChange={(size) => redraw({ n: Number(size), locked: Number(size) - 1 })}
-                />
-            )}
+            <Select
+                label="How many"
+                value={String(n)}
+                options={FREEDOM_SIZES.map((size) => ({
+                    value: String(size),
+                    label: `${size} ${critter.many}`,
+                }))}
+                onChange={(size) => redraw({ n: Number(size), locked: Number(size) - 1 })}
+            />
             <button type="button" className="btn btn-sm" onClick={() => redraw({ seed: state.seed + 1 })}>
                 Draw again
             </button>
@@ -168,7 +149,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             meanFixed={meanFixed}
                             onChange={(change) => update(change)}
                         >
-                            {controls()}
+                            {controls}
                         </FreeValues>
                     </Field>
                     {meanFixed && (
@@ -309,7 +290,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                     : `${n} ${critter.many} by ${xAxis.measure} and ${yAxis.measure}, with a least-squares line re-estimated as any of them moves.`
                             }
                         />
-                        {controls()}
+                        {controls}
                     </Field>
                 </div>
             ),
@@ -317,7 +298,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
         {
             label: 'DF & sample SD',
             title: 'Degrees of freedom and the sample standard deviation',
-            slots: { size: state.size },
             body: (
                 <>
                     <div className="flex flex-wrap items-center gap-3">
@@ -442,66 +422,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             </Field>
                         </div>
                     </Field>
-                    <h3 className="text-lg font-semibold text-ink">Variance estimates across samples</h3>
-                    <p>
-                        We draw {SAMPLES.toLocaleString()} random samples from a normal population with known variance{' '}
-                        <Tex>\sigma^2</Tex>. For each sample, we add the squared deviations from the sample mean. We
-                        divide this sum of squares (SS) by <Tex>n</Tex> for the first estimate and by the degrees of
-                        freedom <Tex>n - 1</Tex> for the second. The square root of the second estimate is the sample
-                        standard deviation.
-                    </p>
                 </>
             ),
             figure: (
-                <div className="flex flex-col gap-8">
-                    <Field heading="Sample size">
-                        <Choices
-                            label="Sample size"
-                            options={SAMPLE_SIZES.map((size) => ({ key: String(size), label: String(size) }))}
-                            selected={String(state.size)}
-                            onSelect={(key) => update({ size: Number(key) })}
-                        />
-                    </Field>
-                    {(
-                        [
-                            ['Sum of squares ÷ n', runs.byN],
-                            ['Sum of squares ÷ (n − 1)', runs.byDf],
-                        ] as const
-                    ).map(([heading, values], i) => (
-                        <Field key={heading} heading={heading}>
-                            <Histogram
-                                values={values}
-                                count={SAMPLES}
-                                domain={[0, histogramTop]}
-                                bins={42}
-                                markers={[
-                                    {
-                                        value: runs.variance,
-                                        label: `true σ² = ${fixed(runs.variance, varianceDigits)}`,
-                                    },
-                                    {
-                                        value: i === 0 ? averageByN : averageByDf,
-                                        label: `mean of ${i === 0 ? 'SS/n' : 'SS/(n − 1)'} = ${fixed(i === 0 ? averageByN : averageByDf, varianceDigits)}`,
-                                        tone: 'series-3',
-                                    },
-                                ]}
-                                label={`variance estimate (${squared})`}
-                                format={(tick) => String(Number(tick.toFixed(4)))}
-                                description={`${SAMPLES.toLocaleString()} variance estimates from samples of ${state.size} ${critter.many}. Each is the sum of squares divided by ${heading.includes('− 1') ? 'n − 1' : 'n'}.`}
-                            />
-                        </Field>
-                    ))}
-                    <Field heading={`Average estimates across ${SAMPLES.toLocaleString()} samples`}>
-                        <Derivation
-                            lines={[
-                                String.raw`\sigma^2 &= ${runs.variance.toFixed(varianceDigits)}`,
-                                String.raw`\text{mean of } \tfrac{\text{SS}}{n} &= ${averageByN.toFixed(varianceDigits)} \approx \tfrac{n-1}{n}\sigma^2 = ${(((state.size - 1) / state.size) * runs.variance).toFixed(varianceDigits)}`,
-                                String.raw`\text{mean of } \tfrac{\text{SS}}{n-1} &= ${averageByDf.toFixed(varianceDigits)} \approx \sigma^2`,
-                            ]}
-                        />
-                    </Field>
-                    {controls(false)}
-                </div>
+                <p className="max-w-2xl leading-relaxed text-ink-2">
+                    Even when we let the sample mean change, the deviations still sum to zero. The ten deviations we use
+                    to calculate the sample standard deviation have <Tex>n - 1 = 10 - 1 = 9</Tex> degrees of freedom.
+                </p>
             ),
         },
     ];

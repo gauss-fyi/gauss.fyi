@@ -15,10 +15,6 @@ import {
 
 export const FREEDOM_SIZES = [5, 10, 25, 50];
 export const FREEDOM_STEPS = 3;
-// Sample sizes for the variance experiment. Small samples show the gap best;
-// large ones show it closing.
-export const SAMPLE_SIZES = [2, 3, 5, 10, 25, 50, 100];
-export const SAMPLES = 2000;
 export const FREEDOM_STATE_VERSION = 1;
 
 export interface FreedomState {
@@ -36,8 +32,6 @@ export interface FreedomState {
     heights: number[];
     // Whether the least-squares line is held in place. A free line follows the points.
     lineFixed: boolean;
-    // The sample size in the variance experiment.
-    size: number;
     // The sample of ten on the sample standard deviation step, its seed, the value
     // its mean forces, and whether that mean is held in place.
     sampleSeed: number;
@@ -106,7 +100,6 @@ export function defaultFreedomState(): FreedomState {
         across: drawPairs(critter, n, seed).map((pair) => pair.x),
         heights: drawPairs(critter, n, seed).map((pair) => pair.y),
         lineFixed: true,
-        size: 3,
         sampleSeed: 3,
         sample: drawSample(measureOf(critter), 3),
         sampleLocked: SAMPLE_OF - 1,
@@ -154,7 +147,6 @@ export function parseFreedomState(saved: unknown): FreedomState {
         yAxis,
         drawn.map((pair) => pair.y),
     );
-    const size = number(record.size, defaults.size);
     const sampleSeed = Math.round(Math.max(0, number(record.sampleSeed, defaults.sampleSeed)));
 
     return {
@@ -168,7 +160,6 @@ export function parseFreedomState(saved: unknown): FreedomState {
         across,
         heights,
         lineFixed: record.lineFixed !== false && record.lineFixed !== 0,
-        size: SAMPLE_SIZES.includes(size) ? size : defaults.size,
         sampleSeed,
         sample: savedSeries(record.sample, critter, drawSample(critter, sampleSeed)),
         sampleLocked: Math.round(Math.min(SAMPLE_OF - 1, Math.max(0, number(record.sampleLocked, SAMPLE_OF - 1)))),
@@ -245,32 +236,12 @@ export function moveOnLine(critter: CritterId, pairs: Pair[], index: number, y: 
     return inside(moved[a]) && inside(moved[b]) ? moved : pairs;
 }
 
-// The population on the variance step: normal, centered on the measure's
+// The population on the sample standard deviation step: normal, centered on the measure's
 // range, with an SD of an eighth of it.
 export function populationOf(critter: Critter): { mean: number; sd: number } {
     const [lo, hi] = critter.domain;
 
     return { mean: (lo + hi) / 2, sd: (hi - lo) / 8 };
-}
-
-// Many samples of `size` from the population, each with its sum of squares
-// divided by n and by n − 1.
-export function varianceRuns(critter: Critter, size: number, seed: number) {
-    const { mean, sd } = populationOf(critter);
-    const random = seeded(seed + 101);
-    const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
-    const byN = new Float64Array(SAMPLES);
-    const byDf = new Float64Array(SAMPLES);
-
-    for (let s = 0; s < SAMPLES; s++) {
-        const sample = Array.from({ length: size }, () => mean + sd * normal());
-        const center = sample.reduce((sum, value) => sum + value, 0) / size;
-        const ss = sample.reduce((sum, value) => sum + (value - center) ** 2, 0);
-        byN[s] = ss / size;
-        byDf[s] = ss / (size - 1);
-    }
-
-    return { byN, byDf, variance: sd ** 2 };
 }
 
 // The sample on the sample standard deviation step always has ten values.
