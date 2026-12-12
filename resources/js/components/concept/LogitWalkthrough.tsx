@@ -34,6 +34,7 @@ import {
 } from '@/lib/logit';
 import type { Stats } from '@/lib/stats';
 
+import { ReproduceAnalysis } from './ReproduceAnalysis';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -740,6 +741,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                             />
                         </>
                     )}
+                    <ReproduceAnalysis example="o-ring-data" />
                 </div>
             ),
         },

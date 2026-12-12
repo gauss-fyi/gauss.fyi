@@ -20,6 +20,8 @@
         "precheck": "npm run build:wasm:dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
+        "examples:refresh": "npm run examples:check -- --refresh",
+        "examples:check": "node --experimental-strip-types --no-warnings scripts/examples.mjs",
         "refs:check": "node --experimental-strip-types --no-warnings .agents/skills/citations/scripts/verify-references.mjs",
         "og:images": "node scripts/og-images.mjs"
     },

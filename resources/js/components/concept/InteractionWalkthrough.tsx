@@ -39,6 +39,7 @@ import {
     useLogistic,
     useSimpleSlopes,
 } from './useInteractionModel';
+import { ReproduceAnalysis } from './ReproduceAnalysis';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -242,6 +243,7 @@ export function InteractionWalkthrough({ state, update, model, seed }: Props) {
                                 : undefined
                         }
                     />
+                    <ReproduceAnalysis example="blood-pressure" />
                 </Figure>
             ),
         },
