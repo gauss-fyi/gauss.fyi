@@ -110,10 +110,7 @@ export function VarianceExample({ state, update }: Props) {
                                 Sample mean
                             </th>
                             {samples.map((sample, j) => (
-                                <td
-                                    key={j}
-                                    className={sample.error === 0 ? 'bg-gold/20 font-semibold text-ink' : undefined}
-                                >
+                                <td key={j} className={sample.error === 0 ? 'font-semibold text-ink' : undefined}>
                                     {sample.sampleMean}
                                 </td>
                             ))}
@@ -126,7 +123,7 @@ export function VarianceExample({ state, update }: Props) {
                                 <td key={j}>{error === 0 ? 0 : error > 0 ? `+${error}` : `−${-error}`}</td>
                             ))}
                         </tr>
-                        <tr className="border-t border-rule bg-gold/15 font-semibold text-ink">
+                        <tr className="border-t border-rule font-semibold text-ink">
                             <th scope="row" className="py-2 text-left">
                                 SS around the population mean ({populationMean})
                             </th>

@@ -204,7 +204,7 @@ function VarianceResults({
                                 {row.label}
                             </th>
                             <td>{fixed(row.data[count - 1], 3)}</td>
-                            <td className="bg-paper-2 font-semibold">{fixed(row.average, 3)}</td>
+                            <td className="font-semibold">{fixed(row.average, 3)}</td>
                             <td>{fixed(row.expected, 3)}</td>
                         </tr>
                     ))}
