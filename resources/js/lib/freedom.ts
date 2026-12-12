@@ -43,8 +43,21 @@ export interface FreedomState {
     sample: number[];
     sampleLocked: number;
     sampleMeanFixed: boolean;
+    populationMean: number;
+    errorSize: number;
     sampleSize: number;
     sampleCount: number;
+}
+
+// Shift the same five observations so that only the sampling error changes.
+export function varianceExamples(populationMean: number, errorSize: number) {
+    return [-errorSize, 0, errorSize].map((error) => {
+        const sampleMean = populationMean + error;
+        const observations = [-1, -0.5, 0, 0.5, 1].map((offset) => sampleMean + offset);
+        const ss = (center: number) => observations.reduce((sum, x) => sum + (x - center) ** 2, 0);
+
+        return { observations, sampleMean, error, populationSS: ss(populationMean), sampleSS: ss(sampleMean) };
+    });
 }
 
 // The subject's first measure, such as a cat's weight.
@@ -111,7 +124,9 @@ export function defaultFreedomState(): FreedomState {
         sample: drawSample(measureOf(critter), 3),
         sampleLocked: SAMPLE_OF - 1,
         sampleMeanFixed: true,
-        sampleSize: 3,
+        populationMean: 5,
+        errorSize: 1,
+        sampleSize: 5,
         sampleCount: 1,
     };
 }
@@ -162,6 +177,8 @@ export function parseFreedomState(saved: unknown): FreedomState {
     const legacy = record.version === 1 || record.version === undefined;
     return {
         step: legacy ? (STEPS_FROM_V1[step] ?? 0) : step,
+        populationMean: Math.round(Math.min(15, Math.max(3, number(record.populationMean, defaults.populationMean)))),
+        errorSize: Math.round(2 * Math.min(2, Math.max(0, number(record.errorSize, defaults.errorSize)))) / 2,
         sampleSize: Math.round(Math.min(MAX_SAMPLE_SIZE, Math.max(2, number(record.sampleSize, defaults.sampleSize)))),
         sampleCount: Math.round(Math.min(MAX_VARIANCE_SAMPLES, Math.max(1, number(record.sampleCount, 1)))),
         critter: subject.id,

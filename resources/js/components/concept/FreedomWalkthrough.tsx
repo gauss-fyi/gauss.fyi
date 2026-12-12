@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import { Choices } from '@/components/controls/Choices';
 import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
@@ -30,6 +29,7 @@ import {
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
 
+import { VarianceExample } from './VarianceExample';
 import { VarianceExperiment } from './VarianceExperiment';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -375,60 +375,21 @@ export function FreedomWalkthrough({ state, update }: Props) {
             level: 'Intermediate',
             blockKey: 'variance-bias',
             title: 'Bias in the sample variance',
-            sources: ['barcikowskiBrooks2025'],
+            sources: ['barcikowskiBrooksMean2025', 'barcikowskiBrooks2025'],
             body: (
                 <>
-                    <p>
-                        We want to estimate the population variance from a random sample. When we use the sample mean to
-                        calculate the deviations, we lose one degree of freedom. If we divide by <Tex>n</Tex>, we
-                        underestimate the variance on average.
-                    </p>
-                    <h3 className="mt-3 text-lg font-semibold text-ink">The sampling distribution of the mean</h3>
-                    <p>
-                        What do we mean by “on average”? Let’s draw many samples of the same size from the same
-                        population. We calculate a mean for each sample. The distribution of those means across all
-                        possible samples is the{' '}
-                        <Link
-                            href="/concepts/sampling-distributions/averages#add-sample-means"
-                            className="text-series-1 underline underline-offset-2"
-                        >
-                            sampling distribution of the mean
-                        </Link>
-                        .
-                    </p>
-                    <p>
-                        Some sample means are too high and others are too low. Across all possible samples, these errors
-                        cancel out. The average of the sample means is the population mean.
-                    </p>
-                    <h3 className="mt-3 text-lg font-semibold text-ink">The source of the bias</h3>
-                    <p>
-                        What happens if we also estimate the variance in each sample? Whether the sample mean is too
-                        high or too low, using it in place of the population mean reduces the sum of squared deviations.
-                        The errors in the mean cancel out, but the reductions in the sum of squares don’t.
-                    </p>
-                    <p>
-                        The variance estimates have their own sampling distribution. If we divide by <Tex>n</Tex>, the
-                        average estimate is too low. We correct this bias by dividing by the remaining <Tex>n - 1</Tex>{' '}
-                        degrees of freedom.
-                    </p>
+                    <VarianceExample state={state} update={update} />
                     <details>
                         <summary className="cursor-pointer font-semibold text-ink">
                             The calculation behind the correction
                         </summary>
                         <p className="my-3">
-                            For example, the mean of 4, 6, and 8 is 6. If the population mean is 5, we can calculate the
-                            sum of squares (SS) both ways.
+                            The decrease in SS is the sample size times the squared difference between the means. For
+                            the sample on the left, we get
                         </p>
-                        <Derivation
-                            lines={[
-                                String.raw`\text{SS around 5} &= (4-5)^2 + (6-5)^2 + (8-5)^2 = 11`,
-                                String.raw`\text{SS around 6} &= (4-6)^2 + (6-6)^2 + (8-6)^2 = 8`,
-                            ]}
-                        />
-                        <p className="my-3">
-                            The decrease is the sample size times the squared difference between the means. Here we get{' '}
-                            <Tex>{String.raw`3 \times (6-5)^2 = 3`}</Tex>.
-                        </p>
+                        <Tex
+                            display
+                        >{String.raw`5 \times (${state.populationMean - state.errorSize} - ${state.populationMean})^2 = ${5 * state.errorSize ** 2}`}</Tex>
                         <p className="my-3">
                             Each deviation from the population mean is the sum of two differences. When we square and
                             add them, the cross terms cancel because the deviations from the sample mean sum to zero.
@@ -463,20 +424,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             ]}
                         />
                     </details>
-                    <h3 className="mt-3 text-lg font-semibold text-ink">Comparing variance estimates across samples</h3>
-                    <p>
-                        In the simulation, we draw independent observations from a uniform distribution between 2 and 8.
-                        The population variance is 3. Each dot represents one sample’s variance estimate. We use the
-                        same samples in both plots, dividing the sum of squares (SS) by <Tex>n</Tex> in the first and by{' '}
-                        <Tex>n - 1</Tex> in the second.
-                    </p>
                 </>
             ),
             figure: <VarianceExperiment state={state} update={update} />,
         },
         {
             label: 'Estimation & DF',
-            level: 'Intermediate',
+            level: 'Beginner',
             blockKey: 'step-2',
             title: 'Estimation of parameters and degrees of freedom',
             slots: { n, df: n - 2 },

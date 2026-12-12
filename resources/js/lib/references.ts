@@ -25,6 +25,17 @@ export interface Reference {
 }
 
 export const REFERENCES = {
+    barcikowskiBrooksMean2025: {
+        authors: 'Barcikowski and Brooks',
+        year: 2025,
+        title: 'Parametric Tests for Single Groups and Data Transformations',
+        venue: 'The Stat-Pro Book: A Guide for Data Analysts, Ohio University, Ch. 12',
+        url: 'https://people.ohio.edu/brooksg/Rmarkdown/BB_Statpro_Chapter_12_2025.html#construct-a-confidence-interval-and-calculate-an-actual-effect-size.',
+        verify: { text: 'Equation 12-5' },
+        supports: [
+            'The one-sample t interval for the population mean uses the estimated standard error s/√n (Ch. 12, equation 12-5).',
+        ],
+    },
     barcikowskiBrooks2025: {
         authors: 'Barcikowski and Brooks',
         year: 2025,
