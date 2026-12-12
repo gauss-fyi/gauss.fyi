@@ -2,7 +2,7 @@ import type { Concept } from '@/types/concept';
 
 const bars = { Beginner: 1, Intermediate: 2, Advanced: 3 };
 
-export function StepLevel({ level, compact = false }: { level: Concept['level']; compact?: boolean }) {
+export function DifficultyLevel({ level, compact = false }: { level: Concept['level']; compact?: boolean }) {
     const unit = compact ? 2 : 3;
 
     return (

@@ -2,11 +2,11 @@ import { usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { SourceList } from '@/components/cite/Cite';
+import { DifficultyLevel } from '@/components/site/DifficultyLevel';
 import type { ReferenceId } from '@/lib/references';
 import type { Concept, ConceptPageProps, ResolvedPage } from '@/types/concept';
 
 import { InlineProse, Prose, type ProseSlots, extractReferenceIds } from './Prose';
-import { StepLevel } from './StepLevel';
 
 export interface Step {
     // Short name for the step list, e.g. "One sighting".
@@ -128,7 +128,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                                 </span>
                                 <span className="flex-1 leading-snug">{s.label}</span>
                                 <span className="flex h-5 items-center">
-                                    <StepLevel level={levelOf(s)} compact />
+                                    <DifficultyLevel level={levelOf(s)} compact />
                                 </span>
                             </button>
                         </li>
@@ -158,7 +158,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                         >
                             {step.title}
                         </h2>
-                        <StepLevel level={levelOf(step)} />
+                        <DifficultyLevel level={levelOf(step)} />
                     </div>
                     <div className="flex max-w-2xl flex-col gap-4 text-[16px] leading-relaxed text-ink-2">
                         {step.body}
