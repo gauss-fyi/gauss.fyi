@@ -164,8 +164,6 @@ export function VarianceExample({ state, update }: Props) {
             </p>
             <p>
                 For any given sample, we get the smallest sum of squared deviations when we measure from its own mean.
-                If we move the point we measure from, some observations may get closer, but the increases in the other
-                squared deviations more than offset the decreases.
             </p>
             <p>
                 If we knew the population mean, we could divide the sum of squared deviations from it by <Tex>n</Tex>{' '}
