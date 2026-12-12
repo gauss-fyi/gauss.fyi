@@ -381,12 +381,18 @@ export function FreedomWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        When we use the sample mean to calculate our deviations, we lose one degree of freedom. If we
-                        don’t adjust for that loss, we underestimate the population variance on average.
+                        We want to know how much the values in the whole population vary. We only have a sample. How can
+                        we use it to estimate the population variance?
                     </p>
                     <p>
-                        Let’s see why. We use each observation twice. First we use it to calculate the sample mean. Then
-                        we measure how far it is from that mean.
+                        If we knew the population mean, we could subtract it from each observation in our sample. We’d
+                        square the deviations, add them up, and divide by the sample size, <Tex>n</Tex>. On average
+                        across samples, we’d get the population variance.
+                    </p>
+                    <p>
+                        Usually we don’t know the population mean either. We estimate it from the same sample. In doing
+                        so, we lose one degree of freedom. If we still divide by <Tex>n</Tex>, we underestimate the
+                        population variance on average.
                     </p>
                     <p>
                         If we happen to draw several unusually large values, they raise the sample mean. Those large
