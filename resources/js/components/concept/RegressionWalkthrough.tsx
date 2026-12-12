@@ -337,6 +337,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
     const steps: Step[] = [
         {
             label: 'One weight',
+            level: 'Beginner',
             title: 'Adults of one weight have a range of heights',
             slots: {
                 peopleCount: PEOPLE_COUNT,
@@ -397,6 +398,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
         },
         {
             label: 'Every weight',
+            level: 'Beginner',
             title: 'Each weight has its own distribution of heights',
             slots: {
                 bandWidth: 2 * BAND.half,

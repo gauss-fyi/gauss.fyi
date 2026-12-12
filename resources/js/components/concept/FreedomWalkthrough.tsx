@@ -151,6 +151,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const steps: Step[] = [
         {
             label: 'The concept',
+            level: 'Beginner',
             title: 'The concept behind degrees of freedom',
             slots: { n, free: n - 1, one: critter.one, many: critter.many },
             body: (
@@ -238,6 +239,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
         },
         {
             label: 'The sample mean',
+            level: 'Beginner',
             blockKey: 'sample-mean',
             title: 'Estimating the population mean',
             body: (
@@ -286,6 +288,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
         },
         {
             label: 'DF & sample SD',
+            level: 'Beginner',
             title: 'Degrees of freedom and the sample standard deviation',
             body: (
                 <>
@@ -376,6 +379,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
         },
         {
             label: 'Variance bias',
+            level: 'Intermediate',
             blockKey: 'variance-bias',
             title: 'Bias in the sample variance',
             sources: ['barcikowskiBrooks2025'],
@@ -479,6 +483,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
         },
         {
             label: 'Estimation & DF',
+            level: 'Intermediate',
             blockKey: 'step-2',
             title: 'Estimation of parameters and degrees of freedom',
             slots: { n, df: n - 2 },

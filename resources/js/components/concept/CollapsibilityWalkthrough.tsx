@@ -110,6 +110,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
     const steps: Step[] = [
         {
             label: 'Odds and odds ratios',
+            level: 'Intermediate',
             title: 'Odds are a probability divided by its complement',
             body: (
                 <>
@@ -165,6 +166,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
         },
         {
             label: 'Two subgroups',
+            level: 'Intermediate',
             title: 'The drug has the same odds ratio in both subgroups',
             slots: {
                 conditionalOr: conditional,
@@ -214,6 +216,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
         },
         {
             label: 'Pooled data',
+            level: 'Intermediate',
             title: 'The odds ratio in the pooled data is closer to 1',
             slots: {
                 marginalOr: marginal,
@@ -256,6 +259,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
         },
         {
             label: 'Risk difference and risk ratio',
+            level: 'Intermediate',
             title: 'The pooled risk difference and risk ratio are weighted averages of the subgroup values',
             body: (
                 <>

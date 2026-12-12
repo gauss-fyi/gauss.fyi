@@ -98,6 +98,7 @@ export function InteractionWalkthrough({ state, update, model, seed }: Props) {
     const steps: Step[] = [
         {
             label: 'No interaction',
+            level: 'Intermediate',
             title: 'Without an interaction effect the difference between women and men is the same at every age',
             slots: {
                 peopleCount: people,
@@ -162,6 +163,7 @@ export function InteractionWalkthrough({ state, update, model, seed }: Props) {
         },
         {
             label: 'Interaction effect',
+            level: 'Intermediate',
             title: 'An interaction effect lets the difference change with age',
             slots: {
                 equation: <Equation>{PRODUCT}</Equation>,
@@ -249,6 +251,7 @@ export function InteractionWalkthrough({ state, update, model, seed }: Props) {
         },
         {
             label: 'Meaning of β₁',
+            level: 'Intermediate',
             title: 'β₁ is the slope of X where Z is 0',
             slots: {
                 fullB1: show(full?.b[1], 2),

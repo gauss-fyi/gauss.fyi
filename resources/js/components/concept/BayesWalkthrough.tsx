@@ -412,6 +412,7 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
         },
         {
             label: 'Odds',
+            level: 'Intermediate',
             title: 'Posterior odds equal prior odds times the likelihood ratio',
             slots: {
                 librariansCount: librarians,
@@ -469,6 +470,7 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
         },
         {
             label: 'A second fact',
+            level: 'Intermediate',
             title: 'The posterior becomes the prior for a second fact',
             slots: {
                 secondLibrariansPct: `${state.secondLibrarians * 10}%`,

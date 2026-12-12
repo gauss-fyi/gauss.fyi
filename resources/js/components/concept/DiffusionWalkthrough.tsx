@@ -206,6 +206,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Rate of spread',
+            level: 'Intermediate',
             title: "The cloud's standard deviation increases with the square root of time",
             body: (
                 <p>

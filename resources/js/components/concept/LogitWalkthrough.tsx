@@ -130,6 +130,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
     const steps: Step[] = [
         {
             label: 'Probability',
+            level: 'Beginner',
             title: 'A probability is a number from 0 to 1',
             slots: {
                 probability: formatProbability(p),
@@ -157,6 +158,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
         },
         {
             label: 'Odds',
+            level: 'Beginner',
             title: 'The odds are the probability divided by its complement',
             slots: {
                 oddsSentence: Number.isFinite(odds)
@@ -411,6 +413,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
         },
         {
             label: 'Latent variable',
+            level: 'Advanced',
             title: 'A latent variable with logistic noise gives the same model',
             body: (
                 <>
@@ -455,6 +458,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
         },
         {
             label: 'Probit',
+            level: 'Advanced',
             title: 'The logistic and normal curves nearly coincide after rescaling',
             slots: {
                 probitScale: PROBIT_SCALE,
@@ -500,6 +504,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
         },
         {
             label: 'Maximum likelihood',
+            level: 'Advanced',
             title: 'Maximum likelihood chooses the line that makes the data most probable',
             slots: {
                 observationCount: n.toLocaleString(),

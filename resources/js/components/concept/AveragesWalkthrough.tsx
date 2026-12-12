@@ -336,6 +336,7 @@ export function AveragesWalkthrough(props: Props) {
     const steps: Step[] = [
         {
             label: 'The population',
+            level: 'Beginner',
             title: 'The population distribution does not have to be normal',
             slots: {
                 populationCaption: <PopulationCaption id={drawn.id} edited={edited} />,
@@ -373,6 +374,7 @@ export function AveragesWalkthrough(props: Props) {
         },
         {
             label: 'One sample',
+            level: 'Beginner',
             title: "A sample's mean differs from the population's mean",
             slots: {
                 sampleNumber: current.number,

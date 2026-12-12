@@ -3,13 +3,15 @@ import { type ReactNode, useEffect, useRef } from 'react';
 
 import { SourceList } from '@/components/cite/Cite';
 import type { ReferenceId } from '@/lib/references';
-import type { ConceptPageProps, ResolvedPage } from '@/types/concept';
+import type { Concept, ConceptPageProps, ResolvedPage } from '@/types/concept';
 
 import { InlineProse, Prose, type ProseSlots, extractReferenceIds } from './Prose';
+import { StepLevel } from './StepLevel';
 
 export interface Step {
     // Short name for the step list, e.g. "One sighting".
     label: string;
+    level?: Concept['level'];
     title: ReactNode;
     body: ReactNode;
     figure: ReactNode;
@@ -48,6 +50,8 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
     const pageProps = usePage().props as Partial<ConceptPageProps>;
     const activeSimulation = pageProps.simulation ?? pageProps.concept?.simulations[0] ?? null;
     const resolvedContent = content ?? (activeSimulation ? pageProps.content?.[activeSimulation] : undefined);
+
+    const levelOf = (step: Step) => step.level ?? pageProps.concept?.level ?? 'Beginner';
 
     const steps = resolvedContent
         ? rawSteps.map((step, i) => {
@@ -122,7 +126,10 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                                 >
                                     {i + 1}
                                 </span>
-                                <span className="leading-snug">{s.label}</span>
+                                <span className="flex-1 leading-snug">{s.label}</span>
+                                <span className="flex h-5 items-center">
+                                    <StepLevel level={levelOf(s)} compact />
+                                </span>
                             </button>
                         </li>
                     ))}
@@ -143,13 +150,16 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                     ))}
                 </div>
                 <div className="flex flex-col gap-3" aria-live="polite">
-                    <h2
-                        ref={heading}
-                        id={anchorOf(step)}
-                        className="scroll-mt-(--walkthrough-scroll-top,1.5rem) text-2xl font-bold tracking-tight text-ink"
-                    >
-                        {step.title}
-                    </h2>
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        <h2
+                            ref={heading}
+                            id={anchorOf(step)}
+                            className="scroll-mt-(--walkthrough-scroll-top,1.5rem) text-2xl font-bold tracking-tight text-ink"
+                        >
+                            {step.title}
+                        </h2>
+                        <StepLevel level={levelOf(step)} />
+                    </div>
                     <div className="flex max-w-2xl flex-col gap-4 text-[16px] leading-relaxed text-ink-2">
                         {step.body}
                     </div>

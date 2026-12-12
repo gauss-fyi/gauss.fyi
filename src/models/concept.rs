@@ -18,6 +18,7 @@ pub struct Concept {
     pub title: String,
     pub summary: String,
     pub position: i32,
+    /// Default difficulty for steps without their own level.
     #[default]
     pub level: String,
     /// The home page section the question is listed under.
@@ -62,7 +63,6 @@ impl Concept {
             .set("url", url::to(&path))
             .set("image", url::to(&image))
             .set("learningResourceType", "Interactive simulation")
-            .set("educationalLevel", &self.level)
             .set("inLanguage", "en")
             .set("isAccessibleForFree", true)
             .set("author", seo::author())
