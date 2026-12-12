@@ -386,14 +386,71 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         vary.
                     </p>
                     <p>
-                        On average, the sum of squared deviations (SS) is <Tex>n - 1</Tex> times the population
-                        variance. That’s why we divide by <Tex>n - 1</Tex>. If we divide by <Tex>n</Tex>, we
-                        underestimate the variance on average. We call this bias.
+                        In our simulation, we draw independent observations from a uniform distribution between 2 and 8.
+                        The population mean <Tex>\mu</Tex> is 5 and the population variance <Tex>\sigma^2</Tex> is 3.
                     </p>
                     <p>
-                        We draw independent observations from a uniform distribution between 2 and 8. The population
-                        variance is 3. For each sample, we divide the same sum of squares by <Tex>n</Tex> and by{' '}
-                        <Tex>n - 1</Tex>.
+                        A variance of 3 means that the squared distance of an observation from 5 averages 3. With three
+                        observations, we expect the sum of squared deviations (SS) to average{' '}
+                        <Tex>{String.raw`3 \times 3 = 9`}</Tex>.
+                    </p>
+                    <p>
+                        We usually don’t know the population mean, so we use the sample mean instead. The sample mean
+                        gives us the smallest possible sum of squares. For example, the mean of 4, 6, and 8 is 6.
+                    </p>
+                    <Derivation
+                        lines={[
+                            String.raw`\text{SS around 5} &= (4-5)^2 + (6-5)^2 + (8-5)^2 = 11`,
+                            String.raw`\text{SS around 6} &= (4-6)^2 + (6-6)^2 + (8-6)^2 = 8`,
+                        ]}
+                    />
+                    <p>
+                        How much smaller is the sum? It depends on how far the sample mean is from the population mean.
+                        We square that difference and multiply by the sample size. Here the decrease is{' '}
+                        <Tex>{String.raw`3 \times (6-5)^2 = 3`}</Tex>.
+                    </p>
+                    <p>
+                        Across many samples, the squared difference between the two means averages{' '}
+                        <Tex>{String.raw`\sigma^2/n`}</Tex>, the variance of the sample mean. Multiplying by{' '}
+                        <Tex>n</Tex> gives us exactly one population variance. That’s how much we lose on average.
+                    </p>
+                    <Derivation
+                        lines={[
+                            String.raw`\text{Average SS} &= n\sigma^2 - n \times \frac{\sigma^2}{n}`,
+                            String.raw`&= n\sigma^2 - \sigma^2 = (n-1)\sigma^2`,
+                        ]}
+                    />
+                    <details>
+                        <summary className="cursor-pointer font-semibold text-ink">
+                            The difference between the two sums
+                        </summary>
+                        <p className="my-3">
+                            Each deviation from the population mean is the sum of two differences. When we square and
+                            add them, the cross terms cancel because the deviations from the sample mean sum to zero.
+                        </p>
+                        <Derivation
+                            lines={[
+                                String.raw`x_i - \mu &= (x_i - \bar{x}) + (\bar{x} - \mu)`,
+                                String.raw`\sum (x_i - \mu)^2 &= \sum (x_i - \bar{x})^2`,
+                                String.raw`&\quad + 2(\bar{x}-\mu)\underbrace{\sum (x_i-\bar{x})}_{0}`,
+                                String.raw`&\quad + n(\bar{x}-\mu)^2`,
+                            ]}
+                        />
+                        <p className="my-3">
+                            The observations are independent, so their variances add. To get the mean, we divide their
+                            sum by <Tex>n</Tex>. Since variance measures squared deviations, that divides the variance
+                            by <Tex>n^2</Tex>.
+                        </p>
+                        <Derivation
+                            lines={[
+                                String.raw`\operatorname{Var}(\bar X) &= \frac{n\sigma^2}{n^2} = \frac{\sigma^2}{n}`,
+                            ]}
+                        />
+                    </details>
+                    <p>
+                        For samples of three, the sum of squares around the sample mean averages <Tex>9 - 3 = 6</Tex>.
+                        Dividing by 3 gives us 2 on average. Dividing by the two degrees of freedom gives us 3, the
+                        population variance.
                     </p>
                 </>
             ),
