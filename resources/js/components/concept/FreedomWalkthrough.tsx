@@ -386,6 +386,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         calculate the deviations, we lose one degree of freedom. If we divide by <Tex>n</Tex>, we
                         underestimate the variance on average.
                     </p>
+                    <h3 className="mt-3 text-lg font-semibold text-ink">The sampling distribution of the mean</h3>
                     <p>
                         What do we mean by “on average”? Let’s draw many samples of the same size from the same
                         population. We calculate a mean for each sample. The distribution of those means across all
@@ -402,6 +403,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         Some sample means are too high and others are too low. Across all possible samples, these errors
                         cancel out. The average of the sample means is the population mean.
                     </p>
+                    <h3 className="mt-3 text-lg font-semibold text-ink">The source of the bias</h3>
                     <p>
                         What happens if we also estimate the variance in each sample? Whether the sample mean is too
                         high or too low, using it in place of the population mean reduces the sum of squared deviations.
@@ -464,6 +466,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             ]}
                         />
                     </details>
+                    <h3 className="mt-3 text-lg font-semibold text-ink">Comparing variance estimates across samples</h3>
                     <p>
                         In the simulation, we draw independent observations from a uniform distribution between 2 and 8.
                         The population variance is 3. Each dot represents one sample’s variance estimate. We use the
