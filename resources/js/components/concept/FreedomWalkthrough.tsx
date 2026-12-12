@@ -289,6 +289,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
             label: 'DF & sample SD',
             level: 'Beginner',
             title: 'Degrees of freedom and the sample standard deviation',
+            sources: ['barcikowskiBrooks2025'],
             body: (
                 <>
                     {sampleControls}
@@ -361,6 +362,10 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 String.raw`s &= \sqrt{s^2} \approx ${texNumber(Math.sqrt(ss / 9), 3)}\text{ ${critter.unit}}`,
                             ]}
                         />
+                        <p>
+                            If we divide by ten instead of nine, we underestimate the population variance on average. In
+                            the next step, we’ll see why this bias occurs.
+                        </p>
                     </Field>
                 </div>
             ),
