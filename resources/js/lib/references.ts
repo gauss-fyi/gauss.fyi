@@ -33,6 +33,7 @@ export const REFERENCES = {
         url: 'https://people.ohio.edu/brooksg/Rmarkdown/BB_Statpro_Chapter_10_2025.html#unbiased-estimate-the-variance',
         verify: { text: 'Unbiased Estimate: The Variance' },
         supports: [
+            'A sampling distribution describes a statistic across repeated random samples of the same size, including estimates of variance (Ch. 10, Sampling Distributions).',
             'The sampling distribution of the mean has mean μ and variance σ²/n (Ch. 10, Central Limit Theorem).',
             'Dividing the sum of squared deviations from the sample mean by n − 1 gives an unbiased estimate of the population variance (Ch. 10, Unbiased Estimate: The Variance).',
         ],

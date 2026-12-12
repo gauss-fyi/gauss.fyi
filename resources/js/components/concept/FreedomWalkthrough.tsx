@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Choices } from '@/components/controls/Choices';
 import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
@@ -381,31 +382,35 @@ export function FreedomWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        We want to know how much the values in the whole population vary. We only have a sample. How can
-                        we use it to estimate the population variance?
+                        We want to estimate the population variance from a random sample. When we use the sample mean to
+                        calculate the deviations, we lose one degree of freedom. If we divide by <Tex>n</Tex>, we
+                        underestimate the variance on average.
                     </p>
                     <p>
-                        If we knew the population mean, we could subtract it from each observation in our sample. We’d
-                        square the deviations, add them up, and divide by the sample size, <Tex>n</Tex>. On average
-                        across samples, we’d get the population variance.
+                        What do we mean by “on average”? Let’s draw many samples of the same size from the same
+                        population. We calculate a mean for each sample. The distribution of those means across all
+                        possible samples is the{' '}
+                        <Link
+                            href="/concepts/sampling-distributions/averages#add-sample-means"
+                            className="text-series-1 underline underline-offset-2"
+                        >
+                            sampling distribution of the mean
+                        </Link>
+                        .
                     </p>
                     <p>
-                        Usually we don’t know the population mean either. We estimate it from the same sample. In doing
-                        so, we lose one degree of freedom. If we still divide by <Tex>n</Tex>, we underestimate the
-                        population variance on average.
+                        Some sample means are too high and others are too low. Across all possible samples, these errors
+                        cancel out. The average of the sample means is the population mean.
                     </p>
                     <p>
-                        If we happen to draw several unusually large values, they raise the sample mean. Those large
-                        values are now closer to the sample mean than to the population mean. Some other values may be
-                        farther away, but the sum of squared deviations is smaller.
+                        What happens if we also estimate the variance in each sample? Whether the sample mean is too
+                        high or too low, using it in place of the population mean reduces the sum of squared deviations.
+                        The errors in the mean cancel out, but the reductions in the sum of squares don’t.
                     </p>
                     <p>
-                        We also get a smaller sum of squares when the sample mean is too low. So even though we can be
-                        wrong about the mean in either direction, both errors reduce the sum of squares.
-                    </p>
-                    <p>
-                        We correct this bias by dividing the sum of squares by the remaining <Tex>n - 1</Tex> degrees of
-                        freedom instead of by the number of observations, <Tex>n</Tex>.
+                        The variance estimates have their own sampling distribution. If we divide by <Tex>n</Tex>, the
+                        average estimate is too low. We correct this bias by dividing by the remaining <Tex>n - 1</Tex>{' '}
+                        degrees of freedom.
                     </p>
                     <details>
                         <summary className="cursor-pointer font-semibold text-ink">
@@ -461,8 +466,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     </details>
                     <p>
                         In the simulation, we draw independent observations from a uniform distribution between 2 and 8.
-                        The population variance is 3. For each sample, we divide the same sum of squares (SS) by{' '}
-                        <Tex>n</Tex> and by <Tex>n - 1</Tex>.
+                        The population variance is 3. Each dot represents one sample’s variance estimate. We use the
+                        same samples in both plots, dividing the sum of squares (SS) by <Tex>n</Tex> in the first and by{' '}
+                        <Tex>n - 1</Tex> in the second.
                     </p>
                 </>
             ),
