@@ -5,6 +5,7 @@ export interface Concept {
     title: string;
     summary: string;
     position: number;
+    level: 'Beginner' | 'Intermediate' | 'Advanced';
     // The home page section the question is listed under.
     section_id: number | null;
     prerequisites: string[];

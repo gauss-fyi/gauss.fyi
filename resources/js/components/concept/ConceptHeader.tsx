@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { formatSlugLabel } from '@/components/site/ConceptCard';
+import { ConceptLevel } from '@/components/site/ConceptLevel';
 import type { Concept, ResolvedPage } from '@/types/concept';
 
 interface ConceptHeaderProps {
@@ -61,9 +62,10 @@ export function ConceptHeader({
                 )}
             </div>
             {children}
-            {(concept.tags.length > 0 || actions) && (
-                <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
-                    {concept.tags.length > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-3">
+                    <ConceptLevel level={concept.level} />
+                    {concept.tags.length > 0 && (
                         <ul className="flex flex-wrap gap-2" aria-label="Tags">
                             {concept.tags.map((tag) => (
                                 <li key={tag}>
@@ -76,12 +78,10 @@ export function ConceptHeader({
                                 </li>
                             ))}
                         </ul>
-                    ) : (
-                        <span />
                     )}
-                    {actions}
                 </div>
-            )}
+                {actions}
+            </div>
         </div>
     );
 }

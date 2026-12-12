@@ -18,6 +18,8 @@ pub struct Concept {
     pub title: String,
     pub summary: String,
     pub position: i32,
+    #[default]
+    pub level: String,
     /// The home page section the question is listed under.
     pub section_id: Option<i64>,
     /// Slugs of the concepts a reader should see first.
@@ -60,7 +62,7 @@ impl Concept {
             .set("url", url::to(&path))
             .set("image", url::to(&image))
             .set("learningResourceType", "Interactive simulation")
-            .set("educationalLevel", "Introductory")
+            .set("educationalLevel", &self.level)
             .set("inLanguage", "en")
             .set("isAccessibleForFree", true)
             .set("author", seo::author())

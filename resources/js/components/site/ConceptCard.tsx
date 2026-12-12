@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { ConceptIllustration } from '@/components/viz/ConceptIllustration';
+import { ConceptLevel } from '@/components/site/ConceptLevel';
 import type { Concept } from '@/types/concept';
 
 export function formatSlugLabel(slug: string): string {
@@ -27,42 +28,41 @@ export function ConceptCard({ concept, activeTag }: ConceptCardProps) {
                     </Link>
                 </h2>
                 <p className="text-[15px] leading-relaxed text-ink-2">{concept.summary}</p>
-                {(concept.simulations.length > 1 || concept.tags.length > 0) && (
-                    <div className="relative z-10 mt-auto flex flex-col gap-2 pt-3">
-                        {concept.simulations.length > 1 && (
-                            <ul className="flex flex-wrap gap-2" aria-label="Simulations">
-                                {concept.simulations.map((simulation) => (
-                                    <li key={simulation}>
-                                        <Link
-                                            href={`/concepts/${concept.slug}/${simulation}`}
-                                            className="inline-block rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
-                                        >
-                                            {formatSlugLabel(simulation)}
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                        {concept.tags.length > 0 && (
-                            <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Tags">
-                                {concept.tags.map((tag) => (
-                                    <li key={tag}>
-                                        <Link
-                                            href={`/tags/${tag}`}
-                                            className={`font-mono text-xs transition-colors ${
-                                                activeTag === tag
-                                                    ? 'font-semibold text-ink underline underline-offset-4'
-                                                    : 'text-ink-3 hover:text-ink hover:underline hover:underline-offset-4'
-                                            }`}
-                                        >
-                                            #{tag}
-                                        </Link>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                )}
+                <div className="mt-auto flex flex-col gap-2 pt-3">
+                    <ConceptLevel level={concept.level} />
+                    {concept.simulations.length > 1 && (
+                        <ul className="flex flex-wrap gap-2" aria-label="Simulations">
+                            {concept.simulations.map((simulation) => (
+                                <li key={simulation}>
+                                    <Link
+                                        href={`/concepts/${concept.slug}/${simulation}`}
+                                        className="relative z-10 inline-block rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
+                                    >
+                                        {formatSlugLabel(simulation)}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {concept.tags.length > 0 && (
+                        <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Tags">
+                            {concept.tags.map((tag) => (
+                                <li key={tag}>
+                                    <Link
+                                        href={`/tags/${tag}`}
+                                        className={`relative z-10 font-mono text-xs transition-colors ${
+                                            activeTag === tag
+                                                ? 'font-semibold text-ink underline underline-offset-4'
+                                                : 'text-ink-3 hover:text-ink hover:underline hover:underline-offset-4'
+                                        }`}
+                                    >
+                                        #{tag}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
             </div>
         </li>
     );

@@ -11,8 +11,10 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .first("concepts", |concept| {
             concept.equals("slug", "standard-deviation").equals("position", 0).etc()
         })
+        .equals("concepts.0.level", "Beginner")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "degrees-of-freedom")
+        .equals("concepts.2.level", "Intermediate")
         .equals("concepts.3.slug", "normal-distributions-in-nature")
         .equals("concepts.3.position", 3);
 }
@@ -171,6 +173,7 @@ async fn the_interaction_effects_concept_renders_its_own_page(app: Application) 
         .assert_ok()
         .assert_inertia()
         .component("Concepts/InteractionEffects")
+        .equals("concept.level", "Advanced")
         .equals("concept.title", "How do interaction effects work in regression?")
         .equals("concept.position", 7)
         .equals("concept.simulations", json!(["blood-pressure"]))
@@ -185,6 +188,7 @@ async fn the_blood_pressure_simulation_has_its_own_url(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Concepts/InteractionEffects")
+        .equals("concept.level", "Advanced")
         .equals("simulation", "blood-pressure");
     app.get("/concepts/interaction-effects/averages")
         .await
