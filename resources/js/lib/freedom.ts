@@ -51,12 +51,15 @@ export interface FreedomState {
 
 // Shift the same five observations so that only the sampling error changes.
 export function varianceExamples(populationMean: number, errorSize: number) {
-    return [-errorSize, 0, errorSize].map((error) => {
+    return [-3 * errorSize, -errorSize, 0, errorSize, 3 * errorSize].map((error) => {
         const sampleMean = populationMean + error;
         const observations = [-1, -0.5, 0, 0.5, 1].map((offset) => sampleMean + offset);
         const ss = (center: number) => observations.reduce((sum, x) => sum + (x - center) ** 2, 0);
 
-        return { observations, sampleMean, error, populationSS: ss(populationMean), sampleSS: ss(sampleMean) };
+        const populationSS = ss(populationMean);
+        const sampleSS = ss(sampleMean);
+
+        return { observations, sampleMean, error, populationSS, sampleSS, reduction: populationSS - sampleSS };
     });
 }
 

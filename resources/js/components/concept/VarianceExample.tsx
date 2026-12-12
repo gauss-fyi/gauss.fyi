@@ -24,8 +24,7 @@ export function PopulationMeanControl({ state, update }: Props) {
 export function VarianceExample({ state, update }: Props) {
     const { populationMean, errorSize } = state;
     const samples = varianceExamples(populationMean, errorSize);
-    const [low, middle, high] = samples;
-    const reduction = low.populationSS - low.sampleSS;
+    const [outer, inner, middle] = samples;
 
     return (
         <>
@@ -52,10 +51,16 @@ export function VarianceExample({ state, update }: Props) {
             </p>
             <h3 className="mt-3 text-lg font-semibold text-ink">Sampling error</h3>
             <p>
-                Suppose the population mean is {populationMean}. We draw a sample of five observations and get a sample
-                mean of {low.sampleMean}. The sampling error is the difference between the two means.
+                Suppose the population mean is{' '}
+                <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. We’ve chosen five
+                samples of five observations each. The spread is the same in all five samples. In Sample 2, the sample
+                mean is {inner.sampleMean}, so the sampling error is
             </p>
-            <Tex display>{String.raw`\bar{x}-\mu = ${low.sampleMean} - ${populationMean} = ${low.error}`}</Tex>
+            <Tex display>{String.raw`\bar{x}-\mu = ${inner.sampleMean} - ${populationMean} = ${inner.error}`}</Tex>
+            <p>
+                For each sample, we calculate the sum of squared deviations (SS) twice, first around the population mean
+                and then around the sample mean.
+            </p>
             <div className="flex flex-wrap gap-2">
                 <PopulationMeanControl state={state} update={update} />
                 <NumberControl
@@ -67,90 +72,102 @@ export function VarianceExample({ state, update }: Props) {
                     onChange={(errorSize) => update({ errorSize })}
                 />
             </div>
-            <p>
-                {errorSize === 0
-                    ? 'All three sample means equal the population mean. Increase the size of the error to see what changes.'
-                    : `In Sample 1, our mean is ${errorSize} too low. In Sample 2, it equals the population mean. In Sample 3, it’s ${errorSize} too high.`}{' '}
-                We’ve kept the spread of the five observations the same in each sample.
-            </p>
-            <p>
-                For each sample, we calculate the sum of squared deviations (SS) twice. First we subtract the population
-                mean from each observation, square the differences, and add them up. Then we repeat the calculation
-                using the sample’s own mean.
-            </p>
-            <table className="w-full table-fixed text-right text-sm tabular-nums sm:text-base">
-                <caption className="sr-only">
-                    Three samples of five from a population with mean {populationMean}
-                </caption>
-                <thead>
-                    <tr className="border-b border-rule text-ink">
-                        <th scope="col" className="w-2/5 py-2 text-left">
-                            Observation
-                        </th>
-                        {['Sample 1', 'Sample 2', 'Sample 3'].map((label) => (
-                            <th key={label} scope="col">
-                                {label}
+            <div className="overflow-x-auto">
+                <table className="w-full text-right text-xs tabular-nums sm:table-fixed sm:text-sm lg:text-base [&_td]:pl-1 [&_td]:whitespace-nowrap">
+                    <caption className="sr-only">
+                        Five samples of five observations with population mean {populationMean}
+                    </caption>
+                    <thead>
+                        <tr className="border-b border-rule text-ink">
+                            <th scope="col" className="w-[31%] py-2 text-left sm:w-[28%]">
+                                <span className="hidden sm:inline">Observation</span>
+                                <span className="sm:hidden">Sample</span>
                             </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {middle.observations.map((_, i) => (
-                        <tr key={i}>
-                            <th scope="row" className="py-1 text-left font-normal">
-                                {i + 1}
-                            </th>
-                            {samples.map((sample, j) => (
-                                <td key={j}>{sample.observations[i]}</td>
+                            {samples.map((_, i) => (
+                                <th key={i} scope="col">
+                                    <span className="max-sm:sr-only">Sample </span>
+                                    {i + 1}
+                                </th>
                             ))}
                         </tr>
-                    ))}
-                </tbody>
-                <tfoot className="border-t border-rule">
-                    <tr>
-                        <th scope="row" className="py-1.5 text-left">
-                            Sample mean
-                        </th>
-                        {samples.map((sample, j) => (
-                            <td key={j}>{sample.sampleMean}</td>
+                    </thead>
+                    <tbody>
+                        {middle.observations.map((_, i) => (
+                            <tr key={i}>
+                                <th scope="row" className="py-1 text-left font-normal">
+                                    <span className="sm:hidden">Draw </span>
+                                    {i + 1}
+                                </th>
+                                {samples.map((sample, j) => (
+                                    <td key={j}>{sample.observations[i]}</td>
+                                ))}
+                            </tr>
                         ))}
-                    </tr>
-                    <tr>
-                        <th scope="row" className="pb-2 text-left font-normal">
-                            Sampling error
-                        </th>
-                        {samples.map(({ error }, j) => (
-                            <td key={j}>{error === 0 ? 0 : error > 0 ? `+${error}` : `−${-error}`}</td>
-                        ))}
-                    </tr>
-                    <tr className="border-t border-rule">
-                        <th scope="row" className="py-2 text-left font-normal">
-                            SS around the population mean ({populationMean})
-                        </th>
-                        {samples.map((sample, j) => (
-                            <td key={j}>{sample.populationSS}</td>
-                        ))}
-                    </tr>
-                    <tr className="bg-paper-2 font-semibold text-ink">
-                        <th scope="row" className="py-2 text-left">
-                            SS around the sample mean
-                        </th>
-                        {samples.map((sample, j) => (
-                            <td key={j}>{sample.sampleSS}</td>
-                        ))}
-                    </tr>
-                </tfoot>
-            </table>
+                    </tbody>
+                    <tfoot className="border-t border-rule">
+                        <tr>
+                            <th scope="row" className="py-1.5 text-left">
+                                Sample mean
+                            </th>
+                            {samples.map((sample, j) => (
+                                <td
+                                    key={j}
+                                    className={sample.error === 0 ? 'bg-gold/20 font-semibold text-ink' : undefined}
+                                >
+                                    {sample.sampleMean}
+                                </td>
+                            ))}
+                        </tr>
+                        <tr>
+                            <th scope="row" className="pb-2 text-left font-normal">
+                                Sampling error
+                            </th>
+                            {samples.map(({ error }, j) => (
+                                <td key={j}>{error === 0 ? 0 : error > 0 ? `+${error}` : `−${-error}`}</td>
+                            ))}
+                        </tr>
+                        <tr className="border-t border-rule bg-gold/15 font-semibold text-ink">
+                            <th scope="row" className="py-2 text-left">
+                                SS around the population mean ({populationMean})
+                            </th>
+                            {samples.map((sample, j) => (
+                                <td key={j}>{sample.populationSS}</td>
+                            ))}
+                        </tr>
+                        <tr>
+                            <th scope="row" className="py-2 text-left font-normal">
+                                SS around the sample mean
+                            </th>
+                            {samples.map((sample, j) => (
+                                <td key={j}>{sample.sampleSS}</td>
+                            ))}
+                        </tr>
+                        <tr className="border-t border-rule font-semibold text-ink">
+                            <th scope="row" className="py-2 text-left">
+                                Change in SS
+                            </th>
+                            {samples.map(({ reduction }, j) => (
+                                <td key={j} className={reduction ? 'text-bias' : undefined}>
+                                    {reduction ? `−${reduction}` : 0}
+                                </td>
+                            ))}
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
             <h3 className="mt-3 text-lg font-semibold text-ink">The sample mean minimizes the sum of squares</h3>
             <p>
                 {errorSize === 0 ? (
-                    <>When the two means agree, we get the same sum of squares either way.</>
+                    <>
+                        All five sample means equal the population mean, so the sum of squares stays the same either
+                        way.
+                    </>
                 ) : (
                     <>
-                        In Sample 1, our mean is {low.sampleMean}. In Sample 3, it’s {high.sampleMean}. The two errors
-                        cancel out. But in both samples, using the sample mean in place of {populationMean} reduces the
-                        sum of squares by {reduction}, from {low.populationSS} to {low.sampleSS}. In Sample 2, the means
-                        agree, so the sum stays the same.
+                        In Samples 2 and 4, the sample means are off by {errorSize} in opposite directions. Using the
+                        sample mean reduces SS by {inner.reduction} in both samples. In Samples 1 and 5, the error is
+                        three times as large, so SS drops by {outer.reduction}, nine times as much. In Sample 3, the two
+                        means agree and SS stays the same.
                     </>
                 )}
             </p>

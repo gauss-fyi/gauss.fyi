@@ -32,6 +32,10 @@
     --color-sky-ink: #f3ecdc;
 }
 
+@theme inline {
+    --color-bias: color-mix(in srgb, var(--color-red) 75%, var(--color-ink));
+}
+
 /* Dark colors apply when the reader picks dark, or when the system is dark and
    the reader has not picked light. The theme switch sets data-theme on <html>. */
 :root[data-theme='dark'] {

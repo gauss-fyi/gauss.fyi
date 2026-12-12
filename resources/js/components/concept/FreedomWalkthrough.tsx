@@ -385,7 +385,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         </summary>
                         <p className="my-3">
                             The decrease in SS is the sample size times the squared difference between the means. For
-                            Sample 1, we get
+                            Sample 2, we get
                         </p>
                         <Tex
                             display

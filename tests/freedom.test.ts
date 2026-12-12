@@ -30,11 +30,12 @@ test('a saved sample mean stays on step two after the walkthrough is reordered',
     expect(parseFreedomState(serializeFreedomState(state))).toEqual(state);
 });
 
-test('the three examples move the sample mean without changing the spread', () => {
+test('the five examples move the sample mean without changing the spread', () => {
     const samples = varianceExamples(5, 1);
-    expect(samples.map((sample) => sample.sampleMean)).toEqual([4, 5, 6]);
-    expect(samples.map((sample) => sample.populationSS)).toEqual([7.5, 2.5, 7.5]);
-    expect(samples.map((sample) => sample.sampleSS)).toEqual([2.5, 2.5, 2.5]);
+    expect(samples.map((sample) => sample.sampleMean)).toEqual([2, 4, 5, 6, 8]);
+    expect(samples.map((sample) => sample.populationSS)).toEqual([47.5, 7.5, 2.5, 7.5, 47.5]);
+    expect(samples.map((sample) => sample.sampleSS)).toEqual([2.5, 2.5, 2.5, 2.5, 2.5]);
+    expect(samples.map((sample) => sample.reduction)).toEqual([45, 5, 0, 5, 45]);
 });
 
 test('the reduction is five times the squared sampling error, including at zero error', () => {

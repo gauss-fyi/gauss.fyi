@@ -182,7 +182,7 @@ function VarianceResults({
             <p className="max-w-2xl leading-relaxed text-ink-2 tabular-nums">
                 With {n} observations per sample, dividing by {n} gives us{' '}
                 <strong className="text-ink">{Number((variance * ratio).toFixed(3))} on average</strong> over repeated
-                samples. That’s <strong className="text-ink">{Number((100 / n).toFixed(1))}% below</strong> the
+                samples. That’s <strong className="text-bias">{Number((100 / n).toFixed(1))}% below</strong> the
                 population variance. Dividing by {n - 1} gives us 3 on average.
             </p>
             <table className="w-full text-right text-xs tabular-nums sm:text-sm">
