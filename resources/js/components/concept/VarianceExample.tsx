@@ -70,7 +70,7 @@ export function VarianceExample({ state, update }: Props) {
             <p>
                 {errorSize === 0
                     ? 'All three sample means equal the population mean. Increase the size of the error to see what changes.'
-                    : `On the left, our sample mean is ${errorSize} too low. In the middle, it equals the population mean. On the right, it’s ${errorSize} too high.`}{' '}
+                    : `In Sample 1, our mean is ${errorSize} too low. In Sample 2, it equals the population mean. In Sample 3, it’s ${errorSize} too high.`}{' '}
                 We’ve kept the spread of the five observations the same in each sample.
             </p>
             <p>
@@ -147,10 +147,10 @@ export function VarianceExample({ state, update }: Props) {
                     <>When the two means agree, we get the same sum of squares either way.</>
                 ) : (
                     <>
-                        In the first sample, our mean is {low.sampleMean}. In the third, it’s {high.sampleMean}. The two
-                        errors cancel out. But in both samples, using the sample mean in place of {populationMean}{' '}
-                        reduces the sum of squares by {reduction}, from {low.populationSS} to {low.sampleSS}. In the
-                        middle sample the means agree, so the sum stays the same.
+                        In Sample 1, our mean is {low.sampleMean}. In Sample 3, it’s {high.sampleMean}. The two errors
+                        cancel out. But in both samples, using the sample mean in place of {populationMean} reduces the
+                        sum of squares by {reduction}, from {low.populationSS} to {low.sampleSS}. In Sample 2, the means
+                        agree, so the sum stays the same.
                     </>
                 )}
             </p>
