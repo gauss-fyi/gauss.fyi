@@ -4,6 +4,8 @@ import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { type FreedomState, varianceExamples } from '@/lib/freedom';
 
+import { VarianceCorrection } from './VarianceCorrection';
+
 interface Props {
     state: FreedomState;
     update: (change: Partial<FreedomState>) => void;
@@ -166,11 +168,18 @@ export function VarianceExample({ state, update }: Props) {
                 For any given sample, we get the smallest sum of squared deviations when we measure from its own mean.
             </p>
             <p>
-                If we knew the population mean, we could divide the sum of squared deviations from it by <Tex>n</Tex>{' '}
-                and get the population variance on average. When we use the sample mean, we start with a smaller sum
-                whenever the two means differ. Dividing by <Tex>n</Tex> now gives us an estimate that’s too low on
-                average. We correct this bias by dividing by <Tex>n - 1</Tex>.
+                The table shows why we systematically underestimate the population variance when we use the sample mean
+                as a stand-in for the population mean and divide by <Tex>n</Tex>.
             </p>
+            <p>
+                We lost one degree of freedom when we estimated the mean. We correct the bias by dividing the sum of
+                squares by <Tex>n - 1</Tex>. With five observations, we divide by four.
+            </p>
+            <p>
+                We can show why this works with some algebra. If the math doesn’t make it click, we can see the
+                correction at work in the simulation below.
+            </p>
+            <VarianceCorrection populationMean={populationMean} samples={samples} />
         </>
     );
 }

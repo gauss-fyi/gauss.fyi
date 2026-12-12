@@ -376,56 +376,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
             blockKey: 'variance-bias',
             title: 'Bias in the sample variance',
             sources: ['barcikowskiBrooksMean2025', 'barcikowskiBrooks2025'],
-            body: (
-                <>
-                    <VarianceExample state={state} update={update} />
-                    <details>
-                        <summary className="cursor-pointer font-semibold text-ink">
-                            The calculation behind the correction
-                        </summary>
-                        <p className="my-3">
-                            The decrease in SS is the sample size times the squared difference between the means. For
-                            Sample 2, we get
-                        </p>
-                        <Tex
-                            display
-                        >{String.raw`5 \times (${state.populationMean - state.errorSize} - ${state.populationMean})^2 = ${5 * state.errorSize ** 2}`}</Tex>
-                        <p className="my-3">
-                            Each deviation from the population mean is the sum of two differences. When we square and
-                            add them, the cross terms cancel because the deviations from the sample mean sum to zero.
-                        </p>
-                        <Derivation
-                            lines={[
-                                String.raw`x_i - \mu &= (x_i - \bar{x}) + (\bar{x} - \mu)`,
-                                String.raw`\sum (x_i - \mu)^2 &= \sum (x_i - \bar{x})^2`,
-                                String.raw`&\quad + 2(\bar{x}-\mu)\underbrace{\sum (x_i-\bar{x})}_{0}`,
-                                String.raw`&\quad + n(\bar{x}-\mu)^2`,
-                            ]}
-                        />
-                        <p className="my-3">
-                            The observations are independent, so their variances add. To get the mean, we divide their
-                            sum by <Tex>n</Tex>. Since variance measures squared deviations, that divides the variance
-                            by <Tex>n^2</Tex>.
-                        </p>
-                        <Derivation
-                            lines={[
-                                String.raw`\operatorname{Var}(\bar X) &= \frac{n\sigma^2}{n^2} = \frac{\sigma^2}{n}`,
-                            ]}
-                        />
-                        <p className="my-3">
-                            Across repeated samples, the squared difference between the sample mean and the population
-                            mean averages <Tex>\sigma^2/n</Tex>. Multiplying by <Tex>n</Tex> gives us the average
-                            decrease in the sum of squares, one population variance.
-                        </p>
-                        <Derivation
-                            lines={[
-                                String.raw`\text{Average SS} &= n\sigma^2 - n \times \frac{\sigma^2}{n}`,
-                                String.raw`&= n\sigma^2 - \sigma^2 = (n-1)\sigma^2`,
-                            ]}
-                        />
-                    </details>
-                </>
-            ),
+            body: <VarianceExample state={state} update={update} />,
             figure: <VarianceExperiment state={state} update={update} />,
         },
         {
