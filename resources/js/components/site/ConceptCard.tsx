@@ -28,22 +28,27 @@ export function ConceptCard({ concept, activeTag }: ConceptCardProps) {
                     </Link>
                 </h2>
                 <p className="text-[15px] leading-relaxed text-ink-2">{concept.summary}</p>
+                {concept.simulations.length > 1 && (
+                    <ul className="flex flex-wrap gap-x-2 text-[13px] text-ink-2" aria-label="Simulations">
+                        {concept.simulations.map((simulation, index) => (
+                            <li key={simulation} className="flex items-center gap-2">
+                                {index > 0 && (
+                                    <span aria-hidden="true" className="text-ink-3">
+                                        ·
+                                    </span>
+                                )}
+                                <Link
+                                    href={`/concepts/${concept.slug}/${simulation}`}
+                                    className="relative z-10 py-0.5 underline decoration-rule underline-offset-4 hover:text-ink hover:decoration-current"
+                                >
+                                    {formatSlugLabel(simulation)}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
                 <div className="mt-auto flex flex-col gap-2 pt-3">
                     <DifficultyLevel level={concept.level} />
-                    {concept.simulations.length > 1 && (
-                        <ul className="flex flex-wrap gap-2" aria-label="Simulations">
-                            {concept.simulations.map((simulation) => (
-                                <li key={simulation}>
-                                    <Link
-                                        href={`/concepts/${concept.slug}/${simulation}`}
-                                        className="relative z-10 inline-block rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
-                                    >
-                                        {formatSlugLabel(simulation)}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
                     {concept.tags.length > 0 && (
                         <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Tags">
                             {concept.tags.map((tag) => (
