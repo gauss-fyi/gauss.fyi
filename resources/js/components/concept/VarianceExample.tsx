@@ -53,13 +53,7 @@ export function VarianceExample({ state, update }: Props) {
             <p>
                 Suppose the population mean is{' '}
                 <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. We’ve chosen five
-                samples of five observations each. The spread is the same in all five samples. In Sample 2, the sample
-                mean is {inner.sampleMean}, so the sampling error is
-            </p>
-            <Tex display>{String.raw`\bar{x}-\mu = ${inner.sampleMean} - ${populationMean} = ${inner.error}`}</Tex>
-            <p>
-                For each sample, we calculate the sum of squared deviations (SS) twice, first around the population mean
-                and then around the sample mean.
+                samples of five observations each. The spread is the same in all five samples.
             </p>
             <div className="flex flex-wrap gap-2">
                 <PopulationMeanControl state={state} update={update} />
