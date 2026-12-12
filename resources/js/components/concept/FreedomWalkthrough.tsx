@@ -76,7 +76,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
     // point whose deviation is worked out from the others.
     const { sample, sampleLocked, sampleMeanFixed } = state;
     const sampleMean = mean(sample);
-    const sampleTotal = fixed(sampleMean * sample.length, critter.digits);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
 
     const controls = (
@@ -326,7 +325,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     />
                     <p>
                         But wait: when calculating the deviations in each row, we used the sample mean. This means that
-                        not every one of our data points is allowed to vary, just like we showed in{' '}
+                        not all of our deviations are free to vary, just like we showed in{' '}
                         <button
                             type="button"
                             className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
@@ -341,26 +340,15 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
-                    <Field heading="The sum of the deviations">
-                        <p>
-                            Our ten observations add up to {sampleTotal} {critter.unit}. We divided that total by ten to
-                            get the sample mean of {fixed(sampleMean, samplePlaces)} {critter.unit}.
-                        </p>
-                        <p>
-                            Now we subtract {fixed(sampleMean, samplePlaces)} {critter.unit} from each observation.
-                            Since we do this ten times, we’ve subtracted the full {sampleTotal} {critter.unit} we
-                            started with. That’s why the deviations add up to zero.
-                        </p>
-                        <Derivation lines={deviationSumLines(sample, samplePlaces)} />
-                    </Field>
                     <Field heading="Implications of the above">
                         <p>
                             We started with ten observations, each of which was free to vary. We then used those
                             observations to estimate the population mean.
                         </p>
                         <p>
-                            Because we used the sample mean to calculate our deviations, we lost one degree of freedom.
-                            Of our ten deviations, only nine are free to vary.
+                            The deviations from the sample mean must sum to zero. Consequently, only nine of our ten
+                            deviations are free to vary. We lost one degree of freedom by estimating the population
+                            mean.
                         </p>
                         <p>
                             This is why, when calculating the sample variance, we divide the sum of squared deviations
@@ -727,26 +715,6 @@ function meanSolveLines(critter: Critter, values: number[], places: number): str
     return [
         String.raw`\bar{x} &= \frac{x_1 + x_2 + \cdots + x_{${n}}}{${n}}`,
         String.raw`&= \frac{${texNumber(total, critter.digits)}}{${n}} = ${texNumber(total / n, places)}\text{ ${critter.unit}}`,
-    ];
-}
-
-function deviationSumLines(values: number[], places: number): string[] {
-    const n = values.length;
-    const center = mean(values);
-    // Negative deviations are written as subtractions, five to a line.
-    const terms = values.map((value, i) => {
-        const d = texNumber(value - center, places);
-        if (i === 0) return d;
-
-        return d.startsWith('-') ? `- ${d.slice(1)}` : `+ ${d}`;
-    });
-    const lines = Array.from({ length: Math.ceil(n / 5) }, (_, i) => terms.slice(i * 5, i * 5 + 5).join(' '));
-
-    return [
-        String.raw`\sum_{i=1}^{${n}} d_i &= \sum_{i=1}^{${n}} (x_i - \bar{x})`,
-        `&= ${lines[0]}`,
-        ...lines.slice(1).map((line) => `&\\quad ${line}`),
-        '&= 0',
     ];
 }
 
