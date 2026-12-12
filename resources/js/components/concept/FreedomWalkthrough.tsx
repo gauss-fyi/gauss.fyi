@@ -381,28 +381,25 @@ export function FreedomWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        The population variance is the average squared distance from the population mean. We usually
-                        don’t know the population mean, so we estimate it from the same observations we use to calculate
-                        the variance.
+                        When we use the sample mean to calculate our deviations, we lose one degree of freedom. If we
+                        don’t adjust for that loss, we underestimate the population variance on average.
                     </p>
                     <p>
-                        If we happen to draw several unusually large values, they raise the sample mean. We then measure
-                        how far those large values are from a mean that they helped raise. The same thing happens with
-                        unusually small values. They lower the mean we measure them from.
+                        Let’s see why. We use each observation twice. First we use it to calculate the sample mean. Then
+                        we measure how far it is from that mean.
                     </p>
                     <p>
-                        Some observations may now be farther from the mean. But when we square all the deviations and
-                        add them up, the sum is always smaller than it would be if we used the population mean, unless
-                        the two means are equal.
+                        If we happen to draw several unusually large values, they raise the sample mean. Those large
+                        values are now closer to the sample mean than to the population mean. Some other values may be
+                        farther away, but the sum of squared deviations is smaller.
                     </p>
                     <p>
-                        So even though we sometimes estimate the mean too high and sometimes too low, both errors reduce
-                        the sum of squares. If we divide by <Tex>n</Tex>, we underestimate the population variance on
-                        average. This is what we mean by bias.
+                        We also get a smaller sum of squares when the sample mean is too low. So even though we can be
+                        wrong about the mean in either direction, both errors reduce the sum of squares.
                     </p>
                     <p>
-                        We lost one degree of freedom when we estimated the mean. Dividing the sum of squares by the
-                        remaining <Tex>n - 1</Tex> degrees of freedom corrects the bias.
+                        We correct this bias by dividing the sum of squares by the remaining <Tex>n - 1</Tex> degrees of
+                        freedom instead of by the number of observations, <Tex>n</Tex>.
                     </p>
                     <details>
                         <summary className="cursor-pointer font-semibold text-ink">
