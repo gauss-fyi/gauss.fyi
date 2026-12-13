@@ -255,9 +255,9 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 ]}
             />
             <p>
-                Let’s call the population variance <Tex>{String.raw`\sigma^2`}</Tex>. Each observation has that
-                variance. Because the observations are independent, the variance of their sum is the sum of their
-                variances.
+                We draw each observation <Tex>X_i</Tex> from the same population, so each <Tex>X_i</Tex> has the
+                population variance, <Tex>{String.raw`\sigma^2`}</Tex>. Because the observations are independent, the
+                variance of their sum is the sum of their variances.
             </p>
             <Derivation
                 lines={[
@@ -267,9 +267,25 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 ]}
             />
             <p>
-                To get the sample mean, we divide the sum by <Tex>n</Tex>. If a particular sum is <Tex>d</Tex> above its
-                average, the sample mean is <Tex>d/n</Tex> above its average. When we square that distance, we divide by{' '}
-                <Tex>n</Tex> twice.
+                What happens to the variance when we divide the sum by <Tex>n</Tex> to get the sample mean?
+            </p>
+            <p>
+                Suppose we draw samples of five from a population with a mean of {populationMean}. On average, the five
+                observations add up to {5 * populationMean}. In one sample, they add up to {5 * populationMean + 10},
+                which is 10 more than we expected.
+            </p>
+            <p>
+                Our sample mean is <Tex>{`${5 * populationMean + 10} / 5 = ${populationMean + 2}`}</Tex>. So while the
+                sum is 10 above its expected value, the sample mean is 2 above the population mean.
+            </p>
+            <p>
+                To calculate variance, we square those differences. For the sum, we get <Tex>10^2 = 100</Tex>. For the
+                mean, we get <Tex>2^2 = 4</Tex>. Dividing the difference by 5 divides the squared difference by{' '}
+                <Tex>5^2 = 25</Tex>.
+            </p>
+            <p>
+                In general, if the sum differs from its expected value by <Tex>d</Tex>, the sample mean differs from the
+                population mean by <Tex>d/n</Tex>. When we square that difference, we get
             </p>
             <Derivation
                 lines={[
