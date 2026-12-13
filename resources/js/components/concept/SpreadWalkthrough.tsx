@@ -184,11 +184,6 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 <>
                     <p>The standard deviation describes how spread out a set of values is.</p>
                     <p>To measure spread, we need some values, so let’s make a small data set.</p>
-                    {uniform && (
-                        <p>
-                            A flat shape is a <em>uniform distribution</em>. Every value in its range is equally likely.
-                        </p>
-                    )}
                 </>
             ),
             figure: maker,
