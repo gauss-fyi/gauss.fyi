@@ -23,7 +23,8 @@
         "examples:refresh": "npm run examples:check -- --refresh",
         "examples:check": "node --experimental-strip-types --no-warnings scripts/examples.mjs",
         "refs:check": "node --experimental-strip-types --no-warnings .agents/skills/citations/scripts/verify-references.mjs",
-        "og:images": "node scripts/og-images.mjs"
+        "og:images": "node scripts/og-images.mjs",
+        "check:mobile": "node scripts/mobile-check.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^3.8.0",
@@ -52,6 +53,7 @@
         "concurrently": "^10.0.6",
         "laravel-vite-plugin": "^3.2.0",
         "nodemon": "3.1.11",
+        "playwright": "^1.64.1",
         "vite-plus": "1.8.0"
     },
     "overrides": {

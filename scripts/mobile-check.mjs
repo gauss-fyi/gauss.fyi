@@ -1,0 +1,113 @@
+// Run against the local app after building assets. Install the browsers once
+// with "npx playwright install chromium webkit". To check just published paths,
+// pass the public sitemap as the second argument after the local app URL.
+import assert from 'node:assert/strict';
+import { chromium, webkit } from 'playwright';
+
+const base = process.argv[2] ?? 'http://127.0.0.1:8100';
+const sitemap = await fetch(process.argv[3] ?? new URL('/sitemap.xml', base));
+assert.ok(sitemap.ok, `Sitemap returned ${sitemap.status}`);
+const paths = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
+assert.ok(paths.includes('/concepts/standard-deviation/spread'));
+
+async function checkPage(page, path, failures) {
+    const response = await page.goto(new URL(path, base).href, { waitUntil: 'domcontentloaded' });
+    assert.ok(response.ok(), `HTTP ${response.status()}`);
+    await page.locator('header').first().waitFor();
+    const next = page.getByRole('button', { name: 'Next', exact: true }).last();
+    if (path.startsWith('/concepts/')) await next.waitFor();
+
+    const seen = new Set();
+    while (true) {
+        // Wait for the current step's fonts and ResizeObserver redraw.
+        const { id, issues } = await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const id = document.querySelector('h2[id]')?.id ?? '';
+            const issues = [];
+            const width = document.documentElement.clientWidth;
+            const excess = document.documentElement.scrollWidth - width;
+            if (excess > 1) issues.push(`page overflows by ${excess}px`);
+            // Check the chart against its own container, even when the page clips overflow.
+            for (const chart of document.querySelectorAll('svg[width], canvas')) {
+                const rect = chart.getBoundingClientRect();
+                if (rect.width < 120 || chart.closest('svg svg, .katex')) continue;
+                if (rect.left < -1 || rect.right > width + 1 || rect.width > chart.parentElement.clientWidth + 1) {
+                    issues.push(
+                        `${chart.tagName} spans ${Math.round(rect.left)}–${Math.round(rect.right)}px in a ${chart.parentElement.clientWidth}px container`,
+                    );
+                }
+            }
+            for (const el of document.querySelectorAll('button, input, select')) {
+                if (!el.offsetWidth || el.closest('.sr-only')) continue;
+                if (Math.min(el.offsetWidth, el.offsetHeight) < 24)
+                    issues.push(`small target: ${el.ariaLabel || el.textContent || el.type}`);
+            }
+            return { id, issues: [...new Set(issues)] };
+        });
+        if (id === 'calculate-deviations') {
+            const sort = page.getByRole('button', { name: /^Sort by / }).first();
+            await sort.tap();
+            await page.getByRole('button', { name: 'Original order' }).tap();
+        }
+        assert.ok(!seen.has(id), `Next returned to #${id}`);
+        seen.add(id);
+        for (const issue of issues) failures.push(`${page.url()} — ${issue}`);
+        if (!(await next.count()) || (await next.isDisabled())) break;
+        await next.tap();
+        await page.waitForFunction((old) => document.querySelector('h2[id]')?.id !== old, id);
+    }
+    const edit = page.getByRole('button', { name: 'Edit data', exact: true });
+    if (await edit.count()) {
+        await edit.tap();
+        await page.waitForFunction((id) => document.querySelector('h2[id]')?.id === id, [...seen][0]);
+        await page.waitForFunction(() => {
+            const top = document.querySelector('h2[id]').getBoundingClientRect().top;
+            return top >= document.querySelector('header').getBoundingClientRect().bottom && top < innerHeight;
+        });
+    }
+    return seen.size;
+}
+
+async function run(engine) {
+    const browser = await engine.launch();
+    let failed = false;
+    try {
+        for (const [width, height] of [
+            [320, 568],
+            [400, 814],
+            [844, 390],
+            [768, 1024],
+        ]) {
+            const label = `${engine.name()} ${width}×${height}`;
+            const page = await browser.newPage({
+                viewport: { width, height },
+                isMobile: true,
+                hasTouch: true,
+                reducedMotion: 'reduce',
+                colorScheme: engine === webkit ? 'light' : 'dark',
+            });
+            page.setDefaultTimeout(8000);
+            const failures = [];
+            page.on('pageerror', (error) => failures.push(`${label} ${page.url()} ${error.message}`));
+            let count = 0;
+            for (const path of paths) {
+                try {
+                    count += await checkPage(page, path, failures);
+                } catch (error) {
+                    failures.push(`${page.url()} ${error.message}`);
+                }
+            }
+            console.log(`${label}: ${count} pages and steps, ${failures.length} issues`);
+            if (failures.length) failed = true;
+            for (const message of failures) console.error(message);
+            await page.close();
+        }
+        return failed;
+    } finally {
+        await browser.close();
+    }
+}
+
+const failed = await Promise.all([chromium, webkit].map(run));
+if (failed.some(Boolean)) process.exitCode = 1;
