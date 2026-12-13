@@ -224,15 +224,15 @@ export function SpreadWalkthrough({ state, update }: Props) {
         },
         {
             label: 'Calculate deviations',
-            title: 'Calculate deviations',
+            title: 'Calculate deviations (or residuals)',
             slots: { one: critter.one, many: critter.many, mean: fixed(center, places), unit: critter.unit },
             body: (
                 <>
                     <p>
                         A <strong>deviation</strong> is a value’s distance from the mean of a collection of values:{' '}
                         <Tex>{String.raw`d_i = x_i - \bar{x}`}</Tex>. (<Tex>{String.raw`\bar{x}`}</Tex> is the mean.)
-                        Values above the mean have positive deviations, and values below it have negative ones. The
-                        deviations always sum to exactly zero.
+                        Here, a deviation is the same as a residual. Values above the mean have positive deviations, and
+                        values below it have negative ones. The deviations always sum to exactly zero.
                     </p>
                 </>
             ),
