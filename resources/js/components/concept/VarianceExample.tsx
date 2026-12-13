@@ -52,8 +52,8 @@ export function VarianceExample({ state, update }: Props) {
             </p>
             <p>
                 When we use a sample mean to calculate residuals, we burn one degree of freedom in the data. As a
-                consequence, if we divide the sum of the squared residuals (SS) by <Tex>n</Tex> instead of{' '}
-                <Tex>n - 1</Tex>, we underestimate the population variance on average.
+                consequence, if we divide the sum of the squared residuals (SS) by <Tex>n</Tex>, we underestimate the
+                population variance on average.
             </p>
             <p>Why?</p>
             <h3 className="mt-3 text-lg font-semibold text-ink">Sampling error</h3>
