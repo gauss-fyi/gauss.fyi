@@ -225,6 +225,24 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 the same amount.
             </p>
 
+            <h4 className="mt-3 font-semibold text-ink">
+                The 1 in <Tex>n-1</Tex>
+            </h4>
+            <p>
+                Remember why we lost one degree of freedom. When we subtract the sample mean, the deviations have to add
+                up to zero. We still square all <Tex>n</Tex> deviations, but only <Tex>n-1</Tex> are free to vary.
+            </p>
+            <p>
+                What does that one degree of freedom mean for the sum of squares? When we measure deviations from the
+                population mean, each observation contributes <Tex>{String.raw`\sigma^2`}</Tex> to the sum of squares on
+                average. With <Tex>n</Tex> observations, that gives us <Tex>{String.raw`n\sigma^2`}</Tex>.
+            </p>
+            <p>
+                We’ll show that when we use the sample mean, we lose exactly one observation’s average contribution. On
+                average, the sum of squares contains{' '}
+                <strong>one population variance for each degree of freedom we have left</strong>.
+            </p>
+
             <h4 className="mt-3 font-semibold text-ink">The average decrease across many samples</h4>
             <p>
                 So far we’ve calculated how much SS decreases in <strong>one sample</strong>. To understand the bias, we
@@ -325,19 +343,7 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 This is why, when we use the sample mean in place of the population mean, on average we underestimate
                 the sum of squares by exactly one population variance.
             </p>
-            <h4 className="mt-3 font-semibold text-ink">
-                The 1 in <Tex>n-1</Tex>
-            </h4>
-            <p>
-                Remember why we lost one degree of freedom. When we subtract the sample mean, the deviations have to add
-                up to zero. We still square all <Tex>n</Tex> deviations, but only <Tex>n-1</Tex> are free to vary.
-            </p>
-            <p>
-                We can now see how much that one degree of freedom is worth. When we measure from the population mean,
-                each observation contributes <Tex>{String.raw`\sigma^2`}</Tex> to the sum of squares on average. With{' '}
-                <Tex>n</Tex> observations, that gives us <Tex>{String.raw`n\sigma^2`}</Tex>. When we use the sample
-                mean, we lose exactly one observation’s average contribution.
-            </p>
+            <p>We can now subtract that loss from the average sum of squares around the population mean.</p>
             <Derivation
                 lines={[
                     String.raw`\text{Average SS around }\bar{x} &= n\sigma^2 - \sigma^2`,
@@ -350,9 +356,8 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 short by <Tex>1/n</Tex> of the population variance on average.
             </p>
             <p>
-                On average, the sum of squares contains{' '}
-                <strong>one population variance for each degree of freedom we have left</strong>. That’s why we divide
-                by <Tex>n-1</Tex>.
+                If we divide by the <Tex>n-1</Tex> degrees of freedom we have left, our estimates average the population
+                variance, <Tex>{String.raw`\sigma^2`}</Tex>.
             </p>
             <Derivation
                 lines={[
