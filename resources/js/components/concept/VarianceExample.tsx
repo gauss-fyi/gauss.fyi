@@ -32,26 +32,23 @@ export function VarianceExample({ state, update }: Props) {
         <>
             {/* Erik’s opening through the sampling error example. Exclude from Gemini review unless explicitly requested. */}
             <p>
-                When working with sample data, we will often want to do more than just estimate population means from
-                our sample. In particular, we will often want to quantify the uncertainty in our sample mean (or a
-                regression coefficient or any other estimate) using statistical tools like confidence intervals.
+                When working with sample data, we often want to do more than estimate a population mean. We also want to
+                quantify the uncertainty in our estimate, whether it’s a sample mean, a regression coefficient, or some
+                other statistic.
             </p>
             <p>
-                To do so, we use the standard deviation of the sampling distribution of the statistic, often just called
-                the standard error.
+                To construct a confidence interval, for example, we typically use the standard deviation of the sampling
+                distribution of our statistic, often just called the <strong>standard error</strong>.
             </p>
-            <p>
-                For a sample mean, we estimate the standard error by dividing the sample standard deviation <Tex>s</Tex>{' '}
-                by the square root of the number of independent observations <Tex>n</Tex>.
-            </p>
+            <p>For a sample mean, we estimate the standard error as</p>
             <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
             <p>
-                As you can see, the calculation depends on the standard deviation. Standard deviations are foundational
-                to many of the inferential techniques used to quantify uncertainty.
+                As you can see, this calculation depends on the sample standard deviation.{' '}
+                <strong>Standard deviations are foundational to much of statistical inference.</strong>
             </p>
             <p>
-                To calculate a standard deviation, we must first calculate the sample mean in order to calculate the
-                residuals, or the deviation of each value in the dataset from its mean.
+                To calculate the sample standard deviation, we first calculate the sample mean and then the residuals,
+                or deviations of each observation from that mean.
             </p>
             <p>
                 When we use a sample mean to calculate residuals, we burn one degree of freedom in the data. As a
