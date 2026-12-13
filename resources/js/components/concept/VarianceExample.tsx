@@ -1,5 +1,3 @@
-import { Link } from '@inertiajs/react';
-
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { type FreedomState, varianceExamples } from '@/lib/freedom';
@@ -196,37 +194,18 @@ export function VarianceMath({ state }: Pick<Props, 'state'>) {
 
     return (
         <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
-            <h3 className="mt-3 text-lg font-semibold text-ink">How much smaller is the sum of squares?</h3>
+            <h3 className="mt-3 text-lg font-semibold text-ink">
+                Why exactly does dividing by the degrees of freedom remove the bias?
+            </h3>
             <p>
-                Let’s work through the math for samples of five. In our simulation, the population variance is 3. Each
-                squared deviation from the population mean averages 3, so the five together average 15.
+                When we measure deviations from the population mean, the average contribution of one observation to the
+                sum of squares is the population variance.
             </p>
             <p>
-                When we use the sample mean, the sum of squares drops by five times the squared sampling error. How much
-                do we lose on average?
-            </p>
-            <p>
-                If we square the sampling error and average it across samples, we get the variance of the{' '}
-                <Link
-                    href="/concepts/sampling-distributions/averages#add-sample-means"
-                    className="text-series-1 underline underline-offset-2"
-                >
-                    sampling distribution of the mean
-                </Link>
-                . For samples of five, that’s one-fifth of the population variance, or <Tex>3 / 5 = 0.6</Tex>.
-            </p>
-            <p>
-                We multiply by five to get the average decrease in SS. We lose <Tex>5 \times 0.6 = 3</Tex>, exactly one
-                population variance.
-            </p>
-            <p>
-                That leaves us with an average sum of squares of <Tex>15 - 3 = 12</Tex>. If we divide by five, we get{' '}
-                <Tex>12 / 5 = 2.4</Tex> on average. We’re short by 0.6, or one-fifth of 3. That’s the 20% miss we
-                predicted.
-            </p>
-            <p>
-                We used one degree of freedom to estimate the mean, so we have four left. If we divide by four, our
-                estimates average <Tex>12 / 4 = 3</Tex>, the population variance.
+                Below we’ll show that using the sample mean reduces the sum of squares by{' '}
+                <strong>exactly that amount on average</strong>. With <Tex>n</Tex> independent observations, we
+                therefore expect the sum to be <Tex>n - 1</Tex> times the population variance. That’s why we divide by{' '}
+                <Tex>n - 1</Tex>.
             </p>
             <VarianceCorrection populationMean={populationMean} samples={samples} />
         </div>

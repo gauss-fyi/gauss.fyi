@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Derivation } from '@/components/math/Derivation';
@@ -16,9 +17,7 @@ export function VarianceCorrection(props: Props) {
 
     return (
         <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer font-semibold text-ink">
-                Why dividing by <Tex>n - 1</Tex> corrects the bias
-            </summary>
+            <summary className="cursor-pointer font-semibold text-ink">Show the math step by step</summary>
             {open && <CorrectionSteps {...props} />}
         </details>
     );
@@ -50,9 +49,51 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
         <div className="mt-3 flex min-w-0 flex-col gap-4 rounded-2xl border border-dashed border-ink-3/60 p-3 sm:p-5">
             <h4 className="font-semibold text-ink">The decrease in the sum of squares</h4>
             <p>
-                Consider Sample 2 from the table of five samples above. We get {second.populationSS} when we calculate
-                the sum of squares around the population mean and {second.sampleSS} when we use the sample mean.
-                Subtracting the second sum from the first gives us the decrease in SS.
+                Let’s go back to the first table. We kept the spread of the five observations the same in each sample so
+                we could see how sampling error affects the sum of squares. Here are Samples 2 and 5 again. The
+                population mean is {populationMean}.
+            </p>
+            <div className="overflow-x-auto">
+                <table className="w-full text-right text-sm tabular-nums">
+                    <caption className="sr-only">Two samples from the sampling error example</caption>
+                    <thead>
+                        <tr className="border-b border-rule">
+                            <th scope="col" className="py-2 text-left">
+                                Sample
+                            </th>
+                            <th scope="col" className="px-3 text-left">
+                                Observations
+                            </th>
+                            <th scope="col">Mean</th>
+                            <th scope="col" className="pl-3">
+                                Sampling error
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {[2, 5].map((number) => {
+                            const sample = samples[number - 1];
+                            return (
+                                <tr key={number}>
+                                    <th scope="row" className="py-2 text-left">
+                                        {number}
+                                    </th>
+                                    <td className="px-3 text-left">{sample.observations.join(', ')}</td>
+                                    <td>{sample.sampleMean}</td>
+                                    <td className="pl-3">
+                                        {sample.error > 0 ? '+' : ''}
+                                        {sample.error}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            <p>
+                For Sample 2, we get {second.populationSS} when we calculate SS around the population mean of{' '}
+                {populationMean} and {second.sampleSS} when we use the sample mean of {second.sampleMean}. Let’s
+                subtract the second sum from the first.
             </p>
             <Derivation lines={[String.raw`${second.populationSS} - ${second.sampleSS} &= ${second.reduction}`]} />
             <p>
@@ -210,7 +251,14 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
             <p>
                 Across all possible samples, the average of the sample means is the population mean{' '}
                 <Tex>{String.raw`\mu`}</Tex>. Their average squared distance from <Tex>{String.raw`\mu`}</Tex> is the
-                variance of the sampling distribution of the mean. That’s exactly the average of <Tex>e^2</Tex> we need.
+                variance of the{' '}
+                <Link
+                    href="/concepts/sampling-distributions/averages#add-sample-means"
+                    className="text-series-1 underline underline-offset-2"
+                >
+                    sampling distribution of the mean
+                </Link>
+                . That’s exactly the average of <Tex>e^2</Tex> we need.
             </p>
             <Derivation
                 lines={[
