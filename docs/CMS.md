@@ -15,7 +15,7 @@ Stored prose is **Markdown** (never raw HTML), rendered safely to React elements
 
 - Inline math: `$x + y$`
 - Display math (standalone paragraph): `$$...$$`
-- Citations: `[@yengo2022]` (automatically populates the step's Sources list)
+- Citations: `[@yengo2022]` (automatically populates the step's Sources list). Use sources for matters of fact, including empirical data, reported statistics, research findings, and historical claims. Do not cite common statistical techniques.
 - Links: `[label](/concepts/...)` (Inertia navigation) or `[label](https://...)`
 - Emphasis & code: `**bold**`, `*italic*`, `` `code` ``
 - Live quantities from React/WASM state: `{{variants}}`, `{{height}}`, `{{formula}}` (standalone `{{slot}}` paragraphs render custom block components such as equations or tables)

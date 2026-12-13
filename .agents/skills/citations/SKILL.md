@@ -1,15 +1,20 @@
 ---
 name: citations
-description: Cites, links, and verifies every factual claim on gauss.fyi through the reference registry in resources/js/lib/references.ts. Use whenever writing or editing text that states a fact, number, date, name, finding, or piece of history.
+description: Use sources for matters of fact on gauss.fyi, including empirical data, reported statistics, research findings, and historical claims. Do not cite common statistical techniques. Link and verify sources through resources/js/lib/references.ts.
 ---
 
 # Citations
 
-Three rules, with no exceptions:
+## When to cite
 
-1. **Always cite.** Every factual claim a reader could check gets a citation: numbers, dates, names, study findings, and history. Model choices ("this simulation uses 12,000 variants") and arithmetic the page itself shows do not need one.
-2. **Always link.** Every reference has a working URL. Use the DOI link (`https://doi.org/…`) when the work has a DOI. Otherwise use a stable publisher, archive, or institutional page.
-3. **Always verify.** Before a claim ships:
+Use sources for matters of fact, including empirical data, reported statistics, research findings, and historical claims. For example, cite the survey that reported a population’s average height.
+
+Do not cite common statistical techniques or standard formulas, such as calculating a mean or dividing by (n - 1) to estimate a variance. Worked examples, derivations, and the simulation’s own settings and results need no citation. If a simulation uses real data, cite the data. Leave the Sources list out when nothing needs a citation.
+
+## How to verify sources
+
+1. **Link each source.** Every reference has a working URL. Use the DOI link (`https://doi.org/…`) when the work has a DOI. Otherwise use a stable publisher, archive, or institutional page.
+2. **Verify each source.** Before a claim ships:
    - Run `npm run refs:check` and confirm it passes. It confirms each DOI resolves and that Crossref's title matches, and that every other URL loads and contains the expected text. It also checks that every cited id exists.
    - Read the source and confirm it supports the exact claim as worded, including the number, the year, and the population. A resolving link is not enough: a wrong DOI can resolve to a different paper. Record what the source supports, with a section, page, or "abstract", in the entry's `supports` list.
 

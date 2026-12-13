@@ -47,4 +47,4 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
 - `writing` — Review agent-written prose with Gemini 4 Neon after a substantial batch of writing. Skip prose Erik wrote himself unless he explicitly asks Gemini to review it. A general request to review a page doesn’t count.
-- `citations` — Citing, linking, and verifying every factual claim through `resources/js/lib/references.ts`. Always cite, always link, always verify (`npm run refs:check`).
+- `citations` — Use sources for matters of fact, including empirical data, reported statistics, research findings, and historical claims. Do not cite common statistical techniques. Link and verify each source through `resources/js/lib/references.ts` and run `npm run refs:check`.

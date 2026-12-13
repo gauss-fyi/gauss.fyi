@@ -375,7 +375,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
             level: 'Intermediate',
             blockKey: 'variance-bias',
             title: 'Bias in the sample variance',
-            sources: ['barcikowskiBrooksMean2025', 'hanck2026', 'barcikowskiBrooks2025'],
             body: <VarianceExample state={state} update={update} />,
             figure: (
                 <>
