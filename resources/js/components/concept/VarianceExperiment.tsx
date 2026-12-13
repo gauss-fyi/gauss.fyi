@@ -43,9 +43,9 @@ export function VarianceExperiment({ state, update }: Props) {
         return () => window.clearTimeout(timer);
     }, [count, target, reducedMotion, update]);
 
-    const reset = () => {
+    const reset = (sampleSize: number) => {
         setTarget(1);
-        update({ sampleCount: 1 });
+        update({ sampleSize, sampleCount: 1 });
     };
 
     const controls = (
@@ -70,7 +70,7 @@ export function VarianceExperiment({ state, update }: Props) {
             >
                 {playing ? 'Pause' : reducedMotion ? 'Show all' : 'Play'}
             </button>
-            <button type="button" className="btn" onClick={reset}>
+            <button type="button" className="btn" onClick={() => reset(state.sampleSize)}>
                 Reset
             </button>
             <span className="font-mono text-sm text-ink-2">
@@ -94,12 +94,18 @@ export function VarianceExperiment({ state, update }: Props) {
                     and repeat.
                 </p>
             </div>
-            <VarianceResults state={state} update={update} controls={controls} playing={playing} />
+            <VarianceResults state={state} update={update} controls={controls} playing={playing} onSizeChange={reset} />
         </div>
     );
 }
 
-function VarianceResults({ state, update, controls, playing }: Props & { controls: ReactNode; playing: boolean }) {
+function VarianceResults({
+    state,
+    update,
+    controls,
+    playing,
+    onSizeChange,
+}: Props & { controls: ReactNode; playing: boolean; onSizeChange: (size: number) => void }) {
     const { sampleSize: n, sampleCount: count, seed, populationMean } = state;
     const stats = useStats();
     const dark = usePrefersDark();
@@ -192,7 +198,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                                 { value: variance, label: 'Population 3', tone: 'gold' },
                                 { value: row.average, label: `Average ${fixed(row.average, 2)}`, tone: 'ink' },
                             ]}
-                            description={`${row.label} for ${count} ${count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. Population variance 3.`}
+                            description={`${row.label} for ${count} ${count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. True population variance 3.`}
                         />
                     </div>
                     {index === 0 && (
@@ -212,7 +218,9 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                                 min={2}
                                 max={MAX_SAMPLE_SIZE}
                                 presets={[2, 3, 5, 10, 25, 50, 100]}
-                                onChange={(sampleSize) => update({ sampleSize })}
+                                onChange={(sampleSize) => {
+                                    if (sampleSize !== n) onSizeChange(sampleSize);
+                                }}
                             />
                             <details className="rounded-xl bg-paper-2 px-4 py-2 text-sm text-ink-2">
                                 <summary className="cursor-pointer tabular-nums">
@@ -323,7 +331,7 @@ function VarianceSummary({
                 <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @xl:border-t-0 @xl:border-l @xl:pt-0 @xl:pl-4">
                     <dt>Estimated variance so far</dt>
                     <dd className="text-right font-mono font-semibold text-ink">{fixed(average, 3)}</dd>
-                    <dt>Population variance</dt>
+                    <dt>True population variance</dt>
                     <dd className="text-right font-mono text-gold">{fixed(variance, 3)}</dd>
                 </dl>
                 <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @xl:col-span-2 @3xl:col-span-1 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-4">
