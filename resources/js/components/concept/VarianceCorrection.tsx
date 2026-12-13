@@ -131,9 +131,10 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 ]}
             />
             <p>
-                To keep the next few lines short, we’ll write <Tex>r_i</Tex> for the residual and <Tex>e</Tex> for the
-                sampling error. Each observation has its own residual. All the observations in a sample share the same
-                sampling error.
+                To keep the next few lines short, we’ll write <Tex>r_i</Tex> for the residual{' '}
+                <Tex>{String.raw`(x_i - \bar{x})`}</Tex> and <Tex>e</Tex> for the sampling error{' '}
+                <Tex>{String.raw`(\bar{x} - \mu)`}</Tex>. Each observation has its own residual. All the observations in
+                a sample share the same sampling error.
             </p>
             <Derivation
                 lines={[
