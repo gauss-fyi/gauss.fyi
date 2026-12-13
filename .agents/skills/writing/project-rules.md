@@ -29,4 +29,4 @@ Use social-science statistical terminology where fields differ:
 ## Questions, titles, and summaries
 
 - **Every page is a question.** The site is organized as questions, not topics: navigation, headings, and breadcrumbs say "Questions", and every page title is a question a reader who doesn't yet know the technical term would ask or search for ("What is a standard deviation?", "Why do normal distributions show up in nature?"). Don't narrow a general idea to one study design or lead with jargon when plain terms name it.
-- **Summaries are one short sentence** (about 70–110 characters) that answers the question. They appear on question cards and in search and sharing descriptions, not on the page itself, so the page opens straight into the walkthrough.
+- **Summaries describe what we do in the walkthrough.** Start with “See how” and name the calculation, comparison, or simulation the reader will explore. Keep it to one or two short sentences. Summaries appear on question cards and in search and sharing descriptions.

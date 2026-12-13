@@ -299,6 +299,9 @@ async fn the_degrees_of_freedom_concept_renders_its_own_page(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Concepts/DegreesOfFreedom")
-        .equals("concept.title", "What are degrees of freedom?")
+        .equals(
+            "concept.title",
+            "What are degrees of freedom and why do we use them in estimation?",
+        )
         .equals("simulation", "free-values");
 }
