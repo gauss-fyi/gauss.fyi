@@ -20,14 +20,16 @@ test('sharing the variance experiment restores the same samples and sample size'
         populationMean: 12,
         errorSize: 1.5,
         sampleSize: 25,
-        sampleCount: 501,
+        sampleCount: 1_000_000,
     };
     expect(parseFreedomState(serializeFreedomState(state))).toEqual(state);
+    expect(parseFreedomState({ ...state, sampleCount: 1_000_001 }).sampleCount).toBe(1_000_000);
 });
 
 test('a saved sample mean stays on step two after the walkthrough is reordered', () => {
     const state = { ...defaultFreedomState(), step: 1, sampleLocked: 2, sampleMeanFixed: false };
     expect(parseFreedomState(serializeFreedomState(state))).toEqual(state);
+    expect(parseFreedomState({ ...state, sampleCount: 1_000_001 }).sampleCount).toBe(1_000_000);
 });
 
 test('the five examples move the sample mean without changing the spread', () => {

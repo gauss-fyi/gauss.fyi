@@ -19,7 +19,7 @@ export const FREEDOM_STATE_VERSION = 2;
 // Concept, regression, and sample SD in the original walkthrough.
 const STEPS_FROM_V1 = [0, 4, 2];
 
-export const MAX_VARIANCE_SAMPLES = 10_000;
+export const MAX_VARIANCE_SAMPLES = 1_000_000;
 export const MAX_SAMPLE_SIZE = 100;
 
 export interface FreedomState {

@@ -50,7 +50,8 @@ test('sample actions precede each plot and the shared settings follow the first 
     const html = renderToStaticMarkup(<VarianceExperiment state={defaultFreedomState()} update={() => {}} />);
     const [first, second] = html.split('Correcting the bias');
     for (const section of [first, second]) {
-        expect(section).toMatch(/Add 1 sample.*Play.*Reset.*<canvas/s);
+        expect(section).toMatch(/Play.*Add 1 sample.*Reset.*<canvas/s);
+        expect(section).toContain(`Add ${(10_000).toLocaleString()}`);
     }
     expect(first).toMatch(/<canvas.*Population mean.*Population range.*Sample size \(n\).*<details/s);
     expect(first.split('<canvas')[0]).not.toContain('Population mean');

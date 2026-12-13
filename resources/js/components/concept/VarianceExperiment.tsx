@@ -49,31 +49,41 @@ export function VarianceExperiment({ state, update }: Props) {
     };
 
     const controls = (
-        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-            {[1, 10, 100, 1000].map((amount) => (
-                <button
-                    key={amount}
-                    type="button"
-                    className={amount === 1 ? 'btn btn-primary' : 'btn'}
-                    disabled={target === MAX_VARIANCE_SAMPLES}
-                    onClick={() => setTarget((current) => Math.min(MAX_VARIANCE_SAMPLES, current + amount))}
-                >
-                    Add {amount.toLocaleString()}
-                    {amount === 1 ? ' sample' : ''}
-                </button>
-            ))}
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-4 @3xl:grid-cols-[1fr_auto_1fr]">
             <button
                 type="button"
-                className="btn"
+                className="btn btn-primary col-start-1 row-start-1 @3xl:min-w-20 justify-self-start whitespace-nowrap"
                 disabled={count === MAX_VARIANCE_SAMPLES}
                 onClick={() => setTarget(playing ? count : MAX_VARIANCE_SAMPLES)}
             >
                 {playing ? 'Pause' : reducedMotion ? 'Show all' : 'Play'}
             </button>
-            <button type="button" className="btn" onClick={() => reset(state.sampleSize)}>
+            <div
+                role="group"
+                aria-label="Add samples"
+                className="col-span-3 row-start-2 flex flex-wrap justify-center gap-3 @3xl:col-span-1 @3xl:col-start-2 @3xl:row-start-1"
+            >
+                {[1, 10, 100, 1_000, 10_000].map((amount) => (
+                    <button
+                        key={amount}
+                        type="button"
+                        className="btn"
+                        disabled={target === MAX_VARIANCE_SAMPLES}
+                        onClick={() => setTarget((current) => Math.min(MAX_VARIANCE_SAMPLES, current + amount))}
+                    >
+                        Add {amount.toLocaleString()}
+                        {amount === 1 ? ' sample' : ''}
+                    </button>
+                ))}
+            </div>
+            <button
+                type="button"
+                className="btn col-start-3 row-start-1 @3xl:min-w-20 justify-self-end"
+                onClick={() => reset(state.sampleSize)}
+            >
                 Reset
             </button>
-            <span className="font-mono text-sm text-ink-2">
+            <span className="col-start-2 row-start-1 text-center font-mono text-sm text-ink-2 @3xl:row-start-2">
                 {count.toLocaleString()} {count === 1 ? 'sample' : 'samples'}
             </span>
         </div>
@@ -93,6 +103,7 @@ export function VarianceExperiment({ state, update }: Props) {
                     simulation and observe what happens to the observed miss from the true variance. Change sample sizes
                     and repeat.
                 </p>
+                {!reducedMotion && <p>Or click Play to watch the simulation. It will start slow and speed up.</p>}
             </div>
             <VarianceResults state={state} update={update} controls={controls} playing={playing} onSizeChange={reset} />
         </div>
@@ -109,22 +120,26 @@ function VarianceResults({
     const { sampleSize: n, sampleCount: count, seed, populationMean } = state;
     const stats = useStats();
     const dark = usePrefersDark();
-    const run = useDraws({ kind: 'sample-variance', ...population, sampleSize: n }, MAX_VARIANCE_SAMPLES, seed);
+    // Grow in powers of two and stay one batch ahead without computing a million draws on page load.
+    const batch = 2 ** Math.ceil(Math.log2(Math.max(count, 8192)));
+    const capacity = Math.min(MAX_VARIANCE_SAMPLES, 2 * batch);
+    const run = useDraws({ kind: 'sample-variance', ...population, sampleSize: n }, capacity, seed);
     const ratio = (n - 1) / n;
     const { values, received } = run;
+    const prepared = received < count ? 0 : Math.min(batch, received);
     // Recover each SS from the worker’s SS/(n − 1). Both plots use the same running total.
     const estimates = useMemo(() => {
-        const byN = new Float64Array(received);
-        const cumulativeSS = new Float64Array(received + 1);
+        const byN = new Float64Array(prepared);
+        const cumulativeSS = new Float64Array(prepared + 1);
         let max = 0;
-        for (let i = 0; i < received; i++) {
+        for (let i = 0; i < prepared; i++) {
             const ss = values[i] * (n - 1);
             byN[i] = ss / n;
             cumulativeSS[i + 1] = cumulativeSS[i] + ss;
             max = Math.max(max, values[i]);
         }
         return { byN, cumulativeSS, max };
-    }, [values, received, n]);
+    }, [values, prepared, n]);
 
     if (run.error) return <p role="alert">{run.error}</p>;
     if (!stats || count > received)
@@ -157,7 +172,7 @@ function VarianceResults({
             {rows.map((row, index) => (
                 <section
                     key={row.label}
-                    className="flex min-w-0 flex-col gap-6 sm:gap-8"
+                    className="@container flex min-w-0 flex-col gap-6 sm:gap-8"
                     aria-label={index === 0 ? 'Uncorrected variance' : 'Corrected variance'}
                 >
                     {index === 1 && (
@@ -184,7 +199,7 @@ function VarianceResults({
                         />
                         <DotPile
                             values={row.data}
-                            received={received}
+                            received={prepared}
                             shown={count}
                             total={Math.max(50, count)}
                             center={0}
