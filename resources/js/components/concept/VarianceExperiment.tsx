@@ -89,8 +89,9 @@ export function VarianceExperiment({ state, update }: Props) {
                 </p>
                 <p>In the simulation below, we draw independent observations from a uniform distribution.</p>
                 <p>
-                    Each dot represents one estimate of the variance. Add a few thousand samples. How close does the
-                    observed miss get to the expected miss of <Tex>1/n</Tex>?
+                    Each dot represents one estimate of the variance. Use the buttons below to add samples to the
+                    simulation and observe what happens to the observed miss from the true variance. Change sample sizes
+                    and repeat.
                 </p>
             </div>
             <VarianceResults state={state} update={update} controls={controls} playing={playing} />
