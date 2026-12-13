@@ -181,12 +181,13 @@ function VarianceResults({
                         <div className="mt-3 flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
                             <h3 className="text-lg font-semibold text-ink">Correcting the bias</h3>
                             <p>
-                                We used one degree of freedom to estimate the mean. To correct the bias, we divide by
-                                the number of degrees of freedom we have left, <Tex>n - 1</Tex>.
+                                Estimating the population mean from each sample uses up one degree of freedom. We can
+                                correct the bias in the sample variance by dividing the sum of squared deviations by the
+                                number of degrees of freedom left, <Tex>n - 1</Tex>.
                             </p>
                             <p>
-                                Let’s use the same samples and divide by {n - 1} instead of {n}. Adding samples to
-                                either plot updates both.
+                                The simulation below uses the same samples as the one above. The only difference is that
+                                we divide by <Tex>n - 1</Tex> instead of <Tex>n</Tex> to estimate the variance.
                             </p>
                         </div>
                     )}
