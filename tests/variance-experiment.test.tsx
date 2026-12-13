@@ -37,3 +37,13 @@ test.each([2, 5, 25])('both plots use the same samples of size %i before and aft
         expect(after).toContain('Expected average');
     }
 });
+
+test('sample actions precede each plot and the shared settings follow the first plot', () => {
+    const html = renderToStaticMarkup(<VarianceExperiment state={defaultFreedomState()} update={() => {}} />);
+    const [first, second] = html.split('Correcting the bias');
+    for (const section of [first, second]) {
+        expect(section).toMatch(/Add 1 sample.*Play.*Reset.*<canvas/s);
+    }
+    expect(first).toMatch(/<canvas.*Sample size \(n\).*<details/s);
+    expect(second).not.toContain('Sample size (n)');
+});

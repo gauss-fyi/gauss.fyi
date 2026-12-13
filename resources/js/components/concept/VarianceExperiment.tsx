@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function VarianceExperiment({ state, update }: Props) {
-    const { sampleSize: n, sampleCount: count, seed, populationMean } = state;
+    const { sampleCount: count, populationMean } = state;
     const [target, setTarget] = useState(count);
     const reducedMotion = usePrefersReducedMotion();
     const playing = count < target;
@@ -101,42 +101,13 @@ export function VarianceExperiment({ state, update }: Props) {
                     with 3.
                 </p>
             </div>
-            <NumberControl
-                label="Sample size (n)"
-                value={n}
-                min={2}
-                max={MAX_SAMPLE_SIZE}
-                presets={[2, 3, 5, 10, 25, 50, 100]}
-                onChange={(sampleSize) => update({ sampleSize })}
-            />
-            <VarianceResults
-                key={`${seed}-${n}`}
-                n={n}
-                count={count}
-                seed={seed}
-                populationMean={populationMean}
-                controls={controls}
-                playing={playing}
-            />
+            <VarianceResults state={state} update={update} controls={controls} playing={playing} />
         </div>
     );
 }
 
-function VarianceResults({
-    n,
-    count,
-    seed,
-    populationMean,
-    controls,
-    playing,
-}: {
-    n: number;
-    count: number;
-    seed: number;
-    populationMean: number;
-    controls: ReactNode;
-    playing: boolean;
-}) {
+function VarianceResults({ state, update, controls, playing }: Props & { controls: ReactNode; playing: boolean }) {
+    const { sampleSize: n, sampleCount: count, seed, populationMean } = state;
     const stats = useStats();
     const dark = usePrefersDark();
     const run = useDraws({ kind: 'sample-variance', ...population, sampleSize: n }, MAX_VARIANCE_SAMPLES, seed);
@@ -183,19 +154,6 @@ function VarianceResults({
     const domain: [number, number] = [0, Math.ceil(estimates.max)];
     return (
         <>
-            <details className="rounded-xl bg-paper-2 px-4 py-2 text-sm text-ink-2">
-                <summary className="cursor-pointer tabular-nums">
-                    Sample {count.toLocaleString()} · Mean {fixed(mean, 3)} · Sampling error{' '}
-                    {fixed(mean - populationMean, 3)}
-                </summary>
-                <p className="mt-2 font-mono text-xs leading-relaxed">
-                    {Array.from(sample, (x) => fixed(x + shift, 3)).join(', ')}
-                </p>
-                <p className="mt-2 tabular-nums">
-                    For this sample, the sum of squares is {fixed(populationSS, 3)} around the population mean and{' '}
-                    {fixed(sampleSS, 3)} around the sample mean.
-                </p>
-            </details>
             {rows.map((row, index) => (
                 <section
                     key={row.label}
@@ -215,6 +173,7 @@ function VarianceResults({
                             </p>
                         </div>
                     )}
+                    {controls}
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <h4 className="font-semibold">{row.label}</h4>
                         <span className="font-mono text-sm text-ink-2">Average so far {fixed(row.average, 3)}</span>
@@ -237,7 +196,31 @@ function VarianceResults({
                         ]}
                         description={`${row.label} for ${count} ${count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. Population variance 3.`}
                     />
-                    {controls}
+                    {index === 0 && (
+                        <>
+                            <NumberControl
+                                label="Sample size (n)"
+                                value={n}
+                                min={2}
+                                max={MAX_SAMPLE_SIZE}
+                                presets={[2, 3, 5, 10, 25, 50, 100]}
+                                onChange={(sampleSize) => update({ sampleSize })}
+                            />
+                            <details className="rounded-xl bg-paper-2 px-4 py-2 text-sm text-ink-2">
+                                <summary className="cursor-pointer tabular-nums">
+                                    Sample {count.toLocaleString()} · Mean {fixed(mean, 3)} · Sampling error{' '}
+                                    {fixed(mean - populationMean, 3)}
+                                </summary>
+                                <p className="mt-2 font-mono text-xs leading-relaxed">
+                                    {Array.from(sample, (x) => fixed(x + shift, 3)).join(', ')}
+                                </p>
+                                <p className="mt-2 tabular-nums">
+                                    For this sample, the sum of squares is {fixed(populationSS, 3)} around the
+                                    population mean and {fixed(sampleSS, 3)} around the sample mean.
+                                </p>
+                            </details>
+                        </>
+                    )}
                     {index === 0 ? (
                         <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2 tabular-nums">
                             <p>
