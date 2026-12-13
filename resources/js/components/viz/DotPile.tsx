@@ -15,6 +15,8 @@ interface Props {
     total: number;
     center: number;
     domain: [number, number];
+    // Keep the bins and tick positions fixed during playback, grouping tails in the end bins.
+    fixedAxis?: boolean;
     // The normal curve's density at `curve.xs` (absolute units).
     curve?: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
     // Used only to size the bins when the distribution has no normal overlay.
@@ -49,23 +51,28 @@ const MARGIN = { top: 28, right: 12, bottom: 34, left: 12 };
 // and the normal curve are drawn over it in SVG, under a legend that names each mark.
 export function DotPile(props: Props) {
     const { values, received, shown, total, center, domain, curve, unit, digits, item, redrawKey, description } = props;
-    const { markers = [], plain = false, summary } = props;
+    const { markers = [], plain = false, summary, fixedAxis = false } = props;
     const [ref, width] = useWidth<HTMLDivElement>();
     const canvas = useRef<HTMLCanvasElement>(null);
     const [hoverBin, setHoverBin] = useState<number>();
 
     const sd = curve?.sd ?? props.spread ?? (domain[1] - domain[0]) / 6;
     const base = HEIGHT - MARGIN.bottom;
-    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd);
+    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd, fixedAxis);
+
+    const counts = useMemo(() => {
+        return binCounts(values, shown, domain, binWidth, center, fixedAxis);
+    }, [values, shown, center, domain, binWidth, fixedAxis]);
 
     // The y scale holds the tallest pile of the full run, so dots keep their size while they arrive.
     // Only the first `total` draws count, so a step that shows part of a run can size dots for that part.
-    const maxCount = useMemo(() => {
-        const sized = Math.min(received, total);
-        const all = binCounts(values, sized, domain, binWidth, center);
-        const expected = (total * binWidth) / (sd * Math.sqrt(2 * Math.PI));
-        return Math.max(Math.max(0, ...all) * 1.05, expected * 1.2, 10);
-    }, [values, received, center, domain, binWidth, total, sd]);
+    const sized = Math.min(received, total);
+    const sizingCounts = useMemo(() => {
+        if (fixedAxis) return undefined;
+        return binCounts(values, sized, domain, binWidth, center);
+    }, [fixedAxis, values, sized, domain, binWidth, center]);
+    const expected = (total * binWidth) / (sd * Math.sqrt(2 * Math.PI));
+    const maxCount = Math.max(Math.max(...(sizingCounts ?? counts)) * 1.05, expected * 1.2, 10);
 
     const dotStep = Math.min(binPx, (base - MARGIN.top) / Math.max(1, maxCount));
     const radius = Math.min(binPx, dotStep) * 0.46;
@@ -73,12 +80,8 @@ export function DotPile(props: Props) {
     const binX = (bin: number) => MARGIN.left + (bin + 0.5) * binPx;
     const pileTop = (count: number) => base - dotStep * count;
 
-    const counts = useMemo(() => {
-        return binCounts(values, shown, domain, binWidth, center);
-    }, [values, shown, center, domain, binWidth]);
-
     const latest = shown > 0 ? values[shown - 1] + center : undefined;
-    const latestBin = latest === undefined ? undefined : binOf(latest, domain, binWidth);
+    const latestBin = latest === undefined ? undefined : binOf(latest, domain, binWidth, fixedAxis ? bins : undefined);
 
     useLayoutEffect(() => {
         const element = canvas.current;
@@ -147,9 +150,19 @@ export function DotPile(props: Props) {
         width,
     );
     const allTicks = tickValues(domain);
-    const tickDigits = allTicks.some((tick) => !Number.isInteger(tick)) ? 1 : 0;
+    const tickDigits = allTicks.some((tick) => !Number.isInteger(tick * 10))
+        ? 2
+        : allTicks.some((tick) => !Number.isInteger(tick))
+          ? 1
+          : 0;
     const tickLabel = (value: number) => format(value, tickDigits);
     const ticks = fitTicks(allTicks, tickLabel, plotWidth);
+
+    const binLabel = (bin: number) => {
+        if (fixedAxis && bin === 0) return `< ${format(domain[0] + binWidth / 2)}`;
+        if (fixedAxis && bin === bins - 1) return `≥ ${format(domain[1] - binWidth / 2)}`;
+        return format(domain[0] + bin * binWidth);
+    };
 
     const onPointerMove = (event: PointerEvent<SVGRectElement>) => {
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -216,7 +229,7 @@ export function DotPile(props: Props) {
                     />
                 </svg>
                 {summary && <SummaryPanel summary={summary} format={format} count={shown} item={item} />}
-                {hoverBin !== undefined && (
+                {hoverBin !== undefined && hoverBin < bins && (
                     <div
                         className="pointer-events-none absolute top-0 rounded-lg border-2 border-ink bg-card px-2 py-1 font-mono text-xs text-ink"
                         style={
@@ -225,11 +238,16 @@ export function DotPile(props: Props) {
                                 : { left: binX(hoverBin) + 8 }
                         }
                     >
-                        {format(domain[0] + hoverBin * binWidth)}: {counts[hoverBin].toLocaleString()}{' '}
+                        {binLabel(hoverBin)}: {counts[hoverBin].toLocaleString()}{' '}
                         {counts[hoverBin] === 1 ? item.one : item.many}
                     </div>
                 )}
             </div>
+            {fixedAxis && (
+                <figcaption className="text-center text-xs text-ink-3">
+                    The end bins include estimates beyond the axis limits.
+                </figcaption>
+            )}
         </figure>
     );
 }
@@ -321,13 +339,20 @@ function SummaryPanel({ summary, format, count, item }: SummaryProps) {
 
 // The pile's horizontal layout for a chart `width` pixels wide. A figure drawn
 // above or below the pile uses the same `x` to line up with it.
-export function pileScale(domain: [number, number], width: number, total: number, sd: number) {
+export function pileScale(domain: [number, number], width: number, total: number, sd: number, fixedAxis = false) {
     const plotWidth = width - MARGIN.left - MARGIN.right;
-    const binWidth = fitBinWidth(domain[1] - domain[0], plotWidth, HEIGHT - MARGIN.bottom - MARGIN.top, total, sd);
+    const span = domain[1] - domain[0];
+    // Roughly 10 px per column even when the sample count jumps by thousands.
+    const binWidth = fixedAxis
+        ? span / Math.max(1, Math.round(plotWidth / 10) - 1)
+        : fitBinWidth(span, plotWidth, HEIGHT - MARGIN.bottom - MARGIN.top, total, sd);
     const bins = Math.round((domain[1] - domain[0]) / binWidth) + 1;
     const binPx = plotWidth / bins;
     // Bin b is centered on domain[0] + b·width.
-    const x = (value: number) => MARGIN.left + ((value - domain[0]) / binWidth + 0.5) * binPx;
+    const x = (value: number) => {
+        const position = fixedAxis ? Math.max(domain[0], Math.min(domain[1], value)) : value;
+        return MARGIN.left + ((position - domain[0]) / binWidth + 0.5) * binPx;
+    };
 
     return { plotWidth, binWidth, bins, binPx, x };
 }

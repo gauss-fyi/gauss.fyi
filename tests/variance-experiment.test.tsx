@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vite-plus/test';
 
-import { VarianceExperiment } from '../resources/js/components/concept/VarianceExperiment';
+import { varianceAxis, VarianceExperiment } from '../resources/js/components/concept/VarianceExperiment';
+import { pileScale, tickValues } from '../resources/js/components/viz/DotPile';
+import { binCounts, binOf } from '../resources/js/lib/examples';
 import { defaultFreedomState } from '../resources/js/lib/freedom';
 
 // Two samples with sums of squares 4 and 8. The worker returns the corrected variance.
@@ -48,6 +50,7 @@ test.each([2, 5, 25])('both plots use the same samples of size %i before and aft
 
 test('sample actions precede each plot and the shared settings follow the first plot', () => {
     const html = renderToStaticMarkup(<VarianceExperiment state={defaultFreedomState()} update={() => {}} />);
+    expect(html).toMatch(/Click Play to watch.*Try increasing the sample size.*<button/s);
     const [first, second] = html.split('Correcting the bias');
     for (const section of [first, second]) {
         expect(section).toMatch(/Play.*Add 1 sample.*Reset.*<canvas/s);
@@ -80,4 +83,36 @@ test('a running average equal to the population variance has zero observed miss 
     const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
     expect(html).toMatch(/Observed miss from true variance \(%\)<\/dt><dd[^>]*>0%/);
     expect(html).toMatch(/Expected miss \(1\/n\)<\/dt><dd[^>]*>50% below/);
+});
+
+test('both three-SD ranges fit on the same nonnegative axis for every sample size', () => {
+    for (let n = 2; n <= 100; n++) {
+        const {
+            domain: [low, high],
+            spread,
+        } = varianceAxis(n);
+        expect(spread ** 2).toBeCloseTo((9 * (0.8 + 2 / (n - 1))) / n, 10);
+        expect(low).toBeGreaterThanOrEqual(0);
+        for (const scale of [1, (n - 1) / n]) {
+            expect(low).toBeLessThanOrEqual(Math.max(0, scale * (3 - 3 * spread)));
+            expect(high).toBeGreaterThanOrEqual(scale * (3 + 3 * spread));
+        }
+    }
+});
+
+test.each([240, 816])('ticks and bins stay put across large batches at width %i', (width) => {
+    const { domain, spread } = varianceAxis(100);
+    const ticks = tickValues(domain);
+    const initial = pileScale(domain, width, 50, spread, true);
+    for (const total of [1_000, 8_193, 10_001, 30_001, 1_000_000]) {
+        const scale = pileScale(domain, width, total, spread, true);
+        expect(ticks.map(scale.x)).toEqual(ticks.map(initial.x));
+        expect(scale.binWidth).toBe(initial.binWidth);
+    }
+    const values = Float64Array.of(0, 1, 3, 6, 9);
+    const counts = binCounts(values, values.length, domain, initial.binWidth, 0, true);
+    expect(counts.reduce((sum, value) => sum + value, 0)).toBe(values.length);
+    expect(counts[0]).toBe(2);
+    expect(counts.at(-1)).toBe(2);
+    expect(binOf(9, domain, initial.binWidth, initial.bins)).toBe(initial.bins - 1);
 });

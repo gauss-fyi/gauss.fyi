@@ -281,18 +281,19 @@ export class RunningMoments {
     }
 }
 
-// Counts per bin over the domain for the first n values plus `offset`; values outside it are dropped.
+// On a fixed axis the two end bins also collect values outside the displayed range.
 export function binCounts(
     values: Float64Array,
     n: number,
     domain: [number, number],
     width: number,
     offset = 0,
+    foldTails = false,
 ): Uint32Array {
     const bins = Math.round((domain[1] - domain[0]) / width) + 1;
     const counts = new Uint32Array(bins);
     for (let i = 0; i < n; i++) {
-        const bin = binOf(values[i] + offset, domain, width);
+        const bin = binOf(values[i] + offset, domain, width, foldTails ? bins : undefined);
         if (bin >= 0 && bin < bins) counts[bin]++;
     }
 
@@ -300,6 +301,7 @@ export function binCounts(
 }
 
 // Bins are centered on multiples of the width, so a value of 170 cm sits in the middle of its bin.
-export function binOf(value: number, domain: [number, number], width: number): number {
-    return Math.floor((value - domain[0]) / width + 0.5);
+export function binOf(value: number, domain: [number, number], width: number, foldInto?: number): number {
+    const bin = Math.floor((value - domain[0]) / width + 0.5);
+    return foldInto === undefined ? bin : Math.max(0, Math.min(foldInto - 1, bin));
 }

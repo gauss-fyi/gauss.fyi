@@ -103,7 +103,11 @@ export function VarianceExperiment({ state, update }: Props) {
                     simulation and observe what happens to the observed miss from the true variance. Change sample sizes
                     and repeat.
                 </p>
-                {!reducedMotion && <p>Or click Play to watch the simulation. It will start slow and speed up.</p>}
+                {!reducedMotion && <p>Click Play to watch the simulation. It will start slow and speed up.</p>}
+                <p>
+                    Try increasing the sample size. Drawing more samples makes the bias easier to see. Increasing the
+                    number of observations in each sample makes the bias smaller.
+                </p>
             </div>
             <VarianceResults state={state} update={update} controls={controls} playing={playing} onSizeChange={reset} />
         </div>
@@ -131,14 +135,12 @@ function VarianceResults({
     const estimates = useMemo(() => {
         const byN = new Float64Array(prepared);
         const cumulativeSS = new Float64Array(prepared + 1);
-        let max = 0;
         for (let i = 0; i < prepared; i++) {
             const ss = values[i] * (n - 1);
             byN[i] = ss / n;
             cumulativeSS[i + 1] = cumulativeSS[i] + ss;
-            max = Math.max(max, values[i]);
         }
-        return { byN, cumulativeSS, max };
+        return { byN, cumulativeSS };
     }, [values, prepared, n]);
 
     if (run.error) return <p role="alert">{run.error}</p>;
@@ -166,7 +168,7 @@ function VarianceResults({
         { label: 'SS ÷ n', data: estimates.byN, average: averageSS / n, expected: variance * ratio },
         { label: 'SS ÷ (n − 1)', data: values, average: averageSS / (n - 1), expected: variance },
     ];
-    const domain: [number, number] = [0, Math.ceil(estimates.max)];
+    const { domain, spread } = varianceAxis(n);
     return (
         <>
             {rows.map((row, index) => (
@@ -204,7 +206,8 @@ function VarianceResults({
                             total={Math.max(50, count)}
                             center={0}
                             domain={domain}
-                            spread={variance / Math.sqrt(n)}
+                            fixedAxis
+                            spread={spread}
                             unit=""
                             digits={2}
                             item={{ one: 'sample', many: 'samples' }}
@@ -253,19 +256,13 @@ function VarianceResults({
                         </div>
                     )}
                     {index === 0 ? (
-                        <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2 tabular-nums">
-                            <p>
-                                With {n} observations per sample, dividing by {n} gives us{' '}
-                                <strong className="text-ink">{Number(row.expected.toFixed(3))} on average</strong> over
-                                repeated samples. That’s{' '}
-                                <strong className="text-bias">{Number((100 / n).toFixed(1))}% below</strong> the
-                                population variance.
-                            </p>
-                            <p>
-                                Try increasing the sample size. Drawing more samples makes the bias easier to see.
-                                Increasing the number of observations in each sample makes the bias smaller.
-                            </p>
-                        </div>
+                        <p className="max-w-2xl leading-relaxed text-ink-2 tabular-nums">
+                            With {n} observations per sample, dividing by {n} gives us{' '}
+                            <strong className="text-ink">{Number(row.expected.toFixed(3))} on average</strong> over
+                            repeated samples. That’s{' '}
+                            <strong className="text-bias">{Number((100 / n).toFixed(1))}% below</strong> the population
+                            variance.
+                        </p>
                     ) : (
                         <p className="max-w-2xl leading-relaxed text-ink-2">
                             Even with small samples, dividing by the degrees of freedom gives us the population variance
@@ -308,6 +305,18 @@ function VarianceResults({
             </table>
         </>
     );
+}
+
+// For uniform draws the fourth central moment is (9/5)σ⁴, so
+// Var(s²) = (σ⁴/n) [9/5 − (n−3)/(n−1)]. SS/n scales both the mean and SD by (n−1)/n.
+// Cover both three-SD intervals on one scale, rounded outward to quarter units.
+export function varianceAxis(n: number) {
+    const spread = variance * Math.sqrt((9 / 5 - (n - 3) / (n - 1)) / n);
+    const low = Math.max(0, (variance - 3 * spread) * ((n - 1) / n));
+    const high = variance + 3 * spread;
+    const domain: [number, number] = [Math.floor(low * 4) / 4, Math.ceil(high * 4) / 4];
+
+    return { domain, spread };
 }
 
 function percentMiss(estimate: number) {
