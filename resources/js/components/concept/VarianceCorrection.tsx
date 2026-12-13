@@ -245,9 +245,9 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
 
             <h4 className="mt-3 font-semibold text-ink">The average decrease across many samples</h4>
             <p>
-                So far we’ve calculated how much SS decreases in <strong>one sample</strong>. To understand the bias, we
-                need to know how much it decreases <strong>on average</strong>. We’ll take repeated random samples of{' '}
-                <Tex>n</Tex> independent observations from the same population.
+                So far we’ve calculated how much SS decreases in <strong>one sample</strong>. Let’s see how much it
+                decreases <strong>on average</strong>. We’ll take repeated random samples of <Tex>n</Tex> independent
+                observations from the same population.
             </p>
             <p>
                 We used <Tex>x_i</Tex> and <Tex>{String.raw`\bar{x}`}</Tex> for the values we saw in one sample. We’ll
@@ -255,9 +255,8 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 that vary from sample to sample.
             </p>
             <p>
-                Across all possible samples, the average of the sample means is the population mean{' '}
-                <Tex>{String.raw`\mu`}</Tex>. Their average squared distance from <Tex>{String.raw`\mu`}</Tex> is the
-                variance of the{' '}
+                The average of the sample means is the population mean across all samples. Their average squared
+                distance from <Tex>{String.raw`\mu`}</Tex> is the variance of the{' '}
                 <Link
                     href="/concepts/sampling-distributions/averages#add-sample-means"
                     className="text-series-1 underline underline-offset-2"
