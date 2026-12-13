@@ -566,7 +566,8 @@ async fn the_about_page_is_edited_as_a_site_page(app: Application) {
         .assert_inertia()
         .component("About")
         .equals("page.blocks.0.title", "About gauss.fyi")
-        .equals("page.blocks.2.key", "ai-statement");
+        .equals("page.blocks.2.key", "tech-stack")
+        .equals("page.blocks.3.key", "ai-statement");
 
     let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
 
