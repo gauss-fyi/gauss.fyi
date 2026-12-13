@@ -65,7 +65,9 @@ export function VarianceExample({ state, update }: Props) {
             <p>
                 Suppose the population mean is{' '}
                 <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. We’ve chosen five
-                samples of five observations each. The spread is the same in all five samples.
+                samples of five observations each. The spread is the same in all five samples. The table below shows the
+                observations in each sample and the sum of squares (SS) calculated around the population mean and around
+                the sample mean.
             </p>
             <div className="flex flex-wrap gap-2">
                 <PopulationMeanControl state={state} update={update} />
@@ -158,7 +160,6 @@ export function VarianceExample({ state, update }: Props) {
                     </tfoot>
                 </table>
             </div>
-            <h3 className="mt-3 text-lg font-semibold text-ink">The sample mean minimizes the sum of squares</h3>
             <p>
                 {errorSize === 0 ? (
                     <>
@@ -168,9 +169,9 @@ export function VarianceExample({ state, update }: Props) {
                 ) : (
                     <>
                         In Samples 2 and 4, the sample means are off by {errorSize} in opposite directions. Using the
-                        sample mean reduces SS by {inner.reduction} in both samples. In Samples 1 and 5, the error is
-                        three times as large, so SS drops by {outer.reduction}, nine times as much. In Sample 3, the two
-                        means agree and SS stays the same.
+                        sample mean reduces SS by {inner.reduction}. In Samples 1 and 5, the error is three times as
+                        large, so SS drops by {outer.reduction}, nine times as much. In Sample 3, the two means agree
+                        and SS stays the same.
                     </>
                 )}
             </p>
