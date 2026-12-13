@@ -47,3 +47,22 @@ test('sample actions precede each plot and the shared settings follow the first 
     expect(first).toMatch(/<canvas.*Sample size \(n\).*<details/s);
     expect(second).not.toContain('Sample size (n)');
 });
+
+test('the gap compares the running average with the population variance, in either direction', () => {
+    const state = { ...defaultFreedomState(), sampleSize: 2, sampleCount: 1 };
+    const [first, second] = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />).split(
+        'Correcting the bias',
+    );
+    expect(first).toContain('n = 2');
+    expect(first).toMatch(/Gap so far<\/dt><dd[^>]*>33.3% below/);
+    expect(first).toMatch(/Expected gap \(1\/n\)<\/dt><dd[^>]*>50% below/);
+    expect(second).toMatch(/Gap so far<\/dt><dd[^>]*>33.3% above/);
+    expect(second).toMatch(/Expected gap<\/dt><dd[^>]*>0%/);
+});
+
+test('a running average equal to the population variance has zero gap even before correction', () => {
+    const state = { ...defaultFreedomState(), sampleSize: 2, sampleCount: 2 };
+    const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+    expect(html).toMatch(/Gap so far<\/dt><dd[^>]*>0%/);
+    expect(html).toMatch(/Expected gap \(1\/n\)<\/dt><dd[^>]*>50% below/);
+});

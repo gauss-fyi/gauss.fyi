@@ -97,8 +97,8 @@ export function VarianceExperiment({ state, update }: Props) {
                     observations. Let’s see what happens when we do the same thing with a sample.
                 </p>
                 <p>
-                    Each dot represents one estimate of the variance. Add a few thousand samples and compare the average
-                    with 3.
+                    Each dot represents one estimate of the variance. Add a few thousand samples and compare the
+                    percentage gap so far with the expected gap.
                 </p>
             </div>
             <VarianceResults state={state} update={update} controls={controls} playing={playing} />
@@ -175,10 +175,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                     )}
                     {controls}
                     <div className="flex flex-col gap-3">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <h4 className="font-semibold">{row.label}</h4>
-                            <span className="font-mono text-sm text-ink-2">Average so far {fixed(row.average, 3)}</span>
-                        </div>
+                        <VarianceSummary label={row.label} n={n} average={row.average} expected={row.expected} />
                         <DotPile
                             values={row.data}
                             received={received}
@@ -240,14 +237,16 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                     ) : (
                         <p className="max-w-2xl leading-relaxed text-ink-2">
                             Even with small samples, dividing by the degrees of freedom gives us the population variance
-                            of 3 on average.
+                            of 3 on average. As we draw more samples, the percentage gap tends toward zero.
                         </p>
                     )}
                 </section>
             ))}
             <span className="sr-only" aria-live={playing ? 'off' : 'polite'}>
                 {count.toLocaleString()} {count === 1 ? 'sample' : 'samples'}.
-                {rows.map((row) => ` ${row.label} average so far: ${fixed(row.average, 3)}.`)}
+                {rows.map(
+                    (row) => ` ${row.label} average so far: ${fixed(row.average, 3)}. Gap: ${percentGap(row.average)}.`,
+                )}
             </span>
             <table className="w-full text-right text-xs tabular-nums sm:text-sm">
                 <caption className="sr-only">Variance estimates compared with the population variance of 3</caption>
@@ -275,5 +274,48 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                 </tbody>
             </table>
         </>
+    );
+}
+
+function percentGap(estimate: number) {
+    const percent = (100 * (estimate - variance)) / variance;
+    const magnitude = Number(Math.abs(percent).toFixed(1));
+    if (percent === 0) return '0%';
+
+    return `${magnitude || '<0.1'}% ${percent < 0 ? 'below' : 'above'}`;
+}
+
+function VarianceSummary({
+    label,
+    n,
+    average,
+    expected,
+}: {
+    label: string;
+    n: number;
+    average: number;
+    expected: number;
+}) {
+    return (
+        <div className="@container">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3">
+                <h4 className="font-semibold">{label}</h4>
+                <span className="ml-auto font-mono text-sm text-ink-2">n = {n}</span>
+                <div className="grid w-full gap-2 text-sm text-ink-2 @lg:grid-cols-[auto_auto] @lg:gap-6 @3xl:w-[32rem]">
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+                        <dt>Average so far</dt>
+                        <dd className="text-right font-mono font-semibold text-ink">{fixed(average, 3)}</dd>
+                        <dt>Population variance</dt>
+                        <dd className="text-right font-mono text-gold">{fixed(variance, 3)}</dd>
+                    </dl>
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @lg:grid-cols-[1fr_13ch] @lg:border-t-0 @lg:border-l @lg:pt-0 @lg:pl-6">
+                        <dt>Gap so far</dt>
+                        <dd className="text-right font-mono font-semibold text-ink">{percentGap(average)}</dd>
+                        <dt>Expected gap{expected !== variance && ' (1/n)'}</dt>
+                        <dd className="text-right font-mono">{percentGap(expected)}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
     );
 }
