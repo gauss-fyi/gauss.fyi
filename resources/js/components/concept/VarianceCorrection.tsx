@@ -47,7 +47,7 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
     const residual = first - second.sampleMean;
 
     return (
-        <div className="mt-5 flex min-w-0 flex-col gap-4">
+        <div className="mt-3 flex min-w-0 flex-col gap-4 rounded-2xl border border-dashed border-ink-3/60 p-3 sm:p-5">
             <h4 className="font-semibold text-ink">The decrease in the sum of squares</h4>
             <p>
                 Consider Sample 2. We get {second.populationSS} when we calculate the sum of squares around the
@@ -189,6 +189,12 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
                     String.raw`\text{Decrease in SS} &= n(\bar{x}-\mu)^2`,
                 ]}
             />
+
+            <p>
+                The term <Tex>ne^2</Tex> measures how much of the original sum of squares we lose when we subtract the
+                same sampling error <Tex>e</Tex> from every deviation. That one number tells us how far the sample mean
+                lies above or below the population mean.
+            </p>
 
             <h4 className="mt-3 font-semibold text-ink">The average decrease across many samples</h4>
             <p>

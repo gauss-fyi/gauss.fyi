@@ -171,9 +171,27 @@ export function VarianceExample({ state, update }: Props) {
                 The table shows why we systematically underestimate the population variance when we use the sample mean
                 as a stand-in for the population mean and divide by <Tex>n</Tex>.
             </p>
+            <h3 className="mt-3 text-lg font-semibold text-ink">The degree of freedom we lost</h3>
             <p>
-                We lost one degree of freedom when we estimated the mean. We correct the bias by dividing the sum of
-                squares by <Tex>n - 1</Tex>. With five observations, we divide by four.
+                {errorSize === 0 ? (
+                    <>Suppose we add 1 to every observation in Sample 2. The sample mean also goes up by 1.</>
+                ) : (
+                    <>
+                        If we add {errorSize} to every observation in Sample 2, we get Sample 3. The sample mean also
+                        goes up by {errorSize}.
+                    </>
+                )}{' '}
+                Every deviation from the sample mean stays exactly the same.
+            </p>
+            <p>
+                From the deviations alone, we can’t tell how far the whole sample shifted. That’s the one degree of
+                freedom we lost. The five deviations sum to zero, so only four are free to vary.
+            </p>
+            <p>
+                Across random samples of five independent observations, the sum of squares around the population mean
+                averages <strong>five times the population variance</strong>. Around the sample mean, it averages{' '}
+                <strong>four times the population variance</strong>. That’s why we divide by four, or <Tex>n - 1</Tex>{' '}
+                in general.
             </p>
             <p>
                 We can show why this works with some algebra. If the math doesn’t make it click, we can see the
