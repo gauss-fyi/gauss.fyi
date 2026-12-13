@@ -100,8 +100,8 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
             </div>
             <h4 className="mt-3 font-semibold text-ink">The residual and the sampling error</h4>
             <p>
-                Let’s work out where that formula comes from. Take the first observation in Sample 2, {first}. We can
-                subtract the population mean directly, or we can do it in two steps.
+                Let’s work out where that formula comes from. Take the first observation in Sample 2, {first}. Let’s
+                do this calculation in two steps.
             </p>
             <ol className="list-decimal space-y-2 pl-6">
                 <li>
