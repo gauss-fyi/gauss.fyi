@@ -31,31 +31,16 @@ export function VarianceExample({ state, update }: Props) {
     return (
         <>
             <p>
-                When we calculate a confidence interval for a population mean, we need to know how much the sample mean
-                varies from sample to sample. We call the standard deviation of the{' '}
-                <Link
-                    href="/concepts/sampling-distributions/averages#add-sample-means"
-                    className="text-series-1 underline underline-offset-2"
-                >
-                    sampling distribution of the mean
-                </Link>{' '}
-                the standard error of the mean.
-            </p>
-            <p>
-                For a random sample of <Tex>n</Tex> independent observations, we estimate the standard error by dividing
-                the sample standard deviation <Tex>s</Tex> by the square root of the sample size.
-            </p>
-            <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
-            <p>
-                To calculate <Tex>s</Tex>, we first estimate the population mean. As we saw in the previous step, we use
-                up one degree of freedom in the process. Something else happens when we use the sample mean to calculate
-                the deviations.
+                We usually don’t know the population mean, so we measure deviations from the sample mean. Whether the
+                sample mean is too high or too low, we get a smaller sum of squared deviations (SS) than we would using
+                the population mean.
             </p>
             <h3 className="mt-3 text-lg font-semibold text-ink">Sampling error</h3>
             <p>
-                Suppose the population mean is{' '}
-                <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. We’ve chosen five
-                samples of five observations each. The spread is the same in all five samples.
+                Here the population mean is{' '}
+                <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. The difference between
+                the sample mean and the population mean is the sampling error. We’ve kept the spread the same in all
+                five samples so we can see how the sampling error affects SS.
             </p>
             <div className="flex flex-wrap gap-2">
                 <PopulationMeanControl state={state} update={update} />
@@ -174,7 +159,7 @@ export function VarianceExample({ state, update }: Props) {
             <h3 className="mt-3 text-lg font-semibold text-ink">The degree of freedom we lost</h3>
             <p>
                 {errorSize === 0 ? (
-                    <>Suppose we add 1 to every observation in Sample 2. The sample mean also goes up by 1.</>
+                    <>If we add 1 to every observation in Sample 2, the sample mean also goes up by 1.</>
                 ) : (
                     <>
                         If we add {errorSize} to every observation in Sample 2, we get Sample 3. The sample mean also
@@ -184,14 +169,36 @@ export function VarianceExample({ state, update }: Props) {
                 Every deviation from the sample mean stays exactly the same.
             </p>
             <p>
-                From the deviations alone, we can’t tell how far the whole sample shifted. That’s the one degree of
-                freedom we lost. The five deviations sum to zero, so only four are free to vary.
+                From the deviations alone, we can’t tell how far the sample mean is above or below the population mean.
+                That’s the one degree of freedom we lost. The five deviations sum to zero, so only four are free to
+                vary.
+            </p>
+            <h3 className="mt-3 text-lg font-semibold text-ink">How much smaller is the sum of squares?</h3>
+            <p>
+                Let’s take repeated random samples of five independent observations from a population with a variance of
+                3. Each squared deviation from the population mean averages 3, so the five together average 15.
             </p>
             <p>
-                Across random samples of five independent observations, the sum of squares around the population mean
-                averages <strong>five times the population variance</strong>. Around the sample mean, it averages{' '}
-                <strong>four times the population variance</strong>. That’s why we divide by four, or <Tex>n - 1</Tex>{' '}
-                in general.
+                When we use the sample mean, the sum of squares drops by five times the squared sampling error. How much
+                do we lose on average?
+            </p>
+            <p>
+                If we square the sampling error and average it across samples, we get the variance of the{' '}
+                <Link
+                    href="/concepts/sampling-distributions/averages#add-sample-means"
+                    className="text-series-1 underline underline-offset-2"
+                >
+                    sampling distribution of the mean
+                </Link>
+                . For samples of five, that’s one-fifth of the population variance, or <Tex>3 / 5 = 0.6</Tex>.
+            </p>
+            <p>
+                We multiply by five to get the average decrease in SS. We lose <Tex>5 \times 0.6 = 3</Tex>, exactly one
+                population variance.
+            </p>
+            <p>
+                That leaves us with an average sum of squares of <Tex>15 - 3 = 12</Tex>. To get back to 3, we divide by
+                four. In general, we divide by <Tex>n - 1</Tex>.
             </p>
             <p>
                 We can show why this works with some algebra. If the math doesn’t make it click, we can see the

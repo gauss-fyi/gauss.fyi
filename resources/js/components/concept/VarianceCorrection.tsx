@@ -191,9 +191,9 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
             />
 
             <p>
-                The term <Tex>ne^2</Tex> measures how much of the original sum of squares we lose when we subtract the
-                same sampling error <Tex>e</Tex> from every deviation. That one number tells us how far the sample mean
-                lies above or below the population mean.
+                The sampling error <Tex>e</Tex> tells us how far the sample mean lies above or below the population
+                mean. The decrease in SS is <Tex>ne^2</Tex>, so errors of the same size in either direction reduce SS by
+                the same amount.
             </p>
 
             <h4 className="mt-3 font-semibold text-ink">The average decrease across many samples</h4>
@@ -214,7 +214,7 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
             </p>
             <Derivation
                 lines={[
-                    String.raw`\text{Average of }e^2 &= \text{Average of }(\bar{x}-\mu)^2`,
+                    String.raw`\text{Average of }e^2 &= \text{Average of }(\bar{X}-\mu)^2`,
                     String.raw`&= \operatorname{Var}(\bar X)`,
                 ]}
             />
@@ -321,6 +321,19 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
                     String.raw`&= \sigma^2`,
                 ]}
             />
+            <h4 className="mt-3 font-semibold text-ink">The standard error of the mean</h4>
+            <p>
+                When we calculate a confidence interval for a population mean, we need to know how much the sample mean
+                varies from sample to sample. The standard deviation of those sample means is the standard error of the
+                mean.
+            </p>
+            <p>
+                We just saw that the variance of the sample mean is <Tex>{String.raw`\sigma^2/n`}</Tex>. Taking the
+                square root gives us <Tex>{String.raw`\sigma/\sqrt{n}`}</Tex>. We usually don’t know the population
+                standard deviation <Tex>{String.raw`\sigma`}</Tex>, so we use the sample standard deviation <Tex>s</Tex>{' '}
+                to estimate the standard error.
+            </p>
+            <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
         </div>
     );
 }
