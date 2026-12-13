@@ -98,7 +98,7 @@ export function VarianceExperiment({ state, update }: Props) {
                 </p>
                 <p>
                     Each dot represents one estimate of the variance. Add a few thousand samples and compare the
-                    percentage gap so far with the expected gap.
+                    observed miss with the expected miss.
                 </p>
             </div>
             <VarianceResults state={state} update={update} controls={controls} playing={playing} />
@@ -237,7 +237,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                     ) : (
                         <p className="max-w-2xl leading-relaxed text-ink-2">
                             Even with small samples, dividing by the degrees of freedom gives us the population variance
-                            of 3 on average. As we draw more samples, the percentage gap tends toward zero.
+                            of 3 on average. As we draw more samples, the observed miss tends toward zero.
                         </p>
                     )}
                 </section>
@@ -245,7 +245,8 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
             <span className="sr-only" aria-live={playing ? 'off' : 'polite'}>
                 {count.toLocaleString()} {count === 1 ? 'sample' : 'samples'}.
                 {rows.map(
-                    (row) => ` ${row.label} average so far: ${fixed(row.average, 3)}. Gap: ${percentGap(row.average)}.`,
+                    (row) =>
+                        ` ${row.label} estimated variance so far: ${fixed(row.average, 3)}. Observed miss from true variance: ${percentMiss(row.average)}.`,
                 )}
             </span>
             <table className="w-full text-right text-xs tabular-nums sm:text-sm">
@@ -256,7 +257,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                             Estimate
                         </th>
                         <th scope="col">Latest sample</th>
-                        <th scope="col">Average so far</th>
+                        <th scope="col">Estimated variance so far</th>
                         <th scope="col">Expected average</th>
                     </tr>
                 </thead>
@@ -277,7 +278,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
     );
 }
 
-function percentGap(estimate: number) {
+function percentMiss(estimate: number) {
     const percent = (100 * (estimate - variance)) / variance;
     const magnitude = Number(Math.abs(percent).toFixed(1));
     if (percent === 0) return '0%';
@@ -301,18 +302,18 @@ function VarianceSummary({
             <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3">
                 <h4 className="font-semibold">{label}</h4>
                 <span className="ml-auto font-mono text-sm text-ink-2">n = {n}</span>
-                <div className="grid w-full gap-2 text-sm text-ink-2 @lg:grid-cols-[auto_auto] @lg:gap-6 @3xl:w-[32rem]">
+                <div className="grid w-full gap-2 text-sm text-ink-2 @2xl:grid-cols-[auto_auto] @2xl:gap-6 @min-[50rem]:w-[38rem]">
                     <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                        <dt>Average so far</dt>
+                        <dt>Estimated variance so far</dt>
                         <dd className="text-right font-mono font-semibold text-ink">{fixed(average, 3)}</dd>
                         <dt>Population variance</dt>
                         <dd className="text-right font-mono text-gold">{fixed(variance, 3)}</dd>
                     </dl>
-                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @lg:grid-cols-[1fr_13ch] @lg:border-t-0 @lg:border-l @lg:pt-0 @lg:pl-6">
-                        <dt>Gap so far</dt>
-                        <dd className="text-right font-mono font-semibold text-ink">{percentGap(average)}</dd>
-                        <dt>Expected gap{expected !== variance && ' (1/n)'}</dt>
-                        <dd className="text-right font-mono">{percentGap(expected)}</dd>
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @2xl:grid-cols-[1fr_13ch] @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-6">
+                        <dt>Observed miss from true variance (%)</dt>
+                        <dd className="text-right font-mono font-semibold text-ink">{percentMiss(average)}</dd>
+                        <dt>Expected miss{expected !== variance && ' (1/n)'}</dt>
+                        <dd className="text-right font-mono">{percentMiss(expected)}</dd>
                     </dl>
                 </div>
             </div>
