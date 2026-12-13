@@ -17,11 +17,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     return (
         <>
             <div className="paper flex min-h-screen flex-col">
-                <TopicsMenu />
-                <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:py-10">
-                    {/* Room for the fixed Topics button until the margin beside the page is wide enough. */}
-                    <header className="flex items-center gap-3 pl-12 xl:pl-0">
-                        <Link href="/" className="flex items-center gap-1.5 text-xl font-bold tracking-tight text-ink">
+                <header className="max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:h-(--site-bar-height) max-lg:border-b max-lg:border-rule max-lg:bg-card lg:pt-10">
+                    <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 max-lg:h-full sm:px-6 lg:pl-18 xl:pl-6">
+                        <TopicsMenu />
+                        <Link
+                            href="/"
+                            className="flex shrink-0 items-center gap-1.5 text-xl font-bold tracking-tight text-ink max-[22rem]:text-lg max-lg:min-h-11"
+                        >
                             <svg width="30" height="18" aria-hidden="true">
                                 <Sketch
                                     drawable={sketch.curve(BELL, { strokeWidth: 2, roughness: 0.6 })}
@@ -33,7 +35,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                         <div className="ml-auto">
                             <ThemeSwitch />
                         </div>
-                    </header>
+                    </div>
+                </header>
+                <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:pt-8 lg:pb-10">
                     {children}
                 </div>
                 <SiteFooter />

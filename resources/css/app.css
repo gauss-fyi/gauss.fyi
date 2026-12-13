@@ -32,6 +32,16 @@
     --color-sky-ink: #f3ecdc;
 }
 
+/* Leave room for the mobile header above anchors and sticky lesson controls. */
+:root {
+    --site-bar-height: 0px;
+
+    @variant max-lg {
+        --site-bar-height: 3.5rem;
+        scroll-padding-top: var(--site-bar-height);
+    }
+}
+
 @theme inline {
     --color-bias: color-mix(in srgb, var(--color-red) 75%, var(--color-ink));
 }

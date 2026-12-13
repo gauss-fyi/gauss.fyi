@@ -324,7 +324,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
         <SiteLayout>
             <div className="flex flex-col gap-6">
                 {/* Sticky top toolbar */}
-                <div className="sticky top-2 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-card/95 px-4 py-3 shadow-sm backdrop-blur">
+                <div className="sticky top-[calc(var(--site-bar-height)+0.5rem)] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-card/95 px-4 py-3 shadow-sm backdrop-blur">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                         <Link href="/admin" className="font-mono text-xs text-ink-3 hover:text-ink">
                             Admin

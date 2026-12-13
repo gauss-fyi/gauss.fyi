@@ -10,8 +10,7 @@ interface Topic {
 
 const ITEM = 'block rounded-lg px-2 py-1.5 text-[15px] leading-snug font-semibold';
 
-// A "Questions" button fixed in the top-left corner that opens a drawer listing
-// every topic and its simulations, available on every page.
+// The menu sits in the mobile header and stays in the top-left corner on desktop.
 export function TopicsMenu() {
     const { props, url } = usePage<{ topics?: Topic[] }>();
     const topics = props.topics ?? [];
@@ -46,9 +45,15 @@ export function TopicsMenu() {
                 aria-expanded={open}
                 aria-controls="topics-menu"
                 aria-label="Questions"
-                className="fixed top-2 left-2 z-40 flex items-center gap-2 p-2 text-sm font-semibold text-ink-2 hover:text-ink"
+                className="flex shrink-0 items-center justify-center gap-2 text-sm font-semibold text-ink-2 hover:text-ink max-lg:-ml-3 max-lg:size-11 lg:fixed lg:top-2 lg:left-2 lg:z-40 lg:p-2"
             >
-                <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="stroke-current">
+                <svg
+                    width="16"
+                    height="12"
+                    viewBox="0 0 16 12"
+                    aria-hidden="true"
+                    className="stroke-current max-lg:h-4 max-lg:w-5"
+                >
                     <path d="M1 1h14M1 6h14M1 11h14" strokeWidth="1.8" strokeLinecap="round" />
                 </svg>
                 <span className="hidden 2xl:inline">Questions</span>
@@ -60,7 +65,7 @@ export function TopicsMenu() {
                     <nav
                         id="topics-menu"
                         aria-label="Questions"
-                        className="absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col gap-6 overflow-y-auto bg-card px-6 py-6 shadow-[8px_0_40px_-16px_rgba(43,33,24,0.45)]"
+                        className="absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col gap-6 overflow-y-auto overscroll-contain bg-card px-6 py-6 shadow-[8px_0_40px_-16px_rgba(43,33,24,0.45)]"
                     >
                         <div className="flex items-center justify-between">
                             <Link href="/" className="text-lg font-bold tracking-tight text-ink hover:underline">
@@ -71,7 +76,7 @@ export function TopicsMenu() {
                                 type="button"
                                 onClick={() => setOpen(false)}
                                 aria-label="Close the questions menu"
-                                className="grid size-8 place-items-center rounded-full text-ink-2 hover:bg-paper-2 hover:text-ink"
+                                className="grid size-11 place-items-center rounded-full text-ink-2 lg:size-8 hover:bg-paper-2 hover:text-ink"
                             >
                                 <svg
                                     width="12"

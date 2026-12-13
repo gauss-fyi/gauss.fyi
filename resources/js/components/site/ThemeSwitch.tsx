@@ -34,7 +34,7 @@ export function ThemeSwitch() {
                         aria-label={option.label}
                         title={option.label}
                         onClick={() => setTheme(option.value)}
-                        className={`grid size-7 place-items-center rounded-full ${active ? 'bg-paper-2 text-ink' : 'text-ink-3 hover:text-ink'}`}
+                        className={`grid size-9 place-items-center rounded-full max-[22rem]:size-8 lg:size-7 ${active ? 'bg-paper-2 text-ink' : 'text-ink-3 hover:text-ink'}`}
                     >
                         <svg
                             width="15"

@@ -73,6 +73,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
         : rawSteps;
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
+    const stepColumn = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const shown = useRef(index);
 
@@ -80,8 +81,12 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
 
     const scrollToStep = () => {
         requestAnimationFrame(() => {
-            const top = heading.current?.getBoundingClientRect().top ?? 0;
-            if (top < 0 || top > window.innerHeight) heading.current?.scrollIntoView({ block: 'start' });
+            // On mobile, bring the data strip and progress dots into view with the heading.
+            const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+            const target = inset ? stepColumn.current : heading.current;
+            if (!target) return;
+            const top = target.getBoundingClientRect().top;
+            if (top < inset || top > window.innerHeight) target.scrollIntoView({ block: 'start' });
         });
     };
 
@@ -139,7 +144,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                 </ol>
             </nav>
 
-            <div className="flex min-w-0 flex-col gap-7">
+            <div ref={stepColumn} className="flex min-w-0 flex-col gap-7 max-lg:scroll-mt-4">
                 {bar}
                 <p className="sr-only" aria-live="polite">
                     Step {index + 1} of {steps.length}

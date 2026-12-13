@@ -22,7 +22,7 @@ export function SpreadDataStrip({ data, onEdit }: Props) {
         <div
             role="group"
             aria-label="Data"
-            className="sticky top-3 z-10 -mx-1 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-ink bg-card px-3 pt-2.5 pb-2.5 shadow-[2px_2px_0_var(--color-ink)] max-lg:top-14"
+            className="sticky top-[calc(var(--site-bar-height)+0.75rem)] z-10 -mx-1 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-ink bg-card px-3 pt-2.5 pb-2.5 shadow-[2px_2px_0_var(--color-ink)]"
         >
             {/* A label set into the top border, like a fieldset's legend. */}
             <span
