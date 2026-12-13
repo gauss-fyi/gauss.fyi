@@ -34,8 +34,7 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
     const residual = first - second.sampleMean;
 
     return (
-        <div className="mt-3 flex min-w-0 flex-col gap-4">
-            <h4 className="font-semibold text-ink">The decrease in the sum of squares</h4>
+        <div className="flex min-w-0 flex-col gap-4">
             <p>
                 Let’s go back to the first table. We kept the spread of the five observations the same in each sample so
                 we could see how sampling error affects the sum of squares. Here are Samples 2 and 5 again. The
@@ -80,8 +79,8 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
             </div>
             <p>
                 For Sample 2, we get {second.populationSS} when we calculate SS around the population mean of{' '}
-                {populationMean} and {second.sampleSS} when we use the sample mean of {second.sampleMean}. Let’s
-                subtract the second sum from the first.
+                {populationMean} and {second.sampleSS} when we use the sample mean of {second.sampleMean}. The
+                difference between these two numbers is {second.reduction}:
             </p>
             <Derivation lines={[String.raw`${second.populationSS} - ${second.sampleSS} &= ${second.reduction}`]} />
             <p>
@@ -91,11 +90,11 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
             <Derivation lines={[String.raw`\text{Decrease in SS} &= n(\bar{x}-\mu)^2`]} />
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="min-w-0">
-                    <h5 className="mb-2 font-semibold text-ink">Sample 2</h5>
+                    <h4 className="mb-2 font-semibold text-ink">Sample 2</h4>
                     <Reduction sample={second} populationMean={populationMean} />
                 </div>
                 <div className="min-w-0">
-                    <h5 className="mb-2 font-semibold text-ink">Sample 5</h5>
+                    <h4 className="mb-2 font-semibold text-ink">Sample 5</h4>
                     <Reduction sample={fifth} populationMean={populationMean} />
                 </div>
             </div>

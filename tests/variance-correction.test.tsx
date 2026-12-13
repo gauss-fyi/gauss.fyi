@@ -7,7 +7,7 @@ import { varianceExamples } from '../resources/js/lib/freedom';
 test('the proof appears inline without a disclosure', () => {
     const html = renderToStaticMarkup(<VarianceCorrection populationMean={5} samples={varianceExamples(5, 1)} />);
     expect(html).not.toContain('<details');
-    expect(html).toContain('The decrease in the sum of squares');
+    expect(html).toContain('Let’s go back to the first table.');
 });
 
 test.each([0, 0.5, 1, 1.5, 2])('the worked examples match the table with error size %s', (size) => {
@@ -16,11 +16,12 @@ test.each([0, 0.5, 1, 1.5, 2])('the worked examples match the table with error s
     const html = renderToStaticMarkup(<VarianceCorrection populationMean={populationMean} samples={samples} />);
     expect(html).not.toContain('katex-error');
     expect(html).not.toMatch(/NaN|undefined/);
+    expect(html).toContain(`The difference between these two numbers is ${samples[1].reduction}:`);
 
     for (const index of [1, 4]) {
         const { sampleMean, error, reduction, observations } = samples[index];
         expect(html.split('</table>')[0]).toContain(observations.join(', '));
-        const example = html.split('<h5')[index === 1 ? 1 : 2].split('</annotation>')[0];
+        const example = html.split('<h4')[index === 1 ? 1 : 2].split('</annotation>')[0];
         expect(example).toContain('Sample ' + (index + 1));
         expect(example).toContain('5 \\times (' + sampleMean + ' - ' + populationMean + ')^2');
         expect(example).toContain('5 \\times (' + error + ')^2');
