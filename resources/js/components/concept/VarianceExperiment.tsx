@@ -49,7 +49,7 @@ export function VarianceExperiment({ state, update }: Props) {
     };
 
     const controls = (
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             {[1, 10, 100, 1000].map((amount) => (
                 <button
                     key={amount}
@@ -80,7 +80,7 @@ export function VarianceExperiment({ state, update }: Props) {
     );
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6 sm:gap-8">
             <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
                 <h3 className="text-lg font-semibold text-ink">Showing variance bias with simulation</h3>
                 <p>
@@ -157,7 +157,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
             {rows.map((row, index) => (
                 <section
                     key={row.label}
-                    className="flex min-w-0 flex-col gap-3"
+                    className="flex min-w-0 flex-col gap-6 sm:gap-8"
                     aria-label={index === 0 ? 'Uncorrected variance' : 'Corrected variance'}
                 >
                     {index === 1 && (
@@ -174,30 +174,32 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                         </div>
                     )}
                     {controls}
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h4 className="font-semibold">{row.label}</h4>
-                        <span className="font-mono text-sm text-ink-2">Average so far {fixed(row.average, 3)}</span>
+                    <div className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h4 className="font-semibold">{row.label}</h4>
+                            <span className="font-mono text-sm text-ink-2">Average so far {fixed(row.average, 3)}</span>
+                        </div>
+                        <DotPile
+                            values={row.data}
+                            received={received}
+                            shown={count}
+                            total={Math.max(50, count)}
+                            center={0}
+                            domain={domain}
+                            spread={variance / Math.sqrt(n)}
+                            unit=""
+                            digits={2}
+                            item={{ one: 'sample', many: 'samples' }}
+                            redrawKey={String(dark)}
+                            markers={[
+                                { value: variance, label: 'Population 3', tone: 'gold' },
+                                { value: row.average, label: `Average ${fixed(row.average, 2)}`, tone: 'ink' },
+                            ]}
+                            description={`${row.label} for ${count} ${count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. Population variance 3.`}
+                        />
                     </div>
-                    <DotPile
-                        values={row.data}
-                        received={received}
-                        shown={count}
-                        total={Math.max(50, count)}
-                        center={0}
-                        domain={domain}
-                        spread={variance / Math.sqrt(n)}
-                        unit=""
-                        digits={2}
-                        item={{ one: 'sample', many: 'samples' }}
-                        redrawKey={String(dark)}
-                        markers={[
-                            { value: variance, label: 'Population 3', tone: 'gold' },
-                            { value: row.average, label: `Average ${fixed(row.average, 2)}`, tone: 'ink' },
-                        ]}
-                        description={`${row.label} for ${count} ${count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. Population variance 3.`}
-                    />
                     {index === 0 && (
-                        <>
+                        <div className="flex flex-col gap-4">
                             <NumberControl
                                 label="Sample size (n)"
                                 value={n}
@@ -219,7 +221,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                                     population mean and {fixed(sampleSS, 3)} around the sample mean.
                                 </p>
                             </details>
-                        </>
+                        </div>
                     )}
                     {index === 0 ? (
                         <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2 tabular-nums">
