@@ -32,9 +32,13 @@ export function VarianceExample({ state, update }: Props) {
         <>
             {/* Erik’s opening through the sampling error example. Exclude from Gemini review unless explicitly requested. */}
             <p>
-                When working with sample data, we will often want to do things like calculate confidence intervals
-                around sample means or regression coefficients. To do so, we use the standard deviation of the sampling
-                distribution of the statistic, often just called the standard error.
+                When working with sample data, we will often want to do more than just estimate population means from
+                our sample. In particular, we will often want to quantify the uncertainty in our sample mean (or a
+                regression coefficient or any other estimate) using statistical tools like confidence intervals.
+            </p>
+            <p>
+                To do so, we use the standard deviation of the sampling distribution of the statistic, often just called
+                the standard error.
             </p>
             <p>
                 For a sample mean, we estimate the standard error by dividing the sample standard deviation <Tex>s</Tex>{' '}
@@ -42,9 +46,12 @@ export function VarianceExample({ state, update }: Props) {
             </p>
             <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
             <p>
-                Of course, to do that, we need to calculate the standard deviation of the sample. To calculate a
-                standard deviation we must first calculate the sample mean in order to calculate the residuals, or the
-                deviation of each value in the dataset from its mean.
+                As you can see, the calculation depends on the standard deviation. Standard deviations are foundational
+                to many of the inferential techniques used to quantify uncertainty.
+            </p>
+            <p>
+                To calculate a standard deviation, we must first calculate the sample mean in order to calculate the
+                residuals, or the deviation of each value in the dataset from its mean.
             </p>
             <p>
                 When we use a sample mean to calculate residuals, we burn one degree of freedom in the data. As a
