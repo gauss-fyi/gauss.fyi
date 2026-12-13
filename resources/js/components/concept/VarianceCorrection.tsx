@@ -329,31 +329,14 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 The 1 in <Tex>n-1</Tex>
             </h4>
             <p>
-                By definition, each squared deviation from the population mean averages{' '}
-                <Tex>{String.raw`\sigma^2`}</Tex>. With five observations, the sum averages five times the population
-                variance.
-            </p>
-            <p>In our simulation, the population variance is 3. Let’s work out the averages for samples of five.</p>
-            <Derivation
-                lines={[
-                    String.raw`\text{Average SS around }\mu &= 5 \times 3`,
-                    String.raw`&= 15`,
-                    String.raw`\text{Average decrease} &= 5 \times \frac{3}{5}`,
-                    String.raw`&= 5 \times 0.6`,
-                    String.raw`&= 3`,
-                    String.raw`\text{Average SS around }\bar{x} &= 15 - 3`,
-                    String.raw`&= 12`,
-                ]}
-            />
-            <p>We want our variance estimates to average 3. What do we have to divide 12 by to get 3?</p>
-            <Derivation lines={[String.raw`12 \div 5 &= 2.4`, String.raw`12 \div 4 &= 3`]} />
-            <p>
-                We still have five observations. The sum of squares around the sample mean averages{' '}
-                <strong>four times the population variance</strong>. That’s why we divide by four.
+                Remember why we lost one degree of freedom. When we subtract the sample mean, the deviations have to add
+                up to zero. We still square all <Tex>n</Tex> deviations, but only <Tex>n-1</Tex> are free to vary.
             </p>
             <p>
-                The same reasoning works for any sample size <Tex>n</Tex> greater than one. We subtract the average
-                decrease from the average sum of squares around the population mean.
+                We can now see how much that one degree of freedom is worth. When we measure from the population mean,
+                each observation contributes <Tex>{String.raw`\sigma^2`}</Tex> to the sum of squares on average. With{' '}
+                <Tex>n</Tex> observations, that gives us <Tex>{String.raw`n\sigma^2`}</Tex>. When we use the sample
+                mean, we lose exactly one observation’s average contribution.
             </p>
             <Derivation
                 lines={[
@@ -363,13 +346,13 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                 ]}
             />
             <p>
-                We started with <Tex>n</Tex> times the population variance and lost one population variance on average.
                 If we divide by <Tex>n</Tex>, we spread that loss over <Tex>n</Tex> observations. Our estimate falls
                 short by <Tex>1/n</Tex> of the population variance on average.
             </p>
             <p>
-                The sum of squares averages <Tex>n-1</Tex> times the population variance. To get back to{' '}
-                <Tex>{String.raw`\sigma^2`}</Tex>, we divide by that same factor, <Tex>n-1</Tex>.
+                On average, the sum of squares contains{' '}
+                <strong>one population variance for each degree of freedom we have left</strong>. That’s why we divide
+                by <Tex>n-1</Tex>.
             </p>
             <Derivation
                 lines={[
