@@ -2,6 +2,7 @@ import { type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'r
 
 import { type Moments, binCounts, binOf } from '@/lib/examples';
 
+import { ChartMarker, placeMarkers } from './ChartMarker';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
@@ -141,6 +142,10 @@ export function DotPile(props: Props) {
             : unit === '″'
               ? `${value.toFixed(places)}″`
               : `${value.toFixed(places)} ${unit}`;
+    const placedMarkers = placeMarkers(
+        markers.map(({ value, tone, label }) => ({ at: x(value), tone, label })),
+        width,
+    );
     const allTicks = tickValues(domain);
     const tickDigits = allTicks.some((tick) => !Number.isInteger(tick)) ? 1 : 0;
     const tickLabel = (value: number) => format(value, tickDigits);
@@ -153,7 +158,7 @@ export function DotPile(props: Props) {
     };
 
     return (
-        <figure className="flex flex-col gap-1.5">
+        <figure className="flex flex-col gap-3">
             {!plain && (
                 <Legend item={item} shown={shown} latest={latest !== undefined} showCurve={!!curve && shown >= 20} />
             )}
@@ -197,24 +202,8 @@ export function DotPile(props: Props) {
                             stroke="series-2"
                         />
                     )}
-                    {markers.map((marker) => (
-                        <g key={marker.label}>
-                            <Sketch
-                                drawable={sketch.line(x(marker.value), MARGIN.top - 6, x(marker.value), base + 3, {
-                                    strokeWidth: 2,
-                                    strokeLineDash: [6, 5],
-                                })}
-                                stroke={marker.tone}
-                            />
-                            <text
-                                x={x(marker.value) + (x(marker.value) > width * 0.6 ? -6 : 6)}
-                                y={MARGIN.top + (marker.tone === 'gold' ? 4 : 20)}
-                                textAnchor={x(marker.value) > width * 0.6 ? 'end' : 'start'}
-                                className={`${marker.tone === 'gold' ? 'fill-gold' : 'fill-ink'} font-mono text-[12px]`}
-                            >
-                                {marker.label}
-                            </text>
-                        </g>
+                    {placedMarkers.map((marker) => (
+                        <ChartMarker key={marker.tone} {...marker} base={base} />
                     ))}
                     <rect
                         x={MARGIN.left}
