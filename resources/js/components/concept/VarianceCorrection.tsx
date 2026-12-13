@@ -9,6 +9,7 @@ type Samples = ReturnType<typeof varianceExamples>;
 interface Props {
     populationMean: number;
     samples: Samples;
+    showSamplingLink?: boolean;
 }
 
 function Reduction({ sample, populationMean }: { sample: Samples[number]; populationMean: number }) {
@@ -27,7 +28,7 @@ function Reduction({ sample, populationMean }: { sample: Samples[number]; popula
     );
 }
 
-export function VarianceCorrection({ populationMean, samples }: Props) {
+export function VarianceCorrection({ populationMean, samples, showSamplingLink }: Props) {
     const second = samples[1];
     const fifth = samples[4];
     const first = fifth.observations[0];
@@ -257,12 +258,16 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
             <p>
                 The average of the sample means is the population mean across all samples. Their average squared
                 distance from <Tex>{String.raw`\mu`}</Tex> is the variance of the{' '}
-                <Link
-                    href="/concepts/sampling-distributions/averages#add-sample-means"
-                    className="text-series-1 underline underline-offset-2"
-                >
-                    sampling distribution of the mean
-                </Link>
+                {showSamplingLink ? (
+                    <Link
+                        href="/concepts/sampling-distributions/averages#add-sample-means"
+                        className="text-series-1 underline underline-offset-2"
+                    >
+                        sampling distribution of the mean
+                    </Link>
+                ) : (
+                    'sampling distribution of the mean'
+                )}
                 . That’s exactly the average of <Tex>e^2</Tex> we need.
             </p>
             <Derivation

@@ -25,17 +25,19 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 3)
+        .has_count("concepts", 4)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
-        .equals("concepts.2.slug", "normal-distributions-in-nature")
-        .has_count("topics", 3);
+        .equals("concepts.2.slug", "degrees-of-freedom")
+        .equals("concepts.3.slug", "normal-distributions-in-nature")
+        .has_count("topics", 4);
+
+    app.get("/concepts/degrees-of-freedom/free-values").await.assert_ok();
 }
 
 #[laravel::test(app = production_defaults_app)]
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
-        "degrees-of-freedom",
         "sampling-distributions",
         "linear-regression",
         "interaction-effects",
@@ -62,6 +64,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_ok()
         .assert_see(&url::to("/concepts/standard-deviation"))
         .assert_see(&url::to("/concepts/covariance"))
+        .assert_see(&url::to("/concepts/degrees-of-freedom/free-values"))
         .assert_see(&url::to("/concepts/normal-distributions-in-nature/genetics"))
         .assert_dont_see("/concepts/sampling-distributions")
         .assert_dont_see("/concepts/linear-regression")

@@ -1,3 +1,5 @@
+import { usePage } from '@inertiajs/react';
+
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { type FreedomState, varianceExamples } from '@/lib/freedom';
@@ -189,6 +191,7 @@ export function VarianceExample({ state, update }: Props) {
 }
 
 export function VarianceMath({ state }: Pick<Props, 'state'>) {
+    const { topics } = usePage<{ topics: { slug: string }[] }>().props;
     const { populationMean, errorSize } = state;
     const samples = varianceExamples(populationMean, errorSize);
 
@@ -207,7 +210,11 @@ export function VarianceMath({ state }: Pick<Props, 'state'>) {
                 therefore expect the sum to be <Tex>n - 1</Tex> times the population variance. That’s why we divide by{' '}
                 <Tex>n - 1</Tex>.
             </p>
-            <VarianceCorrection populationMean={populationMean} samples={samples} />
+            <VarianceCorrection
+                populationMean={populationMean}
+                samples={samples}
+                showSamplingLink={topics.some((topic) => topic.slug === 'sampling-distributions')}
+            />
         </div>
     );
 }

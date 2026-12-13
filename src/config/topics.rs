@@ -2,7 +2,12 @@ use laravel::config::Section;
 use laravel::config::app::Environment;
 
 /// Topics visible by default when `APP_ENV=production` and `PUBLISHED_TOPICS` is unset.
-pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &["standard-deviation", "covariance", "normal-distributions-in-nature"];
+pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
+    "standard-deviation",
+    "covariance",
+    "degrees-of-freedom",
+    "normal-distributions-in-nature",
+];
 
 /// Controls which topics default to visible. In production, only
 /// `DEFAULT_PRODUCTION_TOPICS` are enabled unless `PUBLISHED_TOPICS` lists another set (or `*` for all).
@@ -50,6 +55,7 @@ mod tests {
 
         assert!(topics.is_published_in(&Environment::Production, "standard-deviation"));
         assert!(topics.is_published_in(&Environment::Production, "covariance"));
+        assert!(topics.is_published_in(&Environment::Production, "degrees-of-freedom"));
         assert!(topics.is_published_in(&Environment::Production, "normal-distributions-in-nature"));
         assert!(!topics.is_published_in(&Environment::Production, "sampling-distributions"));
         assert!(!topics.is_published_in(&Environment::Production, "linear-regression"));
