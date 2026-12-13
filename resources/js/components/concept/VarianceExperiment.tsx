@@ -175,7 +175,13 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                     )}
                     {controls}
                     <div className="flex flex-col gap-3">
-                        <VarianceSummary label={row.label} n={n} average={row.average} expected={row.expected} />
+                        <VarianceSummary
+                            label={row.label}
+                            sampleSS={sampleSS}
+                            n={n}
+                            average={row.average}
+                            expected={row.expected}
+                        />
                         <DotPile
                             values={row.data}
                             received={received}
@@ -288,34 +294,41 @@ function percentMiss(estimate: number) {
 
 function VarianceSummary({
     label,
+    sampleSS,
     n,
     average,
     expected,
 }: {
     label: string;
+    sampleSS: number;
     n: number;
     average: number;
     expected: number;
 }) {
+    const corrected = expected === variance;
+
     return (
         <div className="@container">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-3">
-                <h4 className="font-semibold">{label}</h4>
-                <span className="ml-auto font-mono text-sm text-ink-2">n = {n}</span>
-                <div className="grid w-full gap-2 text-sm text-ink-2 @2xl:grid-cols-[auto_auto] @2xl:gap-6 @min-[50rem]:w-[38rem]">
-                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                        <dt>Estimated variance so far</dt>
-                        <dd className="text-right font-mono font-semibold text-ink">{fixed(average, 3)}</dd>
-                        <dt>Population variance</dt>
-                        <dd className="text-right font-mono text-gold">{fixed(variance, 3)}</dd>
-                    </dl>
-                    <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @2xl:grid-cols-[1fr_13ch] @2xl:border-t-0 @2xl:border-l @2xl:pt-0 @2xl:pl-6">
-                        <dt>Observed miss from true variance (%)</dt>
-                        <dd className="text-right font-mono font-semibold text-ink">{percentMiss(average)}</dd>
-                        <dt>Expected miss{expected !== variance && ' (1/n)'}</dt>
-                        <dd className="text-right font-mono">{percentMiss(expected)}</dd>
-                    </dl>
-                </div>
+            <h4 className="sr-only">{label}</h4>
+            <div className="grid gap-2 text-sm text-ink-2 @xl:grid-cols-[auto_1fr] @xl:gap-x-4 @3xl:grid-cols-[auto_auto_1fr] @3xl:text-[13px] @5xl:text-sm">
+                <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+                    <dt>Total SS (latest sample)</dt>
+                    <dd className="text-right font-mono text-ink">{fixed(sampleSS, 3)}</dd>
+                    <dt>{corrected ? 'n − 1' : 'n'}</dt>
+                    <dd className="text-right font-mono text-ink">{corrected ? n - 1 : n}</dd>
+                </dl>
+                <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @xl:border-t-0 @xl:border-l @xl:pt-0 @xl:pl-4">
+                    <dt>Estimated variance so far</dt>
+                    <dd className="text-right font-mono font-semibold text-ink">{fixed(average, 3)}</dd>
+                    <dt>Population variance</dt>
+                    <dd className="text-right font-mono text-gold">{fixed(variance, 3)}</dd>
+                </dl>
+                <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 @xl:col-span-2 @3xl:col-span-1 @3xl:border-t-0 @3xl:border-l @3xl:pt-0 @3xl:pl-4">
+                    <dt>Observed miss from true variance (%)</dt>
+                    <dd className="text-right font-mono font-semibold text-ink">{percentMiss(average)}</dd>
+                    <dt>Expected miss{!corrected && ' (1/n)'}</dt>
+                    <dd className="text-right font-mono">{percentMiss(expected)}</dd>
+                </dl>
             </div>
         </div>
     );
