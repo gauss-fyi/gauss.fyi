@@ -21,7 +21,7 @@ export function ThemeSwitch() {
         <div
             role="radiogroup"
             aria-label="Color theme"
-            className="flex items-center gap-0.5 rounded-full border border-rule p-0.5"
+            className="flex items-center lg:gap-0.5 lg:rounded-full lg:border lg:border-rule lg:p-0.5"
         >
             {OPTIONS.map((option) => {
                 const active = option.value === choice;
@@ -34,7 +34,7 @@ export function ThemeSwitch() {
                         aria-label={option.label}
                         title={option.label}
                         onClick={() => setTheme(option.value)}
-                        className={`grid size-9 place-items-center rounded-full max-[22rem]:size-8 lg:size-7 ${active ? 'bg-paper-2 text-ink' : 'text-ink-3 hover:text-ink'}`}
+                        className={`grid size-9 place-items-center rounded-full bg-clip-content max-lg:p-1 lg:size-7 ${active ? 'bg-paper-2 text-ink' : 'text-ink-3 hover:text-ink'}`}
                     >
                         <svg
                             width="15"
