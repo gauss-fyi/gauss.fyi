@@ -58,9 +58,8 @@ export function VarianceExample({ state, update }: Props) {
             <p>Why?</p>
             <h3 className="mt-3 text-lg font-semibold text-ink">Sampling error</h3>
             <p>
-                Our sample mean is an estimate of the population mean. In any given sample, it may be a little too high
-                or a little too low. We call the difference between the sample mean and the population mean the sampling
-                error.
+                Our sample mean is an estimate of the population mean. In any given sample, it may be too high or too
+                low. We call the difference between the sample mean and the population mean the sampling error.
             </p>
             <p>
                 Suppose the population mean is{' '}
@@ -151,11 +150,11 @@ export function VarianceExample({ state, update }: Props) {
                         </tr>
                         <tr className="border-t border-rule font-semibold text-ink">
                             <th scope="row" className="py-2 text-left">
-                                Change in SS
+                                Underestimate the SS by
                             </th>
                             {samples.map(({ reduction }, j) => (
                                 <td key={j} className={reduction ? 'text-bias' : undefined}>
-                                    {reduction ? `−${reduction}` : 0}
+                                    {reduction}
                                 </td>
                             ))}
                         </tr>
