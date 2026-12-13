@@ -1,19 +1,19 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vite-plus/test';
 
-import { CorrectionSteps, VarianceCorrection } from '../resources/js/components/concept/VarianceCorrection';
+import { VarianceCorrection } from '../resources/js/components/concept/VarianceCorrection';
 import { varianceExamples } from '../resources/js/lib/freedom';
 
-test('the algebra is optional and starts collapsed', () => {
+test('the proof appears inline without a disclosure', () => {
     const html = renderToStaticMarkup(<VarianceCorrection populationMean={5} samples={varianceExamples(5, 1)} />);
-    expect(html).toContain('<details><summary');
-    expect(html).not.toContain('<h4');
+    expect(html).not.toContain('<details');
+    expect(html).toContain('The decrease in the sum of squares');
 });
 
 test.each([0, 0.5, 1, 1.5, 2])('the worked examples match the table with error size %s', (size) => {
     const populationMean = 8;
     const samples = varianceExamples(populationMean, size);
-    const html = renderToStaticMarkup(<CorrectionSteps populationMean={populationMean} samples={samples} />);
+    const html = renderToStaticMarkup(<VarianceCorrection populationMean={populationMean} samples={samples} />);
     expect(html).not.toContain('katex-error');
     expect(html).not.toMatch(/NaN|undefined/);
 

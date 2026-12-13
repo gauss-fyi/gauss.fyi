@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import { useState } from 'react';
 
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
@@ -10,17 +9,6 @@ type Samples = ReturnType<typeof varianceExamples>;
 interface Props {
     populationMean: number;
     samples: Samples;
-}
-
-export function VarianceCorrection(props: Props) {
-    const [open, setOpen] = useState(false);
-
-    return (
-        <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer font-semibold text-ink">Show the math step by step</summary>
-            {open && <CorrectionSteps {...props} />}
-        </details>
-    );
 }
 
 function Reduction({ sample, populationMean }: { sample: Samples[number]; populationMean: number }) {
@@ -39,14 +27,14 @@ function Reduction({ sample, populationMean }: { sample: Samples[number]; popula
     );
 }
 
-export function CorrectionSteps({ populationMean, samples }: Props) {
+export function VarianceCorrection({ populationMean, samples }: Props) {
     const second = samples[1];
     const fifth = samples[4];
     const first = second.observations[0];
     const residual = first - second.sampleMean;
 
     return (
-        <div className="mt-3 flex min-w-0 flex-col gap-4 rounded-2xl border border-dashed border-ink-3/60 p-3 sm:p-5">
+        <div className="mt-3 flex min-w-0 flex-col gap-4">
             <h4 className="font-semibold text-ink">The decrease in the sum of squares</h4>
             <p>
                 Let’s go back to the first table. We kept the spread of the five observations the same in each sample so
