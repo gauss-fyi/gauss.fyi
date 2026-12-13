@@ -1,6 +1,6 @@
 ---
 name: writing
-description: Reviews gauss.fyi's reader-facing text with Gemini 4 Neon against Erik's writing rules and this project's style, then applies the edits that hold up. Use after a substantial batch of writing (a new page or walkthrough, several components' copy, a docs rewrite), not after every small edit.
+description: Reviews agent-written prose for gauss.fyi with Gemini 4 Neon after a substantial batch of writing. Skip Erik’s own prose unless he explicitly asks for it to be reviewed.
 ---
 
 # Writing review with Gemini
@@ -15,6 +15,8 @@ A second model reads the site's text against Erik's writing rules and proposes e
 
 ## What it reads
 
+Skip prose Erik wrote himself unless he explicitly asks Gemini to review it. A general request to review a page doesn’t count. This includes passages Erik supplied in chat, even after light copyediting or formatting. In a mixed draft, review only the passages the agent wrote or substantially developed from notes. If authorship is unclear, leave the passage out.
+
 Reader-facing text only. That covers JSX text, labels, captions, button text, aria labels, and step copy in `resources/js/`. It also covers concept titles and summaries in `database/migrations/`, and prose in `docs/` when you ask for it. Code, identifiers, class names, and math notation are out of scope.
 
 ## Rules it applies
@@ -24,7 +26,7 @@ Reader-facing text only. That covers JSX text, labels, captions, button text, ar
 
 ## Steps
 
-1. List the files whose text changed since the last review, for example `git diff --name-only main -- resources/js database/migrations`.
+1. Identify the eligible passages before sending anything to Gemini. The script sends entire files. For mixed files, copy only the eligible excerpts into temporary files and review those. Apply accepted edits only to the corresponding passages in the originals.
 2. Run the review. It prints JSON with one entry per proposed edit (`file`, `find`, `replace`, `rule`):
 
    ```sh
