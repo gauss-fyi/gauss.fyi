@@ -223,7 +223,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                     />
                                 )}
                             </Field>
-                            <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+                            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
                                 <Field heading={`Point ${k}, forced by the mean`}>
                                     <Derivation lines={forcedLines(critter, values, locked, places)} />
                                 </Field>
@@ -612,7 +612,7 @@ function MeanInput({ value, places, unit, step, canDecrease, canIncrease, onChan
                         onKeyDown={(event) => {
                             if (event.key === 'Enter') commit();
                         }}
-                        className="w-24 rounded-lg border-2 border-rule bg-card px-2 py-0.5 text-right font-mono text-ink tabular-nums outline-none focus:border-ink"
+                        className="w-24 rounded-lg border-2 border-rule bg-card px-2 py-0.5 text-right font-mono text-ink tabular-nums outline-none focus:border-ink max-lg:text-base"
                     />
                     <span className="font-normal">{unit}</span>
                 </label>

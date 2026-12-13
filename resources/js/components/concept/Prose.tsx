@@ -167,7 +167,7 @@ export function Prose({ text, slots, previewSlots = false, className }: ProsePro
         const displayMatch = block.match(DISPLAY_MATH);
         if (displayMatch) {
             return (
-                <Tex key={index} display className="text-[17px] text-ink">
+                <Tex key={index} display className="overflow-x-auto text-[17px] text-ink">
                     {displayMatch[1].trim()}
                 </Tex>
             );

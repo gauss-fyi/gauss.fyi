@@ -100,7 +100,7 @@ export function DataFrame<Row>({ columns, rows, caption, pageSizes = [10, 25, 50
                                         <button
                                             type="button"
                                             onClick={() => toggleSort(column.name)}
-                                            className="inline-flex items-center gap-1 rounded hover:text-ink-2"
+                                            className="inline-flex items-center gap-1 rounded hover:text-ink-2 max-lg:-my-2 max-lg:min-h-8"
                                         >
                                             {column.name}
                                             <span aria-hidden="true" className="w-[1ch] text-ink-3">

@@ -10,7 +10,7 @@ export function Cite({ id }: { id: ReferenceId }) {
             target="_blank"
             rel="noreferrer"
             title={`${ref.title}. ${ref.venue}.`}
-            className="font-mono text-[0.8em] whitespace-nowrap text-ink-3 underline decoration-dotted underline-offset-2 hover:text-ink"
+            className="font-mono text-[0.8em] sm:whitespace-nowrap text-ink-3 underline decoration-dotted underline-offset-2 hover:text-ink"
         >
             ({ref.authors}, {ref.year})
         </a>

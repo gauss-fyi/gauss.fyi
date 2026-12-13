@@ -34,8 +34,10 @@ export function NumberControl(props: Props) {
 
     return (
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
-            <div className="flex max-w-full min-w-0 items-center gap-2 rounded-full bg-paper-2 py-1 pr-1.5 pl-3.5 text-sm font-semibold text-ink-2">
-                <label htmlFor={id} className="whitespace-nowrap">
+            <div
+                className={`flex max-w-full min-w-0 items-center gap-2 rounded-full bg-paper-2 py-1 pr-1.5 pl-3.5 text-sm font-semibold text-ink-2 ${stepper ? 'max-[30rem]:grid max-[30rem]:w-full max-[30rem]:grid-cols-[1fr_auto_auto_auto] max-[30rem]:rounded-2xl max-[30rem]:p-2' : ''}`}
+            >
+                <label htmlFor={id} className="max-lg:wrap-anywhere lg:whitespace-nowrap">
                     {label}
                 </label>
                 <input
@@ -47,7 +49,7 @@ export function NumberControl(props: Props) {
                     value={toPosition(value)}
                     aria-valuetext={format(value)}
                     onChange={(event) => set(fromPosition(Number(event.target.value)))}
-                    className="w-24 min-w-12 shrink sm:w-32"
+                    className={`w-24 min-w-12 shrink max-lg:h-7 sm:w-32 ${stepper ? 'max-[30rem]:col-span-full max-[30rem]:row-start-2 max-[30rem]:w-full' : ''}`}
                 />
                 {stepper && (
                     <button
@@ -62,7 +64,7 @@ export function NumberControl(props: Props) {
                 )}
                 <output
                     htmlFor={id}
-                    className="min-w-[3ch] px-1 text-right font-mono whitespace-nowrap text-ink tabular-nums"
+                    className="min-w-[3ch] shrink-0 px-1 text-right font-mono whitespace-nowrap text-ink tabular-nums"
                 >
                     {format(value)}
                 </output>

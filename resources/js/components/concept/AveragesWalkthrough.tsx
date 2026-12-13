@@ -698,7 +698,7 @@ export function AveragesWalkthrough(props: Props) {
                         usually observe only one sample. The sample mean {XBAR} estimates {MU} and the sample standard
                         deviation {S} estimates {SIGMA}.
                     </p>
-                    <Tex className="text-[17px] text-ink">
+                    <Tex className="overflow-x-auto py-1 text-[17px] text-ink">
                         {String.raw`s = \sqrt{\dfrac{(X_1 - \bar{x})^2 + \cdots + (X_n - \bar{x})^2}{n - 1}}`}
                     </Tex>
                     <p>

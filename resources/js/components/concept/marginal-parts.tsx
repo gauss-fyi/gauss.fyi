@@ -256,7 +256,7 @@ export function PeopleTable({ study, selected, onSelect, analysis, weights }: Pe
                                 <th scope="row" className="px-2.5 py-0.5 text-left font-normal">
                                     <button
                                         type="button"
-                                        className="rounded font-mono tabular-nums underline decoration-dotted underline-offset-2"
+                                        className="rounded font-mono tabular-nums underline decoration-dotted underline-offset-2 max-lg:min-h-7 max-lg:min-w-7"
                                         aria-pressed={chosen}
                                         aria-label={`Select person ${i + 1}`}
                                     >
