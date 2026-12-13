@@ -27,6 +27,12 @@ async fn a_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/NormalInNature")
         .equals("concept.title", "Why do normal distributions show up in nature?")
+        .equals("content.genetics.blocks.step-5.label", "Normally distributed heights")
+        .equals("content.measurement.blocks.step-5.label", "Normally distributed errors")
+        .equals(
+            "content.diffusion.blocks.step-5.label",
+            "Normally distributed positions",
+        )
         .equals("exploration", serde_json::Value::Null);
 }
 

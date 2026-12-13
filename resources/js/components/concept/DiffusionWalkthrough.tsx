@@ -134,8 +134,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             ),
         },
         {
-            label: 'Add particles',
-            title: 'Add particles to see the distribution of distances',
+            label: 'Particle positions',
+            anchor: 'add-particles',
+            title: 'Where do the particles end up?',
             slots: {
                 totalBumps: state.k,
             },
@@ -150,8 +151,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             controls: <HandControls {...props} />,
         },
         {
-            label: 'Watch particles spread',
-            title: `Watch ${state.n.toLocaleString()} particles spread`,
+            label: 'Normally distributed positions',
+            anchor: 'watch-particles-spread',
+            title: 'Why do particle positions follow a normal distribution?',
             slots: {
                 particleCount: state.n.toLocaleString(),
             },
@@ -166,8 +168,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             controls: <PlayControls {...props} />,
         },
         {
-            label: 'Let time pass',
-            title: 'The cloud spreads as time passes',
+            label: 'Diffusion over time',
+            anchor: 'let-time-pass',
+            title: 'What happens to the distribution as time passes?',
             body: (
                 <p>
                     Every particle has its own path. The cloud keeps spreading from where it was at one point in time,

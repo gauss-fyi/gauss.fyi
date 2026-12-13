@@ -100,8 +100,9 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             controls: <HandControls {...props} />,
         },
         {
-            label: 'Watch errors accumulate',
-            title: `Watch the errors of ${state.n.toLocaleString()} sightings accumulate`,
+            label: 'Normally distributed errors',
+            anchor: 'watch-errors-accumulate',
+            title: 'Why do measurement errors follow a normal distribution?',
             slots: {
                 sightingCount: state.n.toLocaleString(),
             },
@@ -117,8 +118,9 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             controls: <PlayControls {...props} />,
         },
         {
-            label: 'More sources of error',
-            title: 'As sources of error increase, the total error converges to a normal distribution',
+            label: 'Sources of error',
+            anchor: 'more-sources-of-error',
+            title: 'How does the number of sources of error affect the distribution?',
             body: (
                 <p>
                     With one source of measurement error, every value between −0.5″ and +0.5″ is equally likely. The
@@ -157,7 +159,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Gauss and Ceres',
-            title: 'The Gaussian curve',
+            anchor: 'gauss-and-ceres',
+            title: 'How did Gauss predict where to find Ceres?',
             slots: {
                 averageSummary:
                     run.sample && run.theory ? (
