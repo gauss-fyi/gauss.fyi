@@ -307,6 +307,11 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
                 ]}
             />
             <p>
+                We started with <Tex>n</Tex> times the population variance and lost one population variance on average.
+                If we divide by <Tex>n</Tex>, we spread that loss over <Tex>n</Tex> observations. Our estimate falls
+                short by <Tex>1/n</Tex> of the population variance on average.
+            </p>
+            <p>
                 The sum of squares averages <Tex>n-1</Tex> times the population variance. To get back to{' '}
                 <Tex>{String.raw`\sigma^2`}</Tex>, we divide by that same factor, <Tex>n-1</Tex>.
             </p>

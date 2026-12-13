@@ -28,9 +28,10 @@ test.each([2, 5, 25])('both plots use the same samples of size %i before and aft
         const samples = sampleCount === 1 ? '1 sample' : '2 samples';
         const averageSS = sampleCount === 1 ? 4 : 6;
         for (const plot of [before, after]) {
-            expect(plot).toContain('Total SS (latest sample)');
-            expect(plot).toContain(`>${(sampleCount * 4).toFixed(3)}</dd>`);
+            expect(plot).toContain('Average SS');
+            expect(plot).toContain(`>${averageSS.toFixed(3)}</dd>`);
         }
+        expect(before).toContain(`${(sampleCount * 4).toFixed(3)} around the sample mean`);
         expect(before).toContain(`>${sampleSize}</dd>`);
         expect(after).toContain(`>${sampleSize - 1}</dd>`);
         expect(before).toContain(

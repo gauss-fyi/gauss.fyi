@@ -182,6 +182,11 @@ export function VarianceExample({ state, update }: Props) {
                 a consequence, dividing by <Tex>n</Tex> gives us an estimate of the population variance that’s too low
                 on average.
             </p>
+            <p>
+                As it turns out, we can predict exactly how much we’ll underestimate the population variance on average.
+                The proportion by which we underestimate it is <Tex>1/n</Tex>. With a sample of five, that’s 20%. With a
+                sample of ten, it’s 10%.
+            </p>
         </>
     );
 }
@@ -217,7 +222,8 @@ export function VarianceMath({ state }: Pick<Props, 'state'>) {
             </p>
             <p>
                 That leaves us with an average sum of squares of <Tex>15 - 3 = 12</Tex>. If we divide by five, we get{' '}
-                <Tex>12 / 5 = 2.4</Tex> on average.
+                <Tex>12 / 5 = 2.4</Tex> on average. We’re short by 0.6, or one-fifth of 3. That’s the 20% miss we
+                predicted.
             </p>
             <p>
                 We used one degree of freedom to estimate the mean, so we have four left. If we divide by four, our

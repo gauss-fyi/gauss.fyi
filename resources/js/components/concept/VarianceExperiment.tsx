@@ -84,8 +84,8 @@ export function VarianceExperiment({ state, update }: Props) {
             <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
                 <h3 className="text-lg font-semibold text-ink">Showing variance bias with simulation</h3>
                 <p>
-                    Let’s simulate data where we know the true population mean and variance. We can then see how much we
-                    underestimate the variance when we apply the formula for a population to a sample.
+                    Let’s test that prediction with simulated data where we know the true population mean and variance.
+                    We’ll show why it works mathematically afterward.
                 </p>
                 <PopulationMeanControl state={state} update={update} />
                 <p>
@@ -97,8 +97,8 @@ export function VarianceExperiment({ state, update }: Props) {
                     observations. Let’s see what happens when we do the same thing with a sample.
                 </p>
                 <p>
-                    Each dot represents one estimate of the variance. Add a few thousand samples and compare the
-                    observed miss with the expected miss.
+                    Each dot represents one estimate of the variance. Add a few thousand samples. How close does the
+                    observed miss get to the expected miss of <Tex>1/n</Tex>?
                 </p>
             </div>
             <VarianceResults state={state} update={update} controls={controls} playing={playing} />
@@ -113,18 +113,19 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
     const run = useDraws({ kind: 'sample-variance', ...population, sampleSize: n }, MAX_VARIANCE_SAMPLES, seed);
     const ratio = (n - 1) / n;
     const { values, received } = run;
-    // The worker returns SS/(n − 1). Rescaling keeps the two estimates paired for every sample.
+    // Recover each SS from the worker’s SS/(n − 1). Both plots use the same running total.
     const estimates = useMemo(() => {
         const byN = new Float64Array(received);
-        const sums = new Float64Array(received + 1);
+        const cumulativeSS = new Float64Array(received + 1);
         let max = 0;
         for (let i = 0; i < received; i++) {
-            byN[i] = values[i] * ratio;
-            sums[i + 1] = sums[i] + values[i];
+            const ss = values[i] * (n - 1);
+            byN[i] = ss / n;
+            cumulativeSS[i + 1] = cumulativeSS[i] + ss;
             max = Math.max(max, values[i]);
         }
-        return { byN, sums, max };
-    }, [values, received, ratio]);
+        return { byN, cumulativeSS, max };
+    }, [values, received, n]);
 
     if (run.error) return <p role="alert">{run.error}</p>;
     if (!stats || count > received)
@@ -146,10 +147,10 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
     const mean = shift + sample.reduce((sum, x) => sum + x, 0) / n;
     const sampleSS = values[count - 1] * (n - 1);
     const populationSS = sampleSS + n * (mean - populationMean) ** 2;
-    const average = estimates.sums[count] / count;
+    const averageSS = estimates.cumulativeSS[count] / count;
     const rows = [
-        { label: 'SS ÷ n', data: estimates.byN, average: average * ratio, expected: variance * ratio },
-        { label: 'SS ÷ (n − 1)', data: values, average, expected: variance },
+        { label: 'SS ÷ n', data: estimates.byN, average: averageSS / n, expected: variance * ratio },
+        { label: 'SS ÷ (n − 1)', data: values, average: averageSS / (n - 1), expected: variance },
     ];
     const domain: [number, number] = [0, Math.ceil(estimates.max)];
     return (
@@ -177,7 +178,7 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                     <div className="flex flex-col gap-3">
                         <VarianceSummary
                             label={row.label}
-                            sampleSS={sampleSS}
+                            averageSS={averageSS}
                             n={n}
                             average={row.average}
                             expected={row.expected}
@@ -294,13 +295,13 @@ function percentMiss(estimate: number) {
 
 function VarianceSummary({
     label,
-    sampleSS,
+    averageSS,
     n,
     average,
     expected,
 }: {
     label: string;
-    sampleSS: number;
+    averageSS: number;
     n: number;
     average: number;
     expected: number;
@@ -312,8 +313,8 @@ function VarianceSummary({
             <h4 className="sr-only">{label}</h4>
             <div className="grid gap-2 text-sm text-ink-2 @xl:grid-cols-[auto_1fr] @xl:gap-x-4 @3xl:grid-cols-[auto_auto_1fr] @3xl:text-[13px] @5xl:text-sm">
                 <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                    <dt>Total SS (latest sample)</dt>
-                    <dd className="text-right font-mono text-ink">{fixed(sampleSS, 3)}</dd>
+                    <dt>Average SS</dt>
+                    <dd className="text-right font-mono text-ink">{fixed(averageSS, 3)}</dd>
                     <dt>{corrected ? 'n − 1' : 'n'}</dt>
                     <dd className="text-right font-mono text-ink">{corrected ? n - 1 : n}</dd>
                 </dl>
