@@ -150,7 +150,7 @@ export function VarianceExample({ state, update }: Props) {
                         </tr>
                         <tr className="border-t border-rule font-semibold text-ink">
                             <th scope="row" className="py-2 text-left">
-                                Underestimate the SS by
+                                SS underestimated by
                             </th>
                             {samples.map(({ reduction }, j) => (
                                 <td key={j} className={reduction ? 'text-bias' : undefined}>
@@ -183,9 +183,8 @@ export function VarianceExample({ state, update }: Props) {
                 on average.
             </p>
             <p>
-                As it turns out, we can predict exactly how much we’ll underestimate the population variance on average.
-                The proportion by which we underestimate it is <Tex>1/n</Tex>. With a sample of five, that’s 20%. With a
-                sample of ten, it’s 10%.
+                In fact, we’ll underestimate the population variance by <Tex>1/n</Tex> on average. With a sample of
+                five, that’s 20%. With a sample of ten, it’s 10%.
             </p>
         </>
     );

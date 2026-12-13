@@ -51,8 +51,15 @@ test('sample actions precede each plot and the shared settings follow the first 
     for (const section of [first, second]) {
         expect(section).toMatch(/Add 1 sample.*Play.*Reset.*<canvas/s);
     }
-    expect(first).toMatch(/<canvas.*Sample size \(n\).*<details/s);
+    expect(first).toMatch(/<canvas.*Population mean.*Population range.*Sample size \(n\).*<details/s);
+    expect(first.split('<canvas')[0]).not.toContain('Population mean');
     expect(second).not.toContain('Sample size (n)');
+});
+
+test.each([3, 5, 15])('the population range follows the selected mean of %i', (populationMean) => {
+    const state = { ...defaultFreedomState(), populationMean };
+    const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+    expect(html).toContain(`>${populationMean - 3} to ${populationMean + 3}</strong>`);
 });
 
 test('the observed miss compares the running average with the population variance, in either direction', () => {

@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function VarianceExperiment({ state, update }: Props) {
-    const { sampleCount: count, populationMean } = state;
+    const { sampleCount: count } = state;
     const [target, setTarget] = useState(count);
     const reducedMotion = usePrefersReducedMotion();
     const playing = count < target;
@@ -84,18 +84,10 @@ export function VarianceExperiment({ state, update }: Props) {
             <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
                 <h3 className="text-lg font-semibold text-ink">Showing variance bias with simulation</h3>
                 <p>
-                    Let’s test that prediction with simulated data where we know the true population mean and variance.
-                    We’ll show why it works mathematically afterward.
+                    We can prove mathematically that the downward bias is <Tex>1/n</Tex> of the population variance, but
+                    first let’s use simulated data to show the bias in action.
                 </p>
-                <PopulationMeanControl state={state} update={update} />
-                <p>
-                    We’ll draw independent observations from a uniform distribution between {populationMean - 3} and{' '}
-                    {populationMean + 3}. The population mean is {populationMean} and the population variance is 3.
-                </p>
-                <p>
-                    If we had data on the entire population, we’d divide the sum of squared deviations by the number of
-                    observations. Let’s see what happens when we do the same thing with a sample.
-                </p>
+                <p>In the simulation below, we draw independent observations from a uniform distribution.</p>
                 <p>
                     Each dot represents one estimate of the variance. Add a few thousand samples. How close does the
                     observed miss get to the expected miss of <Tex>1/n</Tex>?
@@ -204,6 +196,15 @@ function VarianceResults({ state, update, controls, playing }: Props & { control
                     </div>
                     {index === 0 && (
                         <div className="flex flex-col gap-4">
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                                <PopulationMeanControl state={state} update={update} />
+                                <span className="text-sm text-ink-2 tabular-nums">
+                                    Population range{' '}
+                                    <strong className="text-ink">
+                                        {population.lo + shift} to {population.hi + shift}
+                                    </strong>
+                                </span>
+                            </div>
                             <NumberControl
                                 label="Sample size (n)"
                                 value={n}
