@@ -65,9 +65,11 @@ export function VarianceExample({ state, update }: Props) {
             <p>
                 Suppose the population mean is{' '}
                 <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. We’ve chosen five
-                samples of five observations each. The spread is the same in all five samples. The table below shows the
-                observations in each sample and the sum of squares (SS) calculated around the population mean and around
-                the sample mean.
+                samples of five observations each. The spread is the same in all five samples.
+            </p>
+            <p>
+                The table below shows why we systematically underestimate the population variance when we use the sample
+                mean as a stand-in for the population mean and divide the sum of squares by <Tex>n</Tex>.
             </p>
             <div className="flex flex-wrap gap-2">
                 <PopulationMeanControl state={state} update={update} />
@@ -177,10 +179,6 @@ export function VarianceExample({ state, update }: Props) {
             </p>
             <p>
                 For any given sample, we get the smallest sum of squared deviations when we measure from its own mean.
-            </p>
-            <p>
-                The table shows why we systematically underestimate the population variance when we use the sample mean
-                as a stand-in for the population mean and divide by <Tex>n</Tex>.
             </p>
             <h3 className="mt-3 text-lg font-semibold text-ink">The degree of freedom we lost</h3>
             <p>
