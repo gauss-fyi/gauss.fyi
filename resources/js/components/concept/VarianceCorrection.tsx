@@ -321,19 +321,6 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
                     String.raw`&= \sigma^2`,
                 ]}
             />
-            <h4 className="mt-3 font-semibold text-ink">The standard error of the mean</h4>
-            <p>
-                When we calculate a confidence interval for a population mean, we need to know how much the sample mean
-                varies from sample to sample. The standard deviation of those sample means is the standard error of the
-                mean.
-            </p>
-            <p>
-                We just saw that the variance of the sample mean is <Tex>{String.raw`\sigma^2/n`}</Tex>. Taking the
-                square root gives us <Tex>{String.raw`\sigma/\sqrt{n}`}</Tex>. We usually don’t know the population
-                standard deviation <Tex>{String.raw`\sigma`}</Tex>, so we use the sample standard deviation <Tex>s</Tex>{' '}
-                to estimate the standard error.
-            </p>
-            <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
         </div>
     );
 }

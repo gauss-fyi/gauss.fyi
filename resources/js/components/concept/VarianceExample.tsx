@@ -30,17 +30,38 @@ export function VarianceExample({ state, update }: Props) {
 
     return (
         <>
+            {/* Erik’s opening through the sampling error example. Exclude from Gemini review unless explicitly requested. */}
             <p>
-                We usually don’t know the population mean, so we measure deviations from the sample mean. Whether the
-                sample mean is too high or too low, we get a smaller sum of squared deviations (SS) than we would using
-                the population mean.
+                When working with sample data, we will often want to do things like calculate confidence intervals
+                around sample means or regression coefficients. To do so, we use the standard deviation of the sampling
+                distribution of the statistic, often just called the standard error.
             </p>
+            <p>
+                For a sample mean, we estimate the standard error by dividing the sample standard deviation <Tex>s</Tex>{' '}
+                by the square root of the number of independent observations <Tex>n</Tex>.
+            </p>
+            <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
+            <p>
+                Of course, to do that, we need to calculate the standard deviation of the sample. To calculate a
+                standard deviation we must first calculate the sample mean in order to calculate the residuals, or the
+                deviation of each value in the dataset from its mean.
+            </p>
+            <p>
+                When we use a sample mean to calculate residuals, we burn one degree of freedom in the data. As a
+                consequence, if we divide the sum of the squared residuals (SS) by <Tex>n</Tex> instead of{' '}
+                <Tex>n - 1</Tex>, we underestimate the population variance on average.
+            </p>
+            <p>Why?</p>
             <h3 className="mt-3 text-lg font-semibold text-ink">Sampling error</h3>
             <p>
-                Here the population mean is{' '}
-                <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. The difference between
-                the sample mean and the population mean is the sampling error. We’ve kept the spread the same in all
-                five samples so we can see how the sampling error affects SS.
+                Our sample mean is an estimate of the population mean. In any given sample, it may be a little too high
+                or a little too low. We call the difference between the sample mean and the population mean the sampling
+                error.
+            </p>
+            <p>
+                Suppose the population mean is{' '}
+                <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. We’ve chosen five
+                samples of five observations each. The spread is the same in all five samples.
             </p>
             <div className="flex flex-wrap gap-2">
                 <PopulationMeanControl state={state} update={update} />

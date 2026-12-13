@@ -25,6 +25,17 @@ export interface Reference {
 }
 
 export const REFERENCES = {
+    hanck2026: {
+        authors: 'Hanck et al.',
+        year: 2026,
+        title: 'Confidence Intervals for Regression Coefficients',
+        venue: 'Introduction to Econometrics with R, §5.2',
+        url: 'https://www.econometrics-with-r.org/5.2-cifrc.html',
+        verify: { text: 'Confidence Intervals for Regression Coefficients' },
+        supports: [
+            'Confidence intervals for regression coefficients use each estimated coefficient’s standard error (§5.2, first displayed equation).',
+        ],
+    },
     barcikowskiBrooksMean2025: {
         authors: 'Barcikowski and Brooks',
         year: 2025,
