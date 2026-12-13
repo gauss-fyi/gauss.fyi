@@ -321,13 +321,17 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                     String.raw`&= \sigma^2`,
                 ]}
             />
+            <p>
+                This is why, when we use the sample mean in place of the population mean, on average we underestimate
+                the sum of squares by exactly one population variance.
+            </p>
             <h4 className="mt-3 font-semibold text-ink">
                 The 1 in <Tex>n-1</Tex>
             </h4>
             <p>
                 By definition, each squared deviation from the population mean averages{' '}
                 <Tex>{String.raw`\sigma^2`}</Tex>. With five observations, the sum averages five times the population
-                variance. Using the sample mean reduces that sum by one population variance on average.
+                variance.
             </p>
             <p>In our simulation, the population variance is 3. Let’s work out the averages for samples of five.</p>
             <Derivation
