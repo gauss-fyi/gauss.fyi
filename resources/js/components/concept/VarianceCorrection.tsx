@@ -30,8 +30,8 @@ function Reduction({ sample, populationMean }: { sample: Samples[number]; popula
 export function VarianceCorrection({ populationMean, samples }: Props) {
     const second = samples[1];
     const fifth = samples[4];
-    const first = second.observations[0];
-    const residual = first - second.sampleMean;
+    const first = fifth.observations[0];
+    const residual = first - fifth.sampleMean;
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -100,23 +100,23 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
             </div>
             <h4 className="mt-3 font-semibold text-ink">The residual and the sampling error</h4>
             <p>
-                Let’s work out where that formula comes from. Take the first observation in Sample 2, {first}. Let’s
-                do this calculation in two steps.
+                Let’s work out where that formula comes from. Take the first observation in Sample 5, {first}. Let’s do
+                this calculation in two steps.
             </p>
             <ol className="list-decimal space-y-2 pl-6">
                 <li>
                     First we subtract the sample mean from the observation. This gives us the residual,{' '}
-                    <Tex>{String.raw`${first} - ${second.sampleMean} = ${residual}`}</Tex>.
+                    <Tex>{String.raw`${first} - ${fifth.sampleMean} = ${residual}`}</Tex>.
                 </li>
                 <li>
                     Then we add the sampling error, the difference between the sample mean and the population mean,{' '}
-                    <Tex>{String.raw`${second.sampleMean} - ${populationMean} = ${second.error}`}</Tex>.
+                    <Tex>{String.raw`${fifth.sampleMean} - ${populationMean} = ${fifth.error}`}</Tex>.
                 </li>
             </ol>
             <Derivation
                 lines={[
-                    String.raw`${first} - ${populationMean} &= (${first} - ${second.sampleMean}) + (${second.sampleMean} - ${populationMean})`,
-                    String.raw`&= (${residual}) + (${second.error})`,
+                    String.raw`${first} - ${populationMean} &= (${first} - ${fifth.sampleMean}) + (${fifth.sampleMean} - ${populationMean})`,
+                    String.raw`&= (${residual}) + (${fifth.error})`,
                     String.raw`&= ${first - populationMean}`,
                 ]}
             />
@@ -185,7 +185,7 @@ export function VarianceCorrection({ populationMean, samples }: Props) {
                     String.raw`&= 2e\sum r_i`,
                 ]}
             />
-            <p>The residuals add up to zero. In Sample 2, we get</p>
+            <p>The residuals add up to zero. In Sample 5, we get</p>
             <Derivation
                 lines={[
                     String.raw`\sum r_i &= -1 - 0.5 + 0 + 0.5 + 1`,

@@ -18,6 +18,10 @@ test.each([0, 0.5, 1, 1.5, 2])('the worked examples match the table with error s
     expect(html).not.toMatch(/NaN|undefined/);
     expect(html).toContain(`The difference between these two numbers is ${samples[1].reduction}:`);
 
+    const fifth = samples[4];
+    expect(html).toContain(`Take the first observation in Sample 5, ${fifth.observations[0]}.`);
+    expect(html).toContain(`&amp;= (-1) + (${fifth.error})`);
+
     for (const index of [1, 4]) {
         const { sampleMean, error, reduction, observations } = samples[index];
         expect(html.split('</table>')[0]).toContain(observations.join(', '));
