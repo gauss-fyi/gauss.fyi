@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Prose } from '@/components/concept/Prose';
 import { GaussPortrait } from '@/components/viz/GaussPortrait';
 import { SiteLayout } from '@/layouts/SiteLayout';
+import { REFERENCES } from '@/lib/references';
 
 interface Props {
     page: {
@@ -63,7 +64,9 @@ export default function About({ page, previewingDraft }: Props) {
                         <GaussPortrait />
                     </div>
                     <figcaption className="flex flex-col items-center font-mono text-xs whitespace-nowrap text-ink-3">
-                        <span>Friedrich Gauss</span>
+                        <a href={REFERENCES.gauss1996.url} className="underline-offset-4 hover:underline">
+                            Johann Carl Friedrich Gauss
+                        </a>
                         <span>(not historically accurate)</span>
                     </figcaption>
                 </figure>

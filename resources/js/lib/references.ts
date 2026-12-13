@@ -62,6 +62,15 @@ export const REFERENCES = {
             'Hagen proposed in 1837 that an error is the sum of many small elementary errors (§18.4, p. 365).',
         ],
     },
+    gauss1996: {
+        authors: 'O’Connor and Robertson',
+        year: 1996,
+        title: 'Johann Carl Friedrich Gauss',
+        venue: 'MacTutor History of Mathematics Archive, University of St Andrews',
+        url: 'https://mathshistory.st-andrews.ac.uk/Biographies/Gauss/',
+        verify: { text: 'Johann Carl Friedrich Gauss' },
+        supports: ['The biography gives Gauss’s full name as Johann Carl Friedrich Gauss (heading).'],
+    },
     teets1999: {
         authors: 'Teets and Whitehead',
         year: 1999,
