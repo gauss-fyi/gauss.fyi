@@ -29,7 +29,7 @@ import {
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
 
-import { VarianceExample } from './VarianceExample';
+import { VarianceExample, VarianceMath } from './VarianceExample';
 import { VarianceExperiment } from './VarianceExperiment';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -377,7 +377,12 @@ export function FreedomWalkthrough({ state, update }: Props) {
             title: 'Bias in the sample variance',
             sources: ['barcikowskiBrooksMean2025', 'hanck2026', 'barcikowskiBrooks2025'],
             body: <VarianceExample state={state} update={update} />,
-            figure: <VarianceExperiment state={state} update={update} />,
+            figure: (
+                <>
+                    <VarianceExperiment state={state} update={update} />
+                    <VarianceMath state={state} />
+                </>
+            ),
         },
         {
             label: 'Estimation & DF',

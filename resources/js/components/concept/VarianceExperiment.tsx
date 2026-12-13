@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
@@ -48,24 +48,57 @@ export function VarianceExperiment({ state, update }: Props) {
         update({ sampleCount: 1 });
     };
 
+    const controls = (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+            {[1, 10, 100, 1000].map((amount) => (
+                <button
+                    key={amount}
+                    type="button"
+                    className={amount === 1 ? 'btn btn-primary' : 'btn'}
+                    disabled={target === MAX_VARIANCE_SAMPLES}
+                    onClick={() => setTarget((current) => Math.min(MAX_VARIANCE_SAMPLES, current + amount))}
+                >
+                    Add {amount.toLocaleString()}
+                    {amount === 1 ? ' sample' : ''}
+                </button>
+            ))}
+            <button
+                type="button"
+                className="btn"
+                disabled={count === MAX_VARIANCE_SAMPLES}
+                onClick={() => setTarget(playing ? count : MAX_VARIANCE_SAMPLES)}
+            >
+                {playing ? 'Pause' : reducedMotion ? 'Show all' : 'Play'}
+            </button>
+            <button type="button" className="btn" onClick={reset}>
+                Reset
+            </button>
+            <span className="font-mono text-sm text-ink-2">
+                {count.toLocaleString()} {count === 1 ? 'sample' : 'samples'}
+            </span>
+        </div>
+    );
+
     return (
         <div className="flex flex-col gap-5">
             <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
-                <h3 className="text-lg font-semibold text-ink">Sample size and variance bias</h3>
+                <h3 className="text-lg font-semibold text-ink">Showing variance bias with simulation</h3>
                 <p>
-                    Let’s draw random samples from a uniform distribution. We can move the population mean, but we’ll
-                    keep the population variance at 3.
+                    Let’s simulate data where we know the true population mean and variance. We can then see how much we
+                    underestimate the variance when we apply the formula for a population to a sample.
                 </p>
                 <PopulationMeanControl state={state} update={update} />
                 <p>
-                    We draw each observation independently between {populationMean - 3} and {populationMean + 3}. For
-                    each sample, we divide the same sum of squares by <Tex>n</Tex> in the first plot and by{' '}
-                    <Tex>n - 1</Tex> in the second. Each dot represents one estimate of the variance.
+                    We’ll draw independent observations from a uniform distribution between {populationMean - 3} and{' '}
+                    {populationMean + 3}. The population mean is {populationMean} and the population variance is 3.
                 </p>
                 <p>
-                    Add a few thousand samples and compare the two averages with 3. Then increase the sample size.
-                    Drawing more samples makes the bias easier to see. Increasing the number of observations in each
-                    sample makes the bias smaller.
+                    If we had data on the entire population, we’d divide the sum of squared deviations by the number of
+                    observations. Let’s see what happens when we do the same thing with a sample.
+                </p>
+                <p>
+                    Each dot represents one estimate of the variance. Add a few thousand samples and compare the average
+                    with 3.
                 </p>
             </div>
             <NumberControl
@@ -76,35 +109,15 @@ export function VarianceExperiment({ state, update }: Props) {
                 presets={[2, 3, 5, 10, 25, 50, 100]}
                 onChange={(sampleSize) => update({ sampleSize })}
             />
-            <div className="flex flex-wrap items-center gap-2">
-                {[1, 10, 100, 1000].map((amount) => (
-                    <button
-                        key={amount}
-                        type="button"
-                        className={amount === 1 ? 'btn btn-primary' : 'btn'}
-                        disabled={target === MAX_VARIANCE_SAMPLES}
-                        onClick={() => setTarget((current) => Math.min(MAX_VARIANCE_SAMPLES, current + amount))}
-                    >
-                        Add {amount.toLocaleString()}
-                        {amount === 1 ? ' sample' : ''}
-                    </button>
-                ))}
-                <button
-                    type="button"
-                    className="btn"
-                    disabled={count === MAX_VARIANCE_SAMPLES}
-                    onClick={() => setTarget(playing ? count : MAX_VARIANCE_SAMPLES)}
-                >
-                    {playing ? 'Pause' : reducedMotion ? 'Show all' : 'Play'}
-                </button>
-                <button type="button" className="btn" onClick={reset}>
-                    Reset
-                </button>
-                <span className="font-mono text-sm text-ink-2" aria-live={playing ? 'off' : 'polite'}>
-                    {count.toLocaleString()} {count === 1 ? 'sample' : 'samples'}
-                </span>
-            </div>
-            <VarianceResults key={`${seed}-${n}`} n={n} count={count} seed={seed} populationMean={populationMean} />
+            <VarianceResults
+                key={`${seed}-${n}`}
+                n={n}
+                count={count}
+                seed={seed}
+                populationMean={populationMean}
+                controls={controls}
+                playing={playing}
+            />
         </div>
     );
 }
@@ -114,11 +127,15 @@ function VarianceResults({
     count,
     seed,
     populationMean,
+    controls,
+    playing,
 }: {
     n: number;
     count: number;
     seed: number;
     populationMean: number;
+    controls: ReactNode;
+    playing: boolean;
 }) {
     const stats = useStats();
     const dark = usePrefersDark();
@@ -179,12 +196,74 @@ function VarianceResults({
                     {fixed(sampleSS, 3)} around the sample mean.
                 </p>
             </details>
-            <p className="max-w-2xl leading-relaxed text-ink-2 tabular-nums">
-                With {n} observations per sample, dividing by {n} gives us{' '}
-                <strong className="text-ink">{Number((variance * ratio).toFixed(3))} on average</strong> over repeated
-                samples. That’s <strong className="text-bias">{Number((100 / n).toFixed(1))}% below</strong> the
-                population variance. Dividing by {n - 1} gives us 3 on average.
-            </p>
+            {rows.map((row, index) => (
+                <section
+                    key={row.label}
+                    className="flex min-w-0 flex-col gap-3"
+                    aria-label={index === 0 ? 'Uncorrected variance' : 'Corrected variance'}
+                >
+                    {index === 1 && (
+                        <div className="mt-3 flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
+                            <h3 className="text-lg font-semibold text-ink">Correcting the bias</h3>
+                            <p>
+                                We used one degree of freedom to estimate the mean. To correct the bias, we divide by
+                                the number of degrees of freedom we have left, <Tex>n - 1</Tex>.
+                            </p>
+                            <p>
+                                Let’s use the same samples and divide by {n - 1} instead of {n}. Adding samples to
+                                either plot updates both.
+                            </p>
+                        </div>
+                    )}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h4 className="font-semibold">{row.label}</h4>
+                        <span className="font-mono text-sm text-ink-2">Average so far {fixed(row.average, 3)}</span>
+                    </div>
+                    <DotPile
+                        values={row.data}
+                        received={received}
+                        shown={count}
+                        total={Math.max(50, count)}
+                        center={0}
+                        domain={domain}
+                        spread={variance / Math.sqrt(n)}
+                        unit=""
+                        digits={2}
+                        item={{ one: 'sample', many: 'samples' }}
+                        redrawKey={String(dark)}
+                        markers={[
+                            { value: variance, label: 'Population 3', tone: 'gold' },
+                            { value: row.average, label: `Average ${fixed(row.average, 2)}`, tone: 'ink' },
+                        ]}
+                        description={`${row.label} for ${count} ${count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. Population variance 3.`}
+                    />
+                    {controls}
+                    {index === 0 ? (
+                        <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2 tabular-nums">
+                            <p>
+                                With {n} observations per sample, dividing by {n} gives us{' '}
+                                <strong className="text-ink">{Number(row.expected.toFixed(3))} on average</strong> over
+                                repeated samples. That’s{' '}
+                                <strong className="text-bias">{Number((100 / n).toFixed(1))}% below</strong> the
+                                population variance.
+                            </p>
+                            <p>
+                                Try increasing the sample size. Drawing more samples makes the bias easier to see.
+                                Increasing the number of observations in each sample makes the bias smaller.
+                            </p>
+                        </div>
+                    ) : (
+                        <p className="max-w-2xl leading-relaxed text-ink-2">
+                            Even with small samples, dividing by the degrees of freedom gives us the population variance
+                            of 3 on average.
+                        </p>
+                    )}
+                </section>
+            ))}
+            <span className="sr-only" aria-live={playing ? 'off' : 'polite'}>
+                {count.toLocaleString()} {count === 1 ? 'sample' : 'samples'}.
+                {rows.map((row) => ` ${row.label} average so far: ${fixed(row.average, 3)}.`)}
+            </span>
             <table className="w-full text-right text-xs tabular-nums sm:text-sm">
                 <caption className="sr-only">Variance estimates compared with the population variance of 3</caption>
                 <thead className="text-ink-2">
@@ -210,31 +289,6 @@ function VarianceResults({
                     ))}
                 </tbody>
             </table>
-            <div className="grid gap-5 lg:grid-cols-2">
-                {rows.map((row) => (
-                    <section key={row.label} className="min-w-0">
-                        <h3 className="mb-2 font-semibold">{row.label}</h3>
-                        <DotPile
-                            values={row.data}
-                            received={received}
-                            shown={count}
-                            total={Math.max(50, count)}
-                            center={0}
-                            domain={domain}
-                            spread={variance / Math.sqrt(n)}
-                            unit=""
-                            digits={2}
-                            item={{ one: 'sample', many: 'samples' }}
-                            redrawKey={String(dark)}
-                            markers={[
-                                { value: variance, label: 'Population 3', tone: 'gold' },
-                                { value: row.average, label: `Average ${fixed(row.average, 2)}`, tone: 'ink' },
-                            ]}
-                            description={`${row.label} for ${count} samples of ${n} observations. Average ${fixed(row.average, 3)}. Population variance 3.`}
-                        />
-                    </section>
-                ))}
-            </div>
         </>
     );
 }

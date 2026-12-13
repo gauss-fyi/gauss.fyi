@@ -179,11 +179,24 @@ export function VarianceExample({ state, update }: Props) {
             </p>
             <p>
                 For any given sample, we get the smallest sum of squared deviations when we measure from its own mean.
+                Whenever there’s sampling error, that sum is smaller than the one we’d get using the population mean. As
+                a consequence, dividing by <Tex>n</Tex> gives us an estimate of the population variance that’s too low
+                on average.
             </p>
+        </>
+    );
+}
+
+export function VarianceMath({ state }: Pick<Props, 'state'>) {
+    const { populationMean, errorSize } = state;
+    const samples = varianceExamples(populationMean, errorSize);
+
+    return (
+        <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
             <h3 className="mt-3 text-lg font-semibold text-ink">How much smaller is the sum of squares?</h3>
             <p>
-                Let’s take repeated random samples of five independent observations from a population with a variance of
-                3. Each squared deviation from the population mean averages 3, so the five together average 15.
+                Let’s work through the math for samples of five. In our simulation, the population variance is 3. Each
+                squared deviation from the population mean averages 3, so the five together average 15.
             </p>
             <p>
                 When we use the sample mean, the sum of squares drops by five times the squared sampling error. How much
@@ -211,11 +224,7 @@ export function VarianceExample({ state, update }: Props) {
                 We used one degree of freedom to estimate the mean, so we have four left. If we divide by four, our
                 estimates average <Tex>12 / 4 = 3</Tex>, the population variance.
             </p>
-            <p>
-                We can show why this works with some algebra. If the math doesn’t make it click, we can see the
-                correction at work in the simulation below.
-            </p>
             <VarianceCorrection populationMean={populationMean} samples={samples} />
-        </>
+        </div>
     );
 }

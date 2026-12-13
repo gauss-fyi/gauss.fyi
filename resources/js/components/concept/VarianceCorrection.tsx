@@ -50,9 +50,9 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
         <div className="mt-3 flex min-w-0 flex-col gap-4 rounded-2xl border border-dashed border-ink-3/60 p-3 sm:p-5">
             <h4 className="font-semibold text-ink">The decrease in the sum of squares</h4>
             <p>
-                Consider Sample 2. We get {second.populationSS} when we calculate the sum of squares around the
-                population mean and {second.sampleSS} when we use the sample mean. Subtracting the second sum from the
-                first gives us the decrease in SS.
+                Consider Sample 2 from the table of five samples above. We get {second.populationSS} when we calculate
+                the sum of squares around the population mean and {second.sampleSS} when we use the sample mean.
+                Subtracting the second sum from the first gives us the decrease in SS.
             </p>
             <Derivation lines={[String.raw`${second.populationSS} - ${second.sampleSS} &= ${second.reduction}`]} />
             <p>
@@ -277,9 +277,7 @@ export function CorrectionSteps({ populationMean, samples }: Props) {
                 <Tex>{String.raw`\sigma^2`}</Tex>. With five observations, the sum averages five times the population
                 variance. Using the sample mean reduces that sum by one population variance on average.
             </p>
-            <p>
-                In the simulation below, the population variance is 3. Let’s work out the averages for samples of five.
-            </p>
+            <p>In our simulation, the population variance is 3. Let’s work out the averages for samples of five.</p>
             <Derivation
                 lines={[
                     String.raw`\text{Average SS around }\mu &= 5 \times 3`,

@@ -1,0 +1,39 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, test, vi } from 'vite-plus/test';
+
+import { VarianceExperiment } from '../resources/js/components/concept/VarianceExperiment';
+import { defaultFreedomState } from '../resources/js/lib/freedom';
+
+// Two samples with sums of squares 4 and 8. The worker returns the corrected variance.
+vi.mock('@/hooks/useSimulation', () => ({
+    useDraws: ({ sampleSize }: { sampleSize: number }) => ({
+        values: Float64Array.of(4 / (sampleSize - 1), 8 / (sampleSize - 1)),
+        received: 2,
+    }),
+}));
+vi.mock('@/hooks/useStats', () => ({
+    useStats: () => ({
+        draw_sample: (_lo: number, _hi: number, _weights: Float64Array, n: number, index: number) => {
+            const d = index === 0 ? Math.sqrt(2) : 2;
+            return Float64Array.of(5 - d, 5 + d, ...Array(n - 2).fill(5));
+        },
+    }),
+}));
+
+test.each([2, 5, 25])('both plots use the same samples of size %i before and after the correction', (sampleSize) => {
+    for (const sampleCount of [1, 2]) {
+        const state = { ...defaultFreedomState(), sampleSize, sampleCount };
+        const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+        const [before, after] = html.split('Correcting the bias');
+        const samples = sampleCount === 1 ? '1 sample' : '2 samples';
+        const averageSS = sampleCount === 1 ? 4 : 6;
+        expect(before).toContain(
+            `SS ÷ n for ${samples} of ${sampleSize} observations. Average ${(averageSS / sampleSize).toFixed(3)}.`,
+        );
+        expect(after).toContain(
+            `SS ÷ (n − 1) for ${samples} of ${sampleSize} observations. Average ${(averageSS / (sampleSize - 1)).toFixed(3)}.`,
+        );
+        expect(before).not.toContain('SS ÷ (n − 1)');
+        expect(after).toContain('Expected average');
+    }
+});
