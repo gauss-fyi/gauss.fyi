@@ -25,19 +25,19 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 5)
+        .has_count("concepts", 3)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "normal-distributions-in-nature")
-        .equals("concepts.3.slug", "sampling-distributions")
-        .equals("concepts.4.slug", "linear-regression")
-        .has_count("topics", 5);
+        .has_count("topics", 3);
 }
 
 #[laravel::test(app = production_defaults_app)]
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
         "degrees-of-freedom",
+        "sampling-distributions",
+        "linear-regression",
         "interaction-effects",
         "odds-ratio-collapsibility",
         "marginalization",
@@ -47,6 +47,10 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         app.get(format!("/concepts/{slug}")).await.assert_not_found();
     }
 
+    app.get("/concepts/sampling-distributions/averages")
+        .await
+        .assert_not_found();
+    app.get("/concepts/linear-regression/heights").await.assert_not_found();
     app.get("/concepts/bayes-rule/librarian-or-farmer")
         .await
         .assert_not_found();
@@ -59,8 +63,8 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&url::to("/concepts/standard-deviation"))
         .assert_see(&url::to("/concepts/covariance"))
         .assert_see(&url::to("/concepts/normal-distributions-in-nature/genetics"))
-        .assert_see(&url::to("/concepts/sampling-distributions/averages"))
-        .assert_see(&url::to("/concepts/linear-regression/heights"))
+        .assert_dont_see("/concepts/sampling-distributions")
+        .assert_dont_see("/concepts/linear-regression")
         .assert_dont_see("bayes-rule")
         .assert_dont_see("interaction-effects")
         .assert_dont_see("/tags/bayes");

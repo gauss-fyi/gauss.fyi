@@ -2,13 +2,7 @@ use laravel::config::Section;
 use laravel::config::app::Environment;
 
 /// Topics visible by default when `APP_ENV=production` and `PUBLISHED_TOPICS` is unset.
-pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
-    "standard-deviation",
-    "covariance",
-    "normal-distributions-in-nature",
-    "sampling-distributions",
-    "linear-regression",
-];
+pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &["standard-deviation", "covariance", "normal-distributions-in-nature"];
 
 /// Controls which topics default to visible. In production, only
 /// `DEFAULT_PRODUCTION_TOPICS` are enabled unless `PUBLISHED_TOPICS` lists another set (or `*` for all).
@@ -57,8 +51,8 @@ mod tests {
         assert!(topics.is_published_in(&Environment::Production, "standard-deviation"));
         assert!(topics.is_published_in(&Environment::Production, "covariance"));
         assert!(topics.is_published_in(&Environment::Production, "normal-distributions-in-nature"));
-        assert!(topics.is_published_in(&Environment::Production, "sampling-distributions"));
-        assert!(topics.is_published_in(&Environment::Production, "linear-regression"));
+        assert!(!topics.is_published_in(&Environment::Production, "sampling-distributions"));
+        assert!(!topics.is_published_in(&Environment::Production, "linear-regression"));
         assert!(!topics.is_published_in(&Environment::Production, "interaction-effects"));
         assert!(!topics.is_published_in(&Environment::Production, "odds-ratio-collapsibility"));
         assert!(!topics.is_published_in(&Environment::Production, "marginalization"));
@@ -70,6 +64,8 @@ mod tests {
         let topics = Topics { published: vec![] };
 
         for env in [Environment::Local, Environment::Staging, Environment::Testing] {
+            assert!(topics.is_published_in(&env, "sampling-distributions"));
+            assert!(topics.is_published_in(&env, "linear-regression"));
             assert!(topics.is_published_in(&env, "bayes-rule"));
             assert!(topics.is_published_in(&env, "interaction-effects"));
         }
