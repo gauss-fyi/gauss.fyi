@@ -2,6 +2,7 @@
 
 These add to Erik's global writing rules.
 
+- **Keep Erik’s wording.** When Erik supplies text to use, correct only typos, spelling, punctuation, and grammar, including subject–verb agreement. Preserve his phrasing and examples unless he explicitly asks for a rewrite. Flag any substantive concern separately.
 - **Whimsy is visual, never verbal.** Hand-drawn charts, paper colors, and illustrations carry the personality. The text is plain and matter-of-fact: no jokes, puns, exclamation points, cute names, or playful labels.
 - **Write in the first person plural.** The walkthroughs are something we work through together with the reader: "we need some values", "let's make a small data set", "we can see the mean sits in the middle". Use "you" only for what the reader alone does with the controls, and keep "I" out.
 - **Critters are for the pictures, not the math.** The cats, lobsters, and people are whimsy in the figures. Explanations, headings, and worked math refer to points, values, or observations: "Point 3", "Select any point to see its deviations", not "Cat 3". Data labels (a `cat_id` column, an axis of critters) can keep the critter's name.
@@ -29,4 +30,4 @@ Use social-science statistical terminology where fields differ:
 ## Questions, titles, and summaries
 
 - **Every page is a question.** The site is organized as questions, not topics: navigation, headings, and breadcrumbs say "Questions", and every page title is a question a reader who doesn't yet know the technical term would ask or search for ("What is a standard deviation?", "Why do normal distributions show up in nature?"). Don't narrow a general idea to one study design or lead with jargon when plain terms name it.
-- **Summaries describe what we do in the walkthrough.** Start with “See how” and name the calculation, comparison, or simulation the reader will explore. Keep it to one or two short sentences. Summaries appear on question cards and in search and sharing descriptions.
+- **Summaries describe what we do in the walkthrough.** When drafting new text, favor “See how” and name the calculation, comparison, or simulation the reader will explore. Keep it to one or two short sentences. Summaries appear on question cards and in search and sharing descriptions.
