@@ -199,7 +199,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
             ),
             sources: ['fda2023'],
             figure: randomized ? (
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {STRATA.map((title, z) => (
                         <StratumPanel key={title} title={title} {...panel(randomized, z)} />
                     ))}
@@ -247,7 +247,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
             ),
             sources: ['fda2023', 'daniel2020'],
             figure: randomized ? (
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     {STRATA.map((title, z) => (
                         <StratumPanel key={title} title={title} {...panel(randomized, z)} />
                     ))}
@@ -416,7 +416,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
                             include={extremes.map((extreme) => extreme.crude.oddsRatio)}
                         />
                         <ConfoundingTable exact={confounded} />
-                        <div className="grid gap-4 md:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                             {STRATA.map((title, z) => (
                                 <StratumPanel key={title} title={title} {...panel(confounded, z)} />
                             ))}

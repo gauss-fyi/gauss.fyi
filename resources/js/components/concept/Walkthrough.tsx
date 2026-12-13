@@ -90,16 +90,11 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
         });
     };
 
-    const go = (next: number) => {
-        onChange(next);
-        scrollToStep();
-    };
-
     // Open the step the URL names, and follow later edits to the anchor.
     useEffect(() => {
         const open = () => {
             const named = stepAt(window.location.hash);
-            if (named >= 0 && named !== shown.current) go(named);
+            if (named >= 0 && named !== shown.current) onChange(named);
         };
         open();
         window.addEventListener('hashchange', open);
@@ -113,6 +108,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
     useEffect(() => {
         if (index === shown.current) return;
         shown.current = index;
+        scrollToStep();
         window.history.replaceState(window.history.state, '', `#${anchorOf(step)}`);
     }, [index, step]);
 
@@ -125,7 +121,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                         <li key={s.label}>
                             <button
                                 type="button"
-                                onClick={() => go(i)}
+                                onClick={() => onChange(i)}
                                 aria-current={i === index ? 'step' : undefined}
                                 className={`flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors motion-reduce:transition-none ${i === index ? 'bg-paper-2 font-semibold text-ink' : 'text-ink-2 hover:bg-paper-2/60 hover:text-ink'}`}
                             >
@@ -175,13 +171,13 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                 {step.controls && <div className="flex flex-wrap items-center gap-3">{step.controls}</div>}
                 {step.figure}
                 <div className="flex justify-between gap-3 border-t border-rule pt-6">
-                    <button type="button" className="btn" onClick={() => go(index - 1)} disabled={index === 0}>
+                    <button type="button" className="btn" onClick={() => onChange(index - 1)} disabled={index === 0}>
                         Back
                     </button>
                     <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => go(index + 1)}
+                        onClick={() => onChange(index + 1)}
                         disabled={index === steps.length - 1}
                     >
                         Next

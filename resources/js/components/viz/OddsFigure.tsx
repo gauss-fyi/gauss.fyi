@@ -21,7 +21,7 @@ const MAX_ODDS = 4.6;
 // curve of odds against probability.
 export function OddsFigure({ groups }: Props) {
     return (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SplitBars groups={groups} />
             <OddsCurve groups={groups} />
         </div>

@@ -238,7 +238,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                         {rowsChart(false)}
                         <Field heading={`Deviation of point ${chosen + 1}`}>
                             <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
@@ -286,7 +286,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                         {rowsChart(true)}
                         <Field heading={`Squared deviation of point ${chosen + 1}`}>
                             <Derivation lines={squareLines(critter, values, center, chosen, places)} />

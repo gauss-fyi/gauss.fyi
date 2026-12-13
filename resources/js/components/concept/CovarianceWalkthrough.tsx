@@ -12,6 +12,7 @@ import { PairPlot } from '@/components/viz/PairPlot';
 import { type CovarianceState, PAIR_SIZES, SCATTER, axesOf, covarianceOf, meanOf, pairsOf } from '@/lib/covariance';
 import { type Critter, type CritterId, SUBJECTS, fixed } from '@/lib/spread';
 
+import { DataStrip } from './DataStrip';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -188,7 +189,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                 </p>
             ),
             figure: (
-                <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                     <Field heading="Both means" hint="Select any point to read its coordinates.">
                         {plot(
                             { ...pick, means: true, guides: true },
@@ -233,7 +234,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                 </>
             ),
             figure: (
-                <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                     <Field heading="Deviations from both means" hint="Select any point to see its deviations.">
                         {plot(
                             { ...pick, means: true, quadrants: true, arrows: true },
@@ -277,7 +278,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
                         <Field heading="Products of deviations" hint="Select any point to multiply its deviations.">
                             {plot(
                                 { ...pick, means: true, rectangles: true },
@@ -505,17 +506,7 @@ interface StripProps {
 // the subject, size, and scatter.
 function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: StripProps) {
     return (
-        <div
-            role="group"
-            aria-label="Data"
-            className="sticky top-[calc(var(--site-bar-height)+0.75rem)] z-10 -mx-1 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-ink bg-card px-3 pt-2.5 pb-2.5 shadow-[2px_2px_0_var(--color-ink)]"
-        >
-            <span
-                aria-hidden="true"
-                className="absolute -top-3 left-5 rounded-full border-2 border-ink bg-card px-2.5 py-px text-xs font-bold text-ink"
-            >
-                Data
-            </span>
+        <DataStrip>
             <div className="max-sm:hidden">
                 <PairPlot
                     xAxis={xAxis}
@@ -553,7 +544,7 @@ function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: St
                     </button>
                 </div>
             </div>
-        </div>
+        </DataStrip>
     );
 }
 

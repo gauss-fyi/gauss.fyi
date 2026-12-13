@@ -3,6 +3,7 @@ import { CritterIcon } from '@/components/viz/Critters';
 import { ShapePad } from '@/components/viz/ShapePad';
 import { type CritterId, SIZES, SUBJECTS, critterOf } from '@/lib/spread';
 
+import { DataStrip } from './DataStrip';
 import type { SpreadData } from './useSpreadData';
 
 interface Props {
@@ -19,23 +20,14 @@ export function SpreadDataStrip({ data, onEdit }: Props) {
     const hidden = 'max-sm:hidden';
 
     return (
-        <div
-            role="group"
-            aria-label="Data"
-            className="sticky top-[calc(var(--site-bar-height)+0.75rem)] z-10 -mx-1 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-ink bg-card px-3 pt-2.5 pb-2.5 shadow-[2px_2px_0_var(--color-ink)]"
-        >
-            {/* A label set into the top border, like a fieldset's legend. */}
-            <span
-                aria-hidden="true"
-                className="absolute -top-3 left-5 rounded-full border-2 border-ink bg-card px-2.5 py-px text-xs font-bold text-ink"
-            >
-                Data
-            </span>
+        <DataStrip>
             <ShapePad axis={critter} shape={data.shape} onChange={data.reshape} height={64} />
             <div className="flex items-center gap-2 sm:flex-wrap">
-                <CritterIcon id={critter.id} size={28} />
-                <p className="min-w-0 flex-1 truncate font-mono text-xs text-ink-2 sm:hidden">
-                    n = {n}, {critter.measure}
+                <span className="max-[24rem]:hidden">
+                    <CritterIcon id={critter.id} size={28} />
+                </span>
+                <p className="min-w-0 flex-1 font-mono text-xs text-ink-2 sm:hidden">
+                    <span className="whitespace-nowrap">n = {n},</span> {critter.measure}
                 </p>
                 <Select
                     className={hidden}
@@ -75,6 +67,6 @@ export function SpreadDataStrip({ data, onEdit }: Props) {
                     </button>
                 </div>
             </div>
-        </div>
+        </DataStrip>
     );
 }
