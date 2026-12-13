@@ -11,6 +11,8 @@ import { InlineProse, Prose, type ProseSlots, extractReferenceIds } from './Pros
 export interface Step {
     // Short name for the step list, e.g. "One sighting".
     label: string;
+    // Keep a published step URL stable when its sidebar label changes.
+    anchor?: string;
     level?: Concept['level'];
     title: ReactNode;
     body: ReactNode;
@@ -35,6 +37,7 @@ interface Props {
 
 // A step's anchor in the URL, from its label: "One sighting" is #one-sighting.
 const anchorOf = (step: Step) =>
+    step.anchor ??
     step.label
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')

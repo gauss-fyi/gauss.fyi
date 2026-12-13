@@ -82,7 +82,12 @@ async fn saving_drafts_previewing_publishing_and_restoring_revisions_work_end_to
         .assert_ok()
         .assert_inertia()
         .equals("previewingDraft", false)
-        .equals("content.genetics.blocks.step-1.title", "Height is partially genetic");
+        .equals(
+            "content.genetics.blocks.step-1.title",
+            "How much of our height is genetic?",
+        )
+        .equals("content.genetics.blocks.step-2.label", "Gene variants and alleles")
+        .equals("content.genetics.blocks.step-6.label", "Variant count matters");
 
     // Sign in as editor and carry the session cookie across requests.
     let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
@@ -113,7 +118,10 @@ async fn saving_drafts_previewing_publishing_and_restoring_revisions_work_end_to
         .assert_ok()
         .assert_inertia()
         .equals("previewingDraft", false)
-        .equals("content.genetics.blocks.step-1.title", "Height is partially genetic");
+        .equals(
+            "content.genetics.blocks.step-1.title",
+            "How much of our height is genetic?",
+        );
 
     // Editor preview with ?draft=1 shows the unpublished draft.
     app.get("/concepts/normal-distributions-in-nature/genetics?draft=1")

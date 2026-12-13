@@ -42,7 +42,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
     const steps: Step[] = [
         {
             label: 'Genes and height',
-            title: 'Height is partially genetic',
+            anchor: 'genes-and-height',
+            title: 'How much of our height is genetic?',
             body: (
                 <p>
                     Tall parents tend to have tall children. Twin studies find that genes account for most of the
@@ -61,8 +62,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             ),
         },
         {
-            label: 'Two copies',
-            title: 'Each person carries two copies of each variant',
+            label: 'Gene variants and alleles',
+            anchor: 'two-copies',
+            title: 'How do we inherit alleles that influence height?',
             slots: {
                 variants: variants.toLocaleString(),
                 perCopy: formatEffect(perCopy),
@@ -99,8 +101,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             ),
         },
         {
-            label: 'One person',
-            title: "One person's height combines variants and environment",
+            label: 'One person’s alleles',
+            anchor: 'one-person',
+            title: 'How do a person’s alleles contribute to their height?',
             slots: {
                 person: person + 1,
                 tallerAlleles: plural(taller, 'tall-linked allele', 'tall-linked alleles'),
@@ -146,8 +149,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             ),
         },
         {
-            label: 'Add people',
-            title: 'Add people to see the distribution of heights',
+            label: 'Many people’s heights',
+            anchor: 'add-people',
+            title: 'Simulating the heights of a population',
             body: (
                 <p>
                     Each dot below represents the height of a single person. Click “Add 1” or “Add 5” below to add
@@ -158,8 +162,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             controls: <HandControls {...props} />,
         },
         {
-            label: 'Watch heights accumulate',
-            title: `Watch the heights of ${state.n.toLocaleString()} people accumulate`,
+            label: 'Normally distributed heights',
+            anchor: 'watch-heights-accumulate',
+            title: 'Why do heights follow a normal distribution?',
             slots: {
                 populationCount: state.n.toLocaleString(),
             },
@@ -174,8 +179,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             controls: <PlayControls {...props} />,
         },
         {
-            label: 'Fewer variants',
-            title: 'Height needs many variants to follow the normal curve',
+            label: 'Variant count matters',
+            anchor: 'fewer-variants',
+            title: 'What happens when fewer genetic variants influence height?',
             body: (
                 <p>
                     Real height depends on thousands of variants. Use “Variants” below to give the model fewer. With one
@@ -213,8 +219,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             ),
         },
         {
-            label: 'Simplifications',
-            title: 'This model simplifies real human height',
+            label: 'Genes in the real world',
+            anchor: 'simplifications',
+            title: 'How well does our simulation reflect human genetics?',
             slots: {
                 meanHeight: HEIGHT.mean,
                 sdHeight: HEIGHT.sd,
