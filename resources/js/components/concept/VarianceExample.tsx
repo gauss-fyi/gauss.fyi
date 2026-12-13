@@ -180,23 +180,6 @@ export function VarianceExample({ state, update }: Props) {
             <p>
                 For any given sample, we get the smallest sum of squared deviations when we measure from its own mean.
             </p>
-            <h3 className="mt-3 text-lg font-semibold text-ink">The degree of freedom we lost</h3>
-            <p>
-                {errorSize === 0 ? (
-                    <>If we add 1 to every observation in Sample 2, the sample mean also goes up by 1.</>
-                ) : (
-                    <>
-                        If we add {errorSize} to every observation in Sample 2, we get Sample 3. The sample mean also
-                        goes up by {errorSize}.
-                    </>
-                )}{' '}
-                Every deviation from the sample mean stays exactly the same.
-            </p>
-            <p>
-                From the deviations alone, we can’t tell how far the sample mean is above or below the population mean.
-                That’s the one degree of freedom we lost. The five deviations sum to zero, so only four are free to
-                vary.
-            </p>
             <h3 className="mt-3 text-lg font-semibold text-ink">How much smaller is the sum of squares?</h3>
             <p>
                 Let’s take repeated random samples of five independent observations from a population with a variance of
@@ -221,8 +204,12 @@ export function VarianceExample({ state, update }: Props) {
                 population variance.
             </p>
             <p>
-                That leaves us with an average sum of squares of <Tex>15 - 3 = 12</Tex>. To get back to 3, we divide by
-                four. In general, we divide by <Tex>n - 1</Tex>.
+                That leaves us with an average sum of squares of <Tex>15 - 3 = 12</Tex>. If we divide by five, we get{' '}
+                <Tex>12 / 5 = 2.4</Tex> on average.
+            </p>
+            <p>
+                We used one degree of freedom to estimate the mean, so we have four left. If we divide by four, our
+                estimates average <Tex>12 / 4 = 3</Tex>, the population variance.
             </p>
             <p>
                 We can show why this works with some algebra. If the math doesn’t make it click, we can see the
