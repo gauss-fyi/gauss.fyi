@@ -17,7 +17,7 @@ export function correctionSlots({ populationMean, samples, showSamplingLink }: P
     const second = samples[1];
     const fifth = samples[4];
     const first = fifth.observations[0];
-    const residual = first - fifth.sampleMean;
+    const deviation = first - fifth.sampleMean;
 
     return {
         exampleMean: populationMean,
@@ -69,7 +69,7 @@ export function correctionSlots({ populationMean, samples, showSamplingLink }: P
         sample2Calculation: <Reduction sample={second} populationMean={populationMean} />,
         sample5Calculation: <Reduction sample={fifth} populationMean={populationMean} />,
         firstObservation: first,
-        residual: <Tex>{String.raw`${first} - ${fifth.sampleMean} = ${residual}`}</Tex>,
+        residual: <Tex>{String.raw`${first} - ${fifth.sampleMean} = ${deviation}`}</Tex>,
         error: <Tex>{String.raw`${fifth.sampleMean} - ${populationMean} = ${fifth.error}`}</Tex>,
         sample5Deviation: <SampleDeviation fifth={fifth} populationMean={populationMean} />,
         samplingDistribution: showSamplingLink ? (

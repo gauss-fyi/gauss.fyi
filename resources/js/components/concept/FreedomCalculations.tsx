@@ -118,12 +118,12 @@ export function DifferenceInSS({ second }: { second: Samples[number] }) {
 }
 export function SampleDeviation({ fifth, populationMean }: { fifth: Samples[number]; populationMean: number }) {
     const first = fifth.observations[0];
-    const residual = first - fifth.sampleMean;
+    const deviation = first - fifth.sampleMean;
     return (
         <Derivation
             lines={[
                 String.raw`${first} - ${populationMean} &= (${first} - ${fifth.sampleMean}) + (${fifth.sampleMean} - ${populationMean})`,
-                String.raw`&= (${residual}) + (${fifth.error})`,
+                String.raw`&= (${deviation}) + (${fifth.error})`,
                 String.raw`&= ${first - populationMean}`,
             ]}
         />

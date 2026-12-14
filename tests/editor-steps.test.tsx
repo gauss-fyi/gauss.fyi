@@ -56,3 +56,22 @@ test('the estimation step shows the regression equation and table in context', (
     const html = renderToStaticMarkup(<StepFields path={path} block={block} viewMode="preview" onChange={() => {}} />);
     expect(html).toMatch(/For example,[\s\S]+katex-display[\s\S]+beta_1[\s\S]+To draw[\s\S]+<table/);
 });
+
+test('the variance proof uses d for sample deviations throughout the rendered equations', () => {
+    const slots = [
+        'residualAndError',
+        'squareBothSides',
+        'sumTerms',
+        'firstTerm',
+        'secondTerm',
+        'sumOfResiduals',
+        'combineTerms',
+    ];
+    const body = slots.map((slot) => '{{' + slot + '}}').join('\n\n');
+    const [block] = toEditableBlocks([{ ...record, block_key: 'variance-bias', body, slots }]);
+    const html = renderToStaticMarkup(<StepFields path={path} block={block} viewMode="preview" onChange={() => {}} />);
+    expect(html.match(/katex-display/g)).toHaveLength(slots.length);
+    expect(html).toContain('d_i');
+    expect(html).toContain('d_n');
+    expect(html).not.toMatch(/r_[i12n]|katex-error/);
+});
