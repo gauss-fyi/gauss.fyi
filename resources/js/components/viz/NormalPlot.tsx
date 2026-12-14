@@ -1,6 +1,6 @@
 import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
-import { useRef, type PointerEvent } from 'react';
+import { useMemo, useRef, type PointerEvent } from 'react';
 import { MEAN, SD, X, Z, decimal, sdFromPeak, shapeAt, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
 import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
@@ -23,6 +23,49 @@ interface Props {
 
 export function heights(stats: Stats, mean: number, sd: number, points: number[]) {
     return stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), Float64Array.from(points));
+}
+
+const standardXs = Array.from({ length: 61 }, (_, i) => (i - 30) / 10);
+const wholeNumbers = [-3, -2, -1, 0, 1, 2, 3];
+
+export function StandardNormalHeights({ stats }: { stats: Stats }) {
+    const [ref, width] = useWidth<HTMLDivElement>();
+    const height = width < 460 ? 235 : 300;
+    const f = frame(width, height, [-3, 3], [0, 0.4], { left: 49, right: 14, top: 14 });
+    const ys = useMemo(() => heights(stats, 0, 1, standardXs), [stats]);
+    const points = standardXs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
+    return (
+        <div ref={ref}>
+            <svg
+                width={width}
+                height={height}
+                role="img"
+                aria-label="Standard normal density at 61 points from −3 to 3. The height rises from 0.0044 to 0.3989 at zero, then falls symmetrically."
+            >
+                {wholeNumbers.map((x) => (
+                    <line key={x} x1={f.x(x)} x2={f.x(x)} y1={f.top} y2={f.bottom} className="stroke-rule" />
+                ))}
+                <Axes
+                    frame={f}
+                    xTicks={wholeNumbers}
+                    yTicks={[0, 0.1, 0.2, 0.3, 0.4]}
+                    rules={[0.1, 0.2, 0.3, 0.4]}
+                    xLabel="x"
+                    yLabel="Density"
+                />
+                <path d={line()(points)!} className="fill-none stroke-series-1/60" strokeWidth={1.5} />
+                {points.map(([x, y], i) => (
+                    <circle
+                        key={i}
+                        cx={x}
+                        cy={y}
+                        r={Math.min(3.4, (f.right - f.left) / 155)}
+                        className="fill-series-1"
+                    />
+                ))}
+            </svg>
+        </div>
+    );
 }
 
 function density(stats: Stats, f: Frame, range: typeof X, mean: number, sd: number, factor = 1) {

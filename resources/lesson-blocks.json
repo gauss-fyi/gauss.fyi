@@ -360,6 +360,16 @@
             "key": "inline-normal-complete",
             "kind": "Text",
             "body": "The dashed curve uses the full formula with a mean of 1 and a standard deviation of 1.5."
+        },
+        {
+            "key": "inline-normal-height-hint",
+            "kind": "Text",
+            "body": "Click or tap the curve to see how we calculate its height at that point."
+        },
+        {
+            "key": "inline-normal-interval-hint",
+            "kind": "Text",
+            "body": "Move the two ends of the interval closer together. At a single point the width is zero, so the probability is zero even at the peak of the curve."
         }
     ],
     "t-distribution/formula": [],

@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
-import { NormalPlot, ShapePlot, heights } from '@/components/viz/NormalPlot';
+import { NormalPlot, ShapePlot, StandardNormalHeights, heights } from '@/components/viz/NormalPlot';
 import { Readout } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
 import {
@@ -41,6 +41,7 @@ function Calculation({ mean, sd, x, height }: { mean: number; sd: number; x: num
     const exponential = Math.exp(-(d * d) / (2 * sd * sd));
     return (
         <Derivation
+            className="max-[400px]:px-2"
             lines={[
                 String.raw`f(${x})&=\frac{1}{${sd}\sqrt{2\pi}}\,e^{-\frac{(${x}-${signed(mean)})^2}{2\,\cdot\,${sd}^2}}`,
                 String.raw`&=\frac{1}{${sd}\sqrt{2\pi}}\,e^{-\frac{${fmt(d * d)}}{${fmt(2 * sd * sd)}}}`,
@@ -354,10 +355,26 @@ function Likelihood({ stats, state, update, many = false }: Props & { stats: Sta
     );
 }
 
+function Practice({ children }: { children: ReactNode }) {
+    // Mount the plots only once their container has a measurable width.
+    const [open, setOpen] = useState(false);
+    return (
+        <details
+            className="border-y border-rule py-3 sm:rounded-2xl sm:border sm:px-4"
+            onToggle={(event) => setOpen(event.currentTarget.open)}
+        >
+            <summary className="cursor-pointer font-semibold text-ink">Calculate heights and probabilities</summary>
+            {open && <div className="mt-4 flex flex-col gap-3">{children}</div>}
+        </details>
+    );
+}
+
 export function NormalCurveWalkthrough(props: Props) {
     const stats = useStats();
     const live = stats && { ...props, stats };
     const loading = <div role="status">Loading curve…</div>;
+    const height = live ? <Explore {...live} mode="height" /> : loading;
+    const interval = live ? <Interval {...live} /> : loading;
     const steps: Step[] = [
         {
             label: 'The normal curve',
@@ -370,8 +387,23 @@ export function NormalCurveWalkthrough(props: Props) {
             title: 'How do we calculate the height of the curve?',
             figure: null,
             slots: {
-                height: live ? <Explore {...live} mode="height" /> : loading,
-                interval: live ? <Interval {...live} /> : loading,
+                standardHeights: stats ? <StandardNormalHeights stats={stats} /> : loading,
+                practice: (
+                    <Practice>
+                        <LessonText name="normal-height-hint">
+                            Click or tap the curve to see how we calculate its height at that point.
+                        </LessonText>
+                        {height}
+                        <LessonText name="normal-interval-hint">
+                            Move the two ends of the interval closer together. At a single point the width is zero, so
+                            the probability is zero even at the peak of the curve.
+                        </LessonText>
+                        {interval}
+                    </Practice>
+                ),
+                // Older revisions and saved drafts place the two calculators separately.
+                height,
+                interval,
             },
         },
         {

@@ -116,11 +116,24 @@ async function checkPage(page, path, failures) {
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
         if (id === 'height-and-probability') {
+            const figure = page.getByRole('img', { name: /^Standard normal density at 61 points/ });
+            await figure.waitFor();
+            assert.equal(await figure.locator('circle').count(), 61);
+            assert.equal(
+                await figure
+                    .locator('line.stroke-rule')
+                    .evaluateAll(
+                        (lines) => lines.filter((line) => line.getAttribute('x1') === line.getAttribute('x2')).length,
+                    ),
+                7,
+            );
+            const practice = page.locator('details').filter({ hasText: 'Calculate heights and probabilities' });
+            await practice.locator('summary').tap();
             const plot = page.getByRole('slider', { name: 'Select x on the curve' });
             await plot.tap();
             assert.equal(await plot.getAttribute('aria-valuenow'), '0');
             await page.getByText('0.3989', { exact: true }).first().waitFor();
-            assert.match(await page.locator('.katex-display annotation').nth(1).textContent(), /f\(0\).*0\.3989/);
+            assert.match(await practice.locator('.katex-display annotation').first().textContent(), /f\(0\).*0\.3989/);
         }
         if (id === 'height-at-a-point') {
             const plot = page.getByRole('slider', { name: 'Compare heights at x' });
