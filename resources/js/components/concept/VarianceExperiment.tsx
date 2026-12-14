@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
@@ -21,8 +21,8 @@ interface Props {
     update: (change: Partial<FreedomState>) => void;
 }
 
-export function VarianceExperiment({ state, update }: Props) {
-    const { sampleCount: count } = state;
+function usePlayback({ state, update }: Props, field: 'sampleCount' | 'correctedSampleCount') {
+    const count = state[field];
     const [target, setTarget] = useState(count);
     const reducedMotion = usePrefersReducedMotion();
     const playing = count < target;
@@ -30,25 +30,29 @@ export function VarianceExperiment({ state, update }: Props) {
     useEffect(() => {
         if (target <= count) return;
         if (reducedMotion || target === count + 1) {
-            update({ sampleCount: target });
+            update({ [field]: target });
             return;
         }
         const timer = window.setTimeout(
             () => {
                 const batch = Math.ceil(count / 15);
-                update({ sampleCount: Math.min(target, count + batch) });
+                update({ [field]: Math.min(target, count + batch) });
             },
             count < 6 ? 220 : 45,
         );
         return () => window.clearTimeout(timer);
-    }, [count, target, reducedMotion, update]);
+    }, [count, field, target, reducedMotion, update]);
 
-    const reset = (sampleSize: number) => {
+    const reset = () => {
         setTarget(1);
-        update({ sampleSize, sampleCount: 1 });
+        update({ [field]: 1 });
     };
 
-    const controls = (
+    return { count, target, setTarget, playing, reset, reducedMotion };
+}
+
+function SampleControls({ count, target, setTarget, playing, reset, reducedMotion }: ReturnType<typeof usePlayback>) {
+    return (
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-4 @3xl:grid-cols-[1fr_auto_1fr]">
             <button
                 type="button"
@@ -79,7 +83,7 @@ export function VarianceExperiment({ state, update }: Props) {
             <button
                 type="button"
                 className="btn col-start-3 row-start-1 @3xl:min-w-20 justify-self-end"
-                onClick={() => reset(state.sampleSize)}
+                onClick={reset}
             >
                 Reset
             </button>
@@ -88,6 +92,10 @@ export function VarianceExperiment({ state, update }: Props) {
             </span>
         </div>
     );
+}
+
+export function VarianceExperiment(props: Props) {
+    const reducedMotion = usePrefersReducedMotion();
 
     return (
         <div className="flex flex-col gap-6 sm:gap-8">
@@ -109,19 +117,17 @@ export function VarianceExperiment({ state, update }: Props) {
                     number of observations in each sample makes the bias smaller.
                 </p>
             </div>
-            <VarianceResults state={state} update={update} controls={controls} playing={playing} onSizeChange={reset} />
+            <VarianceResults {...props} />
         </div>
     );
 }
 
-function VarianceResults({
-    state,
-    update,
-    controls,
-    playing,
-    onSizeChange,
-}: Props & { controls: ReactNode; playing: boolean; onSizeChange: (size: number) => void }) {
-    const { sampleSize: n, sampleCount: count, seed, populationMean } = state;
+function VarianceResults({ state, update }: Props) {
+    const { sampleSize: n, sampleCount, correctedSampleCount, seed, populationMean } = state;
+    const uncorrected = usePlayback({ state, update }, 'sampleCount');
+    const corrected = usePlayback({ state, update }, 'correctedSampleCount');
+    const count = Math.max(sampleCount, correctedSampleCount);
+    const { domain, spread } = useMemo(() => varianceAxis(n), [n]);
     const stats = useStats();
     const dark = usePrefersDark();
     // Grow in powers of two and stay one batch ahead without computing a million draws on page load.
@@ -131,7 +137,7 @@ function VarianceResults({
     const ratio = (n - 1) / n;
     const { values, received } = run;
     const prepared = received < count ? 0 : Math.min(batch, received);
-    // Recover each SS from the worker’s SS/(n − 1). Both plots use the same running total.
+    // Recover each SS from the worker’s SS/(n − 1). Each plot reads the total at its own count.
     const estimates = useMemo(() => {
         const byN = new Float64Array(prepared);
         const cumulativeSS = new Float64Array(prepared + 1);
@@ -156,19 +162,21 @@ function VarianceResults({
         population.hi,
         Float64Array.from(population.weights),
         n,
-        count - 1,
+        sampleCount - 1,
         seed,
     );
     const shift = populationMean - (population.lo + population.hi) / 2;
     const mean = shift + sample.reduce((sum, x) => sum + x, 0) / n;
-    const sampleSS = values[count - 1] * (n - 1);
+    const sampleSS = values[sampleCount - 1] * (n - 1);
     const populationSS = sampleSS + n * (mean - populationMean) ** 2;
-    const averageSS = estimates.cumulativeSS[count] / count;
     const rows = [
-        { label: 'SS ÷ n', data: estimates.byN, average: averageSS / n, expected: variance * ratio },
-        { label: 'SS ÷ (n − 1)', data: values, average: averageSS / (n - 1), expected: variance },
-    ];
-    const { domain, spread } = varianceAxis(n);
+        { label: 'SS ÷ n', data: estimates.byN, playback: uncorrected, divisor: n, expected: variance * ratio },
+        { label: 'SS ÷ (n − 1)', data: values, playback: corrected, divisor: n - 1, expected: variance },
+    ].map((row) => {
+        const shown = row.playback.count;
+        const averageSS = estimates.cumulativeSS[shown] / shown;
+        return { ...row, averageSS, average: averageSS / row.divisor };
+    });
     return (
         <>
             {rows.map((row, index) => (
@@ -191,11 +199,11 @@ function VarianceResults({
                             </p>
                         </div>
                     )}
-                    {controls}
+                    <SampleControls {...row.playback} />
                     <div className="flex flex-col gap-3">
                         <VarianceSummary
                             label={row.label}
-                            averageSS={averageSS}
+                            averageSS={row.averageSS}
                             n={n}
                             average={row.average}
                             expected={row.expected}
@@ -203,8 +211,8 @@ function VarianceResults({
                         <DotPile
                             values={row.data}
                             received={prepared}
-                            shown={count}
-                            total={Math.max(50, count)}
+                            shown={row.playback.count}
+                            total={Math.max(50, row.playback.count)}
                             center={0}
                             domain={domain}
                             fixedAxis
@@ -217,7 +225,7 @@ function VarianceResults({
                                 { value: variance, label: 'Population 3', tone: 'gold' },
                                 { value: row.average, label: `Average ${fixed(row.average, 2)}`, tone: 'ink' },
                             ]}
-                            description={`${row.label} for ${count} ${count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. True population variance 3.`}
+                            description={`${row.label} for ${row.playback.count} ${row.playback.count === 1 ? 'sample' : 'samples'} of ${n} observations. Average ${fixed(row.average, 3)}. True population variance 3.`}
                         />
                     </div>
                     {index === 0 && (
@@ -238,12 +246,15 @@ function VarianceResults({
                                 max={MAX_SAMPLE_SIZE}
                                 presets={[2, 3, 5, 10, 25, 50, 100]}
                                 onChange={(sampleSize) => {
-                                    if (sampleSize !== n) onSizeChange(sampleSize);
+                                    if (sampleSize === n) return;
+                                    uncorrected.setTarget(1);
+                                    corrected.setTarget(1);
+                                    update({ sampleSize, sampleCount: 1, correctedSampleCount: 1 });
                                 }}
                             />
                             <details className="rounded-xl bg-paper-2 px-4 py-2 text-sm text-ink-2">
                                 <summary className="cursor-pointer tabular-nums">
-                                    Sample {count.toLocaleString()} · Mean {fixed(mean, 3)} · Sampling error{' '}
+                                    Sample {sampleCount.toLocaleString()} · Mean {fixed(mean, 3)} · Sampling error{' '}
                                     {fixed(mean - populationMean, 3)}
                                 </summary>
                                 <p className="mt-2 font-mono text-xs leading-relaxed">
@@ -270,15 +281,12 @@ function VarianceResults({
                             of 3 on average. As we draw more samples, the observed miss tends toward zero.
                         </p>
                     )}
+                    <span className="sr-only" aria-live={row.playback.playing ? 'off' : 'polite'}>
+                        {row.playback.count.toLocaleString()} {row.playback.count === 1 ? 'sample' : 'samples'}.
+                        {` ${row.label} estimated variance so far: ${fixed(row.average, 3)}. Observed miss from true variance: ${percentMiss(row.average)}.`}
+                    </span>
                 </section>
             ))}
-            <span className="sr-only" aria-live={playing ? 'off' : 'polite'}>
-                {count.toLocaleString()} {count === 1 ? 'sample' : 'samples'}.
-                {rows.map(
-                    (row) =>
-                        ` ${row.label} estimated variance so far: ${fixed(row.average, 3)}. Observed miss from true variance: ${percentMiss(row.average)}.`,
-                )}
-            </span>
             <table className="w-full text-right text-xs tabular-nums sm:text-sm">
                 <caption className="sr-only">Variance estimates compared with the population variance of 3</caption>
                 <thead className="text-ink-2">
@@ -296,8 +304,12 @@ function VarianceResults({
                         <tr key={row.label} className="border-t border-rule font-mono">
                             <th scope="row" className="py-2 text-left font-sans font-normal whitespace-nowrap">
                                 {row.label}
+                                <span className="block text-xs text-ink-3">
+                                    {row.playback.count.toLocaleString()}{' '}
+                                    {row.playback.count === 1 ? 'sample' : 'samples'}
+                                </span>
                             </th>
-                            <td>{fixed(row.data[count - 1], 3)}</td>
+                            <td>{fixed(row.data[row.playback.count - 1], 3)}</td>
                             <td className="font-semibold">{fixed(row.average, 3)}</td>
                             <td>{fixed(row.expected, 3)}</td>
                         </tr>

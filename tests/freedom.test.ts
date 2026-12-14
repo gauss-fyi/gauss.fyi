@@ -21,6 +21,7 @@ test('sharing the variance experiment restores the same samples and sample size'
         errorSize: 1.5,
         sampleSize: 25,
         sampleCount: 1_000_000,
+        correctedSampleCount: 37,
     };
     expect(parseFreedomState(serializeFreedomState(state))).toEqual(state);
     expect(parseFreedomState({ ...state, sampleCount: 1_000_001 }).sampleCount).toBe(1_000_000);
@@ -57,6 +58,7 @@ test('older shared simulations preserve their settings and restore the new contr
         step: 3,
         sampleSize: 3,
         sampleCount: 10,
+        correctedSampleCount: 10,
         populationMean: 5,
         errorSize: 1,
     });

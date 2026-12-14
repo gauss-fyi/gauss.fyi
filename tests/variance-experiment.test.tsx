@@ -24,7 +24,7 @@ vi.mock('@/hooks/useStats', () => ({
 
 test.each([2, 5, 25])('both plots use the same samples of size %i before and after the correction', (sampleSize) => {
     for (const sampleCount of [1, 2]) {
-        const state = { ...defaultFreedomState(), sampleSize, sampleCount };
+        const state = { ...defaultFreedomState(), sampleSize, sampleCount, correctedSampleCount: sampleCount };
         const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
         const [before, after] = html.split('Correcting the bias');
         const samples = sampleCount === 1 ? '1 sample' : '2 samples';
@@ -46,6 +46,20 @@ test.each([2, 5, 25])('both plots use the same samples of size %i before and aft
         expect(before).not.toContain('SS ÷ (n − 1)');
         expect(after).toContain('Expected average');
     }
+});
+
+test.each([
+    [2, 1],
+    [1, 2],
+])('each plot and comparison row uses its own sample count (%i, %i)', (sampleCount, correctedSampleCount) => {
+    const state = { ...defaultFreedomState(), sampleSize: 5, sampleCount, correctedSampleCount };
+    const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+    const [before, after] = html.split('Correcting the bias');
+    const [first, second] = html.split('<tbody>')[1].split('</tr>');
+    expect(before).toContain('Average ' + (sampleCount === 1 ? '0.800' : '1.200'));
+    expect(after).toContain('Average ' + (correctedSampleCount === 1 ? '1.000' : '1.500'));
+    expect(first).toContain(sampleCount === 1 ? '>0.800</td>' : '>1.600</td>');
+    expect(second).toContain(correctedSampleCount === 1 ? '>1.000</td>' : '>2.000</td>');
 });
 
 test('sample actions precede each plot and the shared settings follow the first plot', () => {

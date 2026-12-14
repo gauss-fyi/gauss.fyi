@@ -47,6 +47,7 @@ export interface FreedomState {
     errorSize: number;
     sampleSize: number;
     sampleCount: number;
+    correctedSampleCount: number;
 }
 
 // Shift the same five observations so that only the sampling error changes.
@@ -131,6 +132,7 @@ export function defaultFreedomState(): FreedomState {
         errorSize: 1,
         sampleSize: 5,
         sampleCount: 1,
+        correctedSampleCount: 1,
     };
 }
 
@@ -177,13 +179,16 @@ export function parseFreedomState(saved: unknown): FreedomState {
     const sampleSeed = Math.round(Math.max(0, number(record.sampleSeed, defaults.sampleSeed)));
 
     const step = Math.round(Math.min(FREEDOM_STEPS - 1, Math.max(0, number(record.step, 0))));
+    const count = (value: unknown) => Math.round(Math.min(MAX_VARIANCE_SAMPLES, Math.max(1, number(value, 1))));
     const legacy = record.version === 1 || record.version === undefined;
     return {
         step: legacy ? (STEPS_FROM_V1[step] ?? 0) : step,
         populationMean: Math.round(Math.min(15, Math.max(3, number(record.populationMean, defaults.populationMean)))),
         errorSize: Math.round(2 * Math.min(2, Math.max(0, number(record.errorSize, defaults.errorSize)))) / 2,
         sampleSize: Math.round(Math.min(MAX_SAMPLE_SIZE, Math.max(2, number(record.sampleSize, defaults.sampleSize)))),
-        sampleCount: Math.round(Math.min(MAX_VARIANCE_SAMPLES, Math.max(1, number(record.sampleCount, 1)))),
+        sampleCount: count(record.sampleCount),
+        // Older explorations advanced both plots together.
+        correctedSampleCount: count(record.correctedSampleCount ?? record.sampleCount),
         critter: subject.id,
         n,
         locked: Math.round(Math.min(n - 1, Math.max(0, number(record.locked, n - 1)))),
