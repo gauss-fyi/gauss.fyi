@@ -44,7 +44,8 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(!lesson.contains("residual"));
     assert_eq!(block.title, "The deviation of x from the mean");
     assert_eq!(block.label, "Deviation from the mean");
-    assert!(lesson.contains(r"subtract the mean $\mu$ from each value $x$"));
+    assert!(lesson.contains(r"subtract the mean $\mu$ from each value $x$ and square the result"));
+    assert!(lesson.contains(r"in the normal function we divide by $2\sigma^2$"));
     assert!(!lesson.contains("sample"));
     assert!(!lesson.contains(r"z^2="));
     assert!(refresher.split_once("\n:::").unwrap().0.contains("{{distance}}"));
