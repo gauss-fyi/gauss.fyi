@@ -44,8 +44,8 @@ export function SiteFooter() {
                         </span>
                         <span className="flex items-center gap-0.5">
                             <a
-                                href="https://github.com/erikwestlund"
-                                aria-label="Erik Westlund on GitHub"
+                                href="https://github.com/gauss-fyi"
+                                aria-label="gauss.fyi on GitHub"
                                 title="GitHub"
                                 className={ICON}
                             >

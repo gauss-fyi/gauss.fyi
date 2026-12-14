@@ -310,7 +310,7 @@ function Pieces({ stats, state, update }: Props & { stats: Stats }) {
         <div className={stack}>
             <Choices
                 label="Parts of the formula"
-                options={options(['Full formula', 'Omit centering', 'Omit scaling in z', 'Omit the factor in front'])}
+                options={options(['Full formula', 'Omit centering', 'Omit scaling in z', 'Omit the scaling factor'])}
                 selected={String(omit)}
                 onSelect={(key) => update({ omit: Number(key) })}
             />
