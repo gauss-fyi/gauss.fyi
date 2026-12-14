@@ -39,6 +39,40 @@ async function checkDeviationDrag(page) {
     }
 }
 
+async function checkPeakDrag(page) {
+    const curve = page.getByRole('img', { name: /^Curve centered at/ });
+    const mean = page.getByRole('slider', { name: /^Mean / });
+    const sd = page.getByRole('slider', { name: /^Standard deviation / });
+    await curve.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const peak = curve.locator('..').locator('.cursor-move');
+    const session = await page.context().newCDPSession(page);
+    const pull = async (dx, dy) => {
+        const box = await peak.boundingBox();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= 5; i++) {
+            const point = { x: x + (dx * i) / 5, y: y + (dy * i) / 5 };
+            await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+        }
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    try {
+        await pull(5, -60);
+        assert.ok(Number(await sd.inputValue()) < 1);
+        await pull(-5, 95);
+        const widened = await sd.inputValue();
+        assert.ok(Number(widened) > 1);
+        assert.equal(await mean.inputValue(), '0');
+        await pull(32, 6);
+        assert.ok(Number(await mean.inputValue()) > 0);
+        assert.equal(await sd.inputValue(), widened);
+        await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+    } finally {
+        await session.detach();
+    }
+}
+
 async function checkPage(page, path, failures) {
     const response = await page.goto(new URL(path, base).href, { waitUntil: 'domcontentloaded' });
     assert.ok(response.ok(), `HTTP ${response.status()}`);
@@ -74,12 +108,9 @@ async function checkPage(page, path, failures) {
             }
             return { id, issues: [...new Set(issues)] };
         });
-        if (
-            id === 'df-sample-sd' &&
-            page.viewportSize().width === 400 &&
-            page.context().browser().browserType() === chromium
-        ) {
-            await checkDeviationDrag(page);
+        if (page.viewportSize().width === 400 && page.context().browser().browserType() === chromium) {
+            if (id === 'df-sample-sd') await checkDeviationDrag(page);
+            if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
         if (id === 'height-and-probability') {
             const plot = page.getByRole('slider', { name: 'Select x on the curve' });

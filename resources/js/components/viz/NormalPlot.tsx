@@ -1,5 +1,5 @@
 import { area, line } from 'd3-shape';
-import type { PointerEvent } from 'react';
+import { useRef, type PointerEvent } from 'react';
 import { MEAN, SD, X, Z, decimal, shapeAt, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
 import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
@@ -63,6 +63,56 @@ function Handle({
                 onPointerMove={drag}
             />
         </g>
+    );
+}
+
+// An HTML hit target lets touch-action block scrolling just on the peak.
+// Mobile browsers can cancel vertical drags on an SVG circle even with pointer capture.
+function PeakHandle({
+    f,
+    mean,
+    sd,
+    peak,
+    onMove,
+}: {
+    f: Frame;
+    mean: number;
+    sd: number;
+    peak: number;
+    onMove: NonNullable<Props['onMove']>;
+}) {
+    const start = useRef<{ left: number; top: number; mean: number; peak: number; axis?: 'x' | 'y' } | null>(null);
+    const drag = (event: PointerEvent<HTMLDivElement>) => {
+        const origin = start.current;
+        if (!origin || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const dx = event.clientX - origin.left;
+        const dy = event.clientY - origin.top;
+        // Lock the first deliberate direction so a wobble doesn't change both parameters.
+        if (!origin.axis) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
+            origin.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+        }
+        if (origin.axis === 'x') {
+            onMove({ mean: snap(origin.mean + dx / (f.x(1) - f.x(0)), MEAN) });
+        } else {
+            // Peak height is inversely proportional to the standard deviation.
+            const height = origin.peak - dy / (f.y(0) - f.y(1));
+            onMove({ sd: height <= 0 ? SD.max : snap((sd * peak) / height, SD) });
+        }
+    };
+    return (
+        <div
+            aria-hidden="true"
+            className="absolute size-11 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none rounded-full"
+            style={{ left: f.x(mean), top: f.y(peak) }}
+            onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0) return;
+                start.current = { left: event.clientX, top: event.clientY, mean, peak };
+                event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onLostPointerCapture={() => (start.current = null)}
+            onPointerMove={drag}
+        />
     );
 }
 
@@ -148,7 +198,7 @@ export function NormalPlot({
                                 onMove={(v) => onMove({ sd: snap(sign * (v - mean), SD) })}
                             />
                         ))}
-                        <Handle f={f} x={mean} y={peak} onMove={(v) => onMove({ mean: snap(v, MEAN) })} />
+                        <Dot x={f.x(mean)} y={f.y(peak)} color="series-2" />
                         <text
                             x={f.x(mean)}
                             y={f.y(peak) - 15}
@@ -208,6 +258,7 @@ export function NormalPlot({
                     </text>
                 )}
             </svg>
+            {onMove && <PeakHandle f={f} mean={mean} sd={sd} peak={peak} onMove={onMove} />}
             {onPick && (
                 <Track
                     label="Select x on the curve"
