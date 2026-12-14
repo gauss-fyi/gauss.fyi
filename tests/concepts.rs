@@ -99,7 +99,11 @@ async fn normal_log_likelihood_uses_live_values_from_the_three_observations(_app
     assert!(examples.contains("{{one}}") && examples.contains("{{many}}"));
     assert!(!examples.contains("most probable"));
     assert!(logs.contains("very, very small"));
-    assert!(logs.contains("{{logSum}}") && logs.contains("{{exponentiate}}"));
+    let (intro, example) = logs.split_once("{{logSum}}").expect("sum of logs");
+    assert!(intro.contains("*underflow*") && intro.contains("positive values"));
+    assert!(intro.contains("We round only for display."));
+    let (_, conclusion) = example.split_once("{{exponentiate}}").expect("recovered likelihood");
+    assert!(conclusion.contains("strictly increasing") && conclusion.contains("same parameter estimates"));
     assert_eq!(lesson.slots.0, app::cms::extract_slots(&lesson.body));
     Ok(())
 }
