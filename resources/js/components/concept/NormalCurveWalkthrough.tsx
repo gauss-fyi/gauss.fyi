@@ -391,12 +391,15 @@ export function NormalCurveWalkthrough(props: Props) {
                 practice: (
                     <div className="flex min-w-0 flex-col gap-3">
                         <LessonText as="h3" name="normal-practice" className="mt-3 text-lg font-semibold text-ink">
-                            Calculate heights and probabilities
+                            Calculate density heights
                         </LessonText>
                         <LessonText name="normal-height-hint">
                             Click or tap the curve to see how we calculate its height at that point.
                         </LessonText>
                         {height}
+                        <LessonText as="h3" name="normal-probabilities" className="mt-3 text-lg font-semibold text-ink">
+                            Calculate probabilities
+                        </LessonText>
                         <LessonText name="normal-interval-hint">
                             Move the two ends of the interval closer together. At a single point the width is zero, so
                             the probability is zero even at the peak of the curve.

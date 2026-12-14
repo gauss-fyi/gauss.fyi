@@ -364,12 +364,17 @@
         {
             "key": "inline-normal-practice",
             "kind": "Heading",
-            "body": "Calculate heights and probabilities"
+            "body": "Calculate density heights"
         },
         {
             "key": "inline-normal-height-hint",
             "kind": "Text",
             "body": "Click or tap the curve to see how we calculate its height at that point."
+        },
+        {
+            "key": "inline-normal-probabilities",
+            "kind": "Heading",
+            "body": "Calculate probabilities"
         },
         {
             "key": "inline-normal-interval-hint",
