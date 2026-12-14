@@ -44,14 +44,21 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
     const z = (x - mean) / sd;
     const density = heights(stats, mean, sd, [x])[0];
     const select = (v: number) => update({ x: v });
-    const markers = mode === 'curve' ? { reference: defaults, onMove: update } : { observations: [x], onPick: select };
+    const showReference = mode === 'curve' && (mean !== defaults.mean || sd !== defaults.sd);
+    const markers = mode === 'curve' ? { onMove: update } : { observations: [x], onPick: select };
     return (
         <div className={stack}>
             <div className={row}>
                 <NumberControl label="Mean (μ)" {...MEAN} value={mean} onChange={(v) => update({ mean: v })} />
                 <NumberControl label="Standard deviation (σ)" {...SD} value={sd} onChange={(v) => update({ sd: v })} />
             </div>
-            <NormalPlot stats={stats} mean={mean} sd={sd} {...markers} />
+            <NormalPlot
+                stats={stats}
+                mean={mean}
+                sd={sd}
+                reference={showReference ? defaults : undefined}
+                {...markers}
+            />
             <div className={row}>
                 {mode !== 'curve' && <NumberControl label="x" {...X} value={x} onChange={select} />}
                 {mode === 'height' && <Readout items={[['Height', decimal(density)]]} />}
@@ -59,7 +66,7 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
                     Reset
                 </button>
             </div>
-            {mode === 'curve' && (
+            {showReference && (
                 <LessonText name="normal-reference" className="text-center text-sm text-ink-2">
                     The dashed curve shows the standard normal distribution.
                 </LessonText>
