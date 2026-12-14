@@ -27,28 +27,32 @@ test('the same sample means give different scores and coverage when we estimate 
     expect(summary).toMatchObject({ average: 2.125, absolute: 1.875, known: 1, plugIn: 1, corrected: 2 });
 });
 
+test('trial sizes default to 20 and use even numbers independently of the sampling steps', () => {
+    expect(parseStudentState(undefined, true)).toMatchObject({ patients: 20, n: 5 });
+    expect(parseStudentState({ trials: 100, n: 5 }, true)).toMatchObject({ patients: 6, n: 5 });
+    expect(parseStudentState({ patients: 29, n: 3 }, true)).toMatchObject({ patients: 30, n: 3 });
+});
+
 test('shared trials keep their parameters and old links still open sampling error', () => {
-    const state = { ...studentDefaults, trials: 101, reduction: 8, trialSd: 15 };
-    expect(parseStudentState(state, true)).toEqual(state);
+    const state = { ...studentDefaults, trials: 101, trialSd: 15 };
+    expect(parseStudentState({ ...state, reduction: 8 }, true)).toEqual(state);
     expect(parseStudentState({ step: 0 }, true).step).toBe(1);
     expect(parseStudentState(undefined, true).step).toBe(0);
 });
 
-test('changing the true effect switches which decisions are errors on matched trials', () => {
+test('under the null both tails count as false positives on matched trials', () => {
     // At n=4 the standard error is 5. The normal interval excludes zero at ±12, the t interval does not.
     const rows = Float64Array.of(-1.2, 1, 0, 1, 1.2, 1);
     const normalAndT = [1.96, 3.182];
-    const underNull = compareTrials(rows, 3, 4, 0, 10, normalAndT);
+    const underNull = compareTrials(rows, 3, 4, 10, normalAndT);
     expect(underNull.methods.map((m) => m.errors)).toEqual([2, 0]);
-    const real = compareTrials(rows, 3, 4, 12, 10, normalAndT);
-    expect(real.methods.map((m) => m.errors)).toEqual([1, 2]);
-    expect(real.methods[0].intervals[1]).toMatchObject({ mean: 12, half: 9.8, rejects: true, error: false });
-    expect(real.methods[1].intervals[1]).toMatchObject({ mean: 12, rejects: false, error: true });
+    expect(underNull.methods[0].intervals.map((row) => row.rejects)).toEqual([true, false, true]);
+    expect(underNull.methods[1].intervals.map((row) => row.rejects)).toEqual([false, false, false]);
 });
 
 test('error counts include older trials and touching zero does not reject', () => {
     const rows = new Float64Array(200).fill(1);
-    const { methods } = compareTrials(rows, 100, 4, 0, 10, [1.96, 2]);
+    const { methods } = compareTrials(rows, 100, 4, 10, [1.96, 2]);
     expect(methods.map((m) => m.errors)).toEqual([100, 0]);
     expect(methods[0].intervals[0].number).toBe(85);
 });

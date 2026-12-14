@@ -390,14 +390,9 @@
             "body": "The true mean difference is zero. If our 95% confidence interval excludes zero, we’ve detected an effect that isn’t there. That’s a **Type I error**. At a 5% significance level, how close does each method get to 5%?"
         },
         {
-            "key": "inline-trial-false-negative",
-            "kind": "Text",
-            "body": "The drug lowers blood pressure by {{value1}} mmHg on average. If our 95% confidence interval includes zero, we’ve missed a real effect. That’s a **Type II error**. The proportion of trials that detect an effect is the **power** of the test."
-        },
-        {
             "key": "inline-trial-interval-key",
             "kind": "Text",
-            "body": "Each row shows the same trial twice. The dot is the mean difference and the line is its 95% confidence interval. Red marks a wrong decision. Select a row to compare the two intervals."
+            "body": "Each row shows the same trial twice. The dot is the mean difference and the line is its 95% confidence interval. Red marks a false positive. Select a row to compare the two intervals."
         },
         {
             "key": "inline-trial-count-key",
@@ -417,7 +412,7 @@
         {
             "key": "inline-trial-tradeoff",
             "kind": "Text",
-            "body": "With few patients, the t cutoff gives us wider intervals. That makes it harder to declare an effect when there’s none. It also makes it easier to miss a real effect. Try increasing the number of patients per trial. What happens to the two error rates?"
+            "body": "With few patients, the t cutoff gives us wider intervals. More of them include zero, so we get fewer false positives. Try increasing the number of patients per trial. What happens to the gap between the two false positive rates?"
         },
         {
             "key": "inline-t-tail-key",

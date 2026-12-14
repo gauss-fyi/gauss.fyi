@@ -13,8 +13,8 @@ import { useStats } from '@/hooks/useStats';
 import type { Stats } from '@/lib/stats';
 import {
     MAX_SAMPLES,
-    REDUCTION,
     TRIAL_SD,
+    TRIAL_SIZE,
     compareTrials,
     SAMPLE_SIZE,
     type StudentProps,
@@ -87,13 +87,13 @@ function SamplingControls({ state, update }: StudentProps) {
 }
 
 function TrialResults({ state, stats }: { state: StudentProps['state']; stats: Stats }) {
-    const { n, seed, trials, trialSd, reduction } = state;
+    const { patients: n, seed, trials, trialSd } = state;
     const target = Math.min(MAX_SAMPLES, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
     const { values, received, error } = useDraws({ kind: 'normal-stats', sampleSize: n }, target, seed);
     const limits = useMemo(() => cutoffs(stats, n - 1), [stats, n]);
     const results = useMemo(
-        () => (received >= trials ? compareTrials(values, trials, n, reduction, trialSd, limits) : null),
-        [values, received, trials, n, reduction, trialSd, limits],
+        () => (received >= trials ? compareTrials(values, trials, n, trialSd, limits) : null),
+        [values, received, trials, n, trialSd, limits],
     );
     if (error) return <div role="alert">{error}</div>;
     if (!results) return <div role="status">Drawing trials…</div>;
@@ -101,7 +101,7 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
         <TrialIntervals
             {...results}
             count={trials}
-            expected={reduction === 0 ? [tailAreas(stats, n - 1, limits[0])[1], 0.05] : undefined}
+            expected={[tailAreas(stats, n - 1, limits[0])[1], 0.05]}
             df={n - 1}
         />
     );
@@ -109,67 +109,41 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
 
 function ClinicalTrial({ state, update }: StudentProps) {
     const stats = useStats();
-    const { n, reduction, trialSd } = state;
-    const [effect, setEffect] = useState(reduction || 10);
+    const { patients, trialSd } = state;
+    const changeSetting = (setting: 'patients' | 'trialSd', value: number) => {
+        if (state[setting] === value) return;
+        update({ [setting]: value, trials: 1 });
+    };
     return (
         <div className="flex min-w-0 flex-col gap-5">
-            <div className="flex flex-col items-center gap-3">
-                <Choices
-                    label="True effect"
-                    selected={reduction === 0 ? 'null' : 'effect'}
-                    options={[
-                        { key: 'null', label: 'No effect · Type I' },
-                        { key: 'effect', label: 'Real effect · Type II' },
-                    ]}
-                    onSelect={(key) => update({ reduction: key === 'null' ? 0 : effect })}
+            <div className={row}>
+                <NumberControl
+                    label="Patients per trial"
+                    {...TRIAL_SIZE}
+                    value={patients}
+                    onChange={(value) => changeSetting('patients', value)}
+                    presets={[2, 4, 6, 10, 20, 30, 50, 100]}
                 />
-                <div className={row}>
-                    <NumberControl
-                        label="Patients per trial"
-                        {...SAMPLE_SIZE}
-                        value={n}
-                        onChange={(n) => update({ n })}
-                        presets={[3, 5, 10, 25, 50, 100]}
-                    />
-                    <NumberControl
-                        label="True mean reduction"
-                        {...REDUCTION}
-                        value={reduction}
-                        format={(v) => v + ' mmHg'}
-                        onChange={(reduction) => {
-                            if (reduction > 0) setEffect(reduction);
-                            update({ reduction });
-                        }}
-                    />
-                    <NumberControl
-                        label="Population SD"
-                        {...TRIAL_SD}
-                        value={trialSd}
-                        format={(v) => v + ' mmHg'}
-                        onChange={(trialSd) => update({ trialSd })}
-                    />
-                </div>
+                <NumberControl
+                    label="Population SD"
+                    {...TRIAL_SD}
+                    value={trialSd}
+                    format={(v) => v + ' mmHg'}
+                    onChange={(value) => changeSetting('trialSd', value)}
+                />
             </div>
-            {reduction === 0 ? (
-                <LessonText name="trial-false-positive">
-                    The true mean difference is zero. If our 95% confidence interval excludes zero, we’ve detected an
-                    effect that isn’t there. That’s a <strong>Type I error</strong>. At a 5% significance level, how
-                    close does each method get to 5%?
-                </LessonText>
-            ) : (
-                <LessonText name="trial-false-negative">
-                    The drug lowers blood pressure by <>{reduction}</> mmHg on average. If our 95% confidence interval
-                    includes zero, we’ve missed a real effect. That’s a <strong>Type II error</strong>. The proportion
-                    of trials that detect an effect is the <strong>power</strong> of the test.
-                </LessonText>
-            )}
-            <SamplingControls state={state} update={update} />
+            <LessonText name="trial-false-positive">
+                The true mean difference is zero. If our 95% confidence interval excludes zero, we’ve detected an effect
+                that isn’t there. That’s a <strong>Type I error</strong>. At a 5% significance level, how close does
+                each method get to 5%?
+            </LessonText>
+            <SamplingControls key={`${patients}:${trialSd}`} state={state} update={update} />
             <div>
                 <LessonText name="trial-interval-key" className="mb-4 text-sm text-ink-2">
                     Each row shows the same trial twice. The dot is the mean difference and the line is its 95%
-                    confidence interval. Red marks a wrong decision. Select a row to compare the two intervals.
+                    confidence interval. Red marks a false positive. Select a row to compare the two intervals.
                 </LessonText>
-                {stats && <TrialResults key={n} stats={stats} state={state} />}
+                {stats && <TrialResults key={patients} stats={stats} state={state} />}
                 <LessonText name="trial-count-key" className="mt-2 text-center text-xs text-ink-2">
                     The graphs show up to the last 16 trials. The percentages use all the trials.
                 </LessonText>
@@ -184,9 +158,9 @@ function ClinicalTrial({ state, update }: StudentProps) {
                 The only difference is how many standard errors we go in each direction to form the interval.
             </LessonText>
             <LessonText name="trial-tradeoff">
-                With few patients, the t cutoff gives us wider intervals. That makes it harder to declare an effect when
-                there’s none. It also makes it easier to miss a real effect. Try increasing the number of patients per
-                trial. What happens to the two error rates?
+                With few patients, the t cutoff gives us wider intervals. More of them include zero, so we get fewer
+                false positives. Try increasing the number of patients per trial. What happens to the gap between the
+                two false positive rates?
             </LessonText>
         </div>
     );

@@ -3,7 +3,7 @@ import { snap } from './normalCurve';
 export const DF = { min: 1, max: 200, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
-export const REDUCTION = { min: 0, max: 20, step: 1 };
+export const TRIAL_SIZE = { ...SAMPLE_SIZE, step: 2 };
 export const TRIAL_SD = { min: 1, max: 30, step: 1 };
 export const MAX_SAMPLES = 50_000;
 
@@ -17,8 +17,8 @@ export const studentDefaults = {
     location: 2,
     n: 5,
     count: 100,
+    patients: 20,
     trials: 10_000,
-    reduction: 0,
     trialSd: 10,
     seed: 42,
     statistic: 1,
@@ -44,8 +44,8 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
         location: { ...POINT, min: -3, max: 3 },
         n: SAMPLE_SIZE,
         count: { min: 1, max: MAX_SAMPLES, step: 1 },
+        patients: TRIAL_SIZE,
         trials: { min: 1, max: MAX_SAMPLES, step: 1 },
-        reduction: REDUCTION,
         trialSd: TRIAL_SD,
         seed: { min: 0, max: 0xffffffff, step: 1 },
         statistic: toggle,
@@ -57,6 +57,9 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
     }
     // Older shared links predate the opening clinical trial.
     if (inference && 'step' in saved && !('trials' in saved)) state.step = Math.min(5, state.step + 1);
+    if (inference && 'trials' in saved && 'n' in saved && !('patients' in saved)) {
+        state.patients = snap(state.n, TRIAL_SIZE);
+    }
     return state;
 }
 
@@ -88,33 +91,24 @@ export interface TrialInterval {
     mean: number;
     half: number;
     rejects: boolean;
-    error: boolean;
 }
 
 export const VISIBLE_TRIALS = 16;
 
 // The worker returns the mean and sample variance of standard normal draws.
-// Apply the same shift and scale to both tests, changing only the cutoff.
-export function compareTrials(
-    rows: Float64Array,
-    count: number,
-    n: number,
-    reduction: number,
-    sd: number,
-    cutoffs: number[],
-) {
+// Under the null, both tests use the same zero-centered draws and estimated SE.
+export function compareTrials(rows: Float64Array, count: number, n: number, sd: number, cutoffs: number[]) {
     const methods = cutoffs.map((cutoff) => ({ cutoff, errors: 0, intervals: [] as TrialInterval[] }));
     let extent = 0;
     for (let i = 0; i < count; i++) {
-        const mean = reduction + sd * rows[2 * i];
+        const mean = sd * rows[2 * i];
         const se = sd * Math.sqrt(rows[2 * i + 1] / n);
         for (const method of methods) {
             const half = method.cutoff * se;
             const rejects = Math.abs(mean) > half;
-            const error = reduction === 0 ? rejects : !rejects;
-            if (error) method.errors++;
+            if (rejects) method.errors++;
             if (i >= count - VISIBLE_TRIALS) {
-                method.intervals.push({ number: i + 1, mean, half, rejects, error });
+                method.intervals.push({ number: i + 1, mean, half, rejects });
                 extent = Math.max(extent, Math.abs(mean) + half);
             }
         }
