@@ -1,6 +1,6 @@
 import { type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { type Moments, binCounts, binOf } from '@/lib/examples';
+import { type Moments, type SampleMoments, binCounts, binOf } from '@/lib/examples';
 
 import { ChartMarker, placeMarkers } from './ChartMarker';
 import { Sketch, sketch } from './rough';
@@ -31,7 +31,7 @@ interface Props {
     // Vertical reference lines, such as a true value or an average.
     markers?: Marker[];
     // Mean and SD of the draws shown, set beside the normal curve's, in a corner panel.
-    summary?: { sample: Moments | undefined; curve: Moments };
+    summary?: { sample: SampleMoments | undefined; curve: Moments };
     // Hide the legend, e.g. when the surrounding text already explains the figure.
     plain?: boolean;
 }
@@ -291,7 +291,7 @@ function Legend({
 }
 
 interface SummaryProps {
-    summary: { sample: Moments | undefined; curve: Moments };
+    summary: { sample: SampleMoments | undefined; curve: Moments };
     format: (value: number, places?: number) => string;
     count: number;
     item: { one: string; many: string };
@@ -301,9 +301,9 @@ interface SummaryProps {
 // which are also the normal curve's.
 function SummaryPanel({ summary, format, count, item }: SummaryProps) {
     const signed = (value: number) => (value < 0 ? '−' : '') + format(Math.abs(value), 3);
-    const rows: [string, (m: Moments) => string][] = [
+    const rows: [string, (m: SampleMoments) => string][] = [
         ['mean', (m) => signed(m.mean)],
-        ['SD', (m) => format(m.sd, 3)],
+        ['SD', (m) => (m.sd === undefined ? '–' : format(m.sd, 3))],
     ];
 
     return (

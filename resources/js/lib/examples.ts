@@ -109,11 +109,11 @@ export const EXAMPLES: Example[] = [
         },
         n: {
             label: 'People',
-            min: 1000,
+            min: 1,
             max: 10_000_000,
             default: 10_000,
             log: true,
-            presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
+            presets: [1, 10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000],
         },
         item: { one: 'person', many: 'people' },
         part: { one: 'variant', many: 'variants' },
@@ -229,6 +229,8 @@ export interface Moments {
     skewness: number;
 }
 
+export type SampleMoments = { mean: number; sd?: number; skewness?: number };
+
 // Running sums of x, x², and x³ over a prefix of an array, extended as the
 // prefix grows. During playback this avoids rereading millions of values on
 // every frame. It starts over when the array changes or the prefix shrinks.
@@ -240,7 +242,7 @@ export class RunningMoments {
     private s3 = 0;
 
     // Clamps the count to the array, and starts over if a sum ever goes non-finite.
-    of(values: Float64Array, count: number): Moments | undefined {
+    of(values: Float64Array, count: number): SampleMoments | undefined {
         const n = Number.isFinite(count) ? Math.min(Math.max(0, Math.floor(count)), values.length) : 0;
         if (values !== this.values || n < this.n || !Number.isFinite(this.s3)) {
             this.values = values;
@@ -254,15 +256,18 @@ export class RunningMoments {
             this.s3 += x * x * x;
         }
         this.n = n;
-        if (n < 3) return undefined;
+        if (n === 0) return undefined;
+        if (n === 1) return { mean: this.s1 };
 
         const mean = this.s1 / n;
         const m2 = this.s2 / n - mean * mean;
+        const sd = Math.sqrt(Math.max(0, (m2 * n) / (n - 1)));
+        if (n === 2) return { mean, sd };
         const m3 = this.s3 / n - 3 * mean * (this.s2 / n) + 2 * mean ** 3;
 
         return {
             mean,
-            sd: Math.sqrt(Math.max(0, (m2 * n) / (n - 1))),
+            sd,
             skewness: m2 > 0 ? m3 / m2 ** 1.5 : 0,
         };
     }

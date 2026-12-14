@@ -38,7 +38,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
     const signedEffect = (value: number) =>
         value === 0 ? '0' : `${value > 0 ? '+' : '−'}${formatEffect(Math.abs(value))}`;
     const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-    const description = `${run.shown} people stacked by height, with the normal curve that has the same mean and standard deviation.`;
+    const description = `${plural(run.shown, 'person', 'people')} shown by height.${
+        run.shown >= 20 ? ' The normal curve has the same mean and standard deviation as the model.' : ''
+    }`;
 
     const steps: Step[] = [
         {

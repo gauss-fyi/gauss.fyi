@@ -183,7 +183,8 @@ export function PlayControls({ example, run, state, update, reducedMotion, speed
                     Reset
                 </button>
                 <span className="font-mono text-xs text-ink-3" aria-live="polite">
-                    {run.shown.toLocaleString()} of {state.n.toLocaleString()} {example.item.many}
+                    {run.shown.toLocaleString()} of {state.n.toLocaleString()}{' '}
+                    {state.n === 1 ? example.item.one : example.item.many}
                 </span>
             </div>
             <CountControl example={example} state={state} update={update} />

@@ -4,7 +4,14 @@ import { usePrefersDark } from '@/hooks/useMediaQuery';
 import { type Playback, usePlayback } from '@/hooks/usePlayback';
 import { type Simulation, useSimulation } from '@/hooks/useSimulation';
 import { useStats } from '@/hooks/useStats';
-import { type Axis, type Example, type Moments, type PageState, RunningMoments } from '@/lib/examples';
+import {
+    type Axis,
+    type Example,
+    type Moments,
+    type PageState,
+    RunningMoments,
+    type SampleMoments,
+} from '@/lib/examples';
 import { toShockKind } from '@/lib/shock-kind';
 import { DistKind, type Stats } from '@/lib/stats';
 
@@ -18,7 +25,7 @@ export interface ExampleRun {
     axis: Axis;
     theory: Moments | undefined;
     curve: { xs: Float64Array; density: Float64Array; mean: number; sd: number } | undefined;
-    sample: Moments | undefined;
+    sample: SampleMoments | undefined;
     // The parts of any draw: [noise, part₁, …, part_k], without the center.
     partsOf: (draw: number) => Float64Array | undefined;
     format: (value: number, digits?: number) => string;

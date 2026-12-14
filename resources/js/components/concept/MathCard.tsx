@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { Tex } from '@/components/math/Tex';
-import type { Example, Moments } from '@/lib/examples';
+import type { Example, Moments, SampleMoments } from '@/lib/examples';
 
 interface Props {
     children: ReactNode;
     example: Example;
     k: number;
     theory: Moments | undefined;
-    sample: Moments | undefined;
+    sample: SampleMoments | undefined;
     format: (value: number) => string;
 }
 
@@ -46,7 +46,7 @@ export function MathCard({ example, k, theory, sample, format, children }: Props
                                 </th>
                                 <td className="py-0.5 text-right text-ink">{display(key, theory[key])}</td>
                                 <td className="py-0.5 text-right text-ink">
-                                    {sample ? display(key, sample[key]) : '–'}
+                                    {sample?.[key] === undefined ? '–' : display(key, sample[key])}
                                 </td>
                             </tr>
                         ))}
