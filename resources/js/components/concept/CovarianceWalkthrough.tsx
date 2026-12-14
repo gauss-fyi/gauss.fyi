@@ -293,7 +293,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     <LessonText name="covariance-we-now-multiply-the-two">
                         We now multiply the two deviations together. Formally, we can write this as:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="product" className="overflow-x-auto text-ink">
                         {String.raw`(x_i - \bar{x})(y_i - \bar{y})`}
                     </Tex>
                     <LessonText name="covariance-the-result-is-the-area">
@@ -360,7 +360,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     <LessonText name="covariance-the-average-of-the-products">
                         The average of the products is the covariance:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="covariance" className="overflow-x-auto text-ink">
                         {String.raw`\text{Cov}(x, y) = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})`}
                     </Tex>
                     <LessonText name="covariance-when-the-sum-of-the">
@@ -407,7 +407,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         Dividing the covariance by the product of both standard deviations gives the{' '}
                         <strong>correlation</strong>, which runs from −1 to 1:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="correlation" className="overflow-x-auto text-ink">
                         {String.raw`r = \frac{\text{Cov}(x, y)}{\text{SD}_x \, \text{SD}_y}`}
                     </Tex>
                 </>
@@ -442,7 +442,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         deviations are the same, their product is a square. Seen this way, the variance is
                         mathematically identical to the covariance of one series of numbers with itself:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="selfCovariance" className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \text{Cov}(x, x) &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(x_i - \bar{x}) \\[6pt] &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \\[6pt] &= \text{Variance}(x) \end{aligned}`}
                     </Tex>
                 </>

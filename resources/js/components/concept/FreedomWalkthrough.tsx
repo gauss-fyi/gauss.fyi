@@ -29,6 +29,14 @@ import {
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
 
+import {
+    DegreesOfFreedomTable,
+    RegressionEquation,
+    SampleVariance,
+    meanPlaces,
+    meanSolveLines,
+    texNumber,
+} from './FreedomCalculations';
 import { LessonText } from './LessonText';
 import { VarianceExample, VarianceMath } from './VarianceExample';
 import { VarianceExperiment } from './VarianceExperiment';
@@ -105,7 +113,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
         </div>
     );
 
-    const ss = sample.reduce((sum, value) => sum + (value - sampleMean) ** 2, 0);
     const sampleControls = (
         <div className="flex flex-wrap items-center gap-3">
             <Select
@@ -159,23 +166,23 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     <LessonText name="freedom-suppose-we-have-three-numbers">
                         Suppose we have three numbers and their mean, but one number is missing:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="missingNumber" className="overflow-x-auto text-ink">
                         {String.raw`x = [1, 2, ?], \quad \bar{x} = 2`}
                     </Tex>
                     <LessonText name="freedom-the-mean-determines-the-missing">
                         The mean determines the missing number:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="solveForThird" className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \frac{1 + 2 + x_3}{3} &= 2 \\[6pt] 1 + 2 + x_3 &= 6 \\[6pt] x_3 &= 3 \end{aligned}`}
                     </Tex>
                     <LessonText name="freedom-any-one-of-the-three">
                         Any one of the three numbers can be the unknown:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="solveForSecond" className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} x &= [1, ?, 3], \quad \bar{x} = 2 \\[6pt] x_2 &= 6 - 1 - 3 = 2 \end{aligned}`}
                     </Tex>
                     <LessonText name="freedom-the-mean-can-be-the">The mean can be the unknown instead:</LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="solveForMean" className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} x &= [1, 2, 3], \quad \bar{x} = {?} \\[6pt] \bar{x} &= \frac{1 + 2 + 3}{3} = 2 \end{aligned}`}
                     </Tex>
                     <LessonText name="freedom-these-are-restatements-of-the">
@@ -272,6 +279,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         We draw a random sample of <>{SAMPLE_OF}</> observations from a simulated population.
                     </LessonText>
                     <DataFrame
+                        data-lesson-slot="sampleData"
                         caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
                         rows={sample}
                         columns={[
@@ -292,7 +300,10 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     <LessonText name="freedom-we-calculate-a-mean-of">
                         We calculate a mean of <>{fixed(sampleMean, samplePlaces)}</> <>{critter.unit}</>.
                     </LessonText>
-                    <Derivation lines={meanSolveLines(critter, sample, samplePlaces)} />
+                    <Derivation
+                        data-lesson-slot="sampleMeanCalculation"
+                        lines={meanSolveLines(critter, sample, samplePlaces)}
+                    />
                     <LessonText name="freedom-all-ten-observations-can-vary">
                         All ten observations can vary when we draw the sample. Once we hold the sample mean constant, we
                         also hold the sum constant. If we know nine observations, we can calculate the tenth.
@@ -333,6 +344,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         Each difference is a deviation.
                     </LessonText>
                     <DataFrame
+                        data-lesson-slot="deviationsTable"
                         caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the sample mean`}
                         rows={sample}
                         columns={[
@@ -389,13 +401,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             This is why, when calculating the sample variance, we divide the sum of squared deviations
                             by <Tex>n - 1</Tex>.
                         </LessonText>
-                        <Derivation
-                            lines={[
-                                String.raw`\text{SS} &= \sum_{i=1}^{10}(x_i - \bar{x})^2 = ${texNumber(ss, samplePlaces * 2)}`,
-                                String.raw`s^2 &= \frac{\text{SS}}{9} \approx ${texNumber(ss / 9, 3)}`,
-                                String.raw`s &= \sqrt{s^2} \approx ${texNumber(Math.sqrt(ss / 9), 3)}\text{ ${critter.unit}}`,
-                            ]}
-                        />
+                        <SampleVariance data-lesson-slot="varianceCalculation" critter={critter} sample={sample} />
                         <LessonText name="freedom-if-we-divide-by-ten">
                             If we divide by ten instead of nine, we underestimate the population variance on average. In
                             the next step, we’ll see why this bias occurs.
@@ -431,9 +437,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     <LessonText name="freedom-now-consider-if-we-use">
                         Now, consider if we use this data to estimate a simple least squares regression, such as below:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\text{${yAxis.measure}}_i = \beta_0 + \beta_1 \, \text{${xAxis.measure}}_i + \varepsilon_i`}
-                    </Tex>
+                    <RegressionEquation data-lesson-slot="regressionEquation" x={xAxis.measure} y={yAxis.measure} />
                     <LessonText name="freedom-to-draw-a-line-of">
                         To draw a line of best fit through the points, we need an intercept and a slope. In this case,
                         once the line is fixed, two of the points are forced, and <Tex>n - 2</Tex> are free.
@@ -442,38 +446,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                         In a linear regression with <Tex>n</Tex> observations and <Tex>k</Tex> independently estimable
                         parameters, the residual degrees of freedom are <Tex>{String.raw`\text{df} = n - k`}</Tex>.
                     </LessonText>
-                    <table className="w-full text-[15px] tabular-nums">
-                        <caption className="sr-only">Degrees of freedom left after each estimate</caption>
-                        <thead>
-                            <tr className="text-left text-ink-3">
-                                <th scope="col" className="py-1 font-normal">
-                                    Estimate
-                                </th>
-                                <th scope="col" className="py-1 text-right font-normal">
-                                    Parameters
-                                </th>
-                                <th scope="col" className="py-1 text-right font-normal">
-                                    df
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="font-mono text-ink">
-                            {[
-                                ['Nothing', '0', 'n'],
-                                ['A mean', '1', 'n − 1'],
-                                ['A line', '2', 'n − 2'],
-                                ['k parameters', 'k', 'n − k'],
-                            ].map(([estimate, k, df]) => (
-                                <tr key={estimate} className="border-t border-rule">
-                                    <th scope="row" className="py-1 text-left font-sans font-normal text-ink-2">
-                                        {estimate}
-                                    </th>
-                                    <td className="py-1 text-right">{k}</td>
-                                    <td className="py-1 text-right">{df}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                    <DegreesOfFreedomTable data-lesson-slot="degreesOfFreedomTable" />
                 </>
             ),
             figure: (
@@ -549,26 +522,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
 
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
 }
-
-// Decimal places that show the mean of `n` values exactly: the values sit on
-// a grid of `critter.step`, so the mean sits on a grid of `step / n`.
-function meanPlaces(critter: Critter, n: number): number {
-    const grain = critter.step / n;
-    for (let places = critter.digits; places < critter.digits + 4; places++) {
-        const scaled = grain * 10 ** places;
-        if (Math.abs(scaled - Math.round(scaled)) < 1e-9) return places;
-    }
-
-    return critter.digits + 2;
-}
-
-// A number for TeX: hyphen-minus is typeset as a minus sign there, and a
-// rounded zero loses its sign.
-const texNumber = (value: number, places: number) => {
-    const text = value.toFixed(places);
-
-    return Number(text) === 0 ? text.replace('-', '') : text;
-};
 
 // Terms joined by `+`, at most four to a line and spread evenly across the
 // lines, so a long sum wraps inside its card even on a phone.
@@ -674,17 +627,6 @@ function MeanInput({ value, places, unit, step, canDecrease, canIncrease, onChan
             }
         />
     );
-}
-
-// The mean worked out from all ten values, when it is the number solved for.
-function meanSolveLines(critter: Critter, values: number[], places: number): string[] {
-    const n = values.length;
-    const total = values.reduce((sum, value) => sum + value, 0);
-
-    return [
-        String.raw`\bar{x} &= \frac{x_1 + x_2 + \cdots + x_{${n}}}{${n}}`,
-        String.raw`&= \frac{${texNumber(total, critter.digits)}}{${n}} = ${texNumber(total / n, places)}\text{ ${critter.unit}}`,
-    ];
 }
 
 interface FreeValuesProps {

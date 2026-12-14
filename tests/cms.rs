@@ -813,3 +813,33 @@ async fn code_backed_blocks_keep_live_values_and_share_edits_with_the_popup(app:
     assert_eq!(after.revisions[0].snapshot.blocks.len(), before.blocks.len());
     Ok(())
 }
+
+#[laravel::test(app = cms_app)]
+async fn merging_paragraphs_can_clear_prose_but_not_step_labels(app: Application) -> laravel::Result<()> {
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let editor = "/admin/concepts/degrees-of-freedom/free-values";
+    let url = "/concepts/degrees-of-freedom/free-values";
+    let removed = "inline-freedom-now-consider-if-we-use";
+    let clear = |key: &str| json!({"blocks":[{"block_key":key, "label":"Text","title":"Text","body":""}]});
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(clear("inline-label-step-2"))
+        .await
+        .assert_session_has("error", "Keep the text and all live values in `inline-label-step-2`.");
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(clear(removed))
+        .await
+        .assert_session_missing("error");
+    let field = format!("content.free-values.blocks.{removed}.body");
+    app.get(format!("{url}?draft=1"))
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_inertia()
+        .equals(&field, "");
+    app.get(url)
+        .await
+        .assert_inertia()
+        .satisfies(&field, |text: String| !text.is_empty());
+    Ok(())
+}

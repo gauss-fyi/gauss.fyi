@@ -44,7 +44,10 @@ export function VarianceExample({ state, update }: Props) {
             <LessonText name="variance-example-for-a-sample-mean-we">
                 For a sample mean, we estimate the standard error as
             </LessonText>
-            <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
+            <Tex
+                display
+                data-lesson-slot="standardError"
+            >{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
             <LessonText name="variance-example-as-you-can-see-this">
                 As you can see, this calculation depends on the sample standard deviation.{' '}
                 <strong>Standard deviations are foundational to much of statistical inference.</strong>
@@ -89,7 +92,10 @@ export function VarianceExample({ state, update }: Props) {
                 />
             </div>
             <div className="overflow-x-auto">
-                <table className="w-full text-right text-xs tabular-nums sm:table-fixed sm:text-sm lg:text-base [&_td]:pl-1 [&_td]:whitespace-nowrap">
+                <table
+                    data-lesson-slot="samplingErrorTable"
+                    className="w-full text-right text-xs tabular-nums sm:table-fixed sm:text-sm lg:text-base [&_td]:pl-1 [&_td]:whitespace-nowrap"
+                >
                     <caption className="sr-only">
                         Five samples of five observations with population mean {populationMean}
                     </caption>

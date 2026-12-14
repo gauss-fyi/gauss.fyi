@@ -4,6 +4,7 @@ import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import type { varianceExamples } from '@/lib/freedom';
 
+import { DifferenceInSS, Reduction, SampleDeviation } from './FreedomCalculations';
 import { LessonText } from './LessonText';
 
 type Samples = ReturnType<typeof varianceExamples>;
@@ -12,22 +13,6 @@ interface Props {
     populationMean: number;
     samples: Samples;
     showSamplingLink?: boolean;
-}
-
-function Reduction({ sample, populationMean }: { sample: Samples[number]; populationMean: number }) {
-    const { sampleMean, error, observations, reduction } = sample;
-    const n = observations.length;
-    return (
-        <Derivation
-            compact
-            lines={[
-                String.raw`\text{Decrease in SS} &= ${n} \times (${sampleMean} - ${populationMean})^2`,
-                String.raw`&= ${n} \times (${error})^2`,
-                String.raw`&= ${n} \times ${error ** 2}`,
-                String.raw`&= ${reduction}`,
-            ]}
-        />
-    );
 }
 
 export function VarianceCorrection({ populationMean, samples, showSamplingLink }: Props) {
@@ -44,7 +29,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 population mean is <>{populationMean}</>.
             </LessonText>
             <div className="overflow-x-auto">
-                <table className="w-full text-right text-sm tabular-nums">
+                <table data-lesson-slot="twoSamplesTable" className="w-full text-right text-sm tabular-nums">
                     <caption className="sr-only">Two samples from the sampling error example</caption>
                     <thead>
                         <tr className="border-b border-rule">
@@ -85,24 +70,27 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 <>{populationMean}</> and <>{second.sampleSS}</> when we use the sample mean of <>{second.sampleMean}</>
                 . The difference between these two numbers is <>{second.reduction}</>:
             </LessonText>
-            <Derivation lines={[String.raw`${second.populationSS} - ${second.sampleSS} &= ${second.reduction}`]} />
+            <DifferenceInSS data-lesson-slot="differenceInSS" second={second} />
             <LessonText name="variance-correction-in-any-sample-the-decrease">
                 In any sample, the decrease equals the sample size <Tex>n</Tex> times the squared difference between the
                 sample mean <Tex>{String.raw`\bar{x}`}</Tex> and the population mean <Tex>{String.raw`\mu`}</Tex>.
             </LessonText>
-            <Derivation lines={[String.raw`\text{Decrease in SS} &= n(\bar{x}-\mu)^2`]} />
+            <Derivation
+                data-lesson-slot="decreaseInSS"
+                lines={[String.raw`\text{Decrease in SS} &= n(\bar{x}-\mu)^2`]}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="min-w-0">
                     <LessonText name="variance-correction-sample-2" as="h4" className="mb-2 font-semibold text-ink">
                         Sample 2
                     </LessonText>
-                    <Reduction sample={second} populationMean={populationMean} />
+                    <Reduction data-lesson-slot="sample2Calculation" sample={second} populationMean={populationMean} />
                 </div>
                 <div className="min-w-0">
                     <LessonText name="variance-correction-sample-5" as="h4" className="mb-2 font-semibold text-ink">
                         Sample 5
                     </LessonText>
-                    <Reduction sample={fifth} populationMean={populationMean} />
+                    <Reduction data-lesson-slot="sample5Calculation" sample={fifth} populationMean={populationMean} />
                 </div>
             </div>
             <LessonText
@@ -132,18 +120,13 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                     .
                 </LessonText>
             </ol>
-            <Derivation
-                lines={[
-                    String.raw`${first} - ${populationMean} &= (${first} - ${fifth.sampleMean}) + (${fifth.sampleMean} - ${populationMean})`,
-                    String.raw`&= (${residual}) + (${fifth.error})`,
-                    String.raw`&= ${first - populationMean}`,
-                ]}
-            />
+            <SampleDeviation data-lesson-slot="sample5Deviation" fifth={fifth} populationMean={populationMean} />
             <LessonText name="variance-correction-for-any-observation-we-can">
                 For any observation <Tex>x_i</Tex>, we can do the same thing. We subtract the sample mean and add it
                 right back, so the difference stays the same.
             </LessonText>
             <Derivation
+                data-lesson-slot="deviationIdentity"
                 lines={[
                     String.raw`x_i - \mu &= x_i - \bar{x} + \bar{x} - \mu`,
                     String.raw`&= (x_i - \bar{x}) + (\bar{x} - \mu)`,
@@ -156,6 +139,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 observations in a sample share the same sampling error.
             </LessonText>
             <Derivation
+                data-lesson-slot="residualAndError"
                 lines={[
                     String.raw`r_i &= x_i - \bar{x}`,
                     String.raw`e &= \bar{x} - \mu`,
@@ -171,6 +155,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 each term in the second pair.
             </LessonText>
             <Derivation
+                data-lesson-slot="squareBothSides"
                 lines={[
                     String.raw`(x_i-\mu)^2 &= (r_i+e)^2`,
                     String.raw`&= (r_i+e)(r_i+e)`,
@@ -192,6 +177,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 means we add the term that follows it once for each observation. We can add the three terms separately.
             </LessonText>
             <Derivation
+                data-lesson-slot="sumTerms"
                 lines={[
                     String.raw`\sum (x_i-\mu)^2 &= \sum (r_i^2 + 2r_i e + e^2)`,
                     String.raw`&= \sum r_i^2 + \sum 2r_i e + \sum e^2`,
@@ -201,12 +187,13 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 <strong>First term.</strong> Each residual is a deviation from the sample mean. Squaring the residuals
                 and adding them gives us the sum of squares around the sample mean.
             </LessonText>
-            <Derivation lines={[String.raw`\sum r_i^2 &= \sum (x_i-\bar{x})^2`]} />
+            <Derivation data-lesson-slot="firstTerm" lines={[String.raw`\sum r_i^2 &= \sum (x_i-\bar{x})^2`]} />
             <LessonText name="variance-correction-we-multiply-every-residual-by">
                 <strong>Second term.</strong> We multiply every residual by the same number, <Tex>2e</Tex>. We can add
                 the residuals first and multiply the total by <Tex>2e</Tex>.
             </LessonText>
             <Derivation
+                data-lesson-slot="secondTerm"
                 lines={[
                     String.raw`\sum 2r_i e &= 2er_1 + 2er_2 + \cdots + 2er_n`,
                     String.raw`&= 2e(r_1 + r_2 + \cdots + r_n)`,
@@ -217,6 +204,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 The residuals add up to zero. In Sample 5, we get
             </LessonText>
             <Derivation
+                data-lesson-slot="sumOfResiduals"
                 lines={[
                     String.raw`\sum r_i &= -1 - 0.5 + 0 + 0.5 + 1`,
                     String.raw`&= 0`,
@@ -229,6 +217,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 <Tex>n</Tex> times.
             </LessonText>
             <Derivation
+                data-lesson-slot="thirdTerm"
                 lines={[
                     String.raw`\sum e^2 &= \underbrace{e^2 + e^2 + \cdots + e^2}_{n\text{ terms}}`,
                     String.raw`&= ne^2`,
@@ -239,6 +228,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 We can now put the three terms back together and subtract the sum of squared residuals from both sides.
             </LessonText>
             <Derivation
+                data-lesson-slot="combineTerms"
                 lines={[
                     String.raw`\sum(x_i-\mu)^2 &= \sum r_i^2 + 0 + ne^2`,
                     String.raw`\sum(x_i-\mu)^2 - \sum r_i^2 &= \sum r_i^2 - \sum r_i^2 + ne^2`,
@@ -307,6 +297,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 . That’s exactly the average of <Tex>e^2</Tex> we need.
             </LessonText>
             <Derivation
+                data-lesson-slot="meanSquaredError"
                 lines={[
                     String.raw`\text{Average of }e^2 &= \text{Average of }(\bar{X}-\mu)^2`,
                     String.raw`&= \operatorname{Var}(\bar X)`,
@@ -318,6 +309,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 variance of their sum is the sum of their variances.
             </LessonText>
             <Derivation
+                data-lesson-slot="varianceOfSum"
                 lines={[
                     String.raw`\operatorname{Var}(X_1+\cdots+X_n) &= \operatorname{Var}(X_1)+\cdots+\operatorname{Var}(X_n)`,
                     String.raw`&= \sigma^2 + \cdots + \sigma^2`,
@@ -349,6 +341,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 population mean by <Tex>d/n</Tex>. When we square that difference, we get
             </LessonText>
             <Derivation
+                data-lesson-slot="squaredDifference"
                 lines={[
                     String.raw`\left(\frac{d}{n}\right)^2 &= \frac{d}{n}\times\frac{d}{n}`,
                     String.raw`&= \frac{d\times d}{n\times n}`,
@@ -360,6 +353,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 <Tex>n^2</Tex> as well.
             </LessonText>
             <Derivation
+                data-lesson-slot="varianceOfMean"
                 lines={[
                     String.raw`\bar X &= \frac{X_1 + \cdots + X_n}{n}`,
                     String.raw`\operatorname{Var}(\bar X) &= \operatorname{Var}\left(\frac{X_1+\cdots+X_n}{n}\right)`,
@@ -374,6 +368,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 we can average the squared errors first and then multiply by <Tex>n</Tex>.
             </LessonText>
             <Derivation
+                data-lesson-slot="averageDecrease"
                 lines={[
                     String.raw`\text{Average decrease} &= n \times \text{average of }e^2`,
                     String.raw`&= n \times \frac{\sigma^2}{n}`,
@@ -390,6 +385,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 We can now subtract that loss from the average sum of squares around the population mean.
             </LessonText>
             <Derivation
+                data-lesson-slot="averageSS"
                 lines={[
                     String.raw`\text{Average SS around }\bar{x} &= n\sigma^2 - \sigma^2`,
                     String.raw`&= n \times \sigma^2 - 1 \times \sigma^2`,
@@ -405,6 +401,7 @@ export function VarianceCorrection({ populationMean, samples, showSamplingLink }
                 variance, <Tex>{String.raw`\sigma^2`}</Tex>.
             </LessonText>
             <Derivation
+                data-lesson-slot="unbiasedVariance"
                 lines={[
                     String.raw`\text{Average of }s^2 &= \frac{\text{Average SS around }\bar{x}}{n-1}`,
                     String.raw`&= \frac{(n-1)\sigma^2}{n-1}`,

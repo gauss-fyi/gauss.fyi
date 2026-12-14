@@ -319,7 +319,7 @@ function VarianceResults({ state, update }: Props) {
                     </span>
                 </section>
             ))}
-            <table className="w-full text-right text-xs tabular-nums sm:text-sm">
+            <table data-lesson-slot="estimatesTable" className="w-full text-right text-xs tabular-nums sm:text-sm">
                 <caption className="sr-only">Variance estimates compared with the population variance of 3</caption>
                 <thead className="text-ink-2">
                     <tr>

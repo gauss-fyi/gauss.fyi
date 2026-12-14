@@ -11,6 +11,8 @@ pub(super) struct Template {
     pub key: String,
     pub body: String,
     kind: String,
+    #[serde(default)]
+    pub allow_empty: bool,
 }
 
 pub(super) fn templates(concept: &str, page: &str) -> &'static [Template] {

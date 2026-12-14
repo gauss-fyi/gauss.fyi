@@ -68,12 +68,14 @@
         {
             "key": "inline-spread-the-standard-deviation-describes-how",
             "kind": "Text",
-            "body": "The standard deviation describes how spread out a set of values is."
+            "body": "The standard deviation describes how spread out a set of values is.",
+            "allow_empty": true
         },
         {
             "key": "inline-spread-to-measure-spread-we-need",
             "kind": "Text",
-            "body": "To measure spread, we need some values, so let’s make a small data set."
+            "body": "To measure spread, we need some values, so let’s make a small data set.",
+            "allow_empty": true
         },
         {
             "key": "inline-label-step-2",
@@ -88,12 +90,14 @@
         {
             "key": "inline-spread-for-a-set-of-values",
             "kind": "Text",
-            "body": "For a set of values, the standard deviation quantifies the typical (“standard”) deviation from the **mean**. Other measures of central tendency include the mode (most common value) and median (middle value)."
+            "body": "For a set of values, the standard deviation quantifies the typical (“standard”) deviation from the **mean**. Other measures of central tendency include the mode (most common value) and median (middle value).",
+            "allow_empty": true
         },
         {
             "key": "inline-spread-we-calculate-the-mean-by",
             "kind": "Text",
-            "body": "We calculate the mean by adding up every value and dividing by the total number of values."
+            "body": "We calculate the mean by adding up every value and dividing by the total number of values.",
+            "allow_empty": true
         },
         {
             "key": "inline-label-step-3",
@@ -108,7 +112,8 @@
         {
             "key": "inline-spread-a-is-a-value-s",
             "kind": "Text",
-            "body": "A **deviation** is a value’s distance from the mean of a collection of values: $d_i = x_i - \\bar{x}$. ($\\bar{x}$ is the mean.) Here, a deviation is the same as a residual. Values above the mean have positive deviations, and values below it have negative ones. The deviations always sum to exactly zero."
+            "body": "A **deviation** is a value’s distance from the mean of a collection of values: $d_i = x_i - \\bar{x}$. ($\\bar{x}$ is the mean.) Here, a deviation is the same as a residual. Values above the mean have positive deviations, and values below it have negative ones. The deviations always sum to exactly zero.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-deviation-of-point",
@@ -138,17 +143,20 @@
         {
             "key": "inline-spread-to-keep-positive-and-negative",
             "kind": "Text",
-            "body": "To keep positive and negative deviations from cancelling out to zero when added, we remove their sign by squaring each one: $d_i^2 = (x_i - \\bar{x})^2$. Squaring a negative number turns it positive."
+            "body": "To keep positive and negative deviations from cancelling out to zero when added, we remove their sign by squaring each one: $d_i^2 = (x_i - \\bar{x})^2$. Squaring a negative number turns it positive.",
+            "allow_empty": true
         },
         {
             "key": "inline-spread-the-total-of-the-squared",
             "kind": "Text",
-            "body": "The total of the squared deviations is called the sum of squares."
+            "body": "The total of the squared deviations is called the sum of squares.",
+            "allow_empty": true
         },
         {
             "key": "inline-spread-in-mathematical-notation-the-sum",
             "kind": "Text",
-            "body": "In mathematical notation, the sum of squares is:"
+            "body": "In mathematical notation, the sum of squares is:",
+            "allow_empty": true
         },
         {
             "key": "inline-spread-denotes-the-ndex-for-each",
@@ -158,7 +166,8 @@
         {
             "key": "inline-spread-squaring-gives-more-weight-to",
             "kind": "Text",
-            "body": "Squaring gives more weight to larger deviations than smaller ones. For example, $2^2 = 4$, while $4^2 = 16$. A deviation that is twice as large contributes four times as much to the sum of squares."
+            "body": "Squaring gives more weight to larger deviations than smaller ones. For example, $2^2 = 4$, while $4^2 = 16$. A deviation that is twice as large contributes four times as much to the sum of squares.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-squared-deviation-of-point",
@@ -188,7 +197,8 @@
         {
             "key": "inline-spread-dividing-the-sum-of-the",
             "kind": "Text",
-            "body": "Dividing the sum of the squares (SS) by the total number of values ($n$) gives us the average squared deviation. This has a technical name: the **variance**:"
+            "body": "Dividing the sum of the squares (SS) by the total number of values ($n$) gives us the average squared deviation. This has a technical name: the **variance**:",
+            "allow_empty": true
         },
         {
             "key": "inline-spread-the-variance-is-in-squared",
@@ -198,7 +208,8 @@
         {
             "key": "inline-spread-taking-its-square-root-transforms",
             "kind": "Text",
-            "body": "Taking its square root transforms it back into the natural units of the data. The result is the **standard deviation**: the typical, or standard, distance of a value from the mean."
+            "body": "Taking its square root transforms it back into the natural units of the data. The result is the **standard deviation**: the typical, or standard, distance of a value from the mean.",
+            "allow_empty": true
         },
         {
             "key": "inline-spread-many-textbooks-and-statistical-programs",
@@ -225,12 +236,14 @@
         {
             "key": "inline-covariance-the-describes-how-two-measures",
             "kind": "Text",
-            "body": "The **covariance** describes how two measures of the same things **co-vary**, or move together."
+            "body": "The **covariance** describes how two measures of the same things **co-vary**, or move together.",
+            "allow_empty": true
         },
         {
             "key": "inline-covariance-below-you-can-generate-a",
             "kind": "Text",
-            "body": "Below, you can generate a data set of two measures. You can pick its slope by drawing a line. You can alter the amount of spread around that line by setting its standard deviation."
+            "body": "Below, you can generate a data set of two measures. You can pick its slope by drawing a line. You can alter the amount of spread around that line by setting its standard deviation.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-pick-a-subject",
@@ -310,12 +323,14 @@
         {
             "key": "inline-covariance-each-point-has-a-distance",
             "kind": "Text",
-            "body": "Each point has a distance, or deviation, from the mean on each measure, either positive or negative."
+            "body": "Each point has a distance, or deviation, from the mean on each measure, either positive or negative.",
+            "allow_empty": true
         },
         {
             "key": "inline-covariance-two-measures-move-together-when",
             "kind": "Text",
-            "body": "Two measures move together when a point above average on one tends to be above average on the other. Points in the upper-right and lower-left quadrants agree, which happens when paired deviations have the same sign. Points in the opposite quadrants disagree."
+            "body": "Two measures move together when a point above average on one tends to be above average on the other. Points in the upper-right and lower-left quadrants agree, which happens when paired deviations have the same sign. Points in the opposite quadrants disagree.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-deviations-from-both-means",
@@ -350,17 +365,20 @@
         {
             "key": "inline-covariance-we-now-multiply-the-two",
             "kind": "Text",
-            "body": "We now multiply the two deviations together. Formally, we can write this as:"
+            "body": "We now multiply the two deviations together. Formally, we can write this as:",
+            "allow_empty": true
         },
         {
             "key": "inline-covariance-the-result-is-the-area",
             "kind": "Text",
-            "body": "The result is the area of the rectangle from the point to the centroid. The size of the area of this rectangle is proportional to how much influence any one point has on the ultimate covariance. Like with standard deviations, points farther from the center have more influence."
+            "body": "The result is the area of the rectangle from the point to the centroid. The size of the area of this rectangle is proportional to how much influence any one point has on the ultimate covariance. Like with standard deviations, points farther from the center have more influence.",
+            "allow_empty": true
         },
         {
             "key": "inline-covariance-for-example-a-point-with",
             "kind": "Text",
-            "body": "For example, a point with deviations $(2, 2)$ has an area of 4, while one with $(4, 4)$ has an area of 16. The latter point exerts four times the influence despite each distance being only twice as long."
+            "body": "For example, a point with deviations $(2, 2)$ has an area of 4, while one with $(4, 4)$ has an area of 16. The latter point exerts four times the influence despite each distance being only twice as long.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-products-of-deviations",
@@ -395,17 +413,20 @@
         {
             "key": "inline-covariance-the-average-of-the-products",
             "kind": "Text",
-            "body": "The average of the products is the covariance:"
+            "body": "The average of the products is the covariance:",
+            "allow_empty": true
         },
         {
             "key": "inline-covariance-when-the-sum-of-the",
             "kind": "Text",
-            "body": "When the sum of the areas in quadrants I and III (the blue rectangles below) is larger than the areas in quadrants II and IV (the red rectangles below), the covariance is positive. This means two measures have a positive relationship: when one goes up, the other typically goes up."
+            "body": "When the sum of the areas in quadrants I and III (the blue rectangles below) is larger than the areas in quadrants II and IV (the red rectangles below), the covariance is positive. This means two measures have a positive relationship: when one goes up, the other typically goes up.",
+            "allow_empty": true
         },
         {
             "key": "inline-covariance-when-the-reverse-is-true",
             "kind": "Text",
-            "body": "When the reverse is true (the sums of quadrants II and IV outnumber those in I and III), the covariance is negative. Such measures have a negative relationship: when one goes up, the other goes down, or vice versa."
+            "body": "When the reverse is true (the sums of quadrants II and IV outnumber those in I and III), the covariance is negative. Such measures have a negative relationship: when one goes up, the other goes down, or vice versa.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-full-calculation",
@@ -425,12 +446,14 @@
         {
             "key": "inline-covariance-covariance-because-it-is-an",
             "kind": "Text",
-            "body": "Covariance, because it is an average of products, is unbounded. This makes the covariance on its own hard to interpret."
+            "body": "Covariance, because it is an average of products, is unbounded. This makes the covariance on its own hard to interpret.",
+            "allow_empty": true
         },
         {
             "key": "inline-covariance-dividing-the-covariance-by-the",
             "kind": "Text",
-            "body": "Dividing the covariance by the product of both standard deviations gives the **correlation**, which runs from −1 to 1:"
+            "body": "Dividing the covariance by the product of both standard deviations gives the **correlation**, which runs from −1 to 1:",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-full-calculation-2",
@@ -450,7 +473,8 @@
         {
             "key": "inline-covariance-when-we-calculate-the-covariance",
             "kind": "Text",
-            "body": "When we calculate the covariance, we multiply two deviations from a mean together. If those deviations are the same, their product is a square. Seen this way, the variance is mathematically identical to the covariance of one series of numbers with itself:"
+            "body": "When we calculate the covariance, we multiply two deviations from a mean together. If those deviations are the same, their product is a square. Seen this way, the variance is mathematically identical to the covariance of one series of numbers with itself:",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-full-calculation-3",
@@ -472,37 +496,44 @@
         {
             "key": "inline-freedom-suppose-we-have-three-numbers",
             "kind": "Text",
-            "body": "Suppose we have three numbers and their mean, but one number is missing:"
+            "body": "Suppose we have three numbers and their mean, but one number is missing:",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-the-mean-determines-the-missing",
             "kind": "Text",
-            "body": "The mean determines the missing number:"
+            "body": "The mean determines the missing number:",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-any-one-of-the-three",
             "kind": "Text",
-            "body": "Any one of the three numbers can be the unknown:"
+            "body": "Any one of the three numbers can be the unknown:",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-the-mean-can-be-the",
             "kind": "Text",
-            "body": "The mean can be the unknown instead:"
+            "body": "The mean can be the unknown instead:",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-these-are-restatements-of-the",
             "kind": "Text",
-            "body": "These are restatements of the same basic problem. In each formulation, there are four quantities (three values and their mean), tied together by one equation. As long as there is only one unknown, we can solve for it."
+            "body": "These are restatements of the same basic problem. In each formulation, there are four quantities (three values and their mean), tied together by one equation. As long as there is only one unknown, we can solve for it.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-so-once-we-know-the",
             "kind": "Text",
-            "body": "So once we know the mean, two of the three values are free to vary, but the third is not. Another way of putting this is that the data have two degrees of freedom: $n - 1$."
+            "body": "So once we know the mean, two of the three values are free to vary, but the third is not. Another way of putting this is that the data have two degrees of freedom: $n - 1$.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-are-the-number-of-values",
             "kind": "Text",
-            "body": "**Degrees of freedom** are the number of values in a calculation that are free to vary."
+            "body": "**Degrees of freedom** are the number of values in a calculation that are free to vary.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-explore-degrees-of-freedom",
@@ -537,7 +568,8 @@
         {
             "key": "inline-freedom-we-often-don-t-know",
             "kind": "Text",
-            "body": "We often don’t know the population mean. We estimate it with the mean of a random sample."
+            "body": "We often don’t know the population mean. We estimate it with the mean of a random sample.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-we-draw-a-random-sample",
@@ -552,7 +584,8 @@
         {
             "key": "inline-freedom-all-ten-observations-can-vary",
             "kind": "Text",
-            "body": "All ten observations can vary when we draw the sample. Once we hold the sample mean constant, we also hold the sum constant. If we know nine observations, we can calculate the tenth."
+            "body": "All ten observations can vary when we draw the sample. Once we hold the sample mean constant, we also hold the sum constant. If we know nine observations, we can calculate the tenth.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-value-of-point-at-the-fixed-mean",
@@ -577,7 +610,8 @@
         {
             "key": "inline-freedom-to-calculate-the-standard-deviation",
             "kind": "Text",
-            "body": "To calculate the standard deviation, we first subtract the sample mean from each observation. Each difference is a deviation."
+            "body": "To calculate the standard deviation, we first subtract the sample mean from each observation. Each difference is a deviation.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-but-wait-when-calculating-the",
@@ -597,22 +631,26 @@
         {
             "key": "inline-freedom-we-started-with-ten-observations",
             "kind": "Text",
-            "body": "We started with ten observations, each of which was free to vary. We then used those observations to estimate the population mean."
+            "body": "We started with ten observations, each of which was free to vary. We then used those observations to estimate the population mean.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-the-deviations-from-the-sample",
             "kind": "Text",
-            "body": "The deviations from the sample mean must sum to zero. Consequently, only nine of our ten deviations are free to vary. We lost one degree of freedom by estimating the population mean."
+            "body": "The deviations from the sample mean must sum to zero. Consequently, only nine of our ten deviations are free to vary. We lost one degree of freedom by estimating the population mean.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-this-is-why-when-calculating",
             "kind": "Text",
-            "body": "This is why, when calculating the sample variance, we divide the sum of squared deviations by $n - 1$."
+            "body": "This is why, when calculating the sample variance, we divide the sum of squared deviations by $n - 1$.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-if-we-divide-by-ten",
             "kind": "Text",
-            "body": "If we divide by ten instead of nine, we underestimate the population variance on average. In the next step, we’ll see why this bias occurs."
+            "body": "If we divide by ten instead of nine, we underestimate the population variance on average. In the next step, we’ll see why this bias occurs.",
+            "allow_empty": true
         },
         {
             "key": "inline-label-variance-bias",
@@ -627,37 +665,44 @@
         {
             "key": "inline-variance-example-when-working-with-sample-data",
             "kind": "Text",
-            "body": "When working with sample data, we often want to do more than estimate a population mean. We also want to quantify the uncertainty in our estimate, whether it’s a sample mean, a regression coefficient, or some other statistic."
+            "body": "When working with sample data, we often want to do more than estimate a population mean. We also want to quantify the uncertainty in our estimate, whether it’s a sample mean, a regression coefficient, or some other statistic.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-to-construct-a-confidence-interval",
             "kind": "Text",
-            "body": "To construct a confidence interval, for example, we typically use the standard deviation of the sampling distribution of our statistic, often just called the **standard error**."
+            "body": "To construct a confidence interval, for example, we typically use the standard deviation of the sampling distribution of our statistic, often just called the **standard error**.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-for-a-sample-mean-we",
             "kind": "Text",
-            "body": "For a sample mean, we estimate the standard error as"
+            "body": "For a sample mean, we estimate the standard error as",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-as-you-can-see-this",
             "kind": "Text",
-            "body": "As you can see, this calculation depends on the sample standard deviation. **Standard deviations are foundational to much of statistical inference.**"
+            "body": "As you can see, this calculation depends on the sample standard deviation. **Standard deviations are foundational to much of statistical inference.**",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-to-calculate-the-sample-standard",
             "kind": "Text",
-            "body": "To calculate the sample standard deviation, we first calculate the sample mean and then the residuals, or deviations of each observation from that mean."
+            "body": "To calculate the sample standard deviation, we first calculate the sample mean and then the residuals, or deviations of each observation from that mean.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-when-we-use-a-sample",
             "kind": "Text",
-            "body": "When we use a sample mean to calculate residuals, we burn one degree of freedom in the data. As a consequence, if we divide the sum of the squared residuals (SS) by $n$, we underestimate the population variance on average."
+            "body": "When we use a sample mean to calculate residuals, we burn one degree of freedom in the data. As a consequence, if we divide the sum of the squared residuals (SS) by $n$, we underestimate the population variance on average.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-why",
             "kind": "Text",
-            "body": "Why?"
+            "body": "Why?",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-sampling-error",
@@ -667,7 +712,8 @@
         {
             "key": "inline-variance-example-our-sample-mean-is-an",
             "kind": "Text",
-            "body": "Our sample mean is an estimate of the population mean. In any given sample, it may be too high or too low. We call the difference between the sample mean and the population mean the sampling error."
+            "body": "Our sample mean is an estimate of the population mean. In any given sample, it may be too high or too low. We call the difference between the sample mean and the population mean the sampling error.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-suppose-the-population-mean-is",
@@ -677,7 +723,8 @@
         {
             "key": "inline-variance-example-the-table-below-shows-why",
             "kind": "Text",
-            "body": "The table below shows why we systematically underestimate the population variance when we use the sample mean as a stand-in for the population mean and divide the sum of squares by $n$."
+            "body": "The table below shows why we systematically underestimate the population variance when we use the sample mean as a stand-in for the population mean and divide the sum of squares by $n$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-all-five-sample-means-equal",
@@ -692,12 +739,14 @@
         {
             "key": "inline-variance-example-for-any-given-sample-we",
             "kind": "Text",
-            "body": "For any given sample, we get the smallest sum of squared deviations when we measure from its own mean. Whenever there’s sampling error, that sum is smaller than the one we’d get using the population mean. As a consequence, dividing by $n$ gives us an estimate of the population variance that’s too low on average."
+            "body": "For any given sample, we get the smallest sum of squared deviations when we measure from its own mean. Whenever there’s sampling error, that sum is smaller than the one we’d get using the population mean. As a consequence, dividing by $n$ gives us an estimate of the population variance that’s too low on average.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-in-fact-we-ll-underestimate",
             "kind": "Text",
-            "body": "In fact, we’ll underestimate the population variance by $1/n$ on average. With a sample of five, that’s 20%. With a sample of ten, it’s 10%."
+            "body": "In fact, we’ll underestimate the population variance by $1/n$ on average. With a sample of five, that’s 20%. With a sample of ten, it’s 10%.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-experiment-showing-variance-bias-with-simulation",
@@ -707,17 +756,20 @@
         {
             "key": "inline-variance-experiment-we-can-prove-mathematically-that",
             "kind": "Text",
-            "body": "We can prove mathematically that the downward bias is $1/n$ of the population variance, but first let’s use simulated data to show the bias in action."
+            "body": "We can prove mathematically that the downward bias is $1/n$ of the population variance, but first let’s use simulated data to show the bias in action.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-experiment-in-the-simulation-below-we",
             "kind": "Text",
-            "body": "In the simulation below, we draw independent observations from a uniform distribution."
+            "body": "In the simulation below, we draw independent observations from a uniform distribution.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-experiment-each-dot-represents-one-estimate",
             "kind": "Text",
-            "body": "Each dot represents one estimate of the variance. Use the buttons below to add samples to the simulation and observe what happens to the observed miss from the true variance. Change sample sizes and repeat."
+            "body": "Each dot represents one estimate of the variance. Use the buttons below to add samples to the simulation and observe what happens to the observed miss from the true variance. Change sample sizes and repeat.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-experiment-click-play-to-watch-the",
@@ -727,7 +779,8 @@
         {
             "key": "inline-variance-experiment-try-increasing-the-sample-size",
             "kind": "Text",
-            "body": "Try increasing the sample size. Drawing more samples makes the bias easier to see. Increasing the number of observations in each sample makes the bias smaller."
+            "body": "Try increasing the sample size. Drawing more samples makes the bias easier to see. Increasing the number of observations in each sample makes the bias smaller.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-experiment-correcting-the-bias",
@@ -737,12 +790,14 @@
         {
             "key": "inline-variance-experiment-estimating-the-population-mean-from",
             "kind": "Text",
-            "body": "Estimating the population mean from each sample uses up one degree of freedom. We can correct the bias in the sample variance by dividing the sum of squared deviations by the number of degrees of freedom left, $n - 1$."
+            "body": "Estimating the population mean from each sample uses up one degree of freedom. We can correct the bias in the sample variance by dividing the sum of squared deviations by the number of degrees of freedom left, $n - 1$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-experiment-the-simulation-below-uses-the",
             "kind": "Text",
-            "body": "The simulation below uses the same samples as the one above. The only difference is that we divide by $n - 1$ instead of $n$ to estimate the variance."
+            "body": "The simulation below uses the same samples as the one above. The only difference is that we divide by $n - 1$ instead of $n$ to estimate the variance.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-experiment-for-this-sample-the-sum",
@@ -757,7 +812,8 @@
         {
             "key": "inline-variance-experiment-even-with-small-samples-dividing",
             "kind": "Text",
-            "body": "Even with small samples, dividing by the degrees of freedom gives us the population variance of 3 on average. As we draw more samples, the observed miss tends toward zero."
+            "body": "Even with small samples, dividing by the degrees of freedom gives us the population variance of 3 on average. As we draw more samples, the observed miss tends toward zero.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-why-exactly-does-dividing-by",
@@ -767,12 +823,14 @@
         {
             "key": "inline-variance-example-when-we-measure-deviations-from",
             "kind": "Text",
-            "body": "When we measure deviations from the population mean, the average contribution of one observation to the sum of squares is the population variance."
+            "body": "When we measure deviations from the population mean, the average contribution of one observation to the sum of squares is the population variance.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-example-below-we-ll-show-that",
             "kind": "Text",
-            "body": "Below we’ll show that using the sample mean reduces the sum of squares by **exactly that amount on average**. With $n$ independent observations, we therefore expect the sum to be $n - 1$ times the population variance. That’s why we divide by $n - 1$."
+            "body": "Below we’ll show that using the sample mean reduces the sum of squares by **exactly that amount on average**. With $n$ independent observations, we therefore expect the sum to be $n - 1$ times the population variance. That’s why we divide by $n - 1$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-let-s-go-back-to",
@@ -787,7 +845,8 @@
         {
             "key": "inline-variance-correction-in-any-sample-the-decrease",
             "kind": "Text",
-            "body": "In any sample, the decrease equals the sample size $n$ times the squared difference between the sample mean $\\bar{x}$ and the population mean $\\mu$."
+            "body": "In any sample, the decrease equals the sample size $n$ times the squared difference between the sample mean $\\bar{x}$ and the population mean $\\mu$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-sample-2",
@@ -822,12 +881,14 @@
         {
             "key": "inline-variance-correction-for-any-observation-we-can",
             "kind": "Text",
-            "body": "For any observation $x_i$, we can do the same thing. We subtract the sample mean and add it right back, so the difference stays the same."
+            "body": "For any observation $x_i$, we can do the same thing. We subtract the sample mean and add it right back, so the difference stays the same.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-to-keep-the-next-few",
             "kind": "Text",
-            "body": "To keep the next few lines short, we’ll write $r_i$ for the residual $(x_i - \\bar{x})$ and $e$ for the sampling error $(\\bar{x} - \\mu)$. Each observation has its own residual, while all the observations in a sample share the same sampling error."
+            "body": "To keep the next few lines short, we’ll write $r_i$ for the residual $(x_i - \\bar{x})$ and $e$ for the sampling error $(\\bar{x} - \\mu)$. Each observation has its own residual, while all the observations in a sample share the same sampling error.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-squaring-both-sides",
@@ -837,7 +898,8 @@
         {
             "key": "inline-variance-correction-we-multiply-each-side-by",
             "kind": "Text",
-            "body": "We multiply each side by itself. On the right, we multiply each term in the first pair of parentheses by each term in the second pair."
+            "body": "We multiply each side by itself. On the right, we multiply each term in the first pair of parentheses by each term in the second pair.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-adding-up-the-squared-deviations",
@@ -847,37 +909,44 @@
         {
             "key": "inline-variance-correction-now-we-add-up-the",
             "kind": "Text",
-            "body": "Now we add up the results for all $n$ observations. The symbol $\\sum$ means we add the term that follows it once for each observation. We can add the three terms separately."
+            "body": "Now we add up the results for all $n$ observations. The symbol $\\sum$ means we add the term that follows it once for each observation. We can add the three terms separately.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-each-residual-is-a-deviation",
             "kind": "Text",
-            "body": "**First term.** Each residual is a deviation from the sample mean. Squaring the residuals and adding them gives us the sum of squares around the sample mean."
+            "body": "**First term.** Each residual is a deviation from the sample mean. Squaring the residuals and adding them gives us the sum of squares around the sample mean.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-we-multiply-every-residual-by",
             "kind": "Text",
-            "body": "**Second term.** We multiply every residual by the same number, $2e$. We can add the residuals first and multiply the total by $2e$."
+            "body": "**Second term.** We multiply every residual by the same number, $2e$. We can add the residuals first and multiply the total by $2e$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-the-residuals-add-up-to",
             "kind": "Text",
-            "body": "The residuals add up to zero. In Sample 5, we get"
+            "body": "The residuals add up to zero. In Sample 5, we get",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-each-observation-contributes-the-same",
             "kind": "Text",
-            "body": "**Third term.** Each observation contributes the same squared sampling error. We add it $n$ times."
+            "body": "**Third term.** Each observation contributes the same squared sampling error. We add it $n$ times.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-we-can-now-put-the",
             "kind": "Text",
-            "body": "We can now put the three terms back together and subtract the sum of squared residuals from both sides."
+            "body": "We can now put the three terms back together and subtract the sum of squared residuals from both sides.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-the-sampling-error-tells-us",
             "kind": "Text",
-            "body": "The sampling error $e$ tells us how far the sample mean lies above or below the population mean. The decrease in SS is $ne^2$, so errors of the same size in either direction reduce SS by the same amount."
+            "body": "The sampling error $e$ tells us how far the sample mean lies above or below the population mean. The decrease in SS is $ne^2$, so errors of the same size in either direction reduce SS by the same amount.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-the-1-in",
@@ -887,17 +956,20 @@
         {
             "key": "inline-variance-correction-remember-why-we-lost-one",
             "kind": "Text",
-            "body": "Remember why we lost one degree of freedom. When we subtract the sample mean, the deviations have to add up to zero. We still square all $n$ deviations, but only $n-1$ are free to vary."
+            "body": "Remember why we lost one degree of freedom. When we subtract the sample mean, the deviations have to add up to zero. We still square all $n$ deviations, but only $n-1$ are free to vary.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-what-does-that-one-degree",
             "kind": "Text",
-            "body": "What does that one degree of freedom mean for the sum of squares? When we measure deviations from the population mean, each observation contributes $\\sigma^2$ to the sum of squares on average. With $n$ observations, that gives us $n\\sigma^2$."
+            "body": "What does that one degree of freedom mean for the sum of squares? When we measure deviations from the population mean, each observation contributes $\\sigma^2$ to the sum of squares on average. With $n$ observations, that gives us $n\\sigma^2$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-we-ll-show-that-when",
             "kind": "Text",
-            "body": "We’ll show that when we use the sample mean, we lose exactly one observation’s average contribution. On average, the sum of squares contains **one population variance for each degree of freedom we have left**."
+            "body": "We’ll show that when we use the sample mean, we lose exactly one observation’s average contribution. On average, the sum of squares contains **one population variance for each degree of freedom we have left**.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-the-average-decrease-across-many",
@@ -907,12 +979,14 @@
         {
             "key": "inline-variance-correction-so-far-we-ve-calculated",
             "kind": "Text",
-            "body": "So far we’ve calculated how much SS decreases in **one sample**. Let’s see how much it decreases **on average**. We’ll take repeated random samples of $n$ independent observations from the same population."
+            "body": "So far we’ve calculated how much SS decreases in **one sample**. Let’s see how much it decreases **on average**. We’ll take repeated random samples of $n$ independent observations from the same population.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-we-used-and-for-the",
             "kind": "Text",
-            "body": "We used $x_i$ and $\\bar{x}$ for the values we saw in one sample. We’ll use capital letters $X_i$ and $\\bar X$ for the observations and the mean that vary from sample to sample."
+            "body": "We used $x_i$ and $\\bar{x}$ for the values we saw in one sample. We’ll use capital letters $X_i$ and $\\bar X$ for the observations and the mean that vary from sample to sample.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-the-average-of-the-sample",
@@ -922,12 +996,14 @@
         {
             "key": "inline-variance-correction-we-draw-each-observation-from",
             "kind": "Text",
-            "body": "We draw each observation $X_i$ from the same population, so each $X_i$ has the population variance, $\\sigma^2$. Because the observations are independent, the variance of their sum is the sum of their variances."
+            "body": "We draw each observation $X_i$ from the same population, so each $X_i$ has the population variance, $\\sigma^2$. Because the observations are independent, the variance of their sum is the sum of their variances.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-what-happens-to-the-variance",
             "kind": "Text",
-            "body": "What happens to the variance when we divide the sum by $n$ to get the sample mean?"
+            "body": "What happens to the variance when we divide the sum by $n$ to get the sample mean?",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-suppose-we-draw-samples-of",
@@ -942,42 +1018,50 @@
         {
             "key": "inline-variance-correction-to-calculate-variance-we-square",
             "kind": "Text",
-            "body": "To calculate variance, we square those differences. For the sum, we get $10^2 = 100$. For the mean, we get $2^2 = 4$. Dividing the difference by 5 divides the squared difference by $5^2 = 25$."
+            "body": "To calculate variance, we square those differences. For the sum, we get $10^2 = 100$. For the mean, we get $2^2 = 4$. Dividing the difference by 5 divides the squared difference by $5^2 = 25$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-in-general-if-the-sum",
             "kind": "Text",
-            "body": "In general, if the sum differs from its expected value by $d$, the sample mean differs from the population mean by $d/n$. When we square that difference, we get"
+            "body": "In general, if the sum differs from its expected value by $d$, the sample mean differs from the population mean by $d/n$. When we square that difference, we get",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-variance-is-the-average-of",
             "kind": "Text",
-            "body": "Variance is the average of those squared distances. So we divide the variance of the sum by $n^2$ as well."
+            "body": "Variance is the average of those squared distances. So we divide the variance of the sum by $n^2$ as well.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-the-decrease-in-ss-for",
             "kind": "Text",
-            "body": "The decrease in SS for one sample is $n e^2$. The sample size stays the same across samples, so we can average the squared errors first and then multiply by $n$."
+            "body": "The decrease in SS for one sample is $n e^2$. The sample size stays the same across samples, so we can average the squared errors first and then multiply by $n$.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-this-is-why-when-we",
             "kind": "Text",
-            "body": "This is why, when we use the sample mean in place of the population mean, on average we underestimate the sum of squares by exactly one population variance."
+            "body": "This is why, when we use the sample mean in place of the population mean, on average we underestimate the sum of squares by exactly one population variance.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-we-can-now-subtract-that",
             "kind": "Text",
-            "body": "We can now subtract that loss from the average sum of squares around the population mean."
+            "body": "We can now subtract that loss from the average sum of squares around the population mean.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-if-we-divide-by-we",
             "kind": "Text",
-            "body": "If we divide by $n$, we spread that loss over $n$ observations. Our estimate falls short by $1/n$ of the population variance on average."
+            "body": "If we divide by $n$, we spread that loss over $n$ observations. Our estimate falls short by $1/n$ of the population variance on average.",
+            "allow_empty": true
         },
         {
             "key": "inline-variance-correction-if-we-divide-by-the",
             "kind": "Text",
-            "body": "If we divide by the $n-1$ degrees of freedom we have left, our estimates average the population variance, $\\sigma^2$."
+            "body": "If we divide by the $n-1$ degrees of freedom we have left, our estimates average the population variance, $\\sigma^2$.",
+            "allow_empty": true
         },
         {
             "key": "inline-label-step-2",
@@ -992,22 +1076,26 @@
         {
             "key": "inline-freedom-estimating-the-mean-leaves-degrees",
             "kind": "Text",
-            "body": "Estimating the mean leaves $n - 1$ degrees of freedom for the deviations."
+            "body": "Estimating the mean leaves $n - 1$ degrees of freedom for the deviations.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-now-consider-if-we-use",
             "kind": "Text",
-            "body": "Now, consider if we use this data to estimate a simple least squares regression, such as below:"
+            "body": "Now, consider if we use this data to estimate a simple least squares regression, such as below:",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-to-draw-a-line-of",
             "kind": "Text",
-            "body": "To draw a line of best fit through the points, we need an intercept and a slope. In this case, once the line is fixed, two of the points are forced, and $n - 2$ are free."
+            "body": "To draw a line of best fit through the points, we need an intercept and a slope. In this case, once the line is fixed, two of the points are forced, and $n - 2$ are free.",
+            "allow_empty": true
         },
         {
             "key": "inline-freedom-in-a-linear-regression-with",
             "kind": "Text",
-            "body": "In a linear regression with $n$ observations and $k$ independently estimable parameters, the residual degrees of freedom are $\\text{df} = n - k$."
+            "body": "In a linear regression with $n$ observations and $k$ independently estimable parameters, the residual degrees of freedom are $\\text{df} = n - k$.",
+            "allow_empty": true
         },
         {
             "key": "inline-heading-explore-degrees-of-freedom-2",

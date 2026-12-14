@@ -507,7 +507,12 @@ async fn write_page(
             let mut supplied = extract_slots(&block_input.body());
             expected.sort();
             supplied.sort();
-            if expected != supplied || block_input.body().is_empty() {
+            // The step editor can merge adjacent paragraphs. Labels, headings and live values must remain.
+            let removed_required_text = block_input.body().is_empty()
+                && !templates(concept_slug, page_slug)
+                    .iter()
+                    .any(|t| t.key == key && t.allow_empty);
+            if expected != supplied || removed_required_text {
                 return Err(CmsError::Validation(format!(
                     "Keep the text and all live values in `{key}`."
                 )));

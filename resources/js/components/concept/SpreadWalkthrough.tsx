@@ -318,7 +318,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                     <LessonText name="spread-in-mathematical-notation-the-sum">
                         In mathematical notation, the sum of squares is:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="sumOfSquares" className="overflow-x-auto text-ink">
                         {String.raw`\text{SS} = \sum_{i=1}^{n} (x_i - \bar{x})^2`}
                     </Tex>
                     <LessonText name="spread-denotes-the-ndex-for-each">
@@ -381,7 +381,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         Dividing the sum of the squares (SS) by the total number of values (<Tex>n</Tex>) gives us the
                         average squared deviation. This has a technical name: the <strong>variance</strong>:
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="variance" className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \text{Variance} &= \frac{\text{SS}}{n} \\[6pt] &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \end{aligned}`}
                     </Tex>
                     <LessonText name="spread-the-variance-is-in-squared">
@@ -392,7 +392,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         <strong>standard deviation</strong>: the typical, or standard, distance of a value from the
                         mean.
                     </LessonText>
-                    <Tex display className="overflow-x-auto text-ink">
+                    <Tex display data-lesson-slot="standardDeviation" className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \text{SD} &= \sqrt{\text{Variance}} \\[6pt] &= \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2} \end{aligned}`}
                     </Tex>
                     <LessonText name="spread-many-textbooks-and-statistical-programs">
