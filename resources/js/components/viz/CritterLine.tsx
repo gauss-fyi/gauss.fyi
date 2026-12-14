@@ -31,6 +31,8 @@ interface Props {
     lockedBlocked?: boolean;
     // A note over the data, such as "Evenly spaced".
     note?: string;
+    // Keep the next chart still while critters on this line restack.
+    reserveStackHeight?: boolean;
     // Extra room above the critters, for labels drawn with `over`.
     headroom?: number;
     // Extra drawing on the same scale, under the critters.
@@ -68,6 +70,23 @@ export function niceTicks([lo, hi]: [number, number]): number[] {
     );
 }
 
+export function critterKeyValue(event: KeyboardEvent, critter: CritterInfo, value: number) {
+    const [lo, hi] = critter.domain;
+    const moved = {
+        ArrowLeft: value - critter.step,
+        ArrowDown: value - critter.step,
+        ArrowRight: value + critter.step,
+        ArrowUp: value + critter.step,
+        PageDown: value - 10 * critter.step,
+        PageUp: value + 10 * critter.step,
+        Home: lo,
+        End: hi,
+    }[event.key];
+    if (moved === undefined) return;
+    event.preventDefault();
+    return snap(critter, moved);
+}
+
 // A number line with one critter per value, stacked where they crowd. With
 // `onMove`, each critter can be dragged or moved with the arrow keys.
 export function CritterLine({
@@ -79,6 +98,7 @@ export function CritterLine({
     lockedBlocked = false,
     note,
     headroom = 0,
+    reserveStackHeight = false,
     under,
     over,
     description,
@@ -107,7 +127,7 @@ export function CritterLine({
     const level = 31 * size;
     const tallest = Math.max(0, ...levels) + 1;
     const top = (note ? 40 : 12) + headroom;
-    const baseline = top + tallest * level + 8;
+    const baseline = top + (reserveStackHeight ? cap : tallest * level) + 8;
     const noteAt = baseline - tallest * level - 12;
     const height = baseline + 44;
     const scale: LineScale = { x, baseline, top, left, right };
@@ -123,20 +143,8 @@ export function CritterLine({
 
     const onKeyDown = (index: number) => (event: KeyboardEvent) => {
         if (!onMove || index === locked) return;
-        const value = values[index];
-        const moved = {
-            ArrowLeft: value - critter.step,
-            ArrowDown: value - critter.step,
-            ArrowRight: value + critter.step,
-            ArrowUp: value + critter.step,
-            PageDown: value - 10 * critter.step,
-            PageUp: value + 10 * critter.step,
-            Home: lo,
-            End: hi,
-        }[event.key];
-        if (moved === undefined) return;
-        event.preventDefault();
-        onMove(index, snap(critter, moved));
+        const moved = critterKeyValue(event, critter, values[index]);
+        if (moved !== undefined) onMove(index, moved);
     };
 
     const extent = values.length > 1 ? [Math.min(...pixels), Math.max(...pixels)] : null;

@@ -10,6 +10,35 @@ assert.ok(sitemap.ok, `Sitemap returned ${sitemap.status}`);
 const paths = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url).pathname);
 assert.ok(paths.includes('/concepts/standard-deviation/spread'));
 
+// A mouse drag doesn't catch a phone taking over the gesture to pan the page.
+async function checkDeviationDrag(page) {
+    const chart = page.getByRole('group', { name: 'Deviations from the sample mean', exact: true });
+    const first = chart.getByRole('slider', { name: 'cat 1', exact: true });
+    const value = async () => Number(await first.getAttribute('aria-valuenow'));
+    const mean = chart.getByText(/^mean =/);
+    const before = await value();
+    const fixed = await mean.textContent();
+    await chart.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const mark = await first.locator('g[transform]').first().boundingBox();
+    const x = mark.x + mark.width / 2;
+    const y = mark.y + mark.height / 2;
+    const session = await page.context().newCDPSession(page);
+    try {
+        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let dx = 10; dx <= 60; dx += 10) {
+            await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] });
+        }
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        const after = await first.locator('g[transform]').first().boundingBox();
+        assert.ok(Math.abs(after.x - mark.x - 60) < 5, 'The cat should follow the entire drag');
+        assert.ok(Math.abs(after.y - mark.y) < 1, 'The deviation row should stay still');
+        assert.ok((await value()) > before);
+        assert.equal(await mean.textContent(), fixed);
+    } finally {
+        await session.detach();
+    }
+}
+
 async function checkPage(page, path, failures) {
     const response = await page.goto(new URL(path, base).href, { waitUntil: 'domcontentloaded' });
     assert.ok(response.ok(), `HTTP ${response.status()}`);
@@ -45,6 +74,13 @@ async function checkPage(page, path, failures) {
             }
             return { id, issues: [...new Set(issues)] };
         });
+        if (
+            id === 'df-sample-sd' &&
+            page.viewportSize().width === 400 &&
+            page.context().browser().browserType() === chromium
+        ) {
+            await checkDeviationDrag(page);
+        }
         if (id === 'calculate-deviations') {
             const sort = page.getByRole('button', { name: /^Sort by / }).first();
             await sort.tap();

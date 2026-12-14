@@ -1,10 +1,10 @@
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useState } from 'react';
 
 import { type Critter as CritterInfo, fixed, snap } from '@/lib/spread';
 
 import { Axes, frame } from './chart';
 import { Critter } from './Critters';
-import { niceTicks } from './CritterLine';
+import { critterKeyValue, niceTicks } from './CritterLine';
 import { Sketch, sketch } from './rough';
 import { SpreadBand } from './SpreadBand';
 import { useWidth } from './useWidth';
@@ -59,8 +59,8 @@ export function DeviationChart(props: Props) {
         onMove,
         selectedFixed = false,
     } = props;
-    const svg = useRef<SVGSVGElement>(null);
-    const [dragging, setDragging] = useState<number | null>(null);
+    const [drag, setDrag] = useState<{ index: number; pointer: number; startX: number; value: number } | null>(null);
+    const editable = onMove && !squared;
     // A band's label and arrow need room above the rows.
     const top = band && !squared ? 58 : TOP;
     const [ref, width] = useWidth<HTMLDivElement>();
@@ -101,13 +101,13 @@ export function DeviationChart(props: Props) {
         return away ? end + room <= width : end - room < f.left + 4;
     };
 
-    const draggable = (i: number) => onMove && !squared && !(selectedFixed && i === selected);
-    const valueAt = (event: PointerEvent) => {
-        const bounds = svg.current!.getBoundingClientRect();
+    // Start from the original value so grabbing the bar or label never jumps to the pointer.
+    const move = (event: PointerEvent<SVGGElement>) => {
+        if (!drag || drag.pointer !== event.pointerId) return;
         const [lo, hi] = critter.domain;
-        const fraction = (event.clientX - bounds.left - f.left) / (f.right - f.left);
-
-        return snap(critter, Math.min(hi, Math.max(lo, lo + fraction * (hi - lo))));
+        const delta = ((event.clientX - drag.startX) / (f.right - f.left)) * (hi - lo);
+        const next = snap(critter, drag.value + delta);
+        if (next !== values[drag.index]) onMove?.(drag.index, next);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -119,7 +119,14 @@ export function DeviationChart(props: Props) {
 
     return (
         <div ref={ref}>
-            <svg ref={svg} width={width} height={height} className="overflow-visible select-none" aria-hidden="true">
+            <svg
+                width={width}
+                height={height}
+                className={`overflow-visible select-none ${editable ? 'touch-pan-y touch-pinch-zoom' : ''}`}
+                aria-hidden={!editable}
+                role={editable ? 'group' : undefined}
+                aria-label={editable ? 'Deviations from the sample mean' : undefined}
+            >
                 <Axes
                     frame={{ ...f, y: rowMiddle }}
                     xTicks={niceTicks(domain)}
@@ -156,15 +163,61 @@ export function DeviationChart(props: Props) {
                     const tone = squared ? 'gold' : deviation(i) >= 0 ? 'series-1' : 'red';
                     const isSelected = i === selected;
                     const y = middle(i);
+                    const locked = editable && selectedFixed && isSelected;
+                    const movable = editable && !locked;
 
                     return (
                         <g
                             key={i}
-                            onClick={onMove ? undefined : () => onSelect(i)}
-                            onDoubleClick={onMove ? () => onSelect(i) : undefined}
-                            className={onMove ? undefined : 'cursor-pointer'}
+                            role={movable ? 'slider' : locked ? 'img' : undefined}
+                            tabIndex={movable ? 0 : undefined}
+                            aria-label={editable ? `${critter.one} ${i + 1}${locked ? ', locked' : ''}` : undefined}
+                            aria-valuemin={movable ? critter.domain[0] : undefined}
+                            aria-valuemax={movable ? critter.domain[1] : undefined}
+                            aria-valuenow={movable ? values[i] : undefined}
+                            aria-valuetext={
+                                movable
+                                    ? `${fixed(values[i], critter.digits)} ${critter.unit}, deviation ${unit(deviation(i))}`
+                                    : undefined
+                            }
+                            onKeyDown={
+                                movable
+                                    ? (event) => {
+                                          const next = critterKeyValue(event, critter, values[i]);
+                                          if (next !== undefined) onMove(i, next);
+                                      }
+                                    : undefined
+                            }
+                            onClick={editable ? undefined : () => onSelect(i)}
+                            onDoubleClick={editable ? () => onSelect(i) : undefined}
+                            className={
+                                movable
+                                    ? 'cursor-ew-resize outline-none [&:focus-visible>rect:first-child]:stroke-focus'
+                                    : locked
+                                      ? 'cursor-not-allowed'
+                                      : 'cursor-pointer'
+                            }
+                            onPointerDown={
+                                movable
+                                    ? (event) => {
+                                          if (event.button !== 0 || drag) return;
+                                          event.currentTarget.setPointerCapture(event.pointerId);
+                                          setDrag({
+                                              index: i,
+                                              pointer: event.pointerId,
+                                              startX: event.clientX,
+                                              value: values[i],
+                                          });
+                                      }
+                                    : undefined
+                            }
+                            onPointerMove={movable ? move : undefined}
+                            onLostPointerCapture={(event) => {
+                                if (drag?.pointer === event.pointerId) setDrag(null);
+                            }}
                         >
                             <rect
+                                pointerEvents={movable ? 'none' : undefined}
                                 x={f.left}
                                 y={y - row / 2}
                                 width={f.right - f.left}
@@ -187,35 +240,17 @@ export function DeviationChart(props: Props) {
                             />
                             <g
                                 transform={`translate(${end} ${y + 13 * icon}) scale(${icon})`}
-                                opacity={onMove && selectedFixed && isSelected ? 0.55 : undefined}
-                                className={draggable(i) ? 'cursor-ew-resize touch-none' : undefined}
-                                onPointerDown={
-                                    draggable(i)
-                                        ? (event) => {
-                                              event.currentTarget.setPointerCapture(event.pointerId);
-                                              setDragging(i);
-                                          }
-                                        : undefined
-                                }
-                                onPointerMove={
-                                    draggable(i)
-                                        ? (event) => {
-                                              if (event.currentTarget.hasPointerCapture(event.pointerId))
-                                                  onMove?.(i, valueAt(event));
-                                          }
-                                        : undefined
-                                }
-                                onPointerUp={() => setDragging(null)}
-                                onPointerCancel={() => setDragging(null)}
+                                opacity={locked ? 0.55 : undefined}
                             >
-                                {draggable(i) && (
+                                {editable && (
                                     <rect
-                                        x={-22}
-                                        y={-40}
-                                        width={44}
-                                        height={44}
+                                        x={-25}
+                                        y={-38}
+                                        width={50}
+                                        height={50}
                                         rx={8}
-                                        className={`fill-transparent stroke-2 ${dragging === i ? 'stroke-ink-3' : 'stroke-transparent'}`}
+                                        strokeDasharray={locked ? '4 3' : undefined}
+                                        className={`fill-transparent stroke-2 ${locked || drag?.index === i ? 'stroke-ink-3' : 'stroke-transparent'}`}
                                     />
                                 )}
                                 <Critter id={critter.id} />
@@ -236,7 +271,7 @@ export function DeviationChart(props: Props) {
                 })}
 
                 {!squared && (
-                    <>
+                    <g className="pointer-events-none">
                         <Sketch
                             drawable={sketch.line(f.x(mean), top - 8, f.x(mean), f.bottom, {
                                 strokeWidth: 2,
@@ -257,25 +292,27 @@ export function DeviationChart(props: Props) {
                         >
                             mean = {fixed(mean, places)}
                         </text>
-                    </>
+                    </g>
                 )}
             </svg>
-            <div
-                role="slider"
-                tabIndex={0}
-                aria-label={`Selected ${critter.one}`}
-                aria-valuemin={1}
-                aria-valuemax={n}
-                aria-valuenow={selected + 1}
-                aria-valuetext={`${critter.one} ${selected + 1}: ${fixed(values[selected] ?? 0, critter.digits)} ${critter.unit}, ${squared ? `squared deviation ${label(selected)} ${squareUnit(critter.unit)}` : `deviation ${unit((values[selected] ?? 0) - mean)}`}`}
-                onKeyDown={onKeyDown}
-                className="sr-only focus:not-sr-only focus:block focus:text-center focus:font-mono focus:text-xs focus:text-ink-2"
-            >
-                {critter.one} {selected + 1}:{' '}
-                {squared
-                    ? `squared deviation ${label(selected)} ${squareUnit(critter.unit)}`
-                    : `deviation ${unit((values[selected] ?? 0) - mean)}`}
-            </div>
+            {!editable && (
+                <div
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={`Selected ${critter.one}`}
+                    aria-valuemin={1}
+                    aria-valuemax={n}
+                    aria-valuenow={selected + 1}
+                    aria-valuetext={`${critter.one} ${selected + 1}: ${fixed(values[selected] ?? 0, critter.digits)} ${critter.unit}, ${squared ? `squared deviation ${label(selected)} ${squareUnit(critter.unit)}` : `deviation ${unit((values[selected] ?? 0) - mean)}`}`}
+                    onKeyDown={onKeyDown}
+                    className="sr-only focus:not-sr-only focus:block focus:text-center focus:font-mono focus:text-xs focus:text-ink-2"
+                >
+                    {critter.one} {selected + 1}:{' '}
+                    {squared
+                        ? `squared deviation ${label(selected)} ${squareUnit(critter.unit)}`
+                        : `deviation ${unit((values[selected] ?? 0) - mean)}`}
+                </div>
+            )}
         </div>
     );
 }

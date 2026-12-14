@@ -707,6 +707,7 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                 onPick={(index) => onChange({ locked: index, meanFixed: true })}
                 onMove={moveCritter}
                 lockedBlocked={blocked}
+                reserveStackHeight={deviations}
                 headroom={30}
                 over={(scale) => (
                     <DraggableCenter
@@ -743,16 +744,22 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                 {children}
             </div>
             {deviations && (
-                <DeviationChart
-                    critter={critter}
-                    values={values}
-                    mean={center}
-                    places={places}
-                    selected={meanFixed ? locked : -1}
-                    onSelect={(index) => onChange({ locked: index, meanFixed: true })}
-                    onMove={moveCritter}
-                    selectedFixed={meanFixed}
-                />
+                <>
+                    <p className="text-sm text-ink-3">
+                        Drag {meanFixed ? 'an unlocked' : 'any'} {critter.one} or its bar to change its{' '}
+                        {critter.measure}.
+                    </p>
+                    <DeviationChart
+                        critter={critter}
+                        values={values}
+                        mean={center}
+                        places={places}
+                        selected={meanFixed ? locked : -1}
+                        onSelect={(index) => onChange({ locked: index, meanFixed: true })}
+                        onMove={moveCritter}
+                        selectedFixed={meanFixed}
+                    />
+                </>
             )}
         </>
     );
