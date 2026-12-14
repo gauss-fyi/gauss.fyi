@@ -88,6 +88,12 @@ async function checkPage(page, path, failures) {
             await page.getByText('0.3989', { exact: true }).first().waitFor();
             assert.match(await page.locator('.katex-display annotation').nth(1).textContent(), /f\(0\).*0\.3989/);
         }
+        if (id === 'height-at-a-point') {
+            const plot = page.getByRole('slider', { name: 'Compare heights at x' });
+            await plot.tap();
+            assert.equal(await plot.getAttribute('aria-valuenow'), '0');
+            assert.deepEqual(await page.locator('section dd').allTextContents(), ['0.3989', '0.3750']);
+        }
         if (id === 'calculate-deviations') {
             const sort = page.getByRole('button', { name: /^Sort by / }).first();
             await sort.tap();

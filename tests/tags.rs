@@ -8,9 +8,12 @@ async fn the_tags_index_lists_visible_tags_with_counts(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Tags/Index")
-        .equals("tags.0.slug", "regression")
-        .equals("tags.0.label", "Regression")
-        .equals("tags.0.count", 6);
+        .equals("tags.0.slug", "distributions")
+        .equals("tags.0.label", "Distributions")
+        .equals("tags.0.count", 6)
+        .equals("tags.1.slug", "regression")
+        .equals("tags.1.label", "Regression")
+        .equals("tags.1.count", 6);
 }
 
 #[laravel::test]

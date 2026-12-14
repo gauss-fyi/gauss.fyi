@@ -28,6 +28,55 @@ const dot = (x: number, y: number, size: number, tone: string, seed: number) => 
     />
 );
 
+function StudentT() {
+    const path = (height: (x: number) => number) =>
+        Array.from({ length: 61 }, (_, i): [number, number] => [8 + 3.4 * i, BASE - 98 * height((i - 30) / 8)]);
+    return (
+        <>
+            <Sketch
+                drawable={sketch.curve(
+                    path((x) => Math.sqrt(2 / Math.PI) / (1 + x * x)),
+                    { strokeWidth: 2.7, seed: 106 },
+                )}
+                stroke="series-2"
+            />
+            <Sketch
+                drawable={sketch.curve(path(normal), { strokeWidth: 2.3, seed: 107, disableMultiStroke: true })}
+                dashed
+                stroke="series-1"
+            />
+            {axis(105)}
+        </>
+    );
+}
+
+function WhyT() {
+    const means = [73, 48, 84, 60, 52, 33, 68, 58, 40, 94, 56, 70];
+    return (
+        <>
+            <Sketch
+                drawable={sketch.line(4, 60, 216, 60, { seed: 108, strokeWidth: 2, disableMultiStroke: true })}
+                stroke="gold"
+                dashed
+            />
+            {means.map((mean, i) => {
+                const x = 11 + i * 18;
+                const half = 18 + ((i * 7) % 16);
+                const color = Math.abs(mean - 60) > half ? 'series-2' : 'series-1';
+                return (
+                    <g key={i}>
+                        <Sketch
+                            drawable={sketch.line(x, mean - half, x, mean + half, { seed: i + 130, strokeWidth: 2 })}
+                            stroke={color}
+                        />
+                        {dot(x, mean, 7, color, i + 150)}
+                    </g>
+                );
+            })}
+        </>
+    );
+}
+
 function NormalCurve() {
     const curve = Array.from({ length: 51 }, (_, i): [number, number] => [
         10 + 4 * i,
@@ -547,6 +596,8 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     covariance: Covariance,
     'degrees-of-freedom': Freedom,
     'normal-curve': NormalCurve,
+    't-distribution': StudentT,
+    'why-t': WhyT,
     'normal-distributions-in-nature': Bell,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,

@@ -11,6 +11,8 @@ const pages = {
     'covariance/paired-data': 'Covariance',
     'degrees-of-freedom/free-values': 'Freedom',
     'normal-curve/formula': 'NormalCurve',
+    't-distribution/formula': 'StudentT',
+    'why-t/sampling-error': 'WhyT',
     'normal-distributions-in-nature/genetics': 'Genetics',
     'normal-distributions-in-nature/measurement': 'Measurement',
     'normal-distributions-in-nature/diffusion': 'Diffusion',

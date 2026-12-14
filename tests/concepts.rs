@@ -32,6 +32,23 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
 }
 
 #[laravel::test]
+async fn both_student_t_lessons_have_their_own_editable_steps(app: Application) {
+    for (slug, page, first) in [
+        ("t-distribution", "formula", "Two curves"),
+        ("why-t", "sampling-error", "Sampling error"),
+    ] {
+        app.get(format!("/concepts/{slug}/{page}"))
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("Concepts/StudentT")
+            .equals("simulation", page)
+            .equals(&format!("content.{page}.blocks.step-1.label"), first);
+    }
+    app.get("/concepts/why-t/formula").await.assert_not_found();
+}
+
+#[laravel::test]
 async fn a_concept_renders_its_own_page(app: Application) {
     app.get("/concepts/normal-distributions-in-nature")
         .await
@@ -130,8 +147,8 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .await
         .assert_inertia()
         .equals("topics.0.slug", "standard-deviation")
-        .equals("topics.4.slug", "normal-distributions-in-nature")
-        .equals("topics.4.simulations.0.label", "Genetics");
+        .equals("topics.6.slug", "normal-distributions-in-nature")
+        .equals("topics.6.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]
@@ -142,7 +159,7 @@ async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/BayesRule")
         .equals("concept.title", "How does Bayes' rule work?")
-        .equals("concept.position", 6)
+        .equals("concept.position", 8)
         .equals("concept.simulations", json!(["librarian-or-farmer"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -168,7 +185,7 @@ async fn the_marginalization_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/Marginalization")
         .equals("concept.title", "What does it mean to marginalize?")
-        .equals("concept.position", 11)
+        .equals("concept.position", 13)
         .equals("concept.simulations", json!(["treatment-study"]))
         .equals("exploration", serde_json::Value::Null);
 }
@@ -193,7 +210,7 @@ async fn the_interaction_effects_concept_renders_its_own_page(app: Application) 
         .component("Concepts/InteractionEffects")
         .equals("concept.level", "Advanced")
         .equals("concept.title", "How do interaction effects work in regression?")
-        .equals("concept.position", 8)
+        .equals("concept.position", 10)
         .equals("concept.simulations", json!(["blood-pressure"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);

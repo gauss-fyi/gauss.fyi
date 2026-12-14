@@ -24,6 +24,16 @@ pub fn topic_normal_curve(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("normal-curve")
 }
 
+#[flag(name = "topic:t-distribution")]
+pub fn topic_t_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("t-distribution")
+}
+
+#[flag(name = "topic:why-t")]
+pub fn topic_why_t(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("why-t")
+}
+
 #[flag(name = "topic:normal-distributions-in-nature")]
 pub fn topic_normal_distributions_in_nature(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("normal-distributions-in-nature")
@@ -74,6 +84,8 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "covariance" => feature::active(topic_covariance).await,
         "degrees-of-freedom" => feature::active(topic_degrees_of_freedom).await,
         "normal-curve" => feature::active(topic_normal_curve).await,
+        "t-distribution" => feature::active(topic_t_distribution).await,
+        "why-t" => feature::active(topic_why_t).await,
         "normal-distributions-in-nature" => feature::active(topic_normal_distributions_in_nature).await,
         "sampling-distributions" => feature::active(topic_sampling_distributions).await,
         "linear-regression" => feature::active(topic_linear_regression).await,

@@ -362,6 +362,29 @@
             "body": "The dashed curve uses the full formula with a mean of 1 and a standard deviation of 1.5."
         }
     ],
+    "t-distribution/formula": [],
+    "why-t/sampling-error": [
+        {
+            "key": "inline-t-tail-key",
+            "kind": "Text",
+            "body": "The shaded tails include values outside the two cutoffs. The percentages include the entire distribution, even beyond the ends of the graph."
+        },
+        {
+            "key": "inline-t-variance-error",
+            "kind": "Text",
+            "body": "For each sample we measure how far the variance is from 1, regardless of direction. The average of those distances is the average absolute error."
+        },
+        {
+            "key": "inline-t-simulated-scores",
+            "kind": "Text",
+            "body": "We calculate both statistics for the latest sample above. The bars show the distribution across samples. We count values outside the graph in the percentages."
+        },
+        {
+            "key": "inline-t-intervals-key",
+            "kind": "Text",
+            "body": "Each vertical line represents one interval. Red intervals miss the population mean of 0. We show up to 32 recent intervals and calculate coverage using all the samples."
+        }
+    ],
     "normal-distributions-in-nature/genetics": [
         {
             "key": "inline-genetics-copy-effect",
