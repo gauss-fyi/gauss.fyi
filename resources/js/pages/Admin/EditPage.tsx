@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { InlineProse, Prose } from '@/components/concept/Prose';
+import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import type { Concept } from '@/types/concept';
 
@@ -192,6 +193,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     }
 
     const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+    const seriesFields = useRef<HTMLDivElement>(null);
 
     const pageDirty = pageTitle !== savedPageTitle || pageSummary !== savedPageSummary || blocks.some(isUnsaved);
     const seriesDirty =
@@ -304,6 +306,16 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
         );
     };
 
+    useSaveShortcut(() => {
+        if (busy) return;
+        // Series changes go live immediately, so only save them from that panel.
+        if (seriesFields.current?.contains(document.activeElement)) {
+            if (seriesDirty) saveSeriesMetadata();
+        } else if (pageDirty) {
+            submitPage(false);
+        }
+    });
+
     const restoreRevision = (revisionId: number) => {
         if (pageDirty && !window.confirm('Restoring replaces your unsaved edits on this page. Continue?')) return;
         router.post(`${base}/revisions/${revisionId}/restore`, { publish: false, note: null }, visit('restore'));
@@ -407,7 +419,13 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             </button>
                         )}
 
-                        <button type="button" onClick={() => submitPage(false)} disabled={busy} className="btn text-xs">
+                        <button
+                            type="button"
+                            aria-keyshortcuts="Meta+S Control+S"
+                            onClick={() => submitPage(false)}
+                            disabled={busy}
+                            className="btn text-xs"
+                        >
                             {pending === 'draft' ? 'Saving…' : 'Save draft'}
                         </button>
 
@@ -480,7 +498,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                         id="series-settings"
                         className="grid gap-6 rounded-3xl border border-rule bg-card p-6 lg:grid-cols-2"
                     >
-                        <div className="flex flex-col gap-4">
+                        <div ref={seriesFields} className="flex flex-col gap-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="text-base font-bold text-ink">Series metadata</h2>
                                 <div className="flex items-center gap-2">
@@ -546,6 +564,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             <div className="flex flex-wrap items-center gap-3">
                                 <button
                                     type="button"
+                                    aria-keyshortcuts="Meta+S Control+S"
                                     onClick={saveSeriesMetadata}
                                     disabled={busy || !seriesDirty}
                                     className="btn text-xs"
@@ -844,7 +863,13 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                               ? 'Saved draft not yet published.'
                               : 'Everything on this page is published.'}
                     </span>
-                    <button type="button" onClick={() => submitPage(false)} disabled={busy} className="btn text-xs">
+                    <button
+                        type="button"
+                        aria-keyshortcuts="Meta+S Control+S"
+                        onClick={() => submitPage(false)}
+                        disabled={busy}
+                        className="btn text-xs"
+                    >
                         {pending === 'draft' ? 'Saving…' : 'Save draft'}
                     </button>
                     <button

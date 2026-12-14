@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+import { useSaveShortcut } from '@/hooks/useSaveShortcut';
+
 import type { TextEdit } from './EditText';
 import { InlineProse, Prose } from './Prose';
 
@@ -11,6 +13,8 @@ const tokens = (text: string) =>
 
 export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: string; close: () => void }) {
     const dialog = useRef<HTMLDialogElement>(null);
+    const saveButton = useRef<HTMLButtonElement>(null);
+    useSaveShortcut(() => saveButton.current?.click());
     const [text, setText] = useState(edit.text);
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
@@ -132,7 +136,9 @@ export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: 
                         Cancel
                     </button>
                     <button
+                        ref={saveButton}
                         type="submit"
+                        aria-keyshortcuts="Meta+S Control+S"
                         className="btn btn-primary"
                         disabled={saving || !valid || !text.trim() || text.trim() === edit.text}
                     >
