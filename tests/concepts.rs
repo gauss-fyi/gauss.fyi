@@ -31,7 +31,7 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
         .equals("content.formula.blocks.step-7.label", "Likelihood");
 
     let formula = r"$$f(x)=\frac{1}{\sigma\sqrt{2\pi}}\,e^{-\frac{(x-\mu)^2}{2\sigma^2}}$$";
-    for index in 1..=7 {
+    for index in [1, 2, 3, 6, 7] {
         let key = format!("step-{index}");
         let step = app::cms::editable_step("normal-curve", "formula", &key).await?;
         assert!(step.body.split("\n\n").take(2).any(|part| part == formula), "{key}");
@@ -51,6 +51,7 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(refresher.split_once("\n:::").unwrap().0.contains("{{distance}}"));
 
     let shape = app::cms::editable_step("normal-curve", "formula", "step-4").await?;
+    assert!(!shape.body.starts_with(formula));
     assert_eq!(shape.label, "Making it bell shaped");
     let (intro, after_plot) = shape.body.split_once("{{shape}}").expect("bell shape graph");
     assert!(intro.trim_end().ends_with("Look what happens when we plot $-z^2/2$."));
@@ -72,6 +73,7 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(exponent.contains(r"-\frac{(x-\mu)^2}{2\sigma^2}=-\frac{z^2}{2}"));
 
     let scaling = app::cms::editable_step("normal-curve", "formula", "step-5").await?;
+    assert!(!scaling.body.starts_with(formula));
     assert_eq!(scaling.label, "To a probability distribution");
     assert_eq!(
         scaling.title,

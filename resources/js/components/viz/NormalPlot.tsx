@@ -472,7 +472,7 @@ export function ExponentPlot({ z, onChange }: ZPoint) {
                     rules={[0]}
                 />
                 <path d={line()(points)!} className="fill-none stroke-series-1" strokeWidth={3} />
-                <Segment from={[f.x(z), f.y(0)]} to={[f.x(z), y]} stroke="series-2" />
+                <Segment from={[f.x(z), y]} to={[f.x(z), f.bottom]} stroke="series-2" />
                 <Dot x={f.x(z)} y={y} />
             </svg>
             <Track
