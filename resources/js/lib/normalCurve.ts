@@ -29,8 +29,7 @@ export const defaults: NormalState = {
     step: 0,
     mean: 0,
     sd: 1,
-    xMin: X.min,
-    xMax: X.max,
+    ...fittedLimits(0, 1, true),
     x: 1,
     lower: -1,
     upper: 1,
@@ -76,13 +75,22 @@ export function xRange({ xMin, xMax }: NormalState) {
     return { min: xMin, max: xMax, step: X.step };
 }
 
-export function zoomLimits({ mean, xMin, xMax }: NormalState, direction: 'in' | 'out') {
-    // Round distances in whole ticks so both sides stay at least one tick from the peak.
-    const scale = (distance: number) => {
-        const ticks = Math.round(distance / AXIS.step);
-        return (direction === 'in' ? Math.ceil(ticks / 2) : ticks * 2) * AXIS.step;
+function fittedLimits(mean: number, sd: number, showStandard: boolean) {
+    const left = mean - 4 * sd;
+    const right = mean + 4 * sd;
+    return {
+        xMin: snap(showStandard ? Math.min(left, -4) : left, AXIS),
+        xMax: snap(showStandard ? Math.max(right, 4) : right, AXIS),
     };
-    return { xMin: snap(mean - scale(mean - xMin), AXIS), xMax: snap(mean + scale(xMax - mean), AXIS) };
+}
+
+export function updateNormalState(current: NormalState, change: Partial<NormalState>) {
+    const next = { ...current, ...change };
+    // Only the first graph overlays the standard normal. Keep custom limits during point and interval edits.
+    if (next.step <= 2 && (next.step !== current.step || next.mean !== current.mean || next.sd !== current.sd)) {
+        Object.assign(next, fittedLimits(next.mean, next.sd, next.step === 0));
+    }
+    return normalState(next);
 }
 
 // Scale the density axis with the peak. Its fraction of the plot height is

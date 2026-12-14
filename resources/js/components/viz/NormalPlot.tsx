@@ -162,11 +162,12 @@ function Handle({
     range: typeof X;
     blue?: boolean;
 }) {
+    // Changing σ refits the axes. Measure the drag against the scale it started with.
+    const start = useRef<{ left: number; value: number; scale: number } | null>(null);
     const drag = (event: PointerEvent<SVGCircleElement>) => {
-        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-        const left = event.currentTarget.ownerSVGElement!.getBoundingClientRect().left;
-        const fraction = (event.clientX - left - f.left) / (f.right - f.left);
-        onMove(range.min + fraction * (range.max - range.min));
+        const origin = start.current;
+        if (!origin || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        onMove(origin.value + (event.clientX - origin.left) / origin.scale);
     };
     return (
         <g visibility={x < range.min || x > range.max ? 'hidden' : undefined}>
@@ -177,7 +178,12 @@ function Handle({
                 r={18}
                 fill="transparent"
                 className="cursor-ew-resize touch-pan-y"
-                onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+                onPointerDown={(event) => {
+                    if (!event.isPrimary || event.button !== 0) return;
+                    start.current = { left: event.clientX, value: x, scale: f.x(1) - f.x(0) };
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onLostPointerCapture={() => (start.current = null)}
                 onPointerMove={drag}
             />
         </g>

@@ -60,14 +60,17 @@ async function checkPeakDrag(page) {
     try {
         await pull(5, -90);
         assert.equal(await sd.inputValue(), '0.1');
-        const min = page.getByLabel('Minimum x');
-        const max = page.getByLabel('Maximum x');
-        await page.getByRole('button', { name: 'Zoom in', exact: true }).tap();
-        assert.equal(await min.inputValue(), '-3');
-        assert.equal(await max.inputValue(), '3');
-        await page.getByRole('button', { name: 'Zoom out', exact: true }).tap();
-        assert.equal(await min.inputValue(), '-6');
-        assert.equal(await max.inputValue(), '6');
+        const min = page.getByLabel('Minimum x', { exact: true });
+        const max = page.getByLabel('Maximum x', { exact: true });
+        const adjust = async (name, left, right) => {
+            await page.getByRole('button', { name, exact: true }).tap();
+            assert.equal(await min.inputValue(), left);
+            assert.equal(await max.inputValue(), right);
+        };
+        await adjust('Decrease minimum x', '-5', '4');
+        await adjust('Increase maximum x', '-5', '5');
+        await adjust('Increase minimum x', '-4', '5');
+        await adjust('Decrease maximum x', '-4', '4');
         await min.fill('-0.4');
         await min.press('Enter');
         await max.fill('0.4');
@@ -78,6 +81,8 @@ async function checkPeakDrag(page) {
         await pull(-5, 105);
         const widened = await sd.inputValue();
         assert.ok(Number(widened) > 1);
+        assert.equal(Number(await max.inputValue()), 4 * Number(widened));
+        assert.equal(Number(await min.inputValue()), -4 * Number(widened));
         assert.equal(await mean.inputValue(), '0');
         await pull(32, 6);
         assert.ok(Number(await mean.inputValue()) > 0);

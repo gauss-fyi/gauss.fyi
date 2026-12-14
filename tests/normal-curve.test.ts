@@ -6,7 +6,7 @@ import {
     normalState,
     sdFromPeak,
     shapeAt,
-    zoomLimits,
+    updateNormalState,
 } from '../resources/js/lib/normalCurve';
 
 test('a shared point keeps the curve, interval and current likelihood comparison', () => {
@@ -29,7 +29,7 @@ test('invalid shared settings cannot yield a zero width, reversed interval or un
         sd: 0.1,
         step: 6,
         lower: -3,
-        upper: 6,
+        upper: defaults.xMax,
         x: 1,
         operation: 2,
     });
@@ -44,13 +44,18 @@ test('narrow and wide x limits restore the visible point and interval', () => {
     expect(normalState({ mean: -3, xMin: 2, xMax: -2 })).toMatchObject({ xMin: -3.1, xMax: -2 });
 });
 
-test('zoom preserves the peak position within asymmetric limits until it reaches an axis boundary', () => {
-    const state = { ...defaults, mean: 1, xMin: -3, xMax: 7 };
-    const closer = zoomLimits(state, 'in');
-    expect(closer).toEqual({ xMin: -1, xMax: 4 });
-    expect(zoomLimits({ ...state, ...closer }, 'out')).toEqual({ xMin: -3, xMax: 7 });
-    expect(zoomLimits(state, 'out')).toEqual({ xMin: -7, xMax: 12 });
-    expect(zoomLimits({ ...state, xMin: 0.9, xMax: 1.1 }, 'in')).toEqual({ xMin: 0.9, xMax: 1.1 });
+test('fit covers the displayed curves and keeps manual limits until a parameter or graph changes', () => {
+    expect(normalState(null)).toMatchObject({ xMin: -4, xMax: 4 });
+    const wide = updateNormalState(defaults, { mean: 3, sd: 2 });
+    expect(wide).toMatchObject({ xMin: -5, xMax: 11 });
+    const narrow = updateNormalState(wide, { sd: 0.1 });
+    expect(narrow).toMatchObject({ xMin: -4, xMax: 4 });
+    const height = updateNormalState(narrow, { step: 1 });
+    expect(height).toMatchObject({ xMin: 2.6, xMax: 3.4 });
+    const manual = updateNormalState(height, { xMin: 1.6 });
+    expect(updateNormalState(manual, { x: 2, lower: 2.5 })).toMatchObject({ xMin: 1.6, xMax: 3.4 });
+    expect(updateNormalState(manual, { mean: -1 })).toMatchObject({ xMin: -1.4, xMax: -0.6 });
+    expect(updateNormalState(manual, { step: 0 })).toMatchObject({ xMin: -4, xMax: 4 });
 });
 
 test('vertical drags can reach the entire range of standard deviations', () => {

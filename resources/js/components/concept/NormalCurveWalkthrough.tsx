@@ -19,7 +19,6 @@ import {
     defaults,
     shapeAt,
     xRange,
-    zoomLimits,
 } from '@/lib/normalCurve';
 import type { Stats } from '@/lib/stats';
 import { LessonText } from './LessonText';
@@ -68,25 +67,38 @@ function AxisLimit({
     onChange: (value: number) => void;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
+    const decrease = Number((value - 1).toFixed(1));
+    const increase = Number((value + 1).toFixed(1));
     return (
-        <input
-            type="number"
-            aria-label={label}
-            min={min}
-            max={max}
-            step={AXIS.step}
-            value={draft ?? value}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={(event) => {
-                const next = event.target.valueAsNumber;
-                if (Number.isFinite(next)) onChange(next);
-                setDraft(null);
-            }}
-            onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-                if (event.key === 'Escape') setDraft(null);
-            }}
-            className="w-16 appearance-none rounded-lg border-2 border-rule bg-card px-1 py-0.5 text-center font-mono text-ink tabular-nums focus:border-ink max-lg:text-base sm:w-20 [&::-webkit-inner-spin-button]:appearance-none"
+        <Stepper
+            label={label}
+            decreaseLabel={`Decrease ${label.toLowerCase()}`}
+            increaseLabel={`Increase ${label.toLowerCase()}`}
+            onDecrease={() => onChange(decrease)}
+            onIncrease={() => onChange(increase)}
+            canDecrease={decrease >= min}
+            canIncrease={increase <= max}
+            value={
+                <input
+                    type="number"
+                    aria-label={label}
+                    min={min}
+                    max={max}
+                    step={AXIS.step}
+                    value={draft ?? value}
+                    onChange={(event) => setDraft(event.target.value)}
+                    onBlur={(event) => {
+                        const next = event.target.valueAsNumber;
+                        if (Number.isFinite(next)) onChange(next);
+                        setDraft(null);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter') event.currentTarget.blur();
+                        if (event.key === 'Escape') setDraft(null);
+                    }}
+                    className="w-16 appearance-none rounded-lg border-2 border-rule bg-card px-1 py-0.5 text-center font-mono text-ink tabular-nums focus:border-ink max-lg:text-base sm:w-20 [&::-webkit-inner-spin-button]:appearance-none"
+                />
+            }
         />
     );
 }
@@ -94,8 +106,6 @@ function AxisLimit({
 function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: 'curve' | 'height' | 'distance' }) {
     const { mean, sd, x, xMin, xMax } = state;
     const range = xRange(state);
-    const zoomOut = zoomLimits(state, 'out');
-    const zoomIn = zoomLimits(state, 'in');
 
     const z = (x - mean) / sd;
     const density = heights(stats, mean, sd, [x])[0];
@@ -123,34 +133,19 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
                 </div>
             )}
             <div className={row}>
-                <Stepper
-                    label=""
-                    decreaseLabel="Zoom out"
-                    increaseLabel="Zoom in"
-                    onDecrease={() => update(zoomOut)}
-                    onIncrease={() => update(zoomIn)}
-                    canDecrease={zoomOut.xMin !== xMin || zoomOut.xMax !== xMax}
-                    canIncrease={zoomIn.xMin !== xMin || zoomIn.xMax !== xMax}
-                    value={
-                        <div className="grid grid-cols-[auto_auto_auto] items-center gap-x-1.5 text-center min-[430px]:flex min-[430px]:gap-x-2">
-                            <span className="col-span-3 max-[430px]:text-xs">x limits</span>
-                            <AxisLimit
-                                label="Minimum x"
-                                value={xMin}
-                                min={AXIS.min}
-                                max={Number((mean - AXIS.step).toFixed(1))}
-                                onChange={(xMin) => update({ xMin })}
-                            />
-                            to
-                            <AxisLimit
-                                label="Maximum x"
-                                value={xMax}
-                                min={Number((mean + AXIS.step).toFixed(1))}
-                                max={AXIS.max}
-                                onChange={(xMax) => update({ xMax })}
-                            />
-                        </div>
-                    }
+                <AxisLimit
+                    label="Minimum x"
+                    value={xMin}
+                    min={AXIS.min}
+                    max={Number((mean - AXIS.step).toFixed(1))}
+                    onChange={(xMin) => update({ xMin })}
+                />
+                <AxisLimit
+                    label="Maximum x"
+                    value={xMax}
+                    min={Number((mean + AXIS.step).toFixed(1))}
+                    max={AXIS.max}
+                    onChange={(xMax) => update({ xMax })}
                 />
                 <button
                     type="button"

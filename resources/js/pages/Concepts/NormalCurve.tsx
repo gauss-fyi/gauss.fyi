@@ -6,7 +6,7 @@ import { NormalCurveWalkthrough } from '@/components/concept/NormalCurveWalkthro
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { SiteLayout } from '@/layouts/SiteLayout';
-import { normalState, type NormalState } from '@/lib/normalCurve';
+import { normalState, updateNormalState, type NormalState } from '@/lib/normalCurve';
 import type { ConceptPageProps } from '@/types/concept';
 
 // The page's one simulation, as named in its URL.
@@ -15,7 +15,7 @@ const SIMULATION = 'formula';
 export default function NormalCurve({ concept, simulation, exploration, content, previewingDraft }: ConceptPageProps) {
     const [state, setState] = useState(() => normalState(exploration?.state));
     const update = useCallback(
-        (change: Partial<NormalState>) => setState((current) => normalState({ ...current, ...change })),
+        (change: Partial<NormalState>) => setState((current) => updateNormalState(current, change)),
         [],
     );
 
