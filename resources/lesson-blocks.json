@@ -395,61 +395,6 @@
             "body": "With {{value1}} students per trial, the normal cutoff produced {{value2}} more false {{value3}} than the t cutoff."
         },
         {
-            "key": "inline-trial-sampling-uncertainty",
-            "kind": "Heading",
-            "body": "Simulating Sampling Uncertainty: Student's vs. Normal Distribution"
-        },
-        {
-            "key": "inline-trial-curricula",
-            "kind": "Text",
-            "body": "Imagine a randomized trial of a new way of teaching statistics. The school has only a small number of students, so it randomly assigns half of them to learn under the new curriculum and half to learn under the existing one. The school makes sure that neither students nor instructors share notes or otherwise allow “cross-contamination” between groups. (This is imaginary, after all.)"
-        },
-        {
-            "key": "inline-trial-true-scores",
-            "kind": "Text",
-            "body": "Now, imagine the new curriculum is equal in quality to the old one and we accurately measure student learning on a scale of 0 to 100. The true mean score in both groups is 85."
-        },
-        {
-            "key": "inline-trial-significance",
-            "kind": "Text",
-            "body": "Below, we can simulate up to a million repetitions of this trial. With $\\alpha=0.05$, we expect false positives about 5% of the time. That is, about 5% of the time, we’ll incorrectly reject the null hypothesis that the two curricula produce the same mean score."
-        },
-        {
-            "key": "inline-trial-false-positive",
-            "kind": "Text",
-            "body": "We assign {{value1}} students to each curriculum. We subtract the mean score under the existing curriculum from the mean score under the new one. If our 95% confidence interval for that difference excludes zero, we’ve made a **Type I error**. How close does each method get to 5%?"
-        },
-        {
-            "key": "inline-trial-interval-key",
-            "kind": "Text",
-            "body": "Each row shows the same trial twice. The dot is the mean difference and the line is its 95% confidence interval. Red marks a false positive. Arrows mark intervals that extend off the graph. Select a row to compare the two intervals. We round only for display."
-        },
-        {
-            "key": "inline-trial-cutoffs",
-            "kind": "Heading",
-            "body": "Why do the tests disagree?"
-        },
-        {
-            "key": "inline-trial-assumptions",
-            "kind": "Text",
-            "body": "We draw independent scores from the same approximately normal distribution for both groups. Both tests use the two groups’ sample variances to estimate the standard error of the difference in means. The only difference is how many standard errors we go in each direction to form the interval."
-        },
-        {
-            "key": "inline-trial-score-sd",
-            "kind": "Text",
-            "body": "Try changing the score SD from 4 points to 2 and repeating the same trials. The differences in means and the widths of the intervals are both cut in half. The same intervals still include zero."
-        },
-        {
-            "key": "inline-trial-degrees-of-freedom",
-            "kind": "Text",
-            "body": "We estimate two means, one for each curriculum. That leaves us with {{value1}} degrees of freedom for the two-sample t test."
-        },
-        {
-            "key": "inline-trial-tradeoff",
-            "kind": "Text",
-            "body": "With few students, the t cutoff gives us wider intervals. More of them include zero, so we get fewer false positives. Try increasing the number of students per trial. What happens to the gap between the two false positive rates?"
-        },
-        {
             "key": "inline-t-tail-key",
             "kind": "Text",
             "body": "The shaded tails include values outside the two cutoffs. The percentages include the entire distribution, even beyond the ends of the graph."

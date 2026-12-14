@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
-import { Tex } from '@/components/math/Tex';
 import { Derivation } from '@/components/math/Derivation';
 import { DotPile } from '@/components/viz/DotPile';
 import { IntervalLadder } from '@/components/viz/IntervalLadder';
@@ -24,6 +23,7 @@ import {
     summarizeSamples,
 } from '@/lib/studentT';
 import { LessonText } from './LessonText';
+import { Prose } from './Prose';
 import { type Step, Walkthrough } from './Walkthrough';
 
 const row = 'flex flex-wrap items-center justify-center gap-3';
@@ -120,8 +120,7 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     );
 }
 
-function SchoolTrial({ state, update }: StudentProps) {
-    const stats = useStats();
+function TrialControls({ state, update }: StudentProps) {
     const { students, trialSd } = state;
     const changeSetting = (setting: 'students' | 'trialSd', value: number) => {
         if (state[setting] === value) return;
@@ -129,30 +128,6 @@ function SchoolTrial({ state, update }: StudentProps) {
     };
     return (
         <div className="flex min-w-0 flex-col gap-5">
-            <LessonText as="h3" name="trial-sampling-uncertainty" className="font-bold text-ink">
-                Simulating Sampling Uncertainty: Student's vs. Normal Distribution
-            </LessonText>
-            <LessonText name="trial-curricula">
-                Imagine a randomized trial of a new way of teaching statistics. The school has only a small number of
-                students, so it randomly assigns half of them to learn under the new curriculum and half to learn under
-                the existing one. The school makes sure that neither students nor instructors share notes or otherwise
-                allow “cross-contamination” between groups. (This is imaginary, after all.)
-            </LessonText>
-            <LessonText name="trial-true-scores">
-                Now, imagine the new curriculum is equal in quality to the old one and we accurately measure student
-                learning on a scale of 0 to 100. The true mean score in both groups is 85.
-            </LessonText>
-            <LessonText name="trial-significance">
-                Below, we can simulate up to a million repetitions of this trial. With{' '}
-                <Tex>{String.raw`\alpha=0.05`}</Tex>, we expect false positives about 5% of the time. That is, about 5%
-                of the time, we’ll incorrectly reject the null hypothesis that the two curricula produce the same mean
-                score.
-            </LessonText>
-            <LessonText name="trial-false-positive">
-                We assign <>{students / 2}</> students to each curriculum. We subtract the mean score under the existing
-                curriculum from the mean score under the new one. If our 95% confidence interval for that difference
-                excludes zero, we’ve made a <strong>Type I error</strong>. How close does each method get to 5%?
-            </LessonText>
             <div className={row}>
                 <NumberControl
                     label="Students per trial"
@@ -170,39 +145,24 @@ function SchoolTrial({ state, update }: StudentProps) {
                 />
             </div>
             <SamplingControls key={`${students}:${trialSd}`} state={state} update={update} />
-            <div>
-                <LessonText name="trial-interval-key" className="mb-4 text-sm text-ink-2">
-                    Each row shows the same trial twice. The dot is the mean difference and the line is its 95%
-                    confidence interval. Red marks a false positive. Arrows mark intervals that extend off the graph.
-                    Select a row to compare the two intervals. We round only for display.
-                </LessonText>
-                {stats && <TrialResults key={`${students}:${state.seed}`} stats={stats} state={state} />}
-            </div>
-            <LessonText as="h3" name="trial-cutoffs" className="font-bold text-ink">
-                Why do the tests disagree?
-            </LessonText>
-            <LessonText name="trial-assumptions">
-                We draw independent scores from the same approximately normal distribution for both groups. Both tests
-                use the two groups’ sample variances to estimate the standard error of the difference in means. The only
-                difference is how many standard errors we go in each direction to form the interval.
-            </LessonText>
-            <LessonText name="trial-score-sd">
-                Try changing the score SD from 4 points to 2 and repeating the same trials. The differences in means and
-                the widths of the intervals are both cut in half. The same intervals still include zero.
-            </LessonText>
-            <LessonText name="trial-degrees-of-freedom">
-                We estimate two means, one for each curriculum. That leaves us with{' '}
-                <>
-                    {students} − 2 = {students - 2}
-                </>{' '}
-                degrees of freedom for the two-sample t test.
-            </LessonText>
-            <LessonText name="trial-tradeoff">
-                With few students, the t cutoff gives us wider intervals. More of them include zero, so we get fewer
-                false positives. Try increasing the number of students per trial. What happens to the gap between the
-                two false positive rates?
-            </LessonText>
         </div>
+    );
+}
+
+function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
+    const stats = useStats();
+    const { students, seed } = props.state;
+    return (
+        <Prose
+            text={text}
+            wide
+            slots={{
+                studentsPerGroup: students / 2,
+                trialControls: <TrialControls {...props} />,
+                trialResults: stats && <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />,
+                degreesOfFreedom: `${students} − 2 = ${students - 2}`,
+            }}
+        />
     );
 }
 
@@ -452,7 +412,8 @@ export function WhyTWalkthrough(props: StudentProps) {
             anchor: 'clinical-trial',
             label: 'A small randomized trial',
             title: 'Student’s t-distribution can make statistical inference more accurate',
-            figure: <SchoolTrial {...props} />,
+            renderBody: (text) => <SchoolTrial {...props} text={text} />,
+            figure: null,
         },
         {
             blockKey: 'step-1',

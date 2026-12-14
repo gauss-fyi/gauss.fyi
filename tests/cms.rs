@@ -962,6 +962,30 @@ async fn the_step_pencil_and_page_editor_edit_one_document(app: Application) -> 
 }
 
 #[laravel::test(app = cms_app)]
+async fn school_trial_prose_and_simulation_share_one_step(app: Application) -> laravel::Result<()> {
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let step: Value = app
+        .get("/admin/concepts/why-t/sampling-error/steps/clinical-trial")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    let body = step["body"].as_str().unwrap();
+    assert!(body.contains("### Simulating Sampling Uncertainty"));
+    assert_eq!(body.matches("Imagine a randomized trial").count(), 1);
+    assert!(body.contains("We assign {{studentsPerGroup}} students"));
+    assert!(body.contains("### Why do the tests disagree?"));
+    assert_eq!(
+        step["slots"],
+        json!(["studentsPerGroup", "trialControls", "trialResults", "degreesOfFreedom"])
+    );
+    let editor = app::cms::load_editable_page("why-t", "sampling-error").await?.unwrap();
+    assert_eq!(editor.blocks[0].body, body);
+    assert!(!editor.blocks.iter().any(|b| b.block_key == "inline-trial-significance"));
+    Ok(())
+}
+
+#[laravel::test(app = cms_app)]
 async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
     let page = "/admin/concepts/degrees-of-freedom/free-values";
     let url = format!("{page}/steps/step-2");
