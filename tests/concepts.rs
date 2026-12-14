@@ -32,7 +32,13 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
 
     let block = app::cms::editable_step("normal-curve", "formula", "step-3").await?;
     let (lesson, refresher) = block.body.split_once(":::details ").expect("z-score refresher");
-    assert!(lesson.contains(r"\left(\frac{x-\mu}{\sigma}\right)^2"));
+    let (_, after_definition) = lesson
+        .split_once(r"$$z=\frac{x-\mu}{\sigma}$$")
+        .expect("visible z-score");
+    let (_, exponent) = after_definition
+        .split_once(r"z^2=\left(\frac{x-\mu}{\sigma}\right)^2")
+        .expect("squared z-score");
+    assert!(exponent.contains(r"-\frac{(x-\mu)^2}{2\sigma^2}=-\frac{z^2}{2}"));
     assert!(refresher.split_once("\n:::").unwrap().0.contains("{{distance}}"));
     Ok(())
 }
