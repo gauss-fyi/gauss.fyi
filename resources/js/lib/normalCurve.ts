@@ -19,6 +19,7 @@ const limits = {
     bellZ: BELL_Z,
     divisor: { min: 0, max: 2, step: 1 },
     width: SD,
+    formulaSd: SD,
     omit: { min: 0, max: 3, step: 1 },
     candidate: point,
     trial: { min: -1, max: 3, step: 0.05 },
@@ -38,6 +39,7 @@ export const defaults: NormalState = {
     bellZ: 1,
     divisor: 0,
     width: 1,
+    formulaSd: 1.5,
     omit: 0,
     candidate: 0,
     trial: 0,
@@ -111,6 +113,14 @@ export function bellHeight(z: number) {
 // The unscaled exponential has area σ√(2π). Dividing the heights scales the entire area.
 export function areaFactor(sd: number, divisor: number) {
     return [sd * Math.sqrt(2 * Math.PI), sd, 1][divisor];
+}
+
+export function formulaCurve({ omit, formulaSd }: NormalState) {
+    const mean = omit === 1 ? 0 : 1;
+    const sd = omit === 2 ? 1 : formulaSd;
+    // Omitting σ in the exponent leaves the selected σ in the leading factor.
+    const factor = omit === 3 ? areaFactor(sd, 0) : sd / formulaSd;
+    return { mean, sd, factor };
 }
 
 export function decimal(value: number) {

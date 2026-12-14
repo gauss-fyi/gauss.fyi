@@ -295,7 +295,8 @@ export function NormalPlot({
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 258 : 298;
     const peak = factor / (sd * Math.sqrt(2 * Math.PI));
-    const top = shade ? Math.max(1, peak) : peak + 1 / Math.sqrt(2 * Math.PI);
+    const referencePeak = reference ? 1 / (reference.sd * Math.sqrt(2 * Math.PI)) : 0;
+    const top = shade ? Math.max(1, peak, referencePeak) : peak + 1 / Math.sqrt(2 * Math.PI);
     const domain: [number, number] = [range.min, range.max];
     const f = frame(width, height, domain, [0, top], { top: 30, left: 52, right: 20 });
     const points = density(stats, f, range, mean, sd, factor);

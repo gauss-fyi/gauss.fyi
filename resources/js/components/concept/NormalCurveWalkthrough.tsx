@@ -19,6 +19,7 @@ import {
     bellHeight,
     decimal,
     defaults,
+    formulaCurve,
     normalExponent,
     xRange,
 } from '@/lib/normalCurve';
@@ -297,12 +298,13 @@ function Area({ stats, state, update }: Props & { stats: Stats }) {
 }
 
 function Pieces({ stats, state, update }: Props & { stats: Stats }) {
-    const { omit } = state;
-    const mean = omit === 1 ? 0 : 1;
-    const sd = omit === 2 ? 1 : 1.5;
-    const factor = omit === 3 ? areaFactor(1.5, 0) : sd / 1.5;
+    const { omit, formulaSd } = state;
+    const { mean, sd, factor } = formulaCurve(state);
+    const reference = mean === 1 && sd === formulaSd && factor === 1 ? undefined : { mean: 1, sd: formulaSd };
+    const sigma = String.raw`\textcolor{#337ecc}{${formulaSd}}`;
+    const multiplier = omit === 3 ? '' : String.raw`\frac{1}{${sigma}\sqrt{2\pi}}`;
     const term = omit === 1 ? 'x' : String.raw`(x-\textcolor{#168357}{1})`;
-    const exponent = omit === 2 ? '2' : String.raw`2\cdot\textcolor{#337ecc}{1.5}^2`;
+    const exponent = omit === 2 ? '2' : String.raw`2\cdot${sigma}^2`;
     return (
         <div className={stack}>
             <Choices
@@ -311,11 +313,17 @@ function Pieces({ stats, state, update }: Props & { stats: Stats }) {
                 selected={String(omit)}
                 onSelect={(key) => update({ omit: Number(key) })}
             />
-            <Tex
-                display
-                className="text-ink"
-            >{String.raw`${omit === 3 ? '' : String.raw`\textcolor{#cb632f}{\frac{1}{1.5\sqrt{2\pi}}}`}e^{-\frac{${term}^2}{${exponent}}}`}</Tex>
-            <NormalPlot stats={stats} mean={mean} sd={sd} factor={factor} reference={{ mean: 1, sd: 1.5 }} shade />
+            <Tex display className="text-ink">{String.raw`${multiplier}e^{-\frac{${term}^2}{${exponent}}}`}</Tex>
+            <NormalPlot stats={stats} mean={mean} sd={sd} factor={factor} reference={reference} shade />
+            <div className={row}>
+                <NumberControl
+                    label="Standard deviation (σ)"
+                    {...SD}
+                    value={formulaSd}
+                    onChange={(v) => update({ formulaSd: v })}
+                    presets={[1, 1.5, 2]}
+                />
+            </div>
             <div className={row}>
                 <Readout
                     items={[
@@ -325,9 +333,12 @@ function Pieces({ stats, state, update }: Props & { stats: Stats }) {
                     ]}
                 />
             </div>
-            <LessonText name="normal-complete" className="text-center text-sm">
-                The dashed curve uses the full formula with a mean of 1 and a standard deviation of 1.5.
-            </LessonText>
+            {reference && (
+                <LessonText name="normal-complete" className="text-center text-sm">
+                    The dashed curve uses the full formula with a mean of 1 and a standard deviation of <>{formulaSd}</>
+                    .
+                </LessonText>
+            )}
         </div>
     );
 }

@@ -4,6 +4,7 @@ import {
     bellHeight,
     decimal,
     defaults,
+    formulaCurve,
     normalState,
     sdFromPeak,
     normalExponent,
@@ -93,5 +94,16 @@ test('only the full divisor keeps the area at one as the curve widens', () => {
         expect(areaFactor(sd, 0)).toBeCloseTo(sd * 2.506628);
         expect(areaFactor(sd, 1)).toBe(sd);
         expect(areaFactor(sd, 2)).toBe(1);
+    }
+});
+
+test('the selected standard deviation applies to each remaining part of the formula', () => {
+    expect(normalState({ step: 5 }).formulaSd).toBe(1.5);
+    for (const formulaSd of [0.1, 1.5, 2]) {
+        const state = updateNormalState(defaults, { step: 5, formulaSd });
+        expect(formulaCurve(state)).toEqual({ mean: 1, sd: formulaSd, factor: 1 });
+        expect(formulaCurve({ ...state, omit: 1 })).toEqual({ mean: 0, sd: formulaSd, factor: 1 });
+        expect(formulaCurve({ ...state, omit: 2 })).toEqual({ mean: 1, sd: 1, factor: 1 / formulaSd });
+        expect(formulaCurve({ ...state, omit: 3 }).factor).toBeCloseTo(formulaSd * Math.sqrt(2 * Math.PI));
     }
 });

@@ -359,7 +359,7 @@
         {
             "key": "inline-normal-complete",
             "kind": "Text",
-            "body": "The dashed curve uses the full formula with a mean of 1 and a standard deviation of 1.5."
+            "body": "The dashed curve uses the full formula with a mean of 1 and a standard deviation of {{value1}}."
         },
         {
             "key": "inline-normal-practice",
