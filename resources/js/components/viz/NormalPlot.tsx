@@ -1,7 +1,7 @@
 import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
-import { MEAN, SD, X, Z, decimal, normalExponent, sdFromPeak, snap } from '@/lib/normalCurve';
+import { BELL_Z, MEAN, SD, X, Z, bellHeight, decimal, normalExponent, sdFromPeak, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
 import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
 import { useWidth } from './useWidth';
@@ -25,12 +25,16 @@ export function heights(stats: Stats, mean: number, sd: number, points: number[]
     return stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), Float64Array.from(points));
 }
 
-export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unscaled?: boolean }) {
+type ZPoint = { z: number; onChange: (z: number) => void };
+
+export function NormalHeights(props: { stats: Stats } | ZPoint) {
+    const unscaled = 'z' in props;
+    const stats = unscaled ? null : props.stats;
     const [ref, width] = useWidth<HTMLDivElement>();
     const [active, setActive] = useState<number | null>(null);
     const narrow = width < 410;
     const height = narrow ? 260 : 320;
-    const limit = unscaled ? 4 : 3;
+    const limit = unscaled ? BELL_Z.max : 3;
     const center = limit * 10;
     const xs = useMemo(() => Array.from({ length: 2 * center + 1 }, (_, i) => (i - center) / 10), [center]);
     const wholeNumbers = grid(-limit, limit, 2 * limit + 1);
@@ -40,18 +44,20 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
         right: 25,
         top: unscaled ? 14 : 32,
     });
-    const ys = useMemo(
-        () => (unscaled ? xs.map((z) => Math.exp(normalExponent(z))) : heights(stats, 0, 1, xs)),
-        [stats, unscaled, xs],
-    );
+    const ys = useMemo(() => (stats ? heights(stats, 0, 1, xs) : xs.map(bellHeight)), [stats, xs]);
     const points = xs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
-    const select = (fraction: number) => setActive(Math.round(fraction * (points.length - 1)));
-    const index = active ?? center;
-    const valueText = unscaled
-        ? `z = ${xs[index]}, height = ${decimal(ys[index])}`
-        : `f(${xs[index]}) = ${decimal(ys[index])}`;
+    const indexAt = (fraction: number) => Math.round(fraction * (points.length - 1));
+    const index = unscaled ? center + Math.round(props.z * 10) : (active ?? center);
+    const select = (i: number) => {
+        if (!unscaled) return setActive(i);
+        setActive(null);
+        props.onChange(xs[i]);
+    };
+    const describe = (i: number) =>
+        unscaled ? `z = ${xs[i]}, height = ${decimal(ys[i])}` : `f(${xs[i]}) = ${decimal(ys[i])}`;
     const middle = f.x(0);
-    const [px, py] = points[index];
+    const [px, py] = points[active ?? index];
+    const [zx, zy] = points[index];
     return (
         <div
             ref={ref}
@@ -63,12 +69,12 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
                 const y = event.clientY - box.top;
                 if (event.clientX - box.left < f.left - 6 || event.clientX - box.left > f.right + 6 || y > f.bottom + 8)
                     setActive(null);
-                else select(Math.max(0, Math.min(1, fraction)));
+                else setActive(indexAt(Math.max(0, Math.min(1, fraction))));
             }}
             onPointerLeave={(event) => {
                 if (event.pointerType !== 'touch') setActive(null);
             }}
-            onFocus={() => setActive((current) => current ?? center)}
+            onFocus={unscaled ? undefined : () => setActive((current) => current ?? center)}
             onBlur={() => setActive(null)}
         >
             <svg
@@ -95,17 +101,23 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
                 <path d={line()(points)!} className="fill-none stroke-series-1/60" strokeWidth={1.5} />
                 {points.map(([x, y], i) => {
                     const annotated = !unscaled && Number.isInteger(xs[i]);
-                    const selected = active === i;
+                    const selected = !unscaled && active === i;
                     return (
                         <circle
                             key={i}
                             cx={x}
                             cy={y}
-                            r={selected ? 5 : annotated ? 4 : Math.min(3.4, (f.right - f.left) / (2.5 * xs.length))}
+                            r={active === i ? 5 : annotated ? 4 : Math.min(3.4, (f.right - f.left) / (2.5 * xs.length))}
                             className={selected ? 'fill-series-2 stroke-ink' : 'fill-series-1'}
                         />
                     );
                 })}
+                {unscaled && (
+                    <>
+                        <Segment from={[zx, f.bottom]} to={[zx, zy]} stroke="series-2" />
+                        <Dot x={zx} y={zy} />
+                    </>
+                )}
                 {!unscaled &&
                     wholeNumbers.map((x) => {
                         const i = center + x * 10;
@@ -135,10 +147,16 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
                 min={-limit}
                 max={limit}
                 value={xs[index]}
-                valueText={valueText}
-                style={{ left: f.left, width: f.right - f.left, top: 0, height: f.bottom + 8, cursor: 'crosshair' }}
-                onDrag={select}
-                onKey={(key) => setActive(stepValue(index, key, { min: 0, max: xs.length - 1, step: 1 }))}
+                valueText={describe(index)}
+                style={{
+                    left: f.left,
+                    width: f.right - f.left,
+                    top: 0,
+                    height: f.bottom + 8,
+                    cursor: unscaled ? 'ew-resize' : 'crosshair',
+                }}
+                onDrag={(fraction) => select(indexAt(fraction))}
+                onKey={(key) => select(stepValue(index, key, { min: 0, max: xs.length - 1, step: 1 }))}
             />
             {active !== null && (
                 <div
@@ -148,7 +166,7 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
                         top: py > f.bottom - 46 ? f.bottom - 86 : py + 14,
                     }}
                 >
-                    {valueText}
+                    {describe(active)}
                 </div>
             )}
         </div>
@@ -429,7 +447,7 @@ export function NormalPlot({
     );
 }
 
-export function ExponentPlot({ z, onChange }: { z: number; onChange: (z: number) => void }) {
+export function ExponentPlot({ z, onChange }: ZPoint) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 410 ? 265 : 325;
     const minimum = normalExponent(Z.max);

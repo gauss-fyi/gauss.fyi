@@ -1,6 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import {
     areaFactor,
+    bellHeight,
     decimal,
     defaults,
     normalState,
@@ -71,10 +72,19 @@ test('old shared plots keep z and ignore the retired operation selector', () => 
     expect(normalExponent(saved.z)).toBe(-8);
 });
 
+test('the two plots keep independent points in their own ranges', () => {
+    const saved = normalState({ step: 3, z: -6, bellZ: 3.87 });
+    expect(saved.bellZ).toBe(3.9);
+    expect(updateNormalState(saved, { bellZ: 6 })).toMatchObject({ z: -6, bellZ: 4 });
+    expect(updateNormalState(saved, { z: 5 })).toMatchObject({ z: 5, bellZ: 3.9 });
+    expect(normalState({ step: 3, z: 5 }).bellZ).toBe(1);
+});
+
 test('the exponent and the resulting bell curve are symmetric', () => {
     for (const z of [-6, 6]) expect(normalExponent(z)).toBe(-18);
     for (const z of [-2, 2]) expect(normalExponent(z)).toBe(-2);
-    expect(Math.exp(normalExponent(0))).toBe(1);
+    expect(bellHeight(0)).toBe(1);
+    for (const z of [-4, 4]) expect(decimal(bellHeight(z))).toBe('0.0003');
     expect(decimal(Math.exp(normalExponent(8)))).toBe('1.266e-14');
 });
 

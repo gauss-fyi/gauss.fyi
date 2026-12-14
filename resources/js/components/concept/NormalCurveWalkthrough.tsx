@@ -9,12 +9,14 @@ import { Readout } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
 import {
     AXIS,
+    BELL_Z,
     MEAN,
     SD,
     X,
     Z,
     type NormalState,
     areaFactor,
+    bellHeight,
     decimal,
     defaults,
     normalExponent,
@@ -249,6 +251,20 @@ function Exponent({ state, update }: Props) {
     );
 }
 
+function BellHeights({ state, update }: Props) {
+    const z = state.bellZ;
+    const select = (value: number) => update({ bellZ: value });
+    return (
+        <div className={stack}>
+            <NormalHeights z={z} onChange={select} />
+            <div className={row}>
+                <NumberControl label="z" {...BELL_Z} value={z} onChange={select} />
+                <Tex className="text-base text-ink sm:text-lg">{String.raw`e^{-z^2/2}=e^{-\frac{${signed(z)}^2}{2}}\approx ${decimal(bellHeight(z))}`}</Tex>
+            </div>
+        </div>
+    );
+}
+
 function Area({ stats, state, update }: Props & { stats: Stats }) {
     const { width, divisor } = state;
     const factor = areaFactor(width, divisor);
@@ -420,7 +436,7 @@ export function NormalCurveWalkthrough(props: Props) {
             figure: null,
             slots: {
                 shape: <Exponent {...props} />,
-                bellHeights: stats ? <NormalHeights stats={stats} unscaled /> : loading,
+                bellHeights: <BellHeights {...props} />,
             },
         },
         {

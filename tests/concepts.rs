@@ -61,6 +61,11 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(exponential.contains(r"### Exponentiating $-\frac{z^2}{2}$"));
     assert!(exponential.contains("from $-4$ to $4$ in increments of $0.1$"));
     assert!(exponential.contains(r"e^{-z^2/2}=e^{-\frac{(x-\mu)^2}{2\sigma^2}}"));
+    assert!(
+        area.trim_start()
+            .starts_with("This shape now *almost* perfectly resembles the normal curve.")
+    );
+    assert!(!area.contains("0.71"));
     assert!(area.contains(r"\int_{-2}^{2}e^{-z^2/2}"));
     assert!(exponent.contains(r"-\frac{(x-\mu)^2}{2\sigma^2}=-\frac{z^2}{2}"));
     Ok(())
