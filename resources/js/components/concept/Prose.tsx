@@ -158,6 +158,27 @@ export function InlineProse({ text, slots, previewSlots = false }: InlineProps) 
 const STANDALONE_SLOT = /^\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}$/;
 const DISPLAY_MATH = /^\$\$([\s\S]+?)\$\$$/;
 
+// Group the rendered paragraphs so inline edits still target offsets in the full step.
+function withDetails(blocks: string[], rendered: ReactNode[]) {
+    const result: ReactNode[] = [];
+    for (let i = 0; i < blocks.length; i++) {
+        const summary = blocks[i].match(/^:::details +(.+)$/);
+        const end = summary ? blocks.indexOf(':::', i + 1) : -1;
+        if (!summary || end < 0) {
+            result.push(rendered[i]);
+            continue;
+        }
+        result.push(
+            <details key={i} className="min-w-0 rounded-2xl border border-dashed border-ink-3">
+                <summary className="cursor-pointer px-4 py-3 font-semibold text-ink">{summary[1]}</summary>
+                <div className="flex min-w-0 flex-col gap-3 px-3 pb-4 sm:px-4">{rendered.slice(i + 1, end)}</div>
+            </details>,
+        );
+        i = end;
+    }
+    return result;
+}
+
 // Renders multi-paragraph Markdown stored in the CMS database, hydrating live {{slots}},
 // inline/display KaTeX math, and [@citation] references. A paragraph whose every line
 // starts with "- " is a bulleted list.
@@ -179,7 +200,7 @@ export function Prose({ text, slots, previewSlots = false, className, blockKey, 
         if (displayMatch) {
             return (
                 <Fragment key={index}>
-                    <Tex display className="overflow-x-auto text-[17px] text-ink">
+                    <Tex display className="overflow-x-auto text-base text-ink min-[360px]:text-[17px]">
                         {displayMatch[1].trim()}
                     </Tex>
                     {edit}
@@ -270,5 +291,6 @@ export function Prose({ text, slots, previewSlots = false, className, blockKey, 
         );
     });
 
-    return className ? <div className={className}>{rendered}</div> : <>{rendered}</>;
+    const content = source.includes(':::details ') ? withDetails(blocks, rendered) : rendered;
+    return className ? <div className={className}>{content}</div> : <>{content}</>;
 }

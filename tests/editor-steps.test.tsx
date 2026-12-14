@@ -56,3 +56,15 @@ test('the estimation step shows the regression equation and table in context', (
     const html = renderToStaticMarkup(<StepFields path={path} block={block} viewMode="preview" onChange={() => {}} />);
     expect(html).toMatch(/For example,[\s\S]+katex-display[\s\S]+beta_1[\s\S]+To draw[\s\S]+<table/);
 });
+
+test('the editor keeps optional calculations and live controls inside a collapsed section', () => {
+    const body = 'Intro\n\n:::details A little refresher on z-scores\n\n$$z=1$$\n\n{{distance}}\n\n:::\n\nNext step';
+    const [block] = toEditableBlocks([{ ...record, body, slots: ['distance'] }]);
+    const html = renderToStaticMarkup(
+        <StepFields path="normal-curve/formula" block={block} viewMode="preview" onChange={() => {}} />,
+    );
+    expect(html).toMatch(
+        /Intro[\s\S]*<details class="[^"]*"><summary[^>]*>A little refresher on z-scores<\/summary>[\s\S]*katex-display[\s\S]*\{\{distance\}\}[\s\S]*<\/details>[\s\S]*Next step/,
+    );
+    expect(html).not.toContain(':::');
+});
