@@ -2,7 +2,7 @@ use laravel::head::schema::{Person, Thing};
 use laravel::url;
 
 pub const SITE_NAME: &str = "gauss.fyi";
-pub const SITE_DESCRIPTION: &str = "Interactive statistics simulations that run in the browser, built on real data.";
+pub const SITE_DESCRIPTION: &str = "gauss.fyi is a set of interactive walkthroughs and explanations of statistical concepts. Each page answers one question in steps.";
 
 /// The site's author, credited in structured data on every page that names one.
 pub fn author() -> Person {

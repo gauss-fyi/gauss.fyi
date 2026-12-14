@@ -133,6 +133,7 @@ async fn the_logit_page_has_search_and_sharing_tags(app: Application) {
 #[laravel::test]
 async fn the_home_and_about_pages_describe_the_site(app: Application) {
     let title = "Fun, interactive statistical explanations – gauss.fyi";
+    let description = "gauss.fyi is a set of interactive walkthroughs and explanations of statistical concepts. Each page answers one question in steps.";
 
     app.get("/")
         .await
@@ -140,6 +141,9 @@ async fn the_home_and_about_pages_describe_the_site(app: Application) {
         .title(title)
         .meta("og:title", title)
         .meta("twitter:title", title)
+        .meta("description", description)
+        .meta("og:description", description)
+        .meta("twitter:description", description)
         .meta("og:image", &url::to("/og/home.png?v=f9666196"))
         .meta("twitter:image", &url::to("/og/home.png?v=f9666196"))
         .meta("og:url", &url::to("/"))
