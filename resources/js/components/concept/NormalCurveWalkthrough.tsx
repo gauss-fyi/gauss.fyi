@@ -413,8 +413,9 @@ export function NormalCurveWalkthrough(props: Props) {
             },
         },
         {
-            label: 'Distance from the mean',
-            title: 'How far is x from the mean?',
+            anchor: 'distance-from-the-mean',
+            label: 'Deviation from the mean',
+            title: 'The deviation of x from the mean',
             figure: null,
             slots: { distance: live ? <Explore {...live} mode="distance" /> : loading },
         },

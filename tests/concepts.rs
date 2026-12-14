@@ -42,7 +42,10 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     let (lesson, refresher) = block.body.split_once(":::details ").expect("z-score refresher");
     assert!(lesson.contains(r"$$z=\frac{x-\mu}{\sigma}$$"));
     assert!(!lesson.contains("residual"));
-    assert!(lesson.contains("deviations in a sample"));
+    assert_eq!(block.title, "The deviation of x from the mean");
+    assert_eq!(block.label, "Deviation from the mean");
+    assert!(lesson.contains(r"subtract the mean $\mu$ from each value $x$"));
+    assert!(!lesson.contains("sample"));
     assert!(!lesson.contains(r"z^2="));
     assert!(refresher.split_once("\n:::").unwrap().0.contains("{{distance}}"));
 
