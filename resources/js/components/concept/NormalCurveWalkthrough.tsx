@@ -376,6 +376,7 @@ function Likelihood({ stats, state, update, many = false }: Props & { stats: Sta
                 </button>
             </div>
             <Derivation
+                className="max-[400px]:px-2"
                 lines={
                     many
                         ? [
@@ -466,7 +467,8 @@ export function NormalCurveWalkthrough(props: Props) {
             slots: { pieces: live ? <Pieces {...live} /> : loading },
         },
         {
-            label: 'Likelihood',
+            anchor: 'likelihood',
+            label: 'Likelihood connection',
             title: 'How do we use the height to estimate a mean?',
             level: 'Intermediate',
             figure: null,

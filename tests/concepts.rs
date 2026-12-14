@@ -28,7 +28,7 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
         .component("Concepts/NormalCurve")
         .equals("simulation", "formula")
         .equals("content.formula.blocks.step-2.label", "Height and probability")
-        .equals("content.formula.blocks.step-7.label", "Likelihood");
+        .equals("content.formula.blocks.step-7.label", "Likelihood connection");
 
     let formula = r"$$f(x)=\frac{1}{\sigma\sqrt{2\pi}}\,e^{-\frac{(x-\mu)^2}{2\sigma^2}}$$";
     for index in [1, 2, 3, 6, 7] {
@@ -86,6 +86,28 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(fraction.contains(r"\int_{-2}^{2} e^{-z^2/2}"));
     assert!(fraction.contains(r"\frac{2.393}{2.51} \approx 0.95"));
     assert!(conclusion.contains(r"$\sigma\sqrt{2\pi}$"));
+    Ok(())
+}
+
+#[laravel::test]
+async fn normal_log_likelihood_uses_the_unrounded_density_at_each_observation(
+    _app: Application,
+) -> laravel::Result<()> {
+    let lesson = app::cms::editable_step("normal-curve", "formula", "step-7").await?;
+    let (examples, logs) = lesson
+        .body
+        .split_once("### Log likelihood")
+        .expect("log likelihood example");
+    assert!(examples.contains("{{one}}") && examples.contains("{{many}}"));
+    assert!(!examples.contains("most probable"));
+    let densities = [0.0_f64, 1.0, 2.0].map(|x| (-x * x / 2.0).exp() / std::f64::consts::TAU.sqrt());
+    let likelihood = densities.iter().product::<f64>();
+    let log_likelihood = densities.map(f64::ln).iter().sum::<f64>();
+    assert!(logs.contains(&format!(r"\approx {likelihood:.9}")));
+    for density in densities {
+        assert!(logs.contains(&format!(r"\approx {:.5}", density.ln())));
+    }
+    assert!(logs.contains(&format!(r"\approx {log_likelihood:.6}")));
     Ok(())
 }
 
