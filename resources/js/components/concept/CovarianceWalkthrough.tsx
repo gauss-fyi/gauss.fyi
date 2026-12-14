@@ -448,8 +448,7 @@ interface StripProps {
     onEdit: () => void;
 }
 
-// The data maker, pinned over the later steps: a small plot to draw on, and
-// the subject, size, and scatter.
+// Later steps keep a small plot to draw on and controls for subject, size and scatter.
 function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: StripProps) {
     return (
         <DataStrip>

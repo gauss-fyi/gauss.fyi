@@ -13,7 +13,7 @@ import {
 } from '@/lib/spread';
 
 // The standard deviation page's data set and every way to change it, shared
-// by the data maker on the first step and the strip pinned over later ones.
+// by the data maker on the first step and the strip on later steps.
 export function useSpreadData(state: SpreadState, update: (change: Partial<SpreadState>) => void) {
     const critter = critterOf(state.critter, state.measure);
     const subject = subjectById(state.critter);

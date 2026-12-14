@@ -31,7 +31,7 @@ interface Props {
     steps: Step[];
     current: number;
     onChange: (step: number) => void;
-    // A sticky bar at the top of the step column, such as a ContextBar.
+    // Optional controls or context above the step heading.
     bar?: ReactNode;
     // Optional database-backed prose blocks for this page.
     content?: ResolvedPage;

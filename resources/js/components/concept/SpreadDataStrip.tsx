@@ -12,9 +12,7 @@ interface Props {
     onEdit: () => void;
 }
 
-// The data maker, folded into a bar pinned to the top of later steps, so the
-// data can change while every figure and calculation below follows it. The
-// small drawing box redraws the distribution from any step.
+// The small drawing box redraws the distribution from any later step.
 export function SpreadDataStrip({ data, onEdit }: Props) {
     const { critter, subject, n } = data;
     const hidden = 'max-sm:hidden';
