@@ -64,6 +64,11 @@ test('vertical drags can reach the entire range of standard deviations', () => {
     expect(sdFromPeak(-0.1)).toBe(2);
 });
 
+test('the first plot opens on the exponent and shared plots keep the selected operation', () => {
+    expect(shapeAt(2, normalState(null).operation)).toBe(-2);
+    expect(normalState({ operation: 0, z: -4 })).toMatchObject({ operation: 0, z: -4 });
+});
+
 test('building the exponential preserves symmetry and positive tail heights', () => {
     for (const z of [2, -2]) {
         expect([0, 1, 2, 3].map((op) => shapeAt(z, op))).toEqual([4, -4, -2, Math.exp(-2)]);

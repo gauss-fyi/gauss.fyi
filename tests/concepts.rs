@@ -30,6 +30,14 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
         .equals("content.formula.blocks.step-2.label", "Height and probability")
         .equals("content.formula.blocks.step-7.label", "Likelihood");
 
+    let formula = r"$$f(x)=\frac{1}{\sigma\sqrt{2\pi}}\,e^{-\frac{(x-\mu)^2}{2\sigma^2}}$$";
+    for index in 1..=7 {
+        let key = format!("step-{index}");
+        let step = app::cms::editable_step("normal-curve", "formula", &key).await?;
+        assert!(step.body.split("\n\n").take(2).any(|part| part == formula), "{key}");
+        assert_eq!(step.body.matches(formula).count(), 1);
+    }
+
     let block = app::cms::editable_step("normal-curve", "formula", "step-3").await?;
     let (lesson, refresher) = block.body.split_once(":::details ").expect("z-score refresher");
     assert!(lesson.contains(r"$$z=\frac{x-\mu}{\sigma}$$"));
@@ -37,10 +45,14 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(refresher.split_once("\n:::").unwrap().0.contains("{{distance}}"));
 
     let shape = app::cms::editable_step("normal-curve", "formula", "step-4").await?;
-    let (intro, _) = shape.body.split_once("{{shape}}").expect("bell shape graph");
-    let (_, exponent) = intro
+    let (intro, after_plot) = shape.body.split_once("{{shape}}").expect("bell shape graph");
+    let (definition, exponent) = intro
         .split_once(r"z^2=\left(\frac{x-\mu}{\sigma}\right)^2")
         .expect("squared z-score");
+    assert!(definition.contains(r"$$z=\frac{x-\mu}{\sigma}$$"));
+    let (exponential, area) = after_plot.split_once("{{bellHeights}}").expect("unscaled heights");
+    assert!(exponential.contains(r"e^{-z^2/2}=e^{-\frac{(x-\mu)^2}{2\sigma^2}}"));
+    assert!(area.contains(r"\int_{-2}^{2}e^{-z^2/2}"));
     assert!(exponent.contains(r"-\frac{(x-\mu)^2}{2\sigma^2}=-\frac{z^2}{2}"));
     Ok(())
 }

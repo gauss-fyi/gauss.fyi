@@ -4,7 +4,7 @@ import { NumberControl } from '@/components/controls/NumberControl';
 import { Stepper } from '@/components/controls/Stepper';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
-import { NormalPlot, ShapePlot, StandardNormalHeights, heights } from '@/components/viz/NormalPlot';
+import { NormalPlot, ShapePlot, NormalHeights, heights } from '@/components/viz/NormalPlot';
 import { Readout } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
 import {
@@ -387,7 +387,7 @@ export function NormalCurveWalkthrough(props: Props) {
             title: 'How do we calculate the height of the curve?',
             figure: null,
             slots: {
-                standardHeights: stats ? <StandardNormalHeights stats={stats} /> : loading,
+                standardHeights: stats ? <NormalHeights stats={stats} /> : loading,
                 practice: (
                     <div className="flex min-w-0 flex-col gap-3">
                         <LessonText as="h3" name="normal-practice" className="mt-3 text-lg font-semibold text-ink">
@@ -423,7 +423,10 @@ export function NormalCurveWalkthrough(props: Props) {
             title: 'Where does the bell shape come from?',
             level: 'Intermediate',
             figure: null,
-            slots: { shape: <Shape {...props} /> },
+            slots: {
+                shape: <Shape {...props} />,
+                bellHeights: stats ? <NormalHeights stats={stats} unscaled /> : loading,
+            },
         },
         {
             label: 'The area under the curve',

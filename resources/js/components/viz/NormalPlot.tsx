@@ -28,17 +28,23 @@ export function heights(stats: Stats, mean: number, sd: number, points: number[]
 const standardXs = Array.from({ length: 61 }, (_, i) => (i - 30) / 10);
 const wholeNumbers = [-3, -2, -1, 0, 1, 2, 3];
 
-export function StandardNormalHeights({ stats }: { stats: Stats }) {
+export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unscaled?: boolean }) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const [active, setActive] = useState<number | null>(null);
     const narrow = width < 410;
     const height = narrow ? 260 : 320;
-    const f = frame(width, height, [-3, 3], [0, 0.4], { left: 49, right: 25, top: 32 });
-    const ys = useMemo(() => heights(stats, 0, 1, standardXs), [stats]);
+    const ticks = unscaled ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.1, 0.2, 0.3, 0.4];
+    const f = frame(width, height, [-3, 3], [0, unscaled ? 1 : 0.4], { left: 49, right: 25, top: 32 });
+    const ys = useMemo(
+        () => (unscaled ? standardXs.map((z) => shapeAt(z, 3)) : heights(stats, 0, 1, standardXs)),
+        [stats, unscaled],
+    );
     const points = standardXs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
     const select = (fraction: number) => setActive(Math.round(fraction * (points.length - 1)));
     const index = active ?? 30;
-    const valueText = `f(${standardXs[index]}) = ${decimal(ys[index])}`;
+    const valueText = unscaled
+        ? `z = ${standardXs[index]}, height = ${decimal(ys[index])}`
+        : `f(${standardXs[index]}) = ${decimal(ys[index])}`;
     const middle = f.x(0);
     const [px, py] = points[index];
     return (
@@ -64,7 +70,11 @@ export function StandardNormalHeights({ stats }: { stats: Stats }) {
                 width={width}
                 height={height}
                 role="img"
-                aria-label="Standard normal density at 61 points from −3 to 3. The height rises from 0.0044 to 0.3989 at zero, then falls symmetrically."
+                aria-label={
+                    unscaled
+                        ? 'Unscaled bell curve at 61 points from −3 to 3. It peaks at 1. The area from −2 to 2 is shaded.'
+                        : 'Standard normal density at 61 points from −3 to 3. The height rises from 0.0044 to 0.3989 at zero, then falls symmetrically.'
+                }
             >
                 {wholeNumbers.map((x) => (
                     <line key={x} x1={f.x(x)} x2={f.x(x)} y1={f.top} y2={f.bottom} className="stroke-rule" />
@@ -72,11 +82,19 @@ export function StandardNormalHeights({ stats }: { stats: Stats }) {
                 <Axes
                     frame={f}
                     xTicks={wholeNumbers}
-                    yTicks={[0, 0.1, 0.2, 0.3, 0.4]}
-                    rules={[0.1, 0.2, 0.3, 0.4]}
-                    xLabel="x"
-                    yLabel="Density"
+                    yTicks={ticks}
+                    rules={ticks.slice(1)}
+                    xLabel={unscaled ? 'z' : 'x'}
+                    yLabel={unscaled ? 'Height' : 'Density'}
                 />
+                {unscaled && (
+                    <path
+                        d={area<[number, number]>().y0(f.bottom)(
+                            points.filter((_, i) => Math.abs(standardXs[i]) <= 2),
+                        )!}
+                        className="fill-series-1/15"
+                    />
+                )}
                 <path d={line()(points)!} className="fill-none stroke-series-1/60" strokeWidth={1.5} />
                 {points.map(([x, y], i) => {
                     const integer = Number.isInteger(standardXs[i]);
@@ -96,15 +114,15 @@ export function StandardNormalHeights({ stats }: { stats: Stats }) {
                     const [cx, cy] = points[i];
                     const distance = Math.abs(x);
                     // Stagger the two tail labels when their points are less than a label width apart.
-                    const offset = narrow ? [0, 27, 11, -4] : [0, 27, 27, -25];
-                    const lift = narrow ? [12, 12, 36, 19] : [12, 12, 12, 23];
+                    const offset = narrow ? [0, 27, 3, -21] : [0, 27, 27, -25];
+                    const lift = narrow ? [12, 12, 49, 43] : [12, 12, 12, 23];
                     return (
                         <text
                             key={x}
                             x={cx + Math.sign(x) * offset[distance]}
                             y={cy - lift[distance]}
                             textAnchor="middle"
-                            className="fill-ink stroke-card font-mono text-[11px] font-semibold sm:text-xs"
+                            className="fill-ink stroke-card font-mono text-[10px] font-semibold sm:text-xs"
                             strokeWidth={4}
                             paintOrder="stroke"
                         >
@@ -114,7 +132,7 @@ export function StandardNormalHeights({ stats }: { stats: Stats }) {
                 })}
             </svg>
             <Track
-                label="Inspect standard normal heights"
+                label={unscaled ? 'Inspect unscaled heights' : 'Inspect standard normal heights'}
                 hint="Use the arrow keys to move by 0.1."
                 min={-3}
                 max={3}
@@ -415,9 +433,10 @@ export function NormalPlot({
 
 export function ShapePlot({ operation, z, onChange }: { operation: number; z: number; onChange: (z: number) => void }) {
     const [ref, width] = useWidth<HTMLDivElement>();
-    const height = 260;
+    const height = width < 410 ? 265 : 325;
     const negative = operation === 1 || operation === 2;
-    const domain: [number, number] = negative ? [-9, 0] : [0, operation === 3 ? 1 : 9];
+    const domain: [number, number] = negative ? [-17, 1] : operation === 3 ? [0, 1.1] : [-1, 17];
+    const ticks = negative ? grid(-16, 0, 5) : grid(0, operation === 3 ? 1 : 16, 5);
     const f = frame(width, height, [Z.min, Z.max], domain, { top: 23 });
     const points = grid(Z.min, Z.max, 121).map((value): [number, number] => [
         f.x(value),
@@ -435,8 +454,8 @@ export function ShapePlot({ operation, z, onChange }: { operation: number; z: nu
             >
                 <Axes
                     frame={f}
-                    xTicks={[-3, -2, -1, 0, 1, 2, 3]}
-                    yTicks={grid(...domain, operation === 3 ? 5 : 4)}
+                    xTicks={grid(Z.min, Z.max, width < 410 ? 5 : 9)}
+                    yTicks={ticks}
                     xLabel="z"
                     yLabel="result"
                     rules={[0]}
