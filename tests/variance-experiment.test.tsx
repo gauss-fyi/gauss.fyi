@@ -6,6 +6,16 @@ import { pileScale, tickValues } from '../resources/js/components/viz/DotPile';
 import { binCounts, binOf } from '../resources/js/lib/examples';
 import { defaultFreedomState } from '../resources/js/lib/freedom';
 
+vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { topics: [] } }) }));
+const text = [
+    '{{playHint}}',
+    'Try increasing the sample size.',
+    '{{varianceSimulation}}',
+    '### Correcting the bias',
+    '{{correctedSimulation}}',
+    '{{estimatesTable}}',
+].join('\n\n');
+
 // Two samples with sums of squares 4 and 8. The worker returns the corrected variance.
 vi.mock('@/hooks/useSimulation', () => ({
     useDraws: ({ sampleSize }: { sampleSize: number }) => ({
@@ -25,7 +35,7 @@ vi.mock('@/hooks/useStats', () => ({
 test.each([2, 5, 25])('both plots use the same samples of size %i before and after the correction', (sampleSize) => {
     for (const sampleCount of [1, 2]) {
         const state = { ...defaultFreedomState(), sampleSize, sampleCount, correctedSampleCount: sampleCount };
-        const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+        const html = renderToStaticMarkup(<VarianceExperiment text={text} state={state} update={() => {}} />);
         const [before, after] = html.split('Correcting the bias');
         const samples = sampleCount === 1 ? '1 sample' : '2 samples';
         const averageSS = sampleCount === 1 ? 4 : 6;
@@ -53,7 +63,7 @@ test.each([
     [1, 2],
 ])('each plot and comparison row uses its own sample count (%i, %i)', (sampleCount, correctedSampleCount) => {
     const state = { ...defaultFreedomState(), sampleSize: 5, sampleCount, correctedSampleCount };
-    const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+    const html = renderToStaticMarkup(<VarianceExperiment text={text} state={state} update={() => {}} />);
     const [before, after] = html.split('Correcting the bias');
     const [first, second] = html.split('<tbody>')[1].split('</tr>');
     expect(before).toContain('Average ' + (sampleCount === 1 ? '0.800' : '1.200'));
@@ -63,7 +73,9 @@ test.each([
 });
 
 test('sample actions precede each plot and the shared settings follow the first plot', () => {
-    const html = renderToStaticMarkup(<VarianceExperiment state={defaultFreedomState()} update={() => {}} />);
+    const html = renderToStaticMarkup(
+        <VarianceExperiment text={text} state={defaultFreedomState()} update={() => {}} />,
+    );
     expect(html).toMatch(/Click Play to watch.*Try increasing the sample size.*<button/s);
     const [first, second] = html.split('Correcting the bias');
     for (const section of [first, second]) {
@@ -77,15 +89,15 @@ test('sample actions precede each plot and the shared settings follow the first 
 
 test.each([3, 5, 15])('the population range follows the selected mean of %i', (populationMean) => {
     const state = { ...defaultFreedomState(), populationMean };
-    const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+    const html = renderToStaticMarkup(<VarianceExperiment text={text} state={state} update={() => {}} />);
     expect(html).toContain(`>${populationMean - 3} to ${populationMean + 3}</strong>`);
 });
 
 test('the observed miss compares the running average with the population variance, in either direction', () => {
     const state = { ...defaultFreedomState(), sampleSize: 2, sampleCount: 1 };
-    const [first, second] = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />).split(
-        'Correcting the bias',
-    );
+    const [first, second] = renderToStaticMarkup(
+        <VarianceExperiment text={text} state={state} update={() => {}} />,
+    ).split('Correcting the bias');
     expect(first).toMatch(/Observed miss from true variance \(%\)<\/dt><dd[^>]*>33.3% below/);
     expect(first).toMatch(/Expected miss \(1\/n\)<\/dt><dd[^>]*>50% below/);
     expect(second).toMatch(/Observed miss from true variance \(%\)<\/dt><dd[^>]*>33.3% above/);
@@ -94,7 +106,7 @@ test('the observed miss compares the running average with the population varianc
 
 test('a running average equal to the population variance has zero observed miss even before correction', () => {
     const state = { ...defaultFreedomState(), sampleSize: 2, sampleCount: 2 };
-    const html = renderToStaticMarkup(<VarianceExperiment state={state} update={() => {}} />);
+    const html = renderToStaticMarkup(<VarianceExperiment text={text} state={state} update={() => {}} />);
     expect(html).toMatch(/Observed miss from true variance \(%\)<\/dt><dd[^>]*>0%/);
     expect(html).toMatch(/Expected miss \(1\/n\)<\/dt><dd[^>]*>50% below/);
 });

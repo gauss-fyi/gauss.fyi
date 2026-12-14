@@ -1,4 +1,7 @@
 mod lesson_blocks;
+mod step_edits;
+
+pub use step_edits::{StepEdit, editable_step, publish_step};
 
 pub use lesson_blocks::EditorBlock;
 use lesson_blocks::{editor_blocks, templates};
@@ -128,6 +131,7 @@ pub struct PageOverview {
     pub position: i32,
     pub has_draft: bool,
     pub block_count: usize,
+    pub step_count: usize,
     pub published_at: Option<laravel::time::Timestamp>,
     pub updated_at: laravel::time::Timestamp,
 }
@@ -377,6 +381,11 @@ async fn overview(concept: &str, page: ConceptPage) -> laravel::Result<PageOverv
         position: page.position,
         has_draft: page.has_draft,
         block_count,
+        step_count: if concept == SITE {
+            0
+        } else {
+            keys.iter().filter(|key| !key.starts_with("inline-")).count()
+        },
         published_at: page.published_at,
         updated_at: page.updated_at,
     })
@@ -507,16 +516,19 @@ async fn write_page(
             let mut supplied = extract_slots(&block_input.body());
             expected.sort();
             supplied.sort();
-            // The step editor can merge adjacent paragraphs. Labels, headings and live values must remain.
-            let removed_required_text = block_input.body().is_empty()
-                && !templates(concept_slug, page_slug)
-                    .iter()
-                    .any(|t| t.key == key && t.allow_empty);
-            if expected != supplied || removed_required_text {
+            if expected != supplied || block_input.body().is_empty() {
                 return Err(CmsError::Validation(format!(
                     "Keep the text and all live values in `{key}`."
                 )));
             }
+        }
+        if let Some(block) = existing_by_key.get(key)
+            && !key.starts_with("inline-")
+            && !step_edits::keeps_widgets(&block.body, &block_input.body())
+        {
+            return Err(CmsError::Validation(format!(
+                "Keep the standalone placeholders in `{key}` on their own lines."
+            )));
         }
         let allowed_slots: &[String] = block_input
             .slots

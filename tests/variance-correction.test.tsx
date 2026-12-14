@@ -1,13 +1,28 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vite-plus/test';
 
-import { VarianceCorrection } from '../resources/js/components/concept/VarianceCorrection';
+import { Prose } from '../resources/js/components/concept/Prose';
+import { correctionSlots } from '../resources/js/components/concept/VarianceCorrection';
 import { varianceExamples } from '../resources/js/lib/freedom';
 
-test('the proof appears inline without a disclosure', () => {
+function VarianceCorrection(props: Parameters<typeof correctionSlots>[0]) {
+    const text = [
+        '{{twoSamplesTable}}',
+        'The difference between these two numbers is {{difference}}:',
+        '#### Sample 2',
+        '{{sample2Calculation}}',
+        '#### Sample 5',
+        '{{sample5Calculation}}',
+        'Take the first observation in Sample 5, {{firstObservation}}.',
+        '{{sample5Deviation}}',
+        'The {{samplingDistribution}}.',
+    ].join('\n\n');
+    return <Prose text={text} slots={correctionSlots(props)} />;
+}
+
+test('the proof displays the sampling distribution without linking a hidden lesson', () => {
     const html = renderToStaticMarkup(<VarianceCorrection populationMean={5} samples={varianceExamples(5, 1)} />);
     expect(html).not.toContain('<details');
-    expect(html).toContain('Let’s go back to the first table.');
     expect(html).toContain('sampling distribution of the mean');
     expect(html).not.toContain('/concepts/sampling-distributions/');
 });

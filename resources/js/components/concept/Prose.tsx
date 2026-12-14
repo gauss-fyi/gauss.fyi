@@ -6,6 +6,7 @@ import { Tex } from '@/components/math/Tex';
 import { REFERENCES, type ReferenceId } from '@/lib/references';
 
 import { EditText } from './EditText';
+import { lessonEquation } from './lessonEquations';
 
 export type ProseSlots = Record<string, ReactNode>;
 
@@ -18,6 +19,7 @@ interface InlineProps {
 
 interface ProseProps extends InlineProps {
     blockKey?: string;
+    wide?: boolean;
     className?: string;
 }
 
@@ -159,7 +161,7 @@ const DISPLAY_MATH = /^\$\$([\s\S]+?)\$\$$/;
 // Renders multi-paragraph Markdown stored in the CMS database, hydrating live {{slots}},
 // inline/display KaTeX math, and [@citation] references. A paragraph whose every line
 // starts with "- " is a bulleted list.
-export function Prose({ text, slots, previewSlots = false, className, blockKey }: ProseProps) {
+export function Prose({ text, slots, previewSlots = false, className, blockKey, wide }: ProseProps) {
     const source = text.replace(/\r\n/g, '\n');
     const blocks = source
         .split(/\n{2,}/)
@@ -192,6 +194,8 @@ export function Prose({ text, slots, previewSlots = false, className, blockKey }
                 const value = slots[slotName];
                 return value ? <Fragment key={index}>{value}</Fragment> : null;
             }
+            const equation = lessonEquation(slotName);
+            if (equation) return <Fragment key={index}>{equation}</Fragment>;
             if (previewSlots) {
                 return (
                     <div
@@ -205,7 +209,32 @@ export function Prose({ text, slots, previewSlots = false, className, blockKey }
             return null;
         }
 
+        const heading = block.match(/^(#{3,4}) (.+)$/);
+        if (heading) {
+            const Tag = heading[1] === '###' ? 'h3' : 'h4';
+            return (
+                <Tag
+                    key={index}
+                    className={Tag === 'h3' ? 'mt-3 text-lg font-semibold text-ink' : 'mt-3 font-semibold text-ink'}
+                >
+                    <InlineProse text={heading[2]} slots={slots} previewSlots={previewSlots} />
+                    {edit}
+                </Tag>
+            );
+        }
+
         const lines = block.split('\n');
+        if (lines.every((line) => /^\d+\. /.test(line))) {
+            return (
+                <ol key={index} start={parseInt(lines[0], 10)} className="max-w-2xl list-decimal space-y-2 pl-6">
+                    {lines.map((line, i) => (
+                        <li key={i}>
+                            <InlineProse text={line.replace(/^\d+\. /, '')} slots={slots} previewSlots={previewSlots} />
+                        </li>
+                    ))}
+                </ol>
+            );
+        }
         if (lines.every((line) => /^[-*] /.test(line))) {
             let offset = start;
             return (
@@ -234,7 +263,7 @@ export function Prose({ text, slots, previewSlots = false, className, blockKey }
         }
 
         return (
-            <p key={index}>
+            <p key={index} className={wide ? 'max-w-2xl' : undefined}>
                 <InlineProse text={block} slots={slots} previewSlots={previewSlots} />
                 {edit}
             </p>

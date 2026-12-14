@@ -7,7 +7,6 @@ import type { ReferenceId } from '@/lib/references';
 import type { Concept, ConceptPageProps, ResolvedPage } from '@/types/concept';
 
 import { EditText } from './EditText';
-import { LessonText } from './LessonText';
 import { InlineProse, Prose, type ProseSlots, extractReferenceIds } from './Prose';
 
 export interface Step {
@@ -17,7 +16,8 @@ export interface Step {
     anchor?: string;
     level?: Concept['level'];
     title: ReactNode;
-    body: ReactNode;
+    body?: ReactNode;
+    renderBody?: (markdown: string) => ReactNode;
     figure: ReactNode;
     controls?: ReactNode;
     // Sources for the step's claims, listed under Back and Next.
@@ -62,42 +62,26 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
         ? rawSteps.map((step, i) => {
               const key = step.blockKey ?? `step-${i + 1}`;
               const block = resolvedContent.blocks[key];
-              const label = resolvedContent.blocks['inline-label-' + key]?.body;
-              if (!block) return label ? { ...step, anchor: anchorOf(step), label } : step;
+              if (!block) return step;
               const cited = extractReferenceIds(block.body);
               return {
                   ...step,
                   anchor: anchorOf(step),
                   label: block.label || step.label,
-                  title: block.title ? (
-                      <>
-                          <InlineProse text={block.title} slots={step.slots} />
-                          <EditText blockKey={key} field="title" text={block.title} slots={step.slots} />
-                      </>
+                  title: <InlineProse text={block.title} slots={step.slots} />,
+                  body: block.body ? (
+                      step.renderBody ? (
+                          step.renderBody(block.body)
+                      ) : (
+                          <Prose text={block.body} slots={step.slots} />
+                      )
                   ) : (
-                      step.title
+                      step.body
                   ),
-                  body: block.body ? <Prose blockKey={key} text={block.body} slots={step.slots} /> : step.body,
                   sources: cited.length > 0 ? cited : step.sources,
               };
           })
         : rawSteps;
-    const editLabel = (i: number) => {
-        const key = rawSteps[i].blockKey ?? `step-${i + 1}`;
-        const block = resolvedContent?.blocks[key];
-        const fallback = 'inline-label-' + key;
-        return block ? (
-            <EditText blockKey={key} field="label" text={block.label} />
-        ) : (
-            <EditText
-                blockKey={fallback}
-                field="body"
-                text={steps[i].label}
-                previous={resolvedContent?.blocks[fallback]?.body ?? null}
-            />
-        );
-    };
-
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
     const stepColumn = useRef<HTMLDivElement>(null);
@@ -162,7 +146,6 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                                     <DifficultyLevel level={levelOf(s)} compact />
                                 </span>
                             </button>
-                            {editLabel(i)}
                         </li>
                     ))}
                 </ol>
@@ -188,17 +171,22 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                             id={anchorOf(step)}
                             className="scroll-mt-(--walkthrough-scroll-top,1.5rem) text-2xl font-bold tracking-tight text-ink"
                         >
-                            {typeof step.title === 'string' ? (
-                                <LessonText as="span" name={`heading-${step.blockKey ?? 'step-' + (index + 1)}`}>
-                                    {step.title}
-                                </LessonText>
-                            ) : (
-                                step.title
-                            )}
+                            {step.title}
+                            <EditText
+                                blockKey={step.blockKey ?? 'step-' + (index + 1)}
+                                field="step"
+                                text={step.label}
+                            />
                         </h2>
                         <DifficultyLevel level={levelOf(step)} />
                     </div>
-                    <div className="flex max-w-2xl flex-col gap-4 text-[16px] leading-relaxed text-ink-2">
+                    <div
+                        className={
+                            step.renderBody
+                                ? 'flex min-w-0 flex-col gap-4 text-[16px] leading-relaxed text-ink-2'
+                                : 'flex max-w-2xl flex-col gap-4 text-[16px] leading-relaxed text-ink-2'
+                        }
+                    >
                         {step.body}
                     </div>
                 </div>

@@ -3,7 +3,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     about, admin_auth, admin_pages, concept_simulations, concepts, explorations, inline_edits, og_cards, robots,
-    sitemap, tags,
+    sitemap, step_edits, tags,
 };
 use crate::http::middleware::require_cms_session;
 
@@ -37,6 +37,8 @@ pub fn routes(route: &mut Router) {
         route.get("/concepts/{concept}/{page}", admin_pages::edit);
         route.put("/concepts/{concept}/{page}", admin_pages::update);
         route.put("/concepts/{concept}/{page}/inline", inline_edits::update);
+        route.get("/concepts/{concept}/{page}/steps/{step}", step_edits::edit);
+        route.put("/concepts/{concept}/{page}/steps/{step}", step_edits::update);
         route.post("/concepts/{concept}/{page}/publish", admin_pages::publish);
         route.post("/concepts/{concept}/{page}/discard", admin_pages::discard);
         route.post(

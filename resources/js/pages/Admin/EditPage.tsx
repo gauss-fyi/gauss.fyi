@@ -6,8 +6,8 @@ import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import type { Concept } from '@/types/concept';
 
-import { type EditableBlock, assembleSteps, changedFields } from './editorSteps';
-import { StepPreview } from './StepPreview';
+import { type EditableBlock, type ContentBlockRecord, isUnsaved, toEditableBlocks } from './editorSteps';
+import { StepFields } from './StepFields';
 
 interface ConceptPageRecord {
     id: number;
@@ -21,22 +21,6 @@ interface ConceptPageRecord {
     draft_summary: string | null;
     has_draft: boolean;
     published_at: string | null;
-    updated_at: string;
-}
-
-interface ContentBlockRecord {
-    id: number | null;
-    concept_page_id: number;
-    block_key: string;
-    position: number;
-    label: string;
-    title: string;
-    body: string;
-    draft_label: string | null;
-    draft_title: string | null;
-    draft_body: string | null;
-    slots: string[];
-    has_draft: boolean;
     updated_at: string;
 }
 
@@ -88,40 +72,10 @@ const ACTION_LABELS: Record<string, string> = {
     restore: 'Restored',
 };
 
-const estimateRows = (text: string, charsPerLine = 54) =>
-    Math.max(
-        8,
-        text.split('\n').reduce((total, line) => total + Math.max(1, Math.ceil(line.length / charsPerLine)), 0) + 2,
-    );
-
 const AUTO_GROW_STYLE = { fieldSizing: 'content' } as CSSProperties;
 
 // A page override's draft of "" means the draft clears the published override.
 const overrideText = (draft: string | null, published: string | null) => draft ?? published ?? '';
-
-const toEditableBlocks = (records: ContentBlockRecord[]): EditableBlock[] =>
-    records.map((block) => {
-        const label = block.draft_label ?? block.label;
-        const title = block.draft_title ?? block.title;
-        const body = block.draft_body ?? block.body;
-        return {
-            block_key: block.block_key,
-            position: block.position,
-            label,
-            title,
-            body,
-            slots: block.slots,
-            saved_label: label,
-            saved_title: title,
-            saved_body: body,
-            published_label: block.label,
-            published_title: block.title,
-            published_body: block.body,
-        };
-    });
-
-const isUnsaved = (block: EditableBlock) =>
-    block.label !== block.saved_label || block.title !== block.saved_title || block.body !== block.saved_body;
 
 const differsFromPublished = (block: EditableBlock) =>
     block.label !== block.published_label ||
@@ -156,8 +110,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const [pageTitle, setPageTitle] = useState(savedPageTitle);
     const [pageSummary, setPageSummary] = useState(savedPageSummary);
     const [note, setNote] = useState('');
-    const lessonPath = concept ? concept.slug + '/' + page.slug : '';
-    const initialSteps = () => assembleSteps(lessonPath, toEditableBlocks(initialBlocks));
+    const initialSteps = () => toEditableBlocks(initialBlocks);
     const [blocks, setBlocks] = useState<EditableBlock[]>(initialSteps);
 
     // Inertia keeps this component mounted across saves, discards, and restores, so the
@@ -188,7 +141,6 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     }
 
     const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
-    const previewRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const seriesFields = useRef<HTMLDivElement>(null);
 
     const pageDirty = pageTitle !== savedPageTitle || pageSummary !== savedPageSummary || blocks.some(isUnsaved);
@@ -253,13 +205,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     };
 
     const submitPage = (publish: boolean) => {
-        let fields;
-        try {
-            fields = changedFields(blocks.filter(isUnsaved), toEditableBlocks(initialBlocks));
-        } catch (error) {
-            setRequestError(error instanceof Error ? error.message : 'Check the step placeholders.');
-            return;
-        }
+        const fields = blocks.filter(isUnsaved);
         router.put(
             base,
             {
@@ -797,15 +743,12 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                     {results.map((block) => {
                         const unsaved = isUnsaved(block);
                         const draft = !unsaved && differsFromPublished(block);
-                        const longStep = !!block.parts && viewMode === 'split' && block.saved_body.length > 1200;
-                        const insertable = block.parts
-                            ? block.slots.filter((slot) => !block.body.includes('{{' + slot + '}}'))
-                            : block.slots;
-
+                        const insertable = block.slots.filter((slot) => !block.body.includes('{{' + slot + '}}'));
                         return (
                             <article
                                 key={block.block_key}
-                                className="flex flex-col gap-4 rounded-3xl border border-rule bg-card p-5 sm:p-6"
+                                id={block.block_key}
+                                className="flex scroll-mt-36 flex-col gap-4 rounded-3xl border border-rule bg-card p-5 sm:p-6"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
                                     <div className="flex items-center gap-2.5">
@@ -842,90 +785,15 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                     )}
                                 </div>
 
-                                <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
-                                    <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                        Sidebar label
-                                        <input
-                                            type="text"
-                                            value={block.label}
-                                            onChange={(e) => updateBlock(block.block_key, { label: e.target.value })}
-                                            className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
-                                        />
-                                    </label>
-
-                                    <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                        Step heading
-                                        <input
-                                            type="text"
-                                            value={block.title}
-                                            onChange={(e) => updateBlock(block.block_key, { title: e.target.value })}
-                                            className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm font-medium text-ink outline-none focus:border-ink"
-                                        />
-                                    </label>
-                                </div>
-                                {block.parts && block.slots.length > 0 && viewMode !== 'preview' && (
-                                    <p className="text-xs text-ink-3">
-                                        Keep the placeholders, headings and numbered items in order. Leave a blank line
-                                        above and below each standalone placeholder.
-                                    </p>
-                                )}
-                                <div
-                                    className={
-                                        viewMode === 'split'
-                                            ? 'grid min-w-0 gap-4 lg:grid-cols-2'
-                                            : 'flex flex-col gap-4'
-                                    }
-                                >
-                                    {viewMode !== 'preview' && (
-                                        <label className="flex h-full flex-col gap-1 text-xs font-medium text-ink-2">
-                                            Markdown body
-                                            <textarea
-                                                ref={(el) => {
-                                                    textareaRefs.current[block.block_key] = el;
-                                                }}
-                                                onScroll={
-                                                    longStep
-                                                        ? (event) => {
-                                                              const input = event.currentTarget;
-                                                              const preview = previewRefs.current[block.block_key];
-                                                              if (!preview) return;
-                                                              const fraction =
-                                                                  input.scrollTop /
-                                                                  Math.max(1, input.scrollHeight - input.clientHeight);
-                                                              preview.scrollTop =
-                                                                  fraction *
-                                                                  (preview.scrollHeight - preview.clientHeight);
-                                                          }
-                                                        : undefined
-                                                }
-                                                rows={estimateRows(block.body, viewMode === 'split' ? 54 : 96)}
-                                                style={AUTO_GROW_STYLE}
-                                                value={block.body}
-                                                onChange={(e) => updateBlock(block.block_key, { body: e.target.value })}
-                                                className={`min-h-48 w-full flex-1 resize-y rounded-xl border border-rule bg-paper-2 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-ink ${longStep ? 'h-[60dvh] max-h-[60dvh] flex-none' : ''}`}
-                                            />
-                                        </label>
-                                    )}
-
-                                    {viewMode !== 'write' && (
-                                        <div
-                                            ref={(el) => {
-                                                previewRefs.current[block.block_key] = el;
-                                            }}
-                                            className={`flex min-w-0 flex-col gap-2 rounded-2xl border border-rule bg-paper-2/40 p-4 ${longStep ? 'max-h-[calc(60dvh+1.25rem)] overflow-y-auto' : ''}`}
-                                        >
-                                            <span className="font-mono text-[11px] tracking-wider text-ink-3 uppercase">
-                                                Rendered preview
-                                            </span>
-                                            <h3 className="text-xl font-bold tracking-tight text-ink">
-                                                <InlineProse text={block.title} previewSlots />
-                                            </h3>
-                                            <div className="flex shrink-0 flex-col gap-3 text-[15px] leading-relaxed text-ink-2">
-                                                <StepPreview block={block} />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
+                                <StepFields
+                                    path={concept ? concept.slug + '/' + page.slug : ''}
+                                    block={block}
+                                    onChange={(patch) => updateBlock(block.block_key, patch)}
+                                    viewMode={viewMode}
+                                    textareaRef={(el) => {
+                                        textareaRefs.current[block.block_key] = el;
+                                    }}
+                                />
                             </article>
                         );
                     })}

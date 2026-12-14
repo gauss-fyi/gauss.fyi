@@ -4,7 +4,6 @@ import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
 import { Stepper } from '@/components/controls/Stepper';
 import { Derivation } from '@/components/math/Derivation';
-import { Tex } from '@/components/math/Tex';
 import { DraggableCenter } from '@/components/viz/CenterMarker';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { type ReactNode, useState } from 'react';
@@ -38,7 +37,6 @@ import {
     texNumber,
 } from './FreedomCalculations';
 import { LessonText } from './LessonText';
-import { VarianceExample, VarianceMath } from './VarianceExample';
 import { VarianceExperiment } from './VarianceExperiment';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -160,46 +158,6 @@ export function FreedomWalkthrough({ state, update }: Props) {
             label: 'The concept',
             level: 'Beginner',
             title: 'The concept behind degrees of freedom',
-            slots: { n, free: n - 1, one: critter.one, many: critter.many },
-            body: (
-                <>
-                    <LessonText name="freedom-suppose-we-have-three-numbers">
-                        Suppose we have three numbers and their mean, but one number is missing:
-                    </LessonText>
-                    <Tex display data-lesson-slot="missingNumber" className="overflow-x-auto text-ink">
-                        {String.raw`x = [1, 2, ?], \quad \bar{x} = 2`}
-                    </Tex>
-                    <LessonText name="freedom-the-mean-determines-the-missing">
-                        The mean determines the missing number:
-                    </LessonText>
-                    <Tex display data-lesson-slot="solveForThird" className="overflow-x-auto text-ink">
-                        {String.raw`\begin{aligned} \frac{1 + 2 + x_3}{3} &= 2 \\[6pt] 1 + 2 + x_3 &= 6 \\[6pt] x_3 &= 3 \end{aligned}`}
-                    </Tex>
-                    <LessonText name="freedom-any-one-of-the-three">
-                        Any one of the three numbers can be the unknown:
-                    </LessonText>
-                    <Tex display data-lesson-slot="solveForSecond" className="overflow-x-auto text-ink">
-                        {String.raw`\begin{aligned} x &= [1, ?, 3], \quad \bar{x} = 2 \\[6pt] x_2 &= 6 - 1 - 3 = 2 \end{aligned}`}
-                    </Tex>
-                    <LessonText name="freedom-the-mean-can-be-the">The mean can be the unknown instead:</LessonText>
-                    <Tex display data-lesson-slot="solveForMean" className="overflow-x-auto text-ink">
-                        {String.raw`\begin{aligned} x &= [1, 2, 3], \quad \bar{x} = {?} \\[6pt] \bar{x} &= \frac{1 + 2 + 3}{3} = 2 \end{aligned}`}
-                    </Tex>
-                    <LessonText name="freedom-these-are-restatements-of-the">
-                        These are restatements of the same basic problem. In each formulation, there are four quantities
-                        (three values and their mean), tied together by one equation. As long as there is only one
-                        unknown, we can solve for it.
-                    </LessonText>
-                    <LessonText name="freedom-so-once-we-know-the">
-                        So once we know the mean, two of the three values are free to vary, but the third is not.
-                        Another way of putting this is that the data have two degrees of freedom: <Tex>n - 1</Tex>.
-                    </LessonText>
-                    <LessonText name="freedom-are-the-number-of-values">
-                        <strong>Degrees of freedom</strong> are the number of values in a calculation that are free to
-                        vary.
-                    </LessonText>
-                </>
-            ),
             figure: (
                 <div className="flex flex-col gap-8">
                     <Field editKey="explore-degrees-of-freedom" heading="Explore degrees of freedom">
@@ -269,17 +227,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
             level: 'Beginner',
             blockKey: 'sample-mean',
             title: 'Estimating the population mean',
-            body: (
-                <>
-                    <LessonText name="freedom-we-often-don-t-know">
-                        We often don’t know the population mean. We estimate it with the mean of a random sample.
-                    </LessonText>
-                    {sampleControls}
-                    <LessonText name="freedom-we-draw-a-random-sample">
-                        We draw a random sample of <>{SAMPLE_OF}</> observations from a simulated population.
-                    </LessonText>
+            slots: {
+                sampleControls,
+                sampleSize: SAMPLE_OF,
+                sampleMean: fixed(sampleMean, samplePlaces),
+                unit: critter.unit,
+                sampleData: (
                     <DataFrame
-                        data-lesson-slot="sampleData"
                         caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
                         rows={sample}
                         columns={[
@@ -297,19 +251,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             },
                         ]}
                     />
-                    <LessonText name="freedom-we-calculate-a-mean-of">
-                        We calculate a mean of <>{fixed(sampleMean, samplePlaces)}</> <>{critter.unit}</>.
-                    </LessonText>
-                    <Derivation
-                        data-lesson-slot="sampleMeanCalculation"
-                        lines={meanSolveLines(critter, sample, samplePlaces)}
-                    />
-                    <LessonText name="freedom-all-ten-observations-can-vary">
-                        All ten observations can vary when we draw the sample. Once we hold the sample mean constant, we
-                        also hold the sum constant. If we know nine observations, we can calculate the tenth.
-                    </LessonText>
-                </>
-            ),
+                ),
+                sampleMeanCalculation: <Derivation lines={meanSolveLines(critter, sample, samplePlaces)} />,
+            },
             figure: (
                 <div className="flex flex-col gap-5">
                     {sampleLine(false)}
@@ -333,18 +277,12 @@ export function FreedomWalkthrough({ state, update }: Props) {
             level: 'Beginner',
             title: 'Degrees of freedom and the sample standard deviation',
             sources: ['barcikowskiBrooks2025'],
-            body: (
-                <>
-                    {sampleControls}
-                    <LessonText name="freedom-the-sample-mean-is">
-                        The sample mean is <>{fixed(sampleMean, samplePlaces)}</> <>{critter.unit}</>.
-                    </LessonText>
-                    <LessonText name="freedom-to-calculate-the-standard-deviation">
-                        To calculate the standard deviation, we first subtract the sample mean from each observation.
-                        Each difference is a deviation.
-                    </LessonText>
+            slots: {
+                sampleControls,
+                sampleMean: fixed(sampleMean, samplePlaces),
+                unit: critter.unit,
+                deviationsTable: (
                     <DataFrame
-                        data-lesson-slot="deviationsTable"
                         caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the sample mean`}
                         rows={sample}
                         columns={[
@@ -368,87 +306,38 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             },
                         ]}
                     />
-                    <LessonText name="freedom-but-wait-when-calculating-the">
-                        But wait: when calculating the deviations in each row, we used the sample mean. This means that
-                        not all of our deviations are free to vary, just like we showed in{' '}
-                        <button
-                            type="button"
-                            className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
-                            onClick={() => update({ step: 0 })}
-                        >
-                            the first step
-                        </button>
-                        .
-                    </LessonText>
-                    <Field editKey="deviations-from-the-sample-mean" heading="Deviations from the sample mean">
-                        {sampleLine(true)}
-                    </Field>
-                </>
-            ),
-            figure: (
-                <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
-                    <Field editKey="implications-of-the-above" heading="Implications of the above">
-                        <LessonText name="freedom-we-started-with-ten-observations">
-                            We started with ten observations, each of which was free to vary. We then used those
-                            observations to estimate the population mean.
-                        </LessonText>
-                        <LessonText name="freedom-the-deviations-from-the-sample">
-                            The deviations from the sample mean must sum to zero. Consequently, only nine of our ten
-                            deviations are free to vary. We lost one degree of freedom by estimating the population
-                            mean.
-                        </LessonText>
-                        <LessonText name="freedom-this-is-why-when-calculating">
-                            This is why, when calculating the sample variance, we divide the sum of squared deviations
-                            by <Tex>n - 1</Tex>.
-                        </LessonText>
-                        <SampleVariance data-lesson-slot="varianceCalculation" critter={critter} sample={sample} />
-                        <LessonText name="freedom-if-we-divide-by-ten">
-                            If we divide by ten instead of nine, we underestimate the population variance on average. In
-                            the next step, we’ll see why this bias occurs.
-                        </LessonText>
-                    </Field>
-                </div>
-            ),
+                ),
+                firstStepLink: (
+                    <button
+                        type="button"
+                        className="font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
+                        onClick={() => update({ step: 0 })}
+                    >
+                        the first step
+                    </button>
+                ),
+                deviationChart: sampleLine(true),
+                varianceCalculation: <SampleVariance critter={critter} sample={sample} />,
+            },
+            figure: null,
         },
         {
             label: 'Variance bias',
             level: 'Intermediate',
             blockKey: 'variance-bias',
             title: 'Bias in the sample variance',
-            body: <VarianceExample state={state} update={update} />,
-            figure: (
-                <>
-                    <VarianceExperiment state={state} update={update} />
-                    <VarianceMath state={state} />
-                </>
-            ),
+            renderBody: (text) => <VarianceExperiment state={state} update={update} text={text} />,
+            figure: null,
         },
         {
             label: 'Estimation & DF',
             level: 'Beginner',
             blockKey: 'step-2',
             title: 'Estimation of parameters and degrees of freedom',
-            slots: { n, df: n - 2 },
-            body: (
-                <>
-                    <LessonText name="freedom-estimating-the-mean-leaves-degrees">
-                        Estimating the mean leaves <Tex>n - 1</Tex> degrees of freedom for the deviations.
-                    </LessonText>
-                    <LessonText name="freedom-now-consider-if-we-use">
-                        Now, consider if we use this data to estimate a simple least squares regression, such as below:
-                    </LessonText>
-                    <RegressionEquation data-lesson-slot="regressionEquation" x={xAxis.measure} y={yAxis.measure} />
-                    <LessonText name="freedom-to-draw-a-line-of">
-                        To draw a line of best fit through the points, we need an intercept and a slope. In this case,
-                        once the line is fixed, two of the points are forced, and <Tex>n - 2</Tex> are free.
-                    </LessonText>
-                    <LessonText name="freedom-in-a-linear-regression-with">
-                        In a linear regression with <Tex>n</Tex> observations and <Tex>k</Tex> independently estimable
-                        parameters, the residual degrees of freedom are <Tex>{String.raw`\text{df} = n - k`}</Tex>.
-                    </LessonText>
-                    <DegreesOfFreedomTable data-lesson-slot="degreesOfFreedomTable" />
-                </>
-            ),
+            slots: {
+                regressionEquation: <RegressionEquation x={xAxis.measure} y={yAxis.measure} />,
+                degreesOfFreedomTable: <DegreesOfFreedomTable />,
+            },
             figure: (
                 <div className="flex flex-col gap-8">
                     <Field editKey="explore-degrees-of-freedom-2" heading="Explore degrees of freedom">

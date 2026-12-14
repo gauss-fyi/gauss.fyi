@@ -3,7 +3,7 @@ import type { ResolvedPage } from '@/types/concept';
 
 export interface TextEdit {
     blockKey: string;
-    field: 'title' | 'body' | 'label' | 'page_title';
+    field: 'title' | 'body' | 'page_title' | 'step';
     text: string;
     // null means the wording still comes from the lesson source.
     previous?: string | null;
@@ -17,18 +17,13 @@ export const Editing = createContext<{ page?: ResolvedPage; open?: (edit: TextEd
 export function EditText(edit: TextEdit) {
     const { open } = useContext(Editing);
     if (!open) return null;
-    const label =
-        edit.field === 'label' || edit.blockKey.startsWith('inline-label-')
-            ? 'step label'
-            : edit.field === 'body'
-              ? 'text'
-              : 'heading';
+    const label = edit.field === 'step' ? 'step' : edit.field === 'body' ? 'text' : 'heading';
     return (
         <button
             type="button"
             className="ml-1 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full align-middle text-ink-3 hover:bg-paper-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
             aria-label={`Edit ${label} — ${edit.text.slice(0, 48)}`}
-            title="Edit text"
+            title={edit.field === 'step' ? 'Edit step' : 'Edit text'}
             onClick={() => open(edit)}
         >
             <svg

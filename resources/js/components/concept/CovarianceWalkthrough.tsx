@@ -5,7 +5,6 @@ import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
 import { Stepper } from '@/components/controls/Stepper';
 import { Derivation } from '@/components/math/Derivation';
-import { Tex } from '@/components/math/Tex';
 import { CritterIcon } from '@/components/viz/Critters';
 import { type Column, DataFrame, columnName } from '@/components/viz/DataFrame';
 import { PairPlot } from '@/components/viz/PairPlot';
@@ -109,18 +108,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         {
             label: 'Generate data',
             title: 'Generate some data',
-            body: (
-                <>
-                    <LessonText name="covariance-the-describes-how-two-measures">
-                        The <strong>covariance</strong> describes how two measures of the same things{' '}
-                        <strong>co-vary</strong>, or move together.
-                    </LessonText>
-                    <LessonText name="covariance-below-you-can-generate-a">
-                        Below, you can generate a data set of two measures. You can pick its slope by drawing a line.
-                        You can alter the amount of spread around that line by setting its standard deviation.
-                    </LessonText>
-                </>
-            ),
             figure: (
                 <div className="flex flex-col gap-5">
                     <Field editKey="pick-a-subject" heading="Pick a subject">
@@ -193,13 +180,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         {
             label: 'Find both centers',
             title: 'Find both centers',
-            body: (
-                <LessonText name="covariance-each-is-a-point-its">
-                    Each <>{one}</> is a point <Tex>{String.raw`(x_i, y_i)`}</Tex>, its <>{xAxis.measure}</> and{' '}
-                    <>{yAxis.measure}</>. Where the means of both measures intersect is called the “centroid,”{' '}
-                    <Tex>{String.raw`(\bar{x}, \bar{y})`}</Tex>. The two means split the plot into four quadrants.
-                </LessonText>
-            ),
+            slots: { subject: one, xMeasure: xAxis.measure, yMeasure: yAxis.measure },
             figure: (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                     <Field editKey="both-means" heading="Both means" hint="Select any point to read its coordinates.">
@@ -239,19 +220,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         {
             label: 'Do the measures covary?',
             title: 'Do the measures covary?',
-            body: (
-                <>
-                    <LessonText name="covariance-each-point-has-a-distance">
-                        Each point has a distance, or deviation, from the mean on each measure, either positive or
-                        negative.
-                    </LessonText>
-                    <LessonText name="covariance-two-measures-move-together-when">
-                        Two measures move together when a point above average on one tends to be above average on the
-                        other. Points in the upper-right and lower-left quadrants agree, which happens when paired
-                        deviations have the same sign. Points in the opposite quadrants disagree.
-                    </LessonText>
-                </>
-            ),
             figure: (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                     <Field
@@ -288,26 +256,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         {
             label: 'Multiply the deviations',
             title: 'Multiply the deviations',
-            body: (
-                <>
-                    <LessonText name="covariance-we-now-multiply-the-two">
-                        We now multiply the two deviations together. Formally, we can write this as:
-                    </LessonText>
-                    <Tex display data-lesson-slot="product" className="overflow-x-auto text-ink">
-                        {String.raw`(x_i - \bar{x})(y_i - \bar{y})`}
-                    </Tex>
-                    <LessonText name="covariance-the-result-is-the-area">
-                        The result is the area of the rectangle from the point to the centroid. The size of the area of
-                        this rectangle is proportional to how much influence any one point has on the ultimate
-                        covariance. Like with standard deviations, points farther from the center have more influence.
-                    </LessonText>
-                    <LessonText name="covariance-for-example-a-point-with">
-                        For example, a point with deviations <Tex>(2, 2)</Tex> has an area of 4, while one with{' '}
-                        <Tex>(4, 4)</Tex> has an area of 16. The latter point exerts four times the influence despite
-                        each distance being only twice as long.
-                    </LessonText>
-                </>
-            ),
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
@@ -355,26 +303,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         {
             label: 'Average the products',
             title: 'Average the products',
-            body: (
-                <>
-                    <LessonText name="covariance-the-average-of-the-products">
-                        The average of the products is the covariance:
-                    </LessonText>
-                    <Tex display data-lesson-slot="covariance" className="overflow-x-auto text-ink">
-                        {String.raw`\text{Cov}(x, y) = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})`}
-                    </Tex>
-                    <LessonText name="covariance-when-the-sum-of-the">
-                        When the sum of the areas in quadrants I and III (the blue rectangles below) is larger than the
-                        areas in quadrants II and IV (the red rectangles below), the covariance is positive. This means
-                        two measures have a positive relationship: when one goes up, the other typically goes up.
-                    </LessonText>
-                    <LessonText name="covariance-when-the-reverse-is-true">
-                        When the reverse is true (the sums of quadrants II and IV outnumber those in I and III), the
-                        covariance is negative. Such measures have a negative relationship: when one goes up, the other
-                        goes down, or vice versa.
-                    </LessonText>
-                </>
-            ),
             figure: (
                 <div className="flex flex-col gap-6">
                     {plot(
@@ -397,21 +325,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         {
             label: 'Covariance to correlation',
             title: 'Covariance to correlation',
-            body: (
-                <>
-                    <LessonText name="covariance-covariance-because-it-is-an">
-                        Covariance, because it is an average of products, is unbounded. This makes the covariance on its
-                        own hard to interpret.
-                    </LessonText>
-                    <LessonText name="covariance-dividing-the-covariance-by-the">
-                        Dividing the covariance by the product of both standard deviations gives the{' '}
-                        <strong>correlation</strong>, which runs from −1 to 1:
-                    </LessonText>
-                    <Tex display data-lesson-slot="correlation" className="overflow-x-auto text-ink">
-                        {String.raw`r = \frac{\text{Cov}(x, y)}{\text{SD}_x \, \text{SD}_y}`}
-                    </Tex>
-                </>
-            ),
             figure: (
                 <div className="flex flex-col gap-6">
                     {plot(
@@ -435,18 +348,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         {
             label: 'Covariance & variance',
             title: 'Covariance & Variance',
-            body: (
-                <>
-                    <LessonText name="covariance-when-we-calculate-the-covariance">
-                        When we calculate the covariance, we multiply two deviations from a mean together. If those
-                        deviations are the same, their product is a square. Seen this way, the variance is
-                        mathematically identical to the covariance of one series of numbers with itself:
-                    </LessonText>
-                    <Tex display data-lesson-slot="selfCovariance" className="overflow-x-auto text-ink">
-                        {String.raw`\begin{aligned} \text{Cov}(x, x) &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(x_i - \bar{x}) \\[6pt] &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \\[6pt] &= \text{Variance}(x) \end{aligned}`}
-                    </Tex>
-                </>
-            ),
             figure: (
                 <div className="flex flex-col gap-6">
                     <PairPlot

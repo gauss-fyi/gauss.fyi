@@ -389,6 +389,9 @@ async fn mcp_endpoint_authenticates_and_runs_cms_tools(app: Application) {
 #[laravel::test(app = cms_app)]
 async fn every_concept_page_has_valid_editable_blocks(app: Application) -> laravel::Result<()> {
     let expected = [
+        ("standard-deviation", "spread", 5),
+        ("covariance", "paired-data", 7),
+        ("degrees-of-freedom", "free-values", 5),
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
@@ -736,35 +739,11 @@ async fn inline_publication_preserves_other_drafts(app: Application) {
 }
 
 #[laravel::test(app = cms_app)]
-async fn the_editor_lists_lesson_text_before_any_inline_edit(app: Application) -> laravel::Result<()> {
-    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
-    for (concept, page, text) in [
-        ("standard-deviation", "spread", "The standard deviation describes"),
-        ("covariance", "paired-data", "Generate some data"),
-        ("degrees-of-freedom", "free-values", "All five sample means equal"),
-    ] {
-        app.get(format!("/admin/concepts/{concept}/{page}"))
-            .with_cookies_from(&signed_in)
-            .await
-            .assert_inertia()
-            .satisfies("blocks", |blocks: Vec<Value>| {
-                blocks.iter().any(|b| b["body"].as_str().unwrap().starts_with(text))
-                    && blocks.iter().any(|b| b["label"] == "Sidebar label")
-                    && blocks.iter().any(|b| b["label"] == "Step heading")
-                    && blocks
-                        .iter()
-                        .any(|b| b["body"].as_str().unwrap().contains("{{value1}}"))
-            });
-    }
-    Ok(())
-}
-
-#[laravel::test(app = cms_app)]
 async fn code_backed_blocks_keep_live_values_and_share_edits_with_the_popup(app: Application) -> laravel::Result<()> {
     let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let editor = "/admin/concepts/degrees-of-freedom/free-values";
     let url = "/concepts/degrees-of-freedom/free-values";
-    let key = "inline-variance-example-suppose-the-population-mean-is";
+    let key = "inline-heading-deviation-of-point";
     let path = format!("content.free-values.blocks.{key}.body");
     let before = app::cms::load_editable_page("degrees-of-freedom", "free-values")
         .await?
@@ -805,7 +784,14 @@ async fn code_backed_blocks_keep_live_values_and_share_edits_with_the_popup(app:
         .await?
         .unwrap();
     assert_eq!(before.blocks.len(), after.blocks.len());
-    assert_eq!(after.blocks.iter().filter(|b| b.id.is_some()).count(), 1);
+    assert_eq!(
+        after
+            .blocks
+            .iter()
+            .filter(|b| b.id.is_some() && b.block_key.starts_with("inline-"))
+            .count(),
+        1
+    );
     assert_eq!(
         after.blocks.iter().find(|b| b.block_key == key).unwrap().body,
         "Our mean is {{value1}}."
@@ -815,31 +801,115 @@ async fn code_backed_blocks_keep_live_values_and_share_edits_with_the_popup(app:
 }
 
 #[laravel::test(app = cms_app)]
-async fn merging_paragraphs_can_clear_prose_but_not_step_labels(app: Application) -> laravel::Result<()> {
-    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
-    let editor = "/admin/concepts/degrees-of-freedom/free-values";
-    let url = "/concepts/degrees-of-freedom/free-values";
-    let removed = "inline-freedom-now-consider-if-we-use";
-    let clear = |key: &str| json!({"blocks":[{"block_key":key, "label":"Text","title":"Text","body":""}]});
-    app.put(editor)
-        .with_cookies_from(&signed_in)
-        .json(clear("inline-label-step-2"))
+async fn the_step_pencil_and_page_editor_edit_one_document(app: Application) -> laravel::Result<()> {
+    let page = "/admin/concepts/degrees-of-freedom/free-values";
+    let url = format!("{page}/steps/step-1");
+    app.get(&url).await.assert_redirect_to("/admin/login");
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
+    let mut step = original.clone();
+    step["label"] = json!("A different label");
+    step["title"] = json!("A different heading");
+    let text = "New opening.\n\nAnother paragraph.\n\n{{solveForMean}}\n\n### Rearranged\n\n{{missingNumber}}\n\n{{solveForThird}}\n\n{{solveForSecond}}";
+    step["body"] = json!(text);
+    let request = json!({"previous":original,"step":step});
+    app.put(&url)
+        .with_cookies_from(&login)
+        .json(request.clone())
         .await
-        .assert_session_has("error", "Keep the text and all live values in `inline-label-step-2`.");
-    app.put(editor)
-        .with_cookies_from(&signed_in)
-        .json(clear(removed))
+        .assert_ok();
+    app.put(&url)
+        .with_cookies_from(&login)
+        .json(request)
+        .await
+        .assert_status(StatusCode::CONFLICT);
+    let editor = app::cms::load_editable_page("degrees-of-freedom", "free-values")
+        .await?
+        .unwrap();
+    assert_eq!(editor.blocks[0].body, text);
+    assert_eq!(editor.blocks[0].label, "A different label");
+    assert_eq!(editor.revisions.len(), 1);
+    assert_eq!(editor.revisions[0].snapshot.blocks[0].body, text);
+    assert!(
+        !editor
+            .blocks
+            .iter()
+            .any(|b| b.block_key == "inline-freedom-suppose-we-have-three-numbers")
+    );
+    app.get("/concepts/degrees-of-freedom/free-values")
+        .await
+        .assert_inertia()
+        .equals("content.free-values.blocks.step-1.body", text);
+    let revised = format!("{text}\n\nA final paragraph.");
+    step["body"] = json!(revised);
+    app.put(page)
+        .with_cookies_from(&login)
+        .json(json!({"publish":true,"blocks":[step]}))
         .await
         .assert_session_missing("error");
-    let field = format!("content.free-values.blocks.{removed}.body");
-    app.get(format!("{url}?draft=1"))
-        .with_cookies_from(&signed_in)
-        .await
-        .assert_inertia()
-        .equals(&field, "");
-    app.get(url)
-        .await
-        .assert_inertia()
-        .satisfies(&field, |text: String| !text.is_empty());
+    let reopened: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
+    assert_eq!(reopened["body"], revised);
+    assert_eq!(reopened["id"], original["id"]);
     Ok(())
+}
+
+#[laravel::test(app = cms_app)]
+async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
+    let page = "/admin/concepts/degrees-of-freedom/free-values";
+    let url = format!("{page}/steps/step-2");
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
+    assert_eq!(original["label"], "Estimation & DF");
+    let mut step = original.clone();
+    step["body"] = json!("Missing the equation.");
+    app.put(&url)
+        .with_cookies_from(&login)
+        .json(json!({"previous":original,"step":step}))
+        .await
+        .assert_status(StatusCode::UNPROCESSABLE_ENTITY);
+    app.put(page)
+        .with_cookies_from(&login)
+        .json(json!({"blocks":[step]}))
+        .await
+        .assert_session_has(
+            "error",
+            "Keep the standalone placeholders in `step-2` on their own lines.",
+        );
+
+    let first = format!("{page}/steps/step-1");
+    let other: Value = app.get(&first).with_cookies_from(&login).await.assert_ok().json();
+    let mut draft = other.clone();
+    draft["title"] = json!("Pending heading");
+    app.put(page)
+        .with_cookies_from(&login)
+        .json(json!({"page_title":"Pending title","blocks":[draft]}))
+        .await
+        .assert_session_missing("error");
+    app.put(&first)
+        .with_cookies_from(&login)
+        .json(json!({"previous":other,"step":draft}))
+        .await
+        .assert_status(StatusCode::CONFLICT);
+    let mut valid = original.clone();
+    valid["title"] = json!("New heading");
+    app.put(&url)
+        .with_cookies_from(&login)
+        .json(json!({"previous":original,"step":valid}))
+        .await
+        .assert_ok();
+    app.get("/concepts/degrees-of-freedom/free-values")
+        .await
+        .assert_inertia()
+        .equals("content.free-values.blocks.step-2.title", "New heading")
+        .equals(
+            "content.free-values.blocks.step-1.title",
+            "The concept behind degrees of freedom",
+        )
+        .equals("content.free-values.has_draft", true);
+    app.get("/concepts/degrees-of-freedom/free-values?draft=1")
+        .with_cookies_from(&login)
+        .await
+        .assert_inertia()
+        .equals("content.free-values.title", "Pending title")
+        .equals("content.free-values.blocks.step-1.title", "Pending heading");
 }

@@ -9,4 +9,5 @@ pub mod mcp;
 pub mod og_cards;
 pub mod robots;
 pub mod sitemap;
+pub mod step_edits;
 pub mod tags;

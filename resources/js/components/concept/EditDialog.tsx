@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 
+import { publishEdit } from './publishEdit';
 import type { TextEdit } from './EditText';
 import { InlineProse, Prose } from './Prose';
 
@@ -19,11 +20,7 @@ export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: 
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
     const valid = tokens(text) === tokens(edit.text);
-    const plain =
-        edit.field === 'page_title' ||
-        edit.field === 'label' ||
-        edit.blockKey.startsWith('inline-label-') ||
-        (url.includes('/site/about/') && edit.field === 'title');
+    const plain = edit.field === 'page_title' || (url.includes('/site/about/') && edit.field === 'title');
     useEffect(() => {
         const element = dialog.current!;
         element.showModal();
@@ -39,32 +36,13 @@ export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: 
         setSaving(true);
         setError('');
         try {
-            const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1];
-            const response = await fetch(url, {
-                method: 'PUT',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': decodeURIComponent(token ?? ''),
-                },
-                body: JSON.stringify({
-                    key: edit.blockKey,
-                    field: edit.field,
-                    previous,
-                    text: replacement,
-                    original: previous === null ? edit.text : undefined,
-                }),
+            await publishEdit(url, {
+                key: edit.blockKey,
+                field: edit.field,
+                previous,
+                text: replacement,
+                original: previous === null ? edit.text : undefined,
             });
-            if (response.redirected || response.status === 419 || response.status === 401)
-                throw new Error('Sign in again in another tab, then retry.');
-            if (response.status === 409)
-                throw new Error(
-                    'This text has changed or has a pending draft. Check the page editor before publishing.',
-                );
-            if (response.status === 422)
-                throw new Error('Check the length of the text and keep all live values in place.');
-            if (!response.ok || !(await response.json()).published)
-                throw new Error('Could not publish. Please try again.');
             router.reload({ only: ['content', 'page'], onFinish: close });
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'Could not publish. Please try again.');

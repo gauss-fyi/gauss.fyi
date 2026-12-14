@@ -11,17 +11,15 @@ Prose for concept series and sub-pages lives in Postgres so copy edits, drafts, 
 
 ## Editing on the page
 
-Sign in at `/admin/login` and open a published lesson or About. Use the pencil beside a heading, paragraph, or list item to edit it. **Save and publish** updates the live text and records a revision. Cancel or Escape closes the dialog without saving. Use the full editor for drafts. Inline publication rejects stale text and blocks with pending drafts, and leaves drafts elsewhere on the page untouched.
+Sign in at `/admin/login` and open a lesson. The pencil beside the step heading opens the same sidebar label, heading, Markdown body and preview as **Edit page**. **Save and publish** or Cmd/Ctrl+S publishes that step and records one revision. Cancel or Escape closes the dialog without saving. A pending draft on that step opens a link to the full editor. Other steps and page settings retain their drafts.
 
-Lesson prose embedded in React uses `LessonText`. Keep its `name` stable when changing the wording or moving a paragraph. The first edit creates an `inline-<name>` content block. Wrap live expressions in fragments, as in `<>{mean.toFixed(2)}</>`, so the editor preserves them as `{{value1}}`, `{{value2}}`, and so on. Keep their order stable in the source. The editor can move the placeholders within the sentence.
+Figure captions, hints and conditional instructions have their own pencils. Wrap these in `LessonText` and keep the `name` stable. The first edit creates an `inline-<name>` record. Wrap live expressions in fragments, as in `<>{mean.toFixed(2)}</>`, so the editor preserves them as `{{value1}}`, `{{value2}}`, and so on. About retains its individual heading and paragraph pencils.
 
 ## Editing a walkthrough
 
-The full editor shows one Markdown body per step. Figure labels, instructions and conditional text have their own section below the steps. Use **Preview draft** to try the controls with your saved changes.
+Each step has one `content_blocks` record. Edit the Markdown directly. You can add, merge or move paragraphs, headings and list items. Leave a blank line above and below each standalone placeholder such as `{{regressionEquation}}`. **Preview draft** runs the actual controls with your saved changes.
 
-For lessons built from `LessonText`, keep standalone placeholders such as `{{regressionEquation}}` between blank lines. You can add or combine paragraphs between them. Keep headings, numbered items and standalone placeholders in order. The editor translates named values back to each paragraph’s local slots when saving. The popup and revision history use the same records as before.
-
-When adding a lesson, register it in `scripts/lesson-blocks.mjs`. Give embedded equations and widgets a stable `data-lesson-slot` name, and name each paragraph’s live values in `liveValues`. Run `npm run lessons:build` and commit both generated catalogs. Run `npm run lessons:check` to check them against the JSX.
+For a new lesson, seed one record per step with a stable key. Supply the named live values and widgets in the step’s `slots`. Register the lesson in `scripts/lesson-blocks.mjs` and run `npm run lessons:build` to update the catalog of supplementary text. Run `npm run lessons:check` to check it against the JSX.
 
 ## Markdown & Live Slot Syntax
 

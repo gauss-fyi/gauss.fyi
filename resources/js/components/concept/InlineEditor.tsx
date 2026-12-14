@@ -7,6 +7,8 @@ import { Editing, type TextEdit } from './EditText';
 
 const EditDialog = lazy(() => import('./EditDialog'));
 
+const StepDialog = lazy(() => import('./StepDialog'));
+
 export function InlineEditor({ children }: { children: ReactNode }) {
     const { props, component } = usePage();
     const { concept, simulation, content, previewingDraft, exploration } = props as Partial<ConceptPageProps>;
@@ -19,16 +21,21 @@ export function InlineEditor({ children }: { children: ReactNode }) {
         : (simulation ?? concept?.simulations.find((id) => id === example) ?? concept?.simulations[0]);
     const page = name ? content?.[name] : undefined;
     const enabled = props.isEditor === true && !previewingDraft && !!slug && !!name && (about || !!page);
+    const path = slug + '/' + name;
     return (
         <Editing.Provider value={{ page, open: enabled ? open : undefined }}>
             {children}
             {enabled && editing && (
                 <Suspense fallback={<p role="status">Opening editor…</p>}>
-                    <EditDialog
-                        edit={editing}
-                        url={`/admin/concepts/${slug}/${name}/inline`}
-                        close={() => open(undefined)}
-                    />
+                    {editing.field === 'step' ? (
+                        <StepDialog path={path} stepKey={editing.blockKey} close={() => open(undefined)} />
+                    ) : (
+                        <EditDialog
+                            edit={editing}
+                            url={`/admin/concepts/${slug}/${name}/inline`}
+                            close={() => open(undefined)}
+                        />
+                    )}
                 </Suspense>
             )}
         </Editing.Provider>
