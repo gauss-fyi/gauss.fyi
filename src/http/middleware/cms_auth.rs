@@ -7,13 +7,24 @@ use crate::config::cms::Cms;
 
 pub const CMS_SESSION_KEY: &str = "cms_authenticated";
 
-/// Only direct requests on the development machine can bypass the browser login.
-/// A public tunnel also reaches the app through a loopback proxy.
+/// Cloudflare Access gates the dev tunnel. Caddy sets the original host and
+/// Laravel strips forwarded headers from requests outside our trusted proxies.
 pub fn is_local_editor(request: &Request) -> bool {
-    laravel::config().app.env.is_local()
-        && request.ip().is_loopback()
+    let config = laravel::config();
+    if !config.app.env.is_local() {
+        return false;
+    }
+
+    if let Some(host) = request.header("x-forwarded-host") {
+        return host
+            .strip_suffix(".pequod.dev")
+            .is_some_and(|name| name == "gauss" || name.starts_with("gauss-") && !name.contains('.'))
+            && config.app.url.trim_end_matches('/') == format!("https://{host}");
+    }
+
+    request.ip().is_loopback()
         && matches!(request.host().as_str(), "localhost" | "127.0.0.1" | "[::1]" | "::1")
-        && ["forwarded", "x-forwarded-for", "x-forwarded-host", "cf-connecting-ip"]
+        && ["forwarded", "x-forwarded-for", "cf-connecting-ip"]
             .iter()
             .all(|name| request.header(*name).is_none())
 }

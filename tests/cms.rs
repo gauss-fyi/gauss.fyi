@@ -15,12 +15,21 @@ fn locked_app() -> Application {
 }
 
 fn local_app() -> Application {
-    // Exercise the local login redirect without touching a development database.
+    preview_app("local")
+}
+
+fn production_app() -> Application {
+    preview_app("production")
+}
+
+fn preview_app(environment: &'static str) -> Application {
+    // Exercise login redirects without touching a development database.
     app::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
-            ("APP_ENV", "local"),
-            ("APP_URL", "http://localhost:8100"),
+            ("APP_ENV", environment),
+            ("APP_URL", "https://gauss-worktree.pequod.dev"),
+            ("TRUSTED_PROXIES", ""),
             ("SESSION_DRIVER", "memory"),
             ("CACHE_STORE", "memory"),
             ("FEATURE_STORE", "memory"),
@@ -34,6 +43,7 @@ fn local_app() -> Application {
 async fn direct_local_editor_needs_no_token_and_mcp_stays_locked(app: Application) {
     let local = [127, 0, 0, 1];
     app.get("/admin/login")
+        .header("host", "localhost:8100")
         .with_ip(local)
         .await
         .assert_redirect_to("/admin");
@@ -45,7 +55,35 @@ async fn direct_local_editor_needs_no_token_and_mcp_stays_locked(app: Applicatio
 }
 
 #[laravel::test(app = local_app)]
-async fn proxied_and_remote_requests_still_need_a_login(app: Application) {
+async fn configured_dev_tunnel_skips_the_second_login_only_for_the_browser(app: Application) {
+    let proxy = [127, 0, 0, 1];
+    let host = "gauss-worktree.pequod.dev";
+    app.get("/admin/login")
+        .with_ip(proxy)
+        .header("x-forwarded-host", host)
+        .header("x-forwarded-for", "192.0.2.1")
+        .await
+        .assert_redirect_to("/admin");
+    app.post("/mcp")
+        .with_ip(proxy)
+        .header("x-forwarded-host", host)
+        .json(json!({}))
+        .await
+        .assert_status(StatusCode::UNAUTHORIZED);
+    app.get("/admin")
+        .with_ip(proxy)
+        .header("x-forwarded-host", "gauss-another.pequod.dev")
+        .await
+        .assert_redirect_to("/admin/login");
+    app.get("/admin")
+        .with_ip([192, 0, 2, 1])
+        .header("x-forwarded-host", host)
+        .await
+        .assert_redirect_to("/admin/login");
+}
+
+#[laravel::test(app = local_app)]
+async fn other_proxied_and_remote_requests_still_need_a_login(app: Application) {
     app.get("/admin")
         .with_ip([192, 0, 2, 1])
         .await
@@ -57,7 +95,17 @@ async fn proxied_and_remote_requests_still_need_a_login(app: Application) {
         .assert_redirect_to("/admin/login");
     app.get("/admin")
         .with_ip([127, 0, 0, 1])
+        .header("host", "localhost")
         .header("cf-connecting-ip", "192.0.2.1")
+        .await
+        .assert_redirect_to("/admin/login");
+}
+
+#[laravel::test(app = production_app)]
+async fn production_requires_login_even_with_the_same_preview_url(app: Application) {
+    app.get("/admin")
+        .with_ip([127, 0, 0, 1])
+        .header("x-forwarded-host", "gauss-worktree.pequod.dev")
         .await
         .assert_redirect_to("/admin/login");
 }

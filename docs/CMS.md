@@ -36,7 +36,7 @@ When a block declares allowed `slots`, saving an unknown `{{slot}}` is rejected 
 
 ## Authentication (`CMS_ADMIN_TOKEN`)
 
-With `APP_ENV=local`, open the app directly on `localhost` or a loopback address to edit without signing in. This access applies only to direct requests from the development machine. It does not create a signed-in session. The public tunnel still requires a login.
+With `APP_ENV=local`, you can edit on localhost or through the checkout’s Cloudflare Access preview without a separate CMS login. The trusted proxy must forward the exact Gauss preview hostname configured in `APP_URL`. Keep that hostname behind Access. Everyone admitted by its policies, including trusted networks, can edit. This access applies per request and creates no signed-in session.
 
 The browser login and `POST /mcp` share a secret token set via `CMS_ADMIN_TOKEN` in `.env` (managed via Ansible Vault on staging and production). An empty token disables token login and MCP access.
 

@@ -4,7 +4,7 @@ use laravel::config::Section;
 ///
 /// Both surfaces share a single bearer/login token (`CMS_ADMIN_TOKEN`), intended to be
 /// managed in Ansible Vault and injected into `.env` on deployment. When unset or blank,
-/// token login and MCP access are disabled. Direct local editing is independent of this token.
+/// token login and MCP access are disabled. Local browser editing is independent of this token.
 #[derive(Clone, Section)]
 pub struct Cms {
     #[env("CMS_ADMIN_TOKEN")]
