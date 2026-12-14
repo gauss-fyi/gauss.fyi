@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { Tex } from '@/components/math/Tex';
 import type { Example, Moments } from '@/lib/examples';
 
 interface Props {
+    children: ReactNode;
     example: Example;
     k: number;
     theory: Moments | undefined;
@@ -10,7 +12,7 @@ interface Props {
 }
 
 // The formula, its rules in words, and theory against the draws shown.
-export function MathCard({ example, k, theory, sample, format }: Props) {
+export function MathCard({ example, k, theory, sample, format, children }: Props) {
     const rows: [string, keyof Moments][] = [
         ['Mean', 'mean'],
         ['Standard deviation', 'sd'],
@@ -21,9 +23,7 @@ export function MathCard({ example, k, theory, sample, format }: Props) {
     return (
         <div className="flex flex-col gap-2 rounded-2xl bg-paper-2 px-4 py-3 text-[15px] text-ink-2">
             <Tex className="text-[17px] leading-relaxed text-ink">{example.formula(k)}</Tex>
-            {example.rules(k).map((rule) => (
-                <p key={rule}>{rule}</p>
-            ))}
+            {children}
             {theory && (
                 <table className="mt-1 w-full font-mono text-xs tabular-nums">
                     <caption className="sr-only">Theory compared with the {example.item.many} shown</caption>

@@ -139,7 +139,14 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                         theory={run.theory}
                         sample={run.sample}
                         format={(value) => run.format(value, example.digits + 1)}
-                    />
+                    >
+                        <LessonText name="measurement-source-error">
+                            Each source is off by any amount between −0.5″ and +0.5″. Every amount is equally likely.
+                        </LessonText>
+                        <LessonText name="measurement-combined-spread">
+                            The combined spread is √(<>{state.k}</> / 12) = <>{Math.sqrt(state.k / 12).toFixed(2)}</>″.
+                        </LessonText>
+                    </MathCard>
                 </div>
             ),
             controls: (

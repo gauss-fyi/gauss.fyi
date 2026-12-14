@@ -486,19 +486,38 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             modes={[
                                 {
                                     key: true,
-                                    title: `Line fixed: df = n − 2 = ${n - 2}`,
+                                    title: (
+                                        <LessonText as="span" name="freedom-line-fixed-title">
+                                            Line fixed: df = n − 2 = <>{n - 2}</>
+                                        </LessonText>
+                                    ),
                                     lines: [
-                                        'Two data points are not free to vary.',
-                                        `Drag any ${critter.one} up or down except the locked ones.`,
-                                        `The locked ${critter.many} move in a deterministic way, so the intercept and slope stay put.`,
+                                        <LessonText as="span" name="freedom-line-fixed-line-1">
+                                            Two data points are not free to vary.
+                                        </LessonText>,
+                                        <LessonText as="span" name="freedom-line-fixed-line-2">
+                                            Drag any <>{critter.one}</> up or down except the locked ones.
+                                        </LessonText>,
+                                        <LessonText as="span" name="freedom-line-fixed-line-3">
+                                            The locked <>{critter.many}</> move in a deterministic way, so the intercept
+                                            and slope stay put.
+                                        </LessonText>,
                                     ],
                                 },
                                 {
                                     key: false,
-                                    title: `Line free: df = n = ${n}`,
+                                    title: (
+                                        <LessonText as="span" name="freedom-line-free-title">
+                                            Line free: df = n = <>{n}</>
+                                        </LessonText>
+                                    ),
                                     lines: [
-                                        `All ${n} data points are free to vary.`,
-                                        `Drag any ${critter.one} in any direction, and the line is re-estimated.`,
+                                        <LessonText as="span" name="freedom-line-free-line-1">
+                                            All <>{n}</> data points are free to vary.
+                                        </LessonText>,
+                                        <LessonText as="span" name="freedom-line-free-line-2">
+                                            Drag any <>{critter.one}</> in any direction, and the line is re-estimated.
+                                        </LessonText>,
                                     ],
                                 },
                             ]}
@@ -715,22 +734,48 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                 modes={[
                     {
                         key: true,
-                        title: `Mean fixed: df = n − 1 = ${n - 1}`,
+                        title: (
+                            <LessonText as="span" name="freedom-mean-fixed-title">
+                                Mean fixed: df = n − 1 = <>{n - 1}</>
+                            </LessonText>
+                        ),
                         lines: [
-                            'One data point is not free to vary.',
-                            `Drag any ${critter.one} except the locked one.`,
-                            `The locked ${critter.one} moves in a deterministic way, because it is not free to vary.`,
-                            `Double-click any ${critter.one} to make it the locked one.`,
-                            `Drag the mean, or type a new one, and the locked ${critter.one} follows.`,
+                            <LessonText as="span" name="freedom-mean-fixed-line-1">
+                                One data point is not free to vary.
+                            </LessonText>,
+                            <LessonText as="span" name="freedom-mean-fixed-line-2">
+                                Drag any <>{critter.one}</> except the locked one.
+                            </LessonText>,
+                            <LessonText as="span" name="freedom-mean-fixed-line-3">
+                                The locked <>{critter.one}</> moves in a deterministic way, because it is not free to
+                                vary.
+                            </LessonText>,
+                            <LessonText as="span" name="freedom-mean-fixed-line-4">
+                                Double-click any <>{critter.one}</> to make it the locked one.
+                            </LessonText>,
+                            <LessonText as="span" name="freedom-mean-fixed-line-5">
+                                Drag the mean, or type a new one, and the locked <>{critter.one}</> follows.
+                            </LessonText>,
                         ],
                     },
                     {
                         key: false,
-                        title: `Mean free: df = n = ${n}`,
+                        title: (
+                            <LessonText as="span" name="freedom-mean-free-title">
+                                Mean free: df = n = <>{n}</>
+                            </LessonText>
+                        ),
                         lines: [
-                            `All ${n} data points are free to vary.`,
-                            `Drag any ${critter.one}, and the mean moves deterministically as a result of the data.`,
-                            'You cannot move the mean while it is free.',
+                            <LessonText as="span" name="freedom-mean-free-line-1">
+                                All <>{n}</> data points are free to vary.
+                            </LessonText>,
+                            <LessonText as="span" name="freedom-mean-free-line-2">
+                                Drag any <>{critter.one}</>, and the mean moves deterministically as a result of the
+                                data.
+                            </LessonText>,
+                            <LessonText as="span" name="freedom-mean-free-line-3">
+                                You cannot move the mean while it is free.
+                            </LessonText>,
                         ],
                     },
                 ]}

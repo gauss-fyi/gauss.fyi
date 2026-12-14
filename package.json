@@ -2,7 +2,11 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "predev": "npm run build:wasm:dev",
+        "lessons:build": "node --experimental-strip-types --no-warnings scripts/lesson-blocks.mjs",
+        "lessons:check": "npm run lessons:build -- --check",
+        "predev": "npm run lessons:build && npm run build:wasm:dev",
+        "prebuild": "npm run lessons:build",
+        "prebuild:ssr": "npm run lessons:build",
         "dev": "concurrently --kill-others --names server,queue,wasm,vite --prefix-colors blue,green,yellow,magenta \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:wasm\" \"npm run dev:vite\"",
         "dev:server": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run -- migrate --force --no-interaction && cargo run\"",
         "dev:queue": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --quiet -- queue:work\"",

@@ -141,15 +141,32 @@ export function SpreadWalkthrough({ state, update }: Props) {
     // with its sort button.
     const rowsChart = (squared: boolean, band?: { spread: number; label: string }) => (
         <Field
-            editKey={band ? 'sd-band' : squared ? 'squared-deviations' : 'deviations'}
             heading={
-                band
-                    ? 'One standard deviation on either side of the mean'
-                    : squared
-                      ? 'Squared deviations'
-                      : 'Deviations from the mean'
+                band ? (
+                    <LessonText as="span" name="heading-sd-band">
+                        One standard deviation on either side of the mean
+                    </LessonText>
+                ) : squared ? (
+                    <LessonText as="span" name="heading-squared-deviations">
+                        Squared deviations
+                    </LessonText>
+                ) : (
+                    <LessonText as="span" name="heading-deviations">
+                        Deviations from the mean
+                    </LessonText>
+                )
             }
-            hint={band ? undefined : `Select any point to ${squared ? 'square' : 'calculate'} its deviation.`}
+            hint={
+                band ? undefined : squared ? (
+                    <LessonText as="span" name="hint-squared-deviations">
+                        Select any point to square its deviation.
+                    </LessonText>
+                ) : (
+                    <LessonText as="span" name="hint-deviations">
+                        Select any point to calculate its deviation.
+                    </LessonText>
+                )
+            }
         >
             <DeviationChart
                 sorted={sortRows}

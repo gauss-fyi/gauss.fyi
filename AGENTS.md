@@ -34,6 +34,11 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Editable lesson content
+
+- Every lesson must expose its text blocks in the full editor and the inline popup before anyone edits it. Register new walkthroughs in `scripts/lesson-blocks.mjs`. Use `LessonText` with a stable, unique name for each paragraph, heading and list item. Give `Field` an `editKey` for its heading and hint. Wrap each live expression in a fragment so the editor preserves its position as a slot.
+- Run `npm run lessons:build` after changing lesson text and commit `resources/lesson-blocks.json` with the source. Both frontend builds regenerate the catalog. Run `npm run lessons:check` and `cargo test --test cms` to verify the editor sees the blocks.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:

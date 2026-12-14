@@ -40,7 +40,6 @@ export interface Example {
     item: { one: string; many: string };
     part: { one: string; many: string };
     formula: (k: number) => string;
-    rules: (k: number) => string[];
 }
 
 // Height for adult women: a mean of 163 cm (women in Italy, silventoinen2003),
@@ -120,10 +119,6 @@ export const EXAMPLES: Example[] = [
         part: { one: 'variant', many: 'variants' },
         formula: (k) =>
             String.raw`\text{height} = ${HEIGHT.mean} + \text{variant}_1 + \cdots + \text{variant}_{${k.toLocaleString()}} + \text{environment}`,
-        rules: (k) => [
-            `Each copy of a variant adds or subtracts ${formatEffect(perCopyEffect(k))} with equal chance.`,
-            `Environment adds normal variation with a standard deviation of ${HEIGHT.environmentSd.toFixed(1)} cm.`,
-        ],
     },
     {
         id: 'measurement',
@@ -150,10 +145,6 @@ export const EXAMPLES: Example[] = [
         item: { one: 'sighting', many: 'sightings' },
         part: { one: 'error', many: 'errors' },
         formula: (k) => String.raw`\text{error} = e_1 + \cdots + e_{${k}}`,
-        rules: (k) => [
-            'Each source is off by any amount between −0.5″ and +0.5″. Every amount is equally likely.',
-            `The combined spread is √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
-        ],
     },
     {
         id: 'diffusion',
@@ -179,10 +170,6 @@ export const EXAMPLES: Example[] = [
         item: { one: 'particle', many: 'particles' },
         part: { one: 'step', many: 'steps' },
         formula: (k) => String.raw`\text{position} = \text{step}_1 + \cdots + \text{step}_{${k}}`,
-        rules: (k) => [
-            'Each step moves a particle up to 1 mm left or right. Every distance is equally likely.',
-            `The spread grows with the square root of time: 0.58 × √${k} = ${Math.sqrt(k / 3).toFixed(2)} mm.`,
-        ],
     },
 ];
 

@@ -1,7 +1,8 @@
-import { Children, Fragment, isValidElement, useContext, type ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Tex } from '@/components/math/Tex';
 import { Editing, EditText } from './EditText';
-import { InlineProse, type ProseSlots } from './Prose';
+import { lessonTemplate } from '@/lib/lessonTemplate';
+import { InlineProse } from './Prose';
 
 interface Props {
     name: string;
@@ -18,35 +19,7 @@ export function LessonText({ name, as: Tag = 'p', className, children }: Props) 
     const stored = page?.blocks[key]?.body;
     if (!open && !stored) return <Tag className={className}>{children}</Tag>;
 
-    const slots: ProseSlots = {};
-    let source = '';
-    let index = 0;
-    // Field headings may group the whole sentence in a fragment.
-    const parts =
-        isValidElement<{ children: ReactNode }>(children) && children.type === Fragment
-            ? children.props.children
-            : children;
-    Children.forEach(parts, (child) => {
-        if (typeof child === 'string') {
-            source += child;
-        } else if (
-            isValidElement<{ children?: ReactNode }>(child) &&
-            child.type === 'strong' &&
-            typeof child.props.children === 'string'
-        ) {
-            source += '**' + child.props.children + '**';
-        } else if (
-            isValidElement<{ children?: ReactNode }>(child) &&
-            child.type === Tex &&
-            typeof child.props.children === 'string'
-        ) {
-            source += '$' + child.props.children + '$';
-        } else {
-            const slot = 'value' + ++index;
-            slots[slot] = child;
-            source += '{{' + slot + '}}';
-        }
-    });
+    const { source, slots } = lessonTemplate(children, Tex);
     return (
         <Tag className={className}>
             {stored ? <InlineProse text={stored} slots={slots} /> : children}

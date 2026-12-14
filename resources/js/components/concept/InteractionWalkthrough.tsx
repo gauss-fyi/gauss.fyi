@@ -246,7 +246,12 @@ export function InteractionWalkthrough({ state, update, model, seed }: Props) {
                                 : undefined
                         }
                     />
-                    <ReproduceAnalysis example="blood-pressure" />
+                    <ReproduceAnalysis example="blood-pressure">
+                        <LessonText name="reproduce-blood-pressure" className="mt-2">
+                            Fit both models to the full sample and compare the differences at ages 30, 50, and 70. Each
+                            ZIP includes the data, a script, and instructions.
+                        </LessonText>
+                    </ReproduceAnalysis>
                 </Figure>
             ),
         },

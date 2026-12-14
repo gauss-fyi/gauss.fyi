@@ -759,7 +759,12 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                             />
                         </>
                     )}
-                    <ReproduceAnalysis example="o-ring-data" />
+                    <ReproduceAnalysis example="o-ring-data">
+                        <LessonText name="reproduce-o-ring-data" className="mt-2">
+                            Fit the logistic regression and calculate the probability of distress at three temperatures.
+                            Each ZIP includes the data, a script, and instructions.
+                        </LessonText>
+                    </ReproduceAnalysis>
                 </div>
             ),
         },

@@ -94,6 +94,9 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+            - name: Check editable lesson blocks
+              run: npm run lessons:check
+
             - name: Typecheck
               run: npm run types:check
 

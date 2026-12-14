@@ -6,6 +6,7 @@ import { Bean, GenePairs } from '@/components/viz/GenePairs';
 import { PersonFigure } from '@/components/viz/PersonFigure';
 import { HEIGHT, formatEffect, perCopyEffect } from '@/lib/examples';
 
+import { LessonText } from './LessonText';
 import { MathCard } from './MathCard';
 import { CountControl, HAND_SIZING, HandControls, KControl, PileFigure, PlayControls, usePileSteps } from './pile';
 import { type Step, Walkthrough } from './Walkthrough';
@@ -199,7 +200,16 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         theory={run.theory}
                         sample={run.sample}
                         format={(value) => run.format(value, example.digits + 1)}
-                    />
+                    >
+                        <LessonText name="genetics-copy-effect">
+                            Each copy of a variant adds or subtracts <>{formatEffect(perCopyEffect(variants))}</> with
+                            equal chance.
+                        </LessonText>
+                        <LessonText name="genetics-environment-effect">
+                            Environment adds normal variation with a standard deviation of{' '}
+                            <>{HEIGHT.environmentSd.toFixed(1)}</> cm.
+                        </LessonText>
+                    </MathCard>
                 </div>
             ),
             controls: (

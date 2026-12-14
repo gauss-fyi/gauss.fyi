@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
+
 export interface Mode<K> {
     key: K;
-    title: string;
+    title: ReactNode;
     // What can and can't move in this mode, one short line each.
-    lines: readonly string[];
+    lines: readonly ReactNode[];
 }
 
 interface Props<K> {
@@ -27,8 +29,11 @@ export function ModeCards<K extends string | boolean>({ label, modes, active, on
                         role="radio"
                         aria-checked={isActive}
                         tabIndex={isActive ? 0 : -1}
-                        onClick={() => onSelect(mode.key)}
+                        onClick={(event) => {
+                            if (!(event.target as Element).closest('button, a')) onSelect(mode.key);
+                        }}
                         onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget) return;
                             if (event.key !== ' ' && event.key !== 'Enter') return;
                             event.preventDefault();
                             onSelect(mode.key);
@@ -41,8 +46,8 @@ export function ModeCards<K extends string | boolean>({ label, modes, active, on
                     >
                         <span className={`font-semibold ${isActive ? 'text-ink' : ''}`}>{mode.title}</span>
                         <ul className="flex list-disc flex-col gap-1 pl-5">
-                            {mode.lines.map((line) => (
-                                <li key={line}>{line}</li>
+                            {mode.lines.map((line, index) => (
+                                <li key={index}>{line}</li>
                             ))}
                         </ul>
                     </div>
