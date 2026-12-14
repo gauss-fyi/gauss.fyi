@@ -13,6 +13,7 @@ import { useStats } from '@/hooks/useStats';
 import type { Stats } from '@/lib/stats';
 import {
     MAX_SAMPLES,
+    MAX_TRIALS,
     TRIAL_SD,
     TRIAL_SIZE,
     compareTrials,
@@ -31,6 +32,7 @@ const fixed = (v: number) => v.toFixed(3);
 function SamplingControls({ state, update }: StudentProps) {
     const { step } = state;
     const trial = step === 0;
+    const limit = trial ? MAX_TRIALS : MAX_SAMPLES;
     const single = step === 2;
     const unit = trial ? 'trial' : 'sample';
     const count = trial ? state.trials : state.count;
@@ -39,19 +41,19 @@ function SamplingControls({ state, update }: StudentProps) {
     const reduced = usePrefersReducedMotion();
     useEffect(() => {
         if (!playing) return;
-        if (count >= MAX_SAMPLES || reduced) {
+        if (count >= limit || reduced) {
             setPlaying(false);
             return;
         }
         const timer = window.setTimeout(
-            () => update({ [key]: Math.min(MAX_SAMPLES, count + Math.ceil(count / 16)) }),
-            count < 8 ? 220 : 50,
+            () => update({ [key]: Math.min(limit, count + Math.ceil(count / 16)) }),
+            count < (trial ? 16 : 8) ? 220 : 50,
         );
         return () => window.clearTimeout(timer);
-    }, [count, playing, reduced, update, key]);
+    }, [count, playing, reduced, update, key, limit, trial]);
     const change = (count: number) => {
         setPlaying(false);
-        update({ [key]: Math.min(count, MAX_SAMPLES) });
+        update({ [key]: Math.min(count, limit) });
     };
     return (
         <div className={row}>
@@ -59,18 +61,18 @@ function SamplingControls({ state, update }: StudentProps) {
                 <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={count === MAX_SAMPLES}
-                    onClick={() => (reduced ? change(MAX_SAMPLES) : setPlaying(!playing))}
+                    disabled={count === limit}
+                    onClick={() => (reduced ? change(limit) : setPlaying(!playing))}
                 >
                     {reduced ? 'Show all' : playing ? 'Pause' : 'Play'}
                 </button>
             )}
-            {(single ? [1] : trial ? [1, 10, 100, 1000, 10000] : [1, 100, 1000, 10000]).map((amount) => (
+            {(single ? [1] : trial ? [1, 10, 100, 1000, 10000, 100000] : [1, 100, 1000, 10000]).map((amount) => (
                 <button
                     type="button"
                     key={amount}
                     className={single ? 'btn btn-primary' : 'btn btn-sm'}
-                    disabled={count === MAX_SAMPLES}
+                    disabled={count === limit}
                     onClick={() => change(count + amount)}
                 >
                     {single ? 'Next sample' : amount === 1 ? `Add 1 ${unit}` : `Add ${amount.toLocaleString('en-US')}`}
@@ -88,19 +90,20 @@ function SamplingControls({ state, update }: StudentProps) {
 
 function TrialResults({ state, stats }: { state: StudentProps['state']; stats: Stats }) {
     const { patients: n, seed, trials, trialSd } = state;
-    const target = Math.min(MAX_SAMPLES, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
+    const target = Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
     const { values, received, error } = useDraws({ kind: 'normal-stats', sampleSize: n }, target, seed);
     const limits = useMemo(() => cutoffs(stats, n - 1), [stats, n]);
+    const shown = Math.min(received, trials);
     const results = useMemo(
-        () => (received >= trials ? compareTrials(values, trials, n, trialSd, limits) : null),
-        [values, received, trials, n, trialSd, limits],
+        () => (shown ? compareTrials(values, shown, n, trialSd, limits) : null),
+        [values, shown, n, trialSd, limits],
     );
     if (error) return <div role="alert">{error}</div>;
     if (!results) return <div role="status">Drawing trials…</div>;
     return (
         <TrialIntervals
             {...results}
-            count={trials}
+            count={shown}
             expected={[tailAreas(stats, n - 1, limits[0])[1], 0.05]}
             df={n - 1}
         />
@@ -145,7 +148,9 @@ function ClinicalTrial({ state, update }: StudentProps) {
                 </LessonText>
                 {stats && <TrialResults key={patients} stats={stats} state={state} />}
                 <LessonText name="trial-count-key" className="mt-2 text-center text-xs text-ink-2">
-                    The graphs show up to the last 16 trials. The percentages use all the trials.
+                    The newest intervals appear at the top. Below, we group all trials by their mean difference. Red
+                    shows the false positives. Arrows mark intervals that extend beyond the graph. The end bins include
+                    means beyond the axis limits.
                 </LessonText>
             </div>
             <LessonText as="h3" name="trial-cutoffs" className="font-bold text-ink">

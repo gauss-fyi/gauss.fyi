@@ -397,7 +397,7 @@
         {
             "key": "inline-trial-count-key",
             "kind": "Text",
-            "body": "The graphs show up to the last 16 trials. The percentages use all the trials."
+            "body": "The newest intervals appear at the top. Below, we group all trials by their mean difference. Red shows the false positives. Arrows mark intervals that extend beyond the graph. The end bins include means beyond the axis limits."
         },
         {
             "key": "inline-trial-cutoffs",

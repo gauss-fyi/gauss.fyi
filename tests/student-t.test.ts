@@ -40,6 +40,11 @@ test('shared trials keep their parameters and old links still open sampling erro
     expect(parseStudentState(undefined, true).step).toBe(0);
 });
 
+test('shared trials can reach one million and stop there', () => {
+    expect(parseStudentState({ trials: 999_999 }, true).trials).toBe(999_999);
+    expect(parseStudentState({ trials: 1_000_001 }, true).trials).toBe(1_000_000);
+});
+
 test('under the null both tails count as false positives on matched trials', () => {
     // At n=4 the standard error is 5. The normal interval excludes zero at ±12, the t interval does not.
     const rows = Float64Array.of(-1.2, 1, 0, 1, 1.2, 1);
@@ -54,5 +59,15 @@ test('error counts include older trials and touching zero does not reject', () =
     const rows = new Float64Array(200).fill(1);
     const { methods } = compareTrials(rows, 100, 4, 10, [1.96, 2]);
     expect(methods.map((m) => m.errors)).toEqual([100, 0]);
-    expect(methods[0].intervals[0].number).toBe(85);
+    expect(methods[0].intervals[0].number).toBe(93);
+});
+
+test('the piles keep all trials on the same axis and group misses in both tails', () => {
+    const rows = Float64Array.of(-10, 1, -1.2, 1, 0, 1, 1.2, 1, 10, 1);
+    const { span, totals, methods } = compareTrials(rows, 5, 4, 10, [1.96, 3.182]);
+    expect(span).toBe(compareTrials(rows, 1, 4, 10, [1.96, 3.182]).span);
+    expect(totals[0]).toBe(1);
+    expect(totals.at(-1)).toBe(1);
+    expect(totals.reduce((a, b) => a + b)).toBe(5);
+    expect(methods.map((m) => m.misses.reduce((a, b) => a + b))).toEqual([4, 2]);
 });

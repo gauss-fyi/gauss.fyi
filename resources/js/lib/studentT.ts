@@ -6,6 +6,7 @@ export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
 export const TRIAL_SIZE = { ...SAMPLE_SIZE, step: 2 };
 export const TRIAL_SD = { min: 1, max: 30, step: 1 };
 export const MAX_SAMPLES = 50_000;
+export const MAX_TRIALS = 1_000_000;
 
 export const studentDefaults = {
     step: 0,
@@ -45,7 +46,7 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
         n: SAMPLE_SIZE,
         count: { min: 1, max: MAX_SAMPLES, step: 1 },
         patients: TRIAL_SIZE,
-        trials: { min: 1, max: MAX_SAMPLES, step: 1 },
+        trials: { min: 1, max: MAX_TRIALS, step: 1 },
         trialSd: TRIAL_SD,
         seed: { min: 0, max: 0xffffffff, step: 1 },
         statistic: toggle,
@@ -93,25 +94,37 @@ export interface TrialInterval {
     rejects: boolean;
 }
 
-export const VISIBLE_TRIALS = 16;
+export const VISIBLE_TRIALS = 8;
+const TRIAL_BINS = 33;
 
 // The worker returns the mean and sample variance of standard normal draws.
 // Under the null, both tests use the same zero-centered draws and estimated SE.
 export function compareTrials(rows: Float64Array, count: number, n: number, sd: number, cutoffs: number[]) {
-    const methods = cutoffs.map((cutoff) => ({ cutoff, errors: 0, intervals: [] as TrialInterval[] }));
-    let extent = 0;
+    const methods = cutoffs.map((cutoff) => ({
+        cutoff,
+        errors: 0,
+        intervals: [] as TrialInterval[],
+        misses: new Uint32Array(TRIAL_BINS),
+    }));
+    const totals = new Uint32Array(TRIAL_BINS);
+    // Keep both panels on the same scale throughout playback, including rare draws in the end bins.
+    const span = (4 * sd) / Math.sqrt(n);
     for (let i = 0; i < count; i++) {
         const mean = sd * rows[2 * i];
         const se = sd * Math.sqrt(rows[2 * i + 1] / n);
+        const bin = Math.max(0, Math.min(TRIAL_BINS - 1, Math.floor((0.5 + mean / (2 * span)) * TRIAL_BINS)));
+        totals[bin]++;
         for (const method of methods) {
             const half = method.cutoff * se;
             const rejects = Math.abs(mean) > half;
-            if (rejects) method.errors++;
+            if (rejects) {
+                method.errors++;
+                method.misses[bin]++;
+            }
             if (i >= count - VISIBLE_TRIALS) {
                 method.intervals.push({ number: i + 1, mean, half, rejects });
-                extent = Math.max(extent, Math.abs(mean) + half);
             }
         }
     }
-    return { methods, span: Math.max(5, Math.ceil(extent / 5) * 5) };
+    return { methods, span, totals };
 }
