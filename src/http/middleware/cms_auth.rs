@@ -7,15 +7,30 @@ use crate::config::cms::Cms;
 
 pub const CMS_SESSION_KEY: &str = "cms_authenticated";
 
-/// Returns whether the current browser session has authenticated with `CMS_ADMIN_TOKEN`.
-pub fn is_editor_session(session: &Session) -> bool {
-    session.get::<bool>(CMS_SESSION_KEY).unwrap_or(false)
+/// Only direct requests on the development machine can bypass the browser login.
+/// A public tunnel also reaches the app through a loopback proxy.
+pub fn is_local_editor(request: &Request) -> bool {
+    laravel::config().app.env.is_local()
+        && request.ip().is_loopback()
+        && matches!(request.host().as_str(), "localhost" | "127.0.0.1" | "[::1]" | "::1")
+        && ["forwarded", "x-forwarded-for", "x-forwarded-host", "cf-connecting-ip"]
+            .iter()
+            .all(|name| request.header(*name).is_none())
+}
+
+pub fn is_editor(request: &Request) -> bool {
+    is_local_editor(request)
+        || request
+            .session()
+            .ok()
+            .and_then(|s| s.get::<bool>(CMS_SESSION_KEY))
+            .unwrap_or(false)
 }
 
 /// Redirects unauthenticated browsers on `/admin` routes to `/admin/login`.
 #[middleware]
-pub async fn require_cms_session(session: Session, request: Request, next: Next) -> laravel::Result<Response> {
-    if !is_editor_session(&session) {
+pub async fn require_cms_session(request: Request, next: Next) -> laravel::Result<Response> {
+    if !is_editor(&request) {
         return Ok(Redirect::to("/admin/login").into_response());
     }
 

@@ -14,6 +14,63 @@ fn locked_app() -> Application {
     app::testing::configure().with_env("CMS_ADMIN_TOKEN", "").create()
 }
 
+fn local_app() -> Application {
+    // Exercise the local login redirect without touching a development database.
+    app::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([
+            ("APP_ENV", "local"),
+            ("APP_URL", "http://localhost:8100"),
+            ("SESSION_DRIVER", "memory"),
+            ("CACHE_STORE", "memory"),
+            ("FEATURE_STORE", "memory"),
+            ("CMS_ADMIN_TOKEN", ""),
+            ("INERTIA_SSR", "false"),
+        ])
+        .create()
+}
+
+#[laravel::test(app = local_app)]
+async fn direct_local_editor_needs_no_token_and_mcp_stays_locked(app: Application) {
+    let local = [127, 0, 0, 1];
+    app.get("/admin/login")
+        .with_ip(local)
+        .await
+        .assert_redirect_to("/admin");
+    app.post("/mcp")
+        .with_ip(local)
+        .json(json!({}))
+        .await
+        .assert_status(StatusCode::UNAUTHORIZED);
+}
+
+#[laravel::test(app = local_app)]
+async fn proxied_and_remote_requests_still_need_a_login(app: Application) {
+    app.get("/admin")
+        .with_ip([192, 0, 2, 1])
+        .await
+        .assert_redirect_to("/admin/login");
+    app.get("/admin")
+        .with_ip([127, 0, 0, 1])
+        .header("host", "preview.example.org")
+        .await
+        .assert_redirect_to("/admin/login");
+    app.get("/admin")
+        .with_ip([127, 0, 0, 1])
+        .header("cf-connecting-ip", "192.0.2.1")
+        .await
+        .assert_redirect_to("/admin/login");
+}
+
+#[laravel::test(app = locked_app)]
+async fn loopback_alone_does_not_unlock_other_environments(app: Application) {
+    app.get("/admin")
+        .with_ip([127, 0, 0, 1])
+        .header("host", "localhost")
+        .await
+        .assert_redirect_to("/admin/login");
+}
+
 #[laravel::test(app = cms_app)]
 async fn admin_routes_require_a_valid_token_session(app: Application) {
     app.get("/admin").await.assert_redirect_to("/admin/login");

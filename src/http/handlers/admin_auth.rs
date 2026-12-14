@@ -4,7 +4,7 @@ use laravel::inertia::{self, props};
 use laravel::prelude::*;
 
 use crate::config::cms::Cms;
-use crate::http::middleware::{CMS_SESSION_KEY, is_editor_session};
+use crate::http::middleware::{CMS_SESSION_KEY, is_editor};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -14,8 +14,8 @@ pub struct AdminLoginInput {
 }
 
 /// Shows the token login screen for `/admin`.
-pub async fn create(cms: Section<Cms>, session: Session) -> Response {
-    if is_editor_session(&session) {
+pub async fn create(cms: Section<Cms>, request: Request) -> Response {
+    if is_editor(&request) {
         return Redirect::to("/admin").into_response();
     }
 

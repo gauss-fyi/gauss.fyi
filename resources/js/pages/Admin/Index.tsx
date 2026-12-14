@@ -26,6 +26,7 @@ interface SeriesOverview {
 interface Props {
     series: SeriesOverview[];
     sitePages: PageOverview[];
+    localEditor: boolean;
 }
 
 interface FlashProps {
@@ -33,7 +34,7 @@ interface FlashProps {
     error?: string | null;
 }
 
-export default function AdminIndex({ series, sitePages }: Props) {
+export default function AdminIndex({ series, sitePages, localEditor }: Props) {
     const { status, error } = usePage().props as FlashProps;
 
     const [pendingSlug, setPendingSlug] = useState<string | null>(null);
@@ -64,9 +65,11 @@ export default function AdminIndex({ series, sitePages }: Props) {
                             <code className="font-mono text-xs text-ink">POST /mcp</code> with your Bearer token.
                         </p>
                     </div>
-                    <button type="button" onClick={signOut} className="btn">
-                        Sign out
-                    </button>
+                    {!localEditor && (
+                        <button type="button" onClick={signOut} className="btn">
+                            Sign out
+                        </button>
+                    )}
                 </div>
 
                 {status && (

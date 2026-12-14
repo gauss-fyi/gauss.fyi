@@ -6,7 +6,7 @@ use laravel::url;
 
 use crate::cms;
 use crate::features;
-use crate::http::middleware::is_editor_session;
+use crate::http::middleware::is_editor;
 use crate::models::{Concept, Section, summarize_tags};
 use crate::seo;
 
@@ -105,8 +105,8 @@ pub async fn index() -> laravel::Result<Page> {
 }
 
 // The page settles on its first simulation's URL, so that URL is canonical.
-pub async fn show(concept: Concept, session: Session, Query(query): Query<DraftQuery>) -> laravel::Result<Page> {
-    let previewing_draft = is_editor_session(&session) && query.draft.as_deref() == Some("1");
+pub async fn show(concept: Concept, Query(query): Query<DraftQuery>, request: Request) -> laravel::Result<Page> {
+    let previewing_draft = is_editor(&request) && query.draft.as_deref() == Some("1");
     laravel::abort_if(
         !previewing_draft && !features::is_topic_enabled(&concept.slug).await?,
         404,

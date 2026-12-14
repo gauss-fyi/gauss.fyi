@@ -6,7 +6,7 @@ use serde::Deserialize;
 use crate::cms;
 use crate::features;
 use crate::http::handlers::concepts::DraftQuery;
-use crate::http::middleware::is_editor_session;
+use crate::http::middleware::is_editor;
 use crate::models::Concept;
 
 #[derive(Deserialize)]
@@ -18,10 +18,10 @@ pub struct SimulationParams {
 pub async fn show(
     concept: Concept,
     Params(params): Params<SimulationParams>,
-    session: Session,
     Query(query): Query<DraftQuery>,
+    request: Request,
 ) -> laravel::Result<Page> {
-    let previewing_draft = is_editor_session(&session) && query.draft.as_deref() == Some("1");
+    let previewing_draft = is_editor(&request) && query.draft.as_deref() == Some("1");
     laravel::abort_if(
         !previewing_draft && !features::is_topic_enabled(&concept.slug).await?,
         404,

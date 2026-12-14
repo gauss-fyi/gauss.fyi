@@ -36,7 +36,9 @@ When a block declares allowed `slots`, saving an unknown `{{slot}}` is rejected 
 
 ## Authentication (`CMS_ADMIN_TOKEN`)
 
-Both `/admin` and `POST /mcp` share a single secret token set via `CMS_ADMIN_TOKEN` in `.env` (managed via Ansible Vault on staging and production). When `CMS_ADMIN_TOKEN` is unset or empty, both surfaces reject every request.
+With `APP_ENV=local`, open the app directly on `localhost` or a loopback address to edit without signing in. This access applies only to direct requests from the development machine. It does not create a signed-in session. The public tunnel still requires a login.
+
+The browser login and `POST /mcp` share a secret token set via `CMS_ADMIN_TOKEN` in `.env` (managed via Ansible Vault on staging and production). An empty token disables token login and MCP access.
 
 - **Web editor (`/admin`):** Sign in at `/admin/login` with `CMS_ADMIN_TOKEN`. Authenticated sessions can preview unpublished drafts on any page (including hidden series) by appending `?draft=1`.
 - **MCP endpoint (`POST /mcp`):** Stateless Streamable HTTP JSON-RPC 2.0 endpoint authenticated via `Authorization: Bearer <CMS_ADMIN_TOKEN>`.

@@ -70,7 +70,7 @@ pub struct VisibilityForm {
 }
 
 /// Lists every series and its sub-pages with draft status and production visibility toggles.
-pub async fn index() -> laravel::Result<Page> {
+pub async fn index(request: Request) -> laravel::Result<Page> {
     let series = cms::list_series().await?;
     let site_pages = cms::list_site_pages().await?;
     head::merge(
@@ -81,7 +81,7 @@ pub async fn index() -> laravel::Result<Page> {
 
     Ok(inertia::render(
         "Admin/Index",
-        props! { series, sitePages => site_pages },
+        props! { series, sitePages => site_pages, localEditor => crate::http::middleware::is_local_editor(&request) },
     ))
 }
 
