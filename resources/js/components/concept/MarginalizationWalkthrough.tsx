@@ -29,6 +29,7 @@ import {
     odds,
 } from '@/lib/marginal';
 
+import { LessonText } from './LessonText';
 import {
     Card,
     Chips,
@@ -164,9 +165,9 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
             figure: (
                 <div className="flex flex-col gap-4">
                     <AgeDots study={study} selected={person} onSelect={select} />
-                    <p className="text-[15px] text-ink-2">
-                        {who} is {description}.
-                    </p>
+                    <LessonText name="marginalization-is" className="text-[15px] text-ink-2">
+                        <>{who}</> is <>{description}</>.
+                    </LessonText>
                     <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
                         <div className="flex flex-col gap-3">
                             <TruthTable truth={truth} onChange={(next) => update({ truth: next })} />
@@ -231,11 +232,15 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                 <div className="flex flex-col gap-4">
                     <JointTable groups={groups} variable={grouping.variable} n={n} />
                     <Card>
-                        <p>Summing the joint distribution of recovery (Y) and {grouping.symbol} (Z) over Z:</p>
+                        <LessonText name="marginalization-summing-the-joint-distribution-of">
+                            Summing the joint distribution of recovery (Y) and <>{grouping.symbol}</> (Z) over Z:
+                        </LessonText>
                         <Formula>
                             {String.raw`P(Y=1) = \sum_z P(Y=1,\,Z=z) = ${groups.map((group) => tex(group.recovered / n, 3)).join(' + ')} = ${tex(recovered / n, 3)}`}
                         </Formula>
-                        <p>The same sum written with conditional probabilities:</p>
+                        <LessonText name="marginalization-the-same-sum-written-with">
+                            The same sum written with conditional probabilities:
+                        </LessonText>
                         <Formula>
                             {String.raw`P(Y=1) = \sum_z P(Y=1 \mid Z=z)\,P(Z=z) = ${groups.map((group) => String.raw`${tex(group.recovered / group.people, 3)} \times ${tex(group.people / n, 3)}`).join(' + ')} = ${tex(recovered / n, 3)}`}
                         </Formula>
@@ -247,10 +252,10 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
 
         if (!analysis) {
             const notice = (
-                <p>
+                <LessonText name="marginalization-the-model-cannot-be-fit">
                     The model cannot be fit to these data because a term is the same for everyone. Click “New data” in
                     the first step to simulate another set of people.
-                </p>
+                </LessonText>
             );
 
             return [
@@ -304,10 +309,13 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                 <div className="flex flex-col gap-4">
                     <CoefficientTable truth={truth} fit={fit} />
                     {!fit.converged && (
-                        <p className="text-[14px] text-ink-2">
-                            The estimates had not converged after {fit.iterations} iterations because one predictor
+                        <LessonText
+                            name="marginalization-the-estimates-had-not-converged"
+                            className="text-[14px] text-ink-2"
+                        >
+                            The estimates had not converged after <>{fit.iterations}</> iterations because one predictor
                             completely separates the people who recovered from those who did not.
-                        </p>
+                        </LessonText>
                     )}
                     <RiskCurves
                         coefficients={b}
@@ -365,25 +373,31 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         ]}
                     />
                     <Card>
-                        <p>
-                            {who} has age {age} and female = {female}. The numbers shown are rounded. The calculations
-                            use the unrounded values.
-                        </p>
-                        <p className="font-semibold text-ink">Treatment set to 0</p>
+                        <LessonText name="marginalization-has-age-and-female-the">
+                            <>{who}</> has age <>{age}</> and female = <>{female}</>. The numbers shown are rounded. The
+                            calculations use the unrounded values.
+                        </LessonText>
+                        <LessonText name="marginalization-treatment-set-to-0" className="font-semibold text-ink">
+                            Treatment set to 0
+                        </LessonText>
                         <Formula>
                             {String.raw`\eta_0 = \hat\beta_0 + \hat\beta_2\,\text{age} + \hat\beta_3\,\text{female} = ${tex(b[0], 3)} + ${tex(b[2], 5, true)}(${age}) + ${tex(b[3], 3, true)}(${female}) = ${tex(eta0, 3)}`}
                         </Formula>
                         <Formula>
                             {String.raw`p_0 = \frac{1}{1 + e^{-\eta_0}} = \frac{1}{1 + e^{${tex(-eta0, 3)}}} = ${tex(risk0, 3)}`}
                         </Formula>
-                        <p className="font-semibold text-ink">Treatment set to 1</p>
+                        <LessonText name="marginalization-treatment-set-to-1" className="font-semibold text-ink">
+                            Treatment set to 1
+                        </LessonText>
                         <Formula>
                             {String.raw`\eta_1 = \eta_0 + \hat\beta_1 + \hat\beta_4\,\text{age} = ${tex(eta0, 3)} + ${tex(b[1], 3, true)} + ${tex(b[4], 5, true)}(${age}) = ${tex(eta1, 3)}`}
                         </Formula>
                         <Formula>
                             {String.raw`p_1 = \frac{1}{1 + e^{-\eta_1}} = \frac{1}{1 + e^{${tex(-eta1, 3)}}} = ${tex(risk1, 3)}`}
                         </Formula>
-                        <p className="font-semibold text-ink">Risk difference</p>
+                        <LessonText name="marginalization-risk-difference" className="font-semibold text-ink">
+                            Risk difference
+                        </LessonText>
                         <Formula>
                             {String.raw`p_1 - p_0 = ${tex(risk1, 3)} - ${tex(risk0, 3)} = ${tex(risk1 - risk0, 3)}`}
                         </Formula>
@@ -478,17 +492,19 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                 personOdds: fixed(personOdds, 2),
                 marginalOddsRatio: fixed(marginal.oddsRatio, 2),
                 constantOddsParagraph: constant ? (
-                    <p>
+                    <LessonText name="marginalization-with-a-true-treated-age">
                         With a true treated × age coefficient of 0, every person has the same true odds ratio,{' '}
-                        <Tex>{String.raw`\exp(${tex(truth[1], 1)}) = ${tex(trueOdds(0), 2)}`}</Tex>. The true marginal
-                        odds ratio is {fixed(study.truth.oddsRatio, 2)}. No person in the population has that odds
-                        ratio.
-                    </p>
+                        <>
+                            <Tex>{String.raw`\exp(${tex(truth[1], 1)}) = ${tex(trueOdds(0), 2)}`}</Tex>
+                        </>
+                        . The true marginal odds ratio is <>{fixed(study.truth.oddsRatio, 2)}</>. No person in the
+                        population has that odds ratio.
+                    </LessonText>
                 ) : (
-                    <p>
+                    <LessonText name="marginalization-click-set-constant-odds-ratio">
                         Click “Set constant odds ratio” below to give every person the same true odds ratio and compare
                         it with the marginal odds ratio.
-                    </p>
+                    </LessonText>
                 ),
             },
             body: (
@@ -690,10 +706,10 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         ]}
                     />
                     <Card>
-                        <p>
-                            {who} is {age} years old. The weight is the ratio of the two populations' shares at that
-                            age.
-                        </p>
+                        <LessonText name="marginalization-is-years-old-the-weight">
+                            <>{who}</> is <>{age}</> years old. The weight is the ratio of the two populations' shares
+                            at that age.
+                        </LessonText>
                         <Formula>
                             {String.raw`w_i = \frac{P_{\text{target}}(\text{age}_i)}{P_{\text{simulated}}(\text{age}_i)} = \frac{${tex(targetShare, 4)}}{${tex(sourceShare, 4)}} = ${tex(weight, 2)}`}
                         </Formula>

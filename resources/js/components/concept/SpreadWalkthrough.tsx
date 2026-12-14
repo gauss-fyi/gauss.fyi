@@ -12,6 +12,7 @@ import { DeviationChart, squareUnit } from '@/components/viz/DeviationChart';
 import { ShapePad } from '@/components/viz/ShapePad';
 import { type Critter, type CritterId, SIZES, SUBJECTS, type SpreadState, critterOf, fixed, mean } from '@/lib/spread';
 
+import { LessonText } from './LessonText';
 import { SpreadDataStrip } from './SpreadDataStrip';
 import { useSpreadData } from './useSpreadData';
 import { type Step, Walkthrough } from './Walkthrough';
@@ -40,7 +41,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
 
     const maker = (
         <div className="flex flex-col gap-5">
-            <Field heading="Pick a subject">
+            <Field editKey="pick-a-subject" heading="Pick a subject">
                 <Choices
                     label="Subject"
                     options={SUBJECTS.map((option) => ({
@@ -52,7 +53,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                     onSelect={(key) => data.choose(critterOf(key as CritterId, critter.measureId))}
                 />
             </Field>
-            <Field heading="Pick a unit">
+            <Field editKey="pick-a-unit" heading="Pick a unit">
                 <Choices
                     label="Unit"
                     options={subject.measures.map((option) => ({
@@ -63,7 +64,14 @@ export function SpreadWalkthrough({ state, update }: Props) {
                     onSelect={(key) => data.choose(critterOf(critter.id, key))}
                 />
             </Field>
-            <Field heading={`How many ${critter.many}?`}>
+            <Field
+                editKey="how-many"
+                heading={
+                    <>
+                        How many <>{critter.many}</>?
+                    </>
+                }
+            >
                 <Choices
                     label="How many"
                     options={SIZES.map((size) => ({ key: String(size), label: String(size) }))}
@@ -72,8 +80,13 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 />
             </Field>
             <Field
+                editKey="draw-a-distribution"
                 heading="Draw a distribution"
-                hint={`Press and drag in the box to draw its shape. Drag any ${critter.one} to move it.`}
+                hint={
+                    <>
+                        Press and drag in the box to draw its shape. Drag any <>{critter.one}</> to move it.
+                    </>
+                }
             >
                 <div className="flex flex-col">
                     <ShapePad
@@ -101,7 +114,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                     Normalify
                 </button>
             </div>
-            <Field heading="Your data">
+            <Field editKey="your-data" heading="Your data">
                 <DataFrame
                     caption={`${n} ${name} by ${critter.measure} in ${critter.unit}`}
                     rows={values}
@@ -128,6 +141,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
     // with its sort button.
     const rowsChart = (squared: boolean, band?: { spread: number; label: string }) => (
         <Field
+            editKey={band ? 'sd-band' : squared ? 'squared-deviations' : 'deviations'}
             heading={
                 band
                     ? 'One standard deviation on either side of the mean'
@@ -182,8 +196,12 @@ export function SpreadWalkthrough({ state, update }: Props) {
             slots: { n, one: critter.one, many: critter.many, measure: critter.measure, unit: critter.unit },
             body: (
                 <>
-                    <p>The standard deviation describes how spread out a set of values is.</p>
-                    <p>To measure spread, we need some values, so let’s make a small data set.</p>
+                    <LessonText name="spread-the-standard-deviation-describes-how">
+                        The standard deviation describes how spread out a set of values is.
+                    </LessonText>
+                    <LessonText name="spread-to-measure-spread-we-need">
+                        To measure spread, we need some values, so let’s make a small data set.
+                    </LessonText>
                 </>
             ),
             figure: maker,
@@ -194,12 +212,14 @@ export function SpreadWalkthrough({ state, update }: Props) {
             slots: { mean: fixed(center, places), unit: critter.unit },
             body: (
                 <>
-                    <p>
+                    <LessonText name="spread-for-a-set-of-values">
                         For a set of values, the standard deviation quantifies the typical (“standard”) deviation from
                         the <strong>mean</strong>. Other measures of central tendency include the mode (most common
                         value) and median (middle value).
-                    </p>
-                    <p>We calculate the mean by adding up every value and dividing by the total number of values.</p>
+                    </LessonText>
+                    <LessonText name="spread-we-calculate-the-mean-by">
+                        We calculate the mean by adding up every value and dividing by the total number of values.
+                    </LessonText>
                 </>
             ),
             figure: (
@@ -228,30 +248,37 @@ export function SpreadWalkthrough({ state, update }: Props) {
             slots: { one: critter.one, many: critter.many, mean: fixed(center, places), unit: critter.unit },
             body: (
                 <>
-                    <p>
+                    <LessonText name="spread-a-is-a-value-s">
                         A <strong>deviation</strong> is a value’s distance from the mean of a collection of values:{' '}
                         <Tex>{String.raw`d_i = x_i - \bar{x}`}</Tex>. (<Tex>{String.raw`\bar{x}`}</Tex> is the mean.)
                         Here, a deviation is the same as a residual. Values above the mean have positive deviations, and
                         values below it have negative ones. The deviations always sum to exactly zero.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                         {rowsChart(false)}
-                        <Field heading={`Deviation of point ${chosen + 1}`}>
+                        <Field
+                            editKey="deviation-of-point"
+                            heading={
+                                <>
+                                    Deviation of point <>{chosen + 1}</>
+                                </>
+                            }
+                        >
                             <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
                         </Field>
                     </div>
-                    <Field heading="Every deviation">
+                    <Field editKey="every-deviation" heading="Every deviation">
                         <DataFrame
                             caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the mean`}
                             rows={values}
                             columns={deviationColumns}
                         />
                     </Field>
-                    <Field heading="Deviations sum to 0">
+                    <Field editKey="deviations-sum-to-0" heading="Deviations sum to 0">
                         <Derivation lines={deviationSumLines(values, center, places)} />
                     </Field>
                 </div>
@@ -263,39 +290,53 @@ export function SpreadWalkthrough({ state, update }: Props) {
             slots: { one: critter.one, unit: critter.unit },
             body: (
                 <>
-                    <p>
+                    <LessonText name="spread-to-keep-positive-and-negative">
                         To keep positive and negative deviations from cancelling out to zero when added, we remove their
                         sign by squaring each one: <Tex>{String.raw`d_i^2 = (x_i - \bar{x})^2`}</Tex>. Squaring a
                         negative number turns it positive.
-                    </p>
-                    <p>The total of the squared deviations is called the sum of squares.</p>
-                    <p>In mathematical notation, the sum of squares is:</p>
+                    </LessonText>
+                    <LessonText name="spread-the-total-of-the-squared">
+                        The total of the squared deviations is called the sum of squares.
+                    </LessonText>
+                    <LessonText name="spread-in-mathematical-notation-the-sum">
+                        In mathematical notation, the sum of squares is:
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\text{SS} = \sum_{i=1}^{n} (x_i - \bar{x})^2`}
                     </Tex>
-                    <p>
+                    <LessonText name="spread-denotes-the-ndex-for-each">
                         <Tex>i</Tex> denotes the <em className="pr-[0.06em]">i</em>ndex for each record. <Tex>n</Tex> is
                         the total number of values in the dataset.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="spread-squaring-gives-more-weight-to">
                         Squaring gives more weight to larger deviations than smaller ones. For example,{' '}
                         <Tex>{String.raw`2^2 = 4`}</Tex>, while <Tex>{String.raw`4^2 = 16`}</Tex>. A deviation that is
                         twice as large contributes four times as much to the sum of squares.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                         {rowsChart(true)}
-                        <Field heading={`Squared deviation of point ${chosen + 1}`}>
+                        <Field
+                            editKey="squared-deviation-of-point"
+                            heading={
+                                <>
+                                    Squared deviation of point <>{chosen + 1}</>
+                                </>
+                            }
+                        >
                             <Derivation lines={squareLines(critter, values, center, chosen, places)} />
                         </Field>
                     </div>
-                    <Field heading="Sum of squares">
+                    <Field editKey="sum-of-squares" heading="Sum of squares">
                         <Derivation lines={sumOfSquaresLines(critter, values, center, places)} />
                     </Field>
-                    <Field heading="Dataset with squared deviations added">
+                    <Field
+                        editKey="dataset-with-squared-deviations-added"
+                        heading="Dataset with squared deviations added"
+                    >
                         <DataFrame
                             caption={`Each ${critter.one}'s ${critter.measure}, its deviation, and its squared deviation`}
                             rows={values}
@@ -319,34 +360,36 @@ export function SpreadWalkthrough({ state, update }: Props) {
             slots: { unit: critter.unit, sd: fixed(sd, places), variance: fixed(variance, places + 1) },
             body: (
                 <>
-                    <p>
+                    <LessonText name="spread-dividing-the-sum-of-the">
                         Dividing the sum of the squares (SS) by the total number of values (<Tex>n</Tex>) gives us the
                         average squared deviation. This has a technical name: the <strong>variance</strong>:
-                    </p>
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \text{Variance} &= \frac{\text{SS}}{n} \\[6pt] &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \end{aligned}`}
                     </Tex>
-                    <p>The variance is in squared units (here, {squareUnit(critter.unit)}).</p>
-                    <p>
+                    <LessonText name="spread-the-variance-is-in-squared">
+                        The variance is in squared units (here, <>{squareUnit(critter.unit)}</>).
+                    </LessonText>
+                    <LessonText name="spread-taking-its-square-root-transforms">
                         Taking its square root transforms it back into the natural units of the data. The result is the{' '}
                         <strong>standard deviation</strong>: the typical, or standard, distance of a value from the
                         mean.
-                    </p>
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \text{SD} &= \sqrt{\text{Variance}} \\[6pt] &= \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2} \end{aligned}`}
                     </Tex>
-                    <p>
+                    <LessonText name="spread-many-textbooks-and-statistical-programs">
                         Many textbooks and statistical programs divide by <Tex>n - 1</Tex> instead of <Tex>n</Tex> when
                         the data are a <strong>sample</strong> of a larger population. <Tex>n - 1</Tex> is the “degrees
                         of freedom” or <em>df</em>. By convention, a population standard deviation is often called{' '}
                         <Tex>\sigma</Tex>, while a sample standard deviation is referred to by its abbreviation, SD.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
                     {rowsChart(false, { spread: sd, label: `1 SD = ${fixed(sd, places)} ${critter.unit}` })}
-                    <Field heading="Full calculation">
+                    <Field editKey="full-calculation" heading="Full calculation">
                         <Derivation lines={standardLines(critter, values, center, places)} />
                     </Field>
                 </div>

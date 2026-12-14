@@ -27,6 +27,7 @@ import {
 } from '@/lib/populations';
 import { DistKind } from '@/lib/stats';
 
+import { LessonText } from './LessonText';
 import { ContextBar, type ContextFact } from './ContextBar';
 import {
     CountControl,
@@ -1013,9 +1014,9 @@ function SumCard({ values, average, show }: SumCardProps) {
                 </div>
             ))}
             {values.length > 0 && (
-                <p className="font-mono text-xs">
-                    This sample: ({sum}) / {values.length.toLocaleString()} = {show(average)}
-                </p>
+                <LessonText name="averages-this-sample" className="font-mono text-xs">
+                    This sample: (<>{sum}</>) / <>{values.length.toLocaleString()}</> = <>{show(average)}</>
+                </LessonText>
             )}
         </div>
     );
@@ -1063,11 +1064,11 @@ function StandardErrorCard({ run, size, show }: CardProps) {
 
     return (
         <div className="flex flex-col gap-2 rounded-2xl bg-paper-2 px-4 py-3 text-[15px] text-ink-2">
-            <p>
-                The population has σ = {show(moments.sd, 1)}, skewness {number(moments.skewness)}, and excess kurtosis{' '}
-                {number(moments.kurtosis)}. With n = {size.toLocaleString()} the standard error is {show(moments.sd, 1)}{' '}
-                / √{size.toLocaleString()} = {show(theory.sd, 1)}.
-            </p>
+            <LessonText name="averages-the-population-has-skewness-and">
+                The population has σ = <>{show(moments.sd, 1)}</>, skewness <>{number(moments.skewness)}</>, and excess
+                kurtosis <>{number(moments.kurtosis)}</>. With n = <>{size.toLocaleString()}</> the standard error is{' '}
+                <>{show(moments.sd, 1)}</> / √<>{size.toLocaleString()}</> = <>{show(theory.sd, 1)}</>.
+            </LessonText>
             <div className="overflow-x-auto">
                 <table className="mt-1 w-full font-mono text-xs tabular-nums">
                     <caption className="sr-only">

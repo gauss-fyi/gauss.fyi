@@ -29,6 +29,7 @@ import {
 } from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean, snap } from '@/lib/spread';
 
+import { LessonText } from './LessonText';
 import { VarianceExample, VarianceMath } from './VarianceExample';
 import { VarianceExperiment } from './VarianceExperiment';
 import { type Step, Walkthrough } from './Walkthrough';
@@ -155,40 +156,46 @@ export function FreedomWalkthrough({ state, update }: Props) {
             slots: { n, free: n - 1, one: critter.one, many: critter.many },
             body: (
                 <>
-                    <p>Suppose we have three numbers and their mean, but one number is missing:</p>
+                    <LessonText name="freedom-suppose-we-have-three-numbers">
+                        Suppose we have three numbers and their mean, but one number is missing:
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`x = [1, 2, ?], \quad \bar{x} = 2`}
                     </Tex>
-                    <p>The mean determines the missing number:</p>
+                    <LessonText name="freedom-the-mean-determines-the-missing">
+                        The mean determines the missing number:
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \frac{1 + 2 + x_3}{3} &= 2 \\[6pt] 1 + 2 + x_3 &= 6 \\[6pt] x_3 &= 3 \end{aligned}`}
                     </Tex>
-                    <p>Any one of the three numbers can be the unknown:</p>
+                    <LessonText name="freedom-any-one-of-the-three">
+                        Any one of the three numbers can be the unknown:
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} x &= [1, ?, 3], \quad \bar{x} = 2 \\[6pt] x_2 &= 6 - 1 - 3 = 2 \end{aligned}`}
                     </Tex>
-                    <p>The mean can be the unknown instead:</p>
+                    <LessonText name="freedom-the-mean-can-be-the">The mean can be the unknown instead:</LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} x &= [1, 2, 3], \quad \bar{x} = {?} \\[6pt] \bar{x} &= \frac{1 + 2 + 3}{3} = 2 \end{aligned}`}
                     </Tex>
-                    <p>
+                    <LessonText name="freedom-these-are-restatements-of-the">
                         These are restatements of the same basic problem. In each formulation, there are four quantities
                         (three values and their mean), tied together by one equation. As long as there is only one
                         unknown, we can solve for it.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="freedom-so-once-we-know-the">
                         So once we know the mean, two of the three values are free to vary, but the third is not.
                         Another way of putting this is that the data have two degrees of freedom: <Tex>n - 1</Tex>.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="freedom-are-the-number-of-values">
                         <strong>Degrees of freedom</strong> are the number of values in a calculation that are free to
                         vary.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <Field heading="Explore degrees of freedom">
+                    <Field editKey="explore-degrees-of-freedom" heading="Explore degrees of freedom">
                         <FreeValues
                             critter={critter}
                             values={values}
@@ -201,7 +208,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                     </Field>
                     {meanFixed && (
                         <>
-                            <Field heading="Locked point">
+                            <Field editKey="locked-point" heading="Locked point">
                                 {n <= 10 ? (
                                     <Choices
                                         label="Locked point"
@@ -224,10 +231,24 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 )}
                             </Field>
                             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-                                <Field heading={`Point ${k}, forced by the mean`}>
+                                <Field
+                                    editKey="point-forced-by-the-mean"
+                                    heading={
+                                        <>
+                                            Point <>{k}</>, forced by the mean
+                                        </>
+                                    }
+                                >
                                     <Derivation lines={forcedLines(critter, values, locked, places)} />
                                 </Field>
-                                <Field heading={`Deviation of point ${k}`}>
+                                <Field
+                                    editKey="deviation-of-point"
+                                    heading={
+                                        <>
+                                            Deviation of point <>{k}</>
+                                        </>
+                                    }
+                                >
                                     <Derivation lines={forcedDeviationLines(critter, values, locked, places)} />
                                 </Field>
                             </div>
@@ -243,9 +264,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
             title: 'Estimating the population mean',
             body: (
                 <>
-                    <p>We often don’t know the population mean. We estimate it with the mean of a random sample.</p>
+                    <LessonText name="freedom-we-often-don-t-know">
+                        We often don’t know the population mean. We estimate it with the mean of a random sample.
+                    </LessonText>
                     {sampleControls}
-                    <p>We draw a random sample of {SAMPLE_OF} observations from a simulated population.</p>
+                    <LessonText name="freedom-we-draw-a-random-sample">
+                        We draw a random sample of <>{SAMPLE_OF}</> observations from a simulated population.
+                    </LessonText>
                     <DataFrame
                         caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
                         rows={sample}
@@ -264,21 +289,28 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             },
                         ]}
                     />
-                    <p>
-                        We calculate a mean of {fixed(sampleMean, samplePlaces)} {critter.unit}.
-                    </p>
+                    <LessonText name="freedom-we-calculate-a-mean-of">
+                        We calculate a mean of <>{fixed(sampleMean, samplePlaces)}</> <>{critter.unit}</>.
+                    </LessonText>
                     <Derivation lines={meanSolveLines(critter, sample, samplePlaces)} />
-                    <p>
+                    <LessonText name="freedom-all-ten-observations-can-vary">
                         All ten observations can vary when we draw the sample. Once we hold the sample mean constant, we
                         also hold the sum constant. If we know nine observations, we can calculate the tenth.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-5">
                     {sampleLine(false)}
                     {sampleMeanFixed && (
-                        <Field heading={`Value of point ${sampleLocked + 1} at the fixed mean`}>
+                        <Field
+                            editKey="value-of-point-at-the-fixed-mean"
+                            heading={
+                                <>
+                                    Value of point <>{sampleLocked + 1}</> at the fixed mean
+                                </>
+                            }
+                        >
                             <Derivation lines={forcedLines(critter, sample, sampleLocked, samplePlaces)} />
                         </Field>
                     )}
@@ -293,13 +325,13 @@ export function FreedomWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     {sampleControls}
-                    <p>
-                        The sample mean is {fixed(sampleMean, samplePlaces)} {critter.unit}.
-                    </p>
-                    <p>
+                    <LessonText name="freedom-the-sample-mean-is">
+                        The sample mean is <>{fixed(sampleMean, samplePlaces)}</> <>{critter.unit}</>.
+                    </LessonText>
+                    <LessonText name="freedom-to-calculate-the-standard-deviation">
                         To calculate the standard deviation, we first subtract the sample mean from each observation.
                         Each difference is a deviation.
-                    </p>
+                    </LessonText>
                     <DataFrame
                         caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the sample mean`}
                         rows={sample}
@@ -324,7 +356,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             },
                         ]}
                     />
-                    <p>
+                    <LessonText name="freedom-but-wait-when-calculating-the">
                         But wait: when calculating the deviations in each row, we used the sample mean. This means that
                         not all of our deviations are free to vary, just like we showed in{' '}
                         <button
@@ -335,26 +367,28 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             the first step
                         </button>
                         .
-                    </p>
-                    <Field heading="Deviations from the sample mean">{sampleLine(true)}</Field>
+                    </LessonText>
+                    <Field editKey="deviations-from-the-sample-mean" heading="Deviations from the sample mean">
+                        {sampleLine(true)}
+                    </Field>
                 </>
             ),
             figure: (
                 <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
-                    <Field heading="Implications of the above">
-                        <p>
+                    <Field editKey="implications-of-the-above" heading="Implications of the above">
+                        <LessonText name="freedom-we-started-with-ten-observations">
                             We started with ten observations, each of which was free to vary. We then used those
                             observations to estimate the population mean.
-                        </p>
-                        <p>
+                        </LessonText>
+                        <LessonText name="freedom-the-deviations-from-the-sample">
                             The deviations from the sample mean must sum to zero. Consequently, only nine of our ten
                             deviations are free to vary. We lost one degree of freedom by estimating the population
                             mean.
-                        </p>
-                        <p>
+                        </LessonText>
+                        <LessonText name="freedom-this-is-why-when-calculating">
                             This is why, when calculating the sample variance, we divide the sum of squared deviations
                             by <Tex>n - 1</Tex>.
-                        </p>
+                        </LessonText>
                         <Derivation
                             lines={[
                                 String.raw`\text{SS} &= \sum_{i=1}^{10}(x_i - \bar{x})^2 = ${texNumber(ss, samplePlaces * 2)}`,
@@ -362,10 +396,10 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 String.raw`s &= \sqrt{s^2} \approx ${texNumber(Math.sqrt(ss / 9), 3)}\text{ ${critter.unit}}`,
                             ]}
                         />
-                        <p>
+                        <LessonText name="freedom-if-we-divide-by-ten">
                             If we divide by ten instead of nine, we underestimate the population variance on average. In
                             the next step, we’ll see why this bias occurs.
-                        </p>
+                        </LessonText>
                     </Field>
                 </div>
             ),
@@ -391,23 +425,23 @@ export function FreedomWalkthrough({ state, update }: Props) {
             slots: { n, df: n - 2 },
             body: (
                 <>
-                    <p>
+                    <LessonText name="freedom-estimating-the-mean-leaves-degrees">
                         Estimating the mean leaves <Tex>n - 1</Tex> degrees of freedom for the deviations.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="freedom-now-consider-if-we-use">
                         Now, consider if we use this data to estimate a simple least squares regression, such as below:
-                    </p>
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\text{${yAxis.measure}}_i = \beta_0 + \beta_1 \, \text{${xAxis.measure}}_i + \varepsilon_i`}
                     </Tex>
-                    <p>
+                    <LessonText name="freedom-to-draw-a-line-of">
                         To draw a line of best fit through the points, we need an intercept and a slope. In this case,
                         once the line is fixed, two of the points are forced, and <Tex>n - 2</Tex> are free.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="freedom-in-a-linear-regression-with">
                         In a linear regression with <Tex>n</Tex> observations and <Tex>k</Tex> independently estimable
                         parameters, the residual degrees of freedom are <Tex>{String.raw`\text{df} = n - k`}</Tex>.
-                    </p>
+                    </LessonText>
                     <table className="w-full text-[15px] tabular-nums">
                         <caption className="sr-only">Degrees of freedom left after each estimate</caption>
                         <thead>
@@ -444,7 +478,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <Field heading="Explore degrees of freedom">
+                    <Field editKey="explore-degrees-of-freedom-2" heading="Explore degrees of freedom">
                         <ModeCards
                             label="Fixed or free line"
                             active={lineFixed}
@@ -469,7 +503,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
                                 },
                             ]}
                         />
-                        <p className="text-sm text-ink-3">Click either box to switch.</p>
+                        <LessonText name="freedom-click-either-box-to-switch" className="text-sm text-ink-3">
+                            Click either box to switch.
+                        </LessonText>
                         <PairPlot
                             xAxis={xAxis}
                             yAxis={yAxis}
@@ -699,7 +735,9 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                     },
                 ]}
             />
-            <p className="text-sm text-ink-3">Click the lock on the mean or either box to switch.</p>
+            <LessonText name="freedom-click-the-lock-on-the" className="text-sm text-ink-3">
+                Click the lock on the mean or either box to switch.
+            </LessonText>
             <CritterLine
                 critter={critter}
                 values={values}
@@ -745,10 +783,10 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
             </div>
             {deviations && (
                 <>
-                    <p className="text-sm text-ink-3">
-                        Drag {meanFixed ? 'an unlocked' : 'any'} {critter.one} or its bar to change its{' '}
-                        {critter.measure}.
-                    </p>
+                    <LessonText name="freedom-drag-or-its-bar-to" className="text-sm text-ink-3">
+                        Drag <>{meanFixed ? 'an unlocked' : 'any'}</> <>{critter.one}</> or its bar to change its{' '}
+                        <>{critter.measure}</>.
+                    </LessonText>
                     <DeviationChart
                         critter={critter}
                         values={values}

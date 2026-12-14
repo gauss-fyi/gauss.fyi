@@ -42,6 +42,7 @@ import {
 } from '@/lib/regression';
 
 import type { RegressionRun } from './useRegressionRun';
+import { LessonText } from './LessonText';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -559,24 +560,35 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
             slots: {
                 bothEstimatesSummary: estimates ? (
                     <>
-                        <p>
+                        <LessonText name="regression-the-least-squares-estimates-with">
                             The least squares estimates with both predictors are{' '}
-                            <Tex>{String.raw`\beta_0 = ${signed(estimates.both.intercept, 2)}`}</Tex>,{' '}
-                            <Tex>{String.raw`\beta_1 = ${estimates.both.slope.toFixed(3)}`}</Tex>,{' '}
-                            <Tex>{String.raw`\beta_2 = ${signed(estimates.both.man, 2)}`}</Tex>, and{' '}
-                            <Tex>{String.raw`\sigma = ${estimates.both.sigma.toFixed(2)}`}</Tex>. Men are on average{' '}
-                            {cm(Math.abs(estimates.both.man))} {estimates.both.man < 0 ? 'shorter' : 'taller'} than
-                            women of the same weight. The model gives both groups the same slope. Their lines are
-                            parallel.
-                        </p>
-                        <p>
-                            With weight alone the slope was larger at {estimates.weight.slope.toFixed(3)}. In these
+                            <>
+                                <Tex>{String.raw`\beta_0 = ${signed(estimates.both.intercept, 2)}`}</Tex>
+                            </>
+                            ,{' '}
+                            <>
+                                <Tex>{String.raw`\beta_1 = ${estimates.both.slope.toFixed(3)}`}</Tex>
+                            </>
+                            ,{' '}
+                            <>
+                                <Tex>{String.raw`\beta_2 = ${signed(estimates.both.man, 2)}`}</Tex>
+                            </>
+                            , and{' '}
+                            <>
+                                <Tex>{String.raw`\sigma = ${estimates.both.sigma.toFixed(2)}`}</Tex>
+                            </>
+                            . Men are on average <>{cm(Math.abs(estimates.both.man))}</>{' '}
+                            <>{estimates.both.man < 0 ? 'shorter' : 'taller'}</> than women of the same weight. The
+                            model gives both groups the same slope. Their lines are parallel.
+                        </LessonText>
+                        <LessonText name="regression-with-weight-alone-the-slope">
+                            With weight alone the slope was larger at <>{estimates.weight.slope.toFixed(3)}</>. In these
                             records men are on average both heavier and taller than women. Men have a mean weight of{' '}
-                            {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}. Women have a mean
-                            weight of {kg(meanOf(WOMEN.weight))} and a mean height of {cm(meanOf(WOMEN.height))}. When
-                            weight is the only predictor its slope absorbs part of that height difference between men
-                            and women.
-                        </p>
+                            <>{kg(meanOf(MEN.weight))}</> and a mean height of <>{cm(meanOf(MEN.height))}</>. Women have
+                            a mean weight of <>{kg(meanOf(WOMEN.weight))}</> and a mean height of{' '}
+                            <>{cm(meanOf(WOMEN.height))}</>. When weight is the only predictor its slope absorbs part of
+                            that height difference between men and women.
+                        </LessonText>
                     </>
                 ) : null,
             },
@@ -1174,7 +1186,13 @@ function SliceEditor({ model, slices, setSlice, removeSlice }: SliceEditorProps)
 
     return (
         <div className="flex flex-col gap-2">
-            <h3 className="font-mono text-[11px] font-bold tracking-wide text-ink uppercase">Slices</h3>
+            <LessonText
+                name="regression-slices"
+                as="h3"
+                className="font-mono text-[11px] font-bold tracking-wide text-ink uppercase"
+            >
+                Slices
+            </LessonText>
             <ol className="flex flex-col gap-2">
                 {slices.map((slice, i) => {
                     const mean = meanAt(model, slice.x, slice.man);
@@ -1273,12 +1291,14 @@ function StandardErrorCard({ model, n, expected, observed, samples }: StandardEr
             <Tex className="text-[17px] leading-relaxed text-ink">
                 {String.raw`\text{standard error of the slope} \approx \frac{\sigma}{s_x \sqrt{n}} = \frac{${model.sigma.toFixed(2)}}{${WEIGHT.sd.toFixed(2)} \times \sqrt{${n}}} = ${approximate.toFixed(3)}`}
             </Tex>
-            <p>
-                The approximation improves as the sample size increases. The exact value is {expected.toFixed(3)} when
-                weights are drawn from a normal distribution.{' '}
-                {observed !== undefined &&
-                    `The SD of the ${samples.toLocaleString()} slope estimates shown is ${observed.toFixed(3)}.`}
-            </p>
+            <LessonText name="regression-the-approximation-improves-as-the">
+                The approximation improves as the sample size increases. The exact value is <>{expected.toFixed(3)}</>{' '}
+                when weights are drawn from a normal distribution.{' '}
+                <>
+                    {observed !== undefined &&
+                        `The SD of the ${samples.toLocaleString()} slope estimates shown is ${observed.toFixed(3)}.`}
+                </>
+            </LessonText>
         </div>
     );
 }

@@ -31,6 +31,7 @@ import {
 } from '@/lib/collapsibility';
 
 import type { CollapsibilityRun, TrialEstimates } from './useCollapsibilityRun';
+import { LessonText } from './LessonText';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -134,12 +135,15 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
                         <Tex className="text-[17px] leading-relaxed text-ink">
                             {String.raw`\text{odds} = \frac{p}{1 - p} \qquad \text{odds ratio} = \frac{\text{odds in group B}}{\text{odds in group A}}`}
                         </Tex>
-                        <p>
-                            The odds are {ratio(oddsA)} in group A and {ratio(oddsB)} in group B. The odds ratio is{' '}
-                            {ratio(oddsB)} / {ratio(oddsA)} ={' '}
-                            <strong className="text-ink">{ratio(oddsB / oddsA)}</strong>. The ratio of the two
-                            probabilities is {ratio(groups[1].probability / groups[0].probability)}.
-                        </p>
+                        <LessonText name="collapsibility-the-odds-are-in-group">
+                            The odds are <>{ratio(oddsA)}</> in group A and <>{ratio(oddsB)}</> in group B. The odds
+                            ratio is <>{ratio(oddsB)}</> / <>{ratio(oddsA)}</> ={' '}
+                            <>
+                                <strong className="text-ink">{ratio(oddsB / oddsA)}</strong>
+                            </>
+                            . The ratio of the two probabilities is{' '}
+                            <>{ratio(groups[1].probability / groups[0].probability)}</>.
+                        </LessonText>
                     </Card>
                 </div>
             ),
@@ -358,13 +362,19 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
                             projected={projected(randomized)}
                         />
                         <Card>
-                            <p>
+                            <LessonText name="collapsibility-the-conditional-odds-ratio-is">
                                 The conditional odds ratio is{' '}
-                                <strong className="font-mono text-ink">{conditional}</strong> and the marginal odds
-                                ratio is <strong className="font-mono text-ink">{marginal}</strong>. The marginal odds
-                                ratio is {ratio(randomized.marginal.oddsRatio / randomized.strata[0].oddsRatio)} times
-                                the conditional odds ratio.
-                            </p>
+                                <>
+                                    <strong className="font-mono text-ink">{conditional}</strong>
+                                </>{' '}
+                                and the marginal odds ratio is{' '}
+                                <>
+                                    <strong className="font-mono text-ink">{marginal}</strong>
+                                </>
+                                . The marginal odds ratio is{' '}
+                                <>{ratio(randomized.marginal.oddsRatio / randomized.strata[0].oddsRatio)}</> times the
+                                conditional odds ratio.
+                            </LessonText>
                         </Card>
                     </div>
                 ) : (
@@ -641,7 +651,11 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 function Loading() {
-    return <p className="font-mono text-xs text-ink-3">Loading the statistics engine…</p>;
+    return (
+        <LessonText name="collapsibility-loading-the-statistics-engine" className="font-mono text-xs text-ink-3">
+            Loading the statistics engine…
+        </LessonText>
+    );
 }
 
 // Says when the sliders have moved the numbers away from the FDA's table.
@@ -649,10 +663,10 @@ function Edited({ published }: { published: boolean }) {
     if (published) return null;
 
     return (
-        <p>
+        <LessonText name="collapsibility-the-numbers-below-no-longer">
             The numbers below no longer match the FDA's example. Click “Restore the FDA example” in the “Two subgroups”
             or “Averaged probabilities” step to return to it.
-        </p>
+        </LessonText>
     );
 }
 

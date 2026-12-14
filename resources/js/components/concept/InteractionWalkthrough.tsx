@@ -29,6 +29,7 @@ import {
     tex,
 } from '@/lib/interaction';
 
+import { LessonText } from './LessonText';
 import { ContextBar, type ContextFact } from './ContextBar';
 import {
     type Estimates,
@@ -797,9 +798,9 @@ function CoefficientCard({ b, sigma, note }: CoefficientCardProps) {
     return (
         <div className={CARD}>
             <Equation>{String.raw`E[Y \mid X, Z] = ${tex(b?.[0], 2)} ${signed(b?.[1], 2)}\,X ${signed(b?.[2], 3)}\,Z ${signed(b?.[3], 3)}\,XZ`}</Equation>
-            <p>
-                The residual SD at this β₃ is {show(sigma, 2)} mmHg. {note}
-            </p>
+            <LessonText name="interaction-the-residual-sd-at-this">
+                The residual SD at this β₃ is <>{show(sigma, 2)}</> mmHg. <>{note}</>
+            </LessonText>
         </div>
     );
 }
@@ -994,11 +995,11 @@ function ScaleTable({ view, state, age }: ScaleTableProps) {
                 </tbody>
             </table>
             {opposite && (
-                <p className="text-[13px]">
-                    At age {age} the two changes have opposite signs. The difference in log-odds is{' '}
-                    {state.g3 > 0 ? 'rising' : 'falling'} with age while the difference in probability is{' '}
-                    {state.g3 > 0 ? 'falling' : 'rising'}.
-                </p>
+                <LessonText name="interaction-at-age-the-two-changes" className="text-[13px]">
+                    At age <>{age}</> the two changes have opposite signs. The difference in log-odds is{' '}
+                    <>{state.g3 > 0 ? 'rising' : 'falling'}</> with age while the difference in probability is{' '}
+                    <>{state.g3 > 0 ? 'falling' : 'rising'}</>.
+                </LessonText>
             )}
             <table className={`${TABLE} mt-2`}>
                 <caption className="pb-1 text-left font-sans text-[13px] text-ink-2">

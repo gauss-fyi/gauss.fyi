@@ -19,6 +19,7 @@ import {
     valueOf,
 } from '@/lib/bayes';
 
+import { LessonText } from './LessonText';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -284,14 +285,15 @@ export function BayesWalkthrough({ state, update }: Props) {
             title: 'Bayes’ rule states the same calculation with probabilities',
             slots: {
                 countsParagraph: (
-                    <p>
-                        Each count comes from a prior and a likelihood. The {count(fitLibrarians, 'librarian')} who{' '}
-                        {fits(fitLibrarians)} {fitLibrarians === 1 ? 'is' : 'are'} the {people} people times the prior{' '}
-                        {librarians}/{people} times the likelihood {state.fitLibrarians}/10. The{' '}
-                        {count(fitFarmers, 'farmer')} who {fits(fitFarmers)} {fitFarmers === 1 ? 'is' : 'are'} {people}{' '}
-                        × {farmers}/{people} × {state.fitFarmers}/10. Dividing the librarians who fit by everyone who
-                        fits cancels the total count of {people}, leaving Bayes’ rule.
-                    </p>
+                    <LessonText name="bayes-each-count-comes-from-a">
+                        Each count comes from a prior and a likelihood. The <>{count(fitLibrarians, 'librarian')}</> who{' '}
+                        <>{fits(fitLibrarians)}</> <>{fitLibrarians === 1 ? 'is' : 'are'}</> the <>{people}</> people
+                        times the prior <>{librarians}</>/<>{people}</> times the likelihood <>{state.fitLibrarians}</>
+                        /10. The <>{count(fitFarmers, 'farmer')}</> who <>{fits(fitFarmers)}</>{' '}
+                        <>{fitFarmers === 1 ? 'is' : 'are'}</> <>{people}</> × <>{farmers}</>/<>{people}</> ×{' '}
+                        <>{state.fitFarmers}</>/10. Dividing the librarians who fit by everyone who fits cancels the
+                        total count of <>{people}</>, leaving Bayes’ rule.
+                    </LessonText>
                 ),
                 bayesFormula: (
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
@@ -561,7 +563,9 @@ function Remaining({ counts }: { counts: Counts }) {
 
     return (
         <div className="flex flex-col gap-1.5">
-            <h3 className="text-sm font-semibold text-ink-2">The {fit} people who fit the description</h3>
+            <LessonText name="bayes-the-people-who-fit-the" as="h3" className="text-sm font-semibold text-ink-2">
+                The <>{fit}</> people who fit the description
+            </LessonText>
             <ShareBar
                 share={valueOf(posterior)}
                 description={`${count(fitLibrarians, 'librarian')} and ${count(fitFarmers, 'farmer')} fit the description.`}

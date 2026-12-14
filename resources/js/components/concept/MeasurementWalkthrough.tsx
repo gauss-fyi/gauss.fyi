@@ -5,6 +5,7 @@ import { Tex } from '@/components/math/Tex';
 import { SkyRuler } from '@/components/viz/SkyRuler';
 import { ERROR_SOURCES } from '@/lib/examples';
 
+import { LessonText } from './LessonText';
 import { MathCard } from './MathCard';
 import { CountControl, HAND_SIZING, HandControls, KControl, PileFigure, PlayControls, usePileSteps } from './pile';
 import { type Step, Walkthrough } from './Walkthrough';
@@ -164,10 +165,11 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             slots: {
                 averageSummary:
                     run.sample && run.theory ? (
-                        <p>
-                            Here the average of {run.shown.toLocaleString()} sightings is {signed(run.sample.mean)} from
-                            the true position. A typical single sighting misses by about {run.format(run.theory.sd)}.
-                        </p>
+                        <LessonText name="measurement-here-the-average-of-sightings">
+                            Here the average of <>{run.shown.toLocaleString()}</> sightings is{' '}
+                            <>{signed(run.sample.mean)}</> from the true position. A typical single sighting misses by
+                            about <>{run.format(run.theory.sd)}</>.
+                        </LessonText>
                     ) : null,
             },
             body: (

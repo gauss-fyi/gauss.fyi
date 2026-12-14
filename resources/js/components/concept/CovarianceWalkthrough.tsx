@@ -12,6 +12,7 @@ import { PairPlot } from '@/components/viz/PairPlot';
 import { type CovarianceState, PAIR_SIZES, SCATTER, axesOf, covarianceOf, meanOf, pairsOf } from '@/lib/covariance';
 import { type Critter, type CritterId, SUBJECTS, fixed } from '@/lib/spread';
 
+import { LessonText } from './LessonText';
 import { DataStrip } from './DataStrip';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -110,19 +111,19 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Generate some data',
             body: (
                 <>
-                    <p>
+                    <LessonText name="covariance-the-describes-how-two-measures">
                         The <strong>covariance</strong> describes how two measures of the same things{' '}
                         <strong>co-vary</strong>, or move together.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="covariance-below-you-can-generate-a">
                         Below, you can generate a data set of two measures. You can pick its slope by drawing a line.
                         You can alter the amount of spread around that line by setting its standard deviation.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-5">
-                    <Field heading="Pick a subject">
+                    <Field editKey="pick-a-subject" heading="Pick a subject">
                         <Choices
                             label="Subject"
                             options={SUBJECTS.map((option) => ({
@@ -134,7 +135,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             onSelect={(key) => update({ critter: key as CritterId })}
                         />
                     </Field>
-                    <Field heading="Two measures">
+                    <Field editKey="two-measures" heading="Two measures">
                         <dl className="flex flex-wrap gap-2 text-sm">
                             {axes.map(([axis, measure]) => (
                                 <div
@@ -151,7 +152,14 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             ))}
                         </dl>
                     </Field>
-                    <Field heading={`How many ${many}?`}>
+                    <Field
+                        editKey="how-many"
+                        heading={
+                            <>
+                                How many <>{many}</>?
+                            </>
+                        }
+                    >
                         <Choices
                             label="How many"
                             options={PAIR_SIZES.map((size) => ({ key: String(size), label: String(size) }))}
@@ -159,7 +167,11 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             onSelect={(key) => update({ n: Number(key) })}
                         />
                     </Field>
-                    <Field heading="Draw a relationship" hint="Pick two points to draw a line.">
+                    <Field
+                        editKey="draw-a-relationship"
+                        heading="Draw a relationship"
+                        hint="Pick two points to draw a line."
+                    >
                         {plot({ line, onDraw: (next) => update(next) }, 'scattered around a drawn line')}
                     </Field>
                     <div className="flex flex-wrap items-center justify-center gap-3">
@@ -168,7 +180,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             Draw again
                         </button>
                     </div>
-                    <Field heading="Your data">
+                    <Field editKey="your-data" heading="Your data">
                         <DataFrame
                             caption={`${n} ${many}, each with a ${xAxis.measure} and a ${yAxis.measure}`}
                             rows={pairs}
@@ -182,22 +194,29 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             label: 'Find both centers',
             title: 'Find both centers',
             body: (
-                <p>
-                    Each {one} is a point <Tex>{String.raw`(x_i, y_i)`}</Tex>, its {xAxis.measure} and {yAxis.measure}.
-                    Where the means of both measures intersect is called the “centroid,”{' '}
+                <LessonText name="covariance-each-is-a-point-its">
+                    Each <>{one}</> is a point <Tex>{String.raw`(x_i, y_i)`}</Tex>, its <>{xAxis.measure}</> and{' '}
+                    <>{yAxis.measure}</>. Where the means of both measures intersect is called the “centroid,”{' '}
                     <Tex>{String.raw`(\bar{x}, \bar{y})`}</Tex>. The two means split the plot into four quadrants.
-                </p>
+                </LessonText>
             ),
             figure: (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                    <Field heading="Both means" hint="Select any point to read its coordinates.">
+                    <Field editKey="both-means" heading="Both means" hint="Select any point to read its coordinates.">
                         {plot(
                             { ...pick, means: true, guides: true },
                             `with both means and ${one} ${chosen + 1} marked`,
                         )}
                     </Field>
                     <div className="flex flex-col gap-5">
-                        <Field heading={`Point ${chosen + 1}`}>
+                        <Field
+                            editKey="point"
+                            heading={
+                                <>
+                                    Point <>{chosen + 1}</>
+                                </>
+                            }
+                        >
                             <Derivation
                                 lines={[
                                     `x_{${chosen + 1}} &= ${tex(focus.x, xAxis.digits)}\\text{ ${xAxis.unit}}`,
@@ -205,7 +224,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                                 ]}
                             />
                         </Field>
-                        <Field heading="Centroid">
+                        <Field editKey="centroid" heading="Centroid">
                             <Derivation
                                 lines={[
                                     `\\bar{x} &= \\frac{1}{n}\\sum_{i=1}^{n} x_i = ${tex(mx, xPlaces)}\\text{ ${xAxis.unit}}`,
@@ -222,29 +241,40 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Do the measures covary?',
             body: (
                 <>
-                    <p>
+                    <LessonText name="covariance-each-point-has-a-distance">
                         Each point has a distance, or deviation, from the mean on each measure, either positive or
                         negative.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="covariance-two-measures-move-together-when">
                         Two measures move together when a point above average on one tends to be above average on the
                         other. Points in the upper-right and lower-left quadrants agree, which happens when paired
                         deviations have the same sign. Points in the opposite quadrants disagree.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                    <Field heading="Deviations from both means" hint="Select any point to see its deviations.">
+                    <Field
+                        editKey="deviations-from-both-means"
+                        heading="Deviations from both means"
+                        hint="Select any point to see its deviations."
+                    >
                         {plot(
                             { ...pick, means: true, quadrants: true, arrows: true },
                             `with ${agreeing} points agreeing in sign, ${n - agreeing} disagreeing, and ${one} ${chosen + 1}'s deviations drawn as arrows`,
                         )}
                     </Field>
-                    <Field heading={`Point ${chosen + 1}`}>
-                        <p className="text-[15px] text-ink-2">
-                            Point {chosen + 1} {xWords} and {yWords} than average.
-                        </p>
+                    <Field
+                        editKey="point-2"
+                        heading={
+                            <>
+                                Point <>{chosen + 1}</>
+                            </>
+                        }
+                    >
+                        <LessonText name="covariance-point-and-than-average" className="text-[15px] text-ink-2">
+                            Point <>{chosen + 1}</> <>{xWords}</> and <>{yWords}</> than average.
+                        </LessonText>
                         <Derivation
                             lines={[
                                 `x_{${chosen + 1}} - \\bar{x} &= ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
@@ -260,36 +290,49 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Multiply the deviations',
             body: (
                 <>
-                    <p>We now multiply the two deviations together. Formally, we can write this as:</p>
+                    <LessonText name="covariance-we-now-multiply-the-two">
+                        We now multiply the two deviations together. Formally, we can write this as:
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`(x_i - \bar{x})(y_i - \bar{y})`}
                     </Tex>
-                    <p>
+                    <LessonText name="covariance-the-result-is-the-area">
                         The result is the area of the rectangle from the point to the centroid. The size of the area of
                         this rectangle is proportional to how much influence any one point has on the ultimate
                         covariance. Like with standard deviations, points farther from the center have more influence.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="covariance-for-example-a-point-with">
                         For example, a point with deviations <Tex>(2, 2)</Tex> has an area of 4, while one with{' '}
                         <Tex>(4, 4)</Tex> has an area of 16. The latter point exerts four times the influence despite
                         each distance being only twice as long.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-                        <Field heading="Products of deviations" hint="Select any point to multiply its deviations.">
+                        <Field
+                            editKey="products-of-deviations"
+                            heading="Products of deviations"
+                            hint="Select any point to multiply its deviations."
+                        >
                             {plot(
                                 { ...pick, means: true, rectangles: true },
                                 `with each ${one}'s rectangle of deviations`,
                             )}
                         </Field>
-                        <Field heading={`Product for point ${chosen + 1}`}>
+                        <Field
+                            editKey="product-for-point"
+                            heading={
+                                <>
+                                    Product for point <>{chosen + 1}</>
+                                </>
+                            }
+                        >
                             <Derivation compact lines={productLines(xAxis, yAxis, focus, mx, my, chosen)} />
                         </Field>
                     </div>
-                    <Field heading="Dataset with products added">
+                    <Field editKey="dataset-with-products-added" heading="Dataset with products added">
                         <DataFrame
                             caption={`Each ${one}'s deviations and their product`}
                             rows={pairs}
@@ -314,20 +357,22 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Average the products',
             body: (
                 <>
-                    <p>The average of the products is the covariance:</p>
+                    <LessonText name="covariance-the-average-of-the-products">
+                        The average of the products is the covariance:
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\text{Cov}(x, y) = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})`}
                     </Tex>
-                    <p>
+                    <LessonText name="covariance-when-the-sum-of-the">
                         When the sum of the areas in quadrants I and III (the blue rectangles below) is larger than the
                         areas in quadrants II and IV (the red rectangles below), the covariance is positive. This means
                         two measures have a positive relationship: when one goes up, the other typically goes up.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="covariance-when-the-reverse-is-true">
                         When the reverse is true (the sums of quadrants II and IV outnumber those in I and III), the
                         covariance is negative. Such measures have a negative relationship: when one goes up, the other
                         goes down, or vice versa.
-                    </p>
+                    </LessonText>
                 </>
             ),
             figure: (
@@ -336,7 +381,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         { means: true, rectangles: true, numbered: true },
                         `with each ${one}'s rectangle of deviations`,
                     )}
-                    <Field heading="Full calculation">
+                    <Field editKey="full-calculation" heading="Full calculation">
                         <Derivation
                             lines={[
                                 `\\textstyle\\sum_{i=1}^{${n}} (x_i - \\bar{x})(y_i - \\bar{y})`,
@@ -354,14 +399,14 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Covariance to correlation',
             body: (
                 <>
-                    <p>
+                    <LessonText name="covariance-covariance-because-it-is-an">
                         Covariance, because it is an average of products, is unbounded. This makes the covariance on its
                         own hard to interpret.
-                    </p>
-                    <p>
+                    </LessonText>
+                    <LessonText name="covariance-dividing-the-covariance-by-the">
                         Dividing the covariance by the product of both standard deviations gives the{' '}
                         <strong>correlation</strong>, which runs from −1 to 1:
-                    </p>
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`r = \frac{\text{Cov}(x, y)}{\text{SD}_x \, \text{SD}_y}`}
                     </Tex>
@@ -373,7 +418,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         { means: true, fit: true, fitLabel: `r = ${fixed(correlation, 2)}` },
                         `with a correlation of ${fixed(correlation, 2)} and the best-fit line`,
                     )}
-                    <Field heading="Full calculation">
+                    <Field editKey="full-calculation-2" heading="Full calculation">
                         <Derivation
                             lines={[
                                 `\\text{Cov}(x, y) &= ${tex(covariance, productPlaces)}\\text{ ${productUnit}}`,
@@ -392,11 +437,11 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Covariance & Variance',
             body: (
                 <>
-                    <p>
+                    <LessonText name="covariance-when-we-calculate-the-covariance">
                         When we calculate the covariance, we multiply two deviations from a mean together. If those
                         deviations are the same, their product is a square. Seen this way, the variance is
                         mathematically identical to the covariance of one series of numbers with itself:
-                    </p>
+                    </LessonText>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\begin{aligned} \text{Cov}(x, x) &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(x_i - \bar{x}) \\[6pt] &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \\[6pt] &= \text{Variance}(x) \end{aligned}`}
                     </Tex>
@@ -413,7 +458,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         square
                         description={`${n} ${many} plotted by ${xAxis.measure} against itself, with each pair of deviations forming a square.`}
                     />
-                    <Field heading="Full calculation">
+                    <Field editKey="full-calculation-3" heading="Full calculation">
                         <Derivation
                             lines={[
                                 `\\text{Cov}(x, x) &= \\frac{1}{${n}} \\sum_{i=1}^{${n}} (x_i - \\bar{x})^2`,

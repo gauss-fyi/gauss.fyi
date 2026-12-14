@@ -4,6 +4,7 @@ import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { type FreedomState, varianceExamples } from '@/lib/freedom';
 
+import { LessonText } from './LessonText';
 import { VarianceCorrection } from './VarianceCorrection';
 
 interface Props {
@@ -31,45 +32,51 @@ export function VarianceExample({ state, update }: Props) {
     return (
         <>
             {/* Erik’s opening through the sampling error example. Exclude from Gemini review unless explicitly requested. */}
-            <p>
+            <LessonText name="variance-example-when-working-with-sample-data">
                 When working with sample data, we often want to do more than estimate a population mean. We also want to
                 quantify the uncertainty in our estimate, whether it’s a sample mean, a regression coefficient, or some
                 other statistic.
-            </p>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-to-construct-a-confidence-interval">
                 To construct a confidence interval, for example, we typically use the standard deviation of the sampling
                 distribution of our statistic, often just called the <strong>standard error</strong>.
-            </p>
-            <p>For a sample mean, we estimate the standard error as</p>
+            </LessonText>
+            <LessonText name="variance-example-for-a-sample-mean-we">
+                For a sample mean, we estimate the standard error as
+            </LessonText>
             <Tex display>{String.raw`\widehat{\mathrm{SE}}(\bar{x}) = \frac{s}{\sqrt{n}}`}</Tex>
-            <p>
+            <LessonText name="variance-example-as-you-can-see-this">
                 As you can see, this calculation depends on the sample standard deviation.{' '}
                 <strong>Standard deviations are foundational to much of statistical inference.</strong>
-            </p>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-to-calculate-the-sample-standard">
                 To calculate the sample standard deviation, we first calculate the sample mean and then the residuals,
                 or deviations of each observation from that mean.
-            </p>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-when-we-use-a-sample">
                 When we use a sample mean to calculate residuals, we burn one degree of freedom in the data. As a
                 consequence, if we divide the sum of the squared residuals (SS) by <Tex>n</Tex>, we underestimate the
                 population variance on average.
-            </p>
-            <p>Why?</p>
-            <h3 className="mt-3 text-lg font-semibold text-ink">Sampling error</h3>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-why">Why?</LessonText>
+            <LessonText name="variance-example-sampling-error" as="h3" className="mt-3 text-lg font-semibold text-ink">
+                Sampling error
+            </LessonText>
+            <LessonText name="variance-example-our-sample-mean-is-an">
                 Our sample mean is an estimate of the population mean. In any given sample, it may be too high or too
                 low. We call the difference between the sample mean and the population mean the sampling error.
-            </p>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-suppose-the-population-mean-is">
                 Suppose the population mean is{' '}
-                <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>. We’ve chosen five
-                samples of five observations each. The spread is the same in all five samples.
-            </p>
-            <p>
+                <>
+                    <strong className="rounded bg-gold/20 px-1 text-ink">{populationMean}</strong>
+                </>
+                . We’ve chosen five samples of five observations each. The spread is the same in all five samples.
+            </LessonText>
+            <LessonText name="variance-example-the-table-below-shows-why">
                 The table below shows why we systematically underestimate the population variance when we use the sample
                 mean as a stand-in for the population mean and divide the sum of squares by <Tex>n</Tex>.
-            </p>
+            </LessonText>
             <div className="flex flex-wrap gap-2">
                 <PopulationMeanControl state={state} update={update} />
                 <NumberControl
@@ -161,31 +168,28 @@ export function VarianceExample({ state, update }: Props) {
                     </tfoot>
                 </table>
             </div>
-            <p>
-                {errorSize === 0 ? (
-                    <>
-                        All five sample means equal the population mean, so the sum of squares stays the same either
-                        way.
-                    </>
-                ) : (
-                    <>
-                        In Samples 2 and 4, the sample means are off by {errorSize} in opposite directions. Using the
-                        sample mean reduces SS by {inner.reduction}. In Samples 1 and 5, the error is three times as
-                        large, so SS drops by {outer.reduction}, nine times as much. In Sample 3, the two means agree
-                        and SS stays the same.
-                    </>
-                )}
-            </p>
-            <p>
+            {errorSize === 0 ? (
+                <LessonText name="variance-example-all-five-sample-means-equal">
+                    All five sample means equal the population mean, so the sum of squares stays the same either way.
+                </LessonText>
+            ) : (
+                <LessonText name="variance-example-in-samples-2-and-4">
+                    In Samples 2 and 4, the sample means are off by <>{errorSize}</> in opposite directions. Using the
+                    sample mean reduces SS by <>{inner.reduction}</>. In Samples 1 and 5, the error is three times as
+                    large, so SS drops by <>{outer.reduction}</>, nine times as much. In Sample 3, the two means agree
+                    and SS stays the same.
+                </LessonText>
+            )}
+            <LessonText name="variance-example-for-any-given-sample-we">
                 For any given sample, we get the smallest sum of squared deviations when we measure from its own mean.
                 Whenever there’s sampling error, that sum is smaller than the one we’d get using the population mean. As
                 a consequence, dividing by <Tex>n</Tex> gives us an estimate of the population variance that’s too low
                 on average.
-            </p>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-in-fact-we-ll-underestimate">
                 In fact, we’ll underestimate the population variance by <Tex>1/n</Tex> on average. With a sample of
                 five, that’s 20%. With a sample of ten, it’s 10%.
-            </p>
+            </LessonText>
         </>
     );
 }
@@ -197,19 +201,23 @@ export function VarianceMath({ state }: Pick<Props, 'state'>) {
 
     return (
         <div className="flex max-w-2xl flex-col gap-4 leading-relaxed text-ink-2">
-            <h3 className="mt-3 text-lg font-semibold text-ink">
+            <LessonText
+                name="variance-example-why-exactly-does-dividing-by"
+                as="h3"
+                className="mt-3 text-lg font-semibold text-ink"
+            >
                 Why exactly does dividing by the degrees of freedom remove the bias?
-            </h3>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-when-we-measure-deviations-from">
                 When we measure deviations from the population mean, the average contribution of one observation to the
                 sum of squares is the population variance.
-            </p>
-            <p>
+            </LessonText>
+            <LessonText name="variance-example-below-we-ll-show-that">
                 Below we’ll show that using the sample mean reduces the sum of squares by{' '}
                 <strong>exactly that amount on average</strong>. With <Tex>n</Tex> independent observations, we
                 therefore expect the sum to be <Tex>n - 1</Tex> times the population variance. That’s why we divide by{' '}
                 <Tex>n - 1</Tex>.
-            </p>
+            </LessonText>
             <VarianceCorrection
                 populationMean={populationMean}
                 samples={samples}

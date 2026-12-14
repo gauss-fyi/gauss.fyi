@@ -34,6 +34,7 @@ import {
 } from '@/lib/logit';
 import type { Stats } from '@/lib/stats';
 
+import { LessonText } from './LessonText';
 import { ReproduceAnalysis } from './ReproduceAnalysis';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -334,19 +335,31 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
             slots: {
                 slopeBullets: (
                     <ul className="flex list-disc flex-col gap-1 pl-5">
-                        <li>
-                            It adds <Tex>{`\\beta_1 = ${tex(slope, 2)}`}</Tex> to the log-odds at every value of{' '}
-                            <Tex>x</Tex>.
-                        </li>
-                        <li>
-                            It multiplies the odds by <Tex>{`e^{\\beta_1} = ${texOdds(Math.exp(slope))}`}</Tex> at every
-                            value of <Tex>x</Tex>. This multiplier is called the odds ratio.
-                        </li>
-                        <li>
+                        <LessonText name="logit-it-adds-to-the-log" as="li">
+                            It adds{' '}
+                            <>
+                                <Tex>{`\\beta_1 = ${tex(slope, 2)}`}</Tex>
+                            </>{' '}
+                            to the log-odds at every value of <Tex>x</Tex>.
+                        </LessonText>
+                        <LessonText name="logit-it-multiplies-the-odds-by" as="li">
+                            It multiplies the odds by{' '}
+                            <>
+                                <Tex>{`e^{\\beta_1} = ${texOdds(Math.exp(slope))}`}</Tex>
+                            </>{' '}
+                            at every value of <Tex>x</Tex>. This multiplier is called the odds ratio.
+                        </LessonText>
+                        <LessonText name="logit-it-changes-the-probability-by" as="li">
                             It changes the probability by an amount that depends on <Tex>x</Tex>. From{' '}
-                            <Tex>{`x = ${tex(point, 1)}`}</Tex> to <Tex>{`x = ${tex(point + 1, 1)}`}</Tex> the
-                            probability changes by {signedChange(next.p - here.p, 4)}.
-                        </li>
+                            <>
+                                <Tex>{`x = ${tex(point, 1)}`}</Tex>
+                            </>{' '}
+                            to{' '}
+                            <>
+                                <Tex>{`x = ${tex(point + 1, 1)}`}</Tex>
+                            </>{' '}
+                            the probability changes by <>{signedChange(next.p - here.p, 4)}</>.
+                        </LessonText>
                     </ul>
                 ),
                 divideByFourTex: <Tex>{`\\beta_1 / 4 = ${tex(slope / 4, 4)}`}</Tex>,

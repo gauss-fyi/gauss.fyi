@@ -9,6 +9,7 @@ import { useStats } from '@/hooks/useStats';
 import { type FreedomState, MAX_SAMPLE_SIZE, MAX_VARIANCE_SAMPLES } from '@/lib/freedom';
 import { fixed } from '@/lib/spread';
 
+import { LessonText } from './LessonText';
 import { PopulationMeanControl } from './VarianceExample';
 
 // Moving every draw by the same amount leaves the variance unchanged.
@@ -100,22 +101,34 @@ export function VarianceExperiment(props: Props) {
     return (
         <div className="flex flex-col gap-6 sm:gap-8">
             <div className="flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
-                <h3 className="text-lg font-semibold text-ink">Showing variance bias with simulation</h3>
-                <p>
+                <LessonText
+                    name="variance-experiment-showing-variance-bias-with-simulation"
+                    as="h3"
+                    className="text-lg font-semibold text-ink"
+                >
+                    Showing variance bias with simulation
+                </LessonText>
+                <LessonText name="variance-experiment-we-can-prove-mathematically-that">
                     We can prove mathematically that the downward bias is <Tex>1/n</Tex> of the population variance, but
                     first let’s use simulated data to show the bias in action.
-                </p>
-                <p>In the simulation below, we draw independent observations from a uniform distribution.</p>
-                <p>
+                </LessonText>
+                <LessonText name="variance-experiment-in-the-simulation-below-we">
+                    In the simulation below, we draw independent observations from a uniform distribution.
+                </LessonText>
+                <LessonText name="variance-experiment-each-dot-represents-one-estimate">
                     Each dot represents one estimate of the variance. Use the buttons below to add samples to the
                     simulation and observe what happens to the observed miss from the true variance. Change sample sizes
                     and repeat.
-                </p>
-                {!reducedMotion && <p>Click Play to watch the simulation. It will start slow and speed up.</p>}
-                <p>
+                </LessonText>
+                {!reducedMotion && (
+                    <LessonText name="variance-experiment-click-play-to-watch-the">
+                        Click Play to watch the simulation. It will start slow and speed up.
+                    </LessonText>
+                )}
+                <LessonText name="variance-experiment-try-increasing-the-sample-size">
                     Try increasing the sample size. Drawing more samples makes the bias easier to see. Increasing the
                     number of observations in each sample makes the bias smaller.
-                </p>
+                </LessonText>
             </div>
             <VarianceResults {...props} />
         </div>
@@ -187,16 +200,22 @@ function VarianceResults({ state, update }: Props) {
                 >
                     {index === 1 && (
                         <div className="mt-3 flex max-w-2xl flex-col gap-3 leading-relaxed text-ink-2">
-                            <h3 className="text-lg font-semibold text-ink">Correcting the bias</h3>
-                            <p>
+                            <LessonText
+                                name="variance-experiment-correcting-the-bias"
+                                as="h3"
+                                className="text-lg font-semibold text-ink"
+                            >
+                                Correcting the bias
+                            </LessonText>
+                            <LessonText name="variance-experiment-estimating-the-population-mean-from">
                                 Estimating the population mean from each sample uses up one degree of freedom. We can
                                 correct the bias in the sample variance by dividing the sum of squared deviations by the
                                 number of degrees of freedom left, <Tex>n - 1</Tex>.
-                            </p>
-                            <p>
+                            </LessonText>
+                            <LessonText name="variance-experiment-the-simulation-below-uses-the">
                                 The simulation below uses the same samples as the one above. The only difference is that
                                 we divide by <Tex>n - 1</Tex> instead of <Tex>n</Tex> to estimate the variance.
-                            </p>
+                            </LessonText>
                         </div>
                     )}
                     <SampleControls {...row.playback} />
@@ -260,26 +279,39 @@ function VarianceResults({ state, update }: Props) {
                                 <p className="mt-2 font-mono text-xs leading-relaxed">
                                     {Array.from(sample, (x) => fixed(x + shift, 3)).join(', ')}
                                 </p>
-                                <p className="mt-2 tabular-nums">
-                                    For this sample, the sum of squares is {fixed(populationSS, 3)} around the
-                                    population mean and {fixed(sampleSS, 3)} around the sample mean.
-                                </p>
+                                <LessonText
+                                    name="variance-experiment-for-this-sample-the-sum"
+                                    className="mt-2 tabular-nums"
+                                >
+                                    For this sample, the sum of squares is <>{fixed(populationSS, 3)}</> around the
+                                    population mean and <>{fixed(sampleSS, 3)}</> around the sample mean.
+                                </LessonText>
                             </details>
                         </div>
                     )}
                     {index === 0 ? (
-                        <p className="max-w-2xl leading-relaxed text-ink-2 tabular-nums">
-                            With {n} observations per sample, dividing by {n} gives us{' '}
-                            <strong className="text-ink">{Number(row.expected.toFixed(3))} on average</strong> over
-                            repeated samples. That’s{' '}
-                            <strong className="text-bias">{Number((100 / n).toFixed(1))}% below</strong> the population
-                            variance.
-                        </p>
+                        <LessonText
+                            name="variance-experiment-with-observations-per-sample-dividing"
+                            className="max-w-2xl leading-relaxed text-ink-2 tabular-nums"
+                        >
+                            With <>{n}</> observations per sample, dividing by <>{n}</> gives us{' '}
+                            <>
+                                <strong className="text-ink">{Number(row.expected.toFixed(3))} on average</strong>
+                            </>{' '}
+                            over repeated samples. That’s{' '}
+                            <>
+                                <strong className="text-bias">{Number((100 / n).toFixed(1))}% below</strong>
+                            </>{' '}
+                            the population variance.
+                        </LessonText>
                     ) : (
-                        <p className="max-w-2xl leading-relaxed text-ink-2">
+                        <LessonText
+                            name="variance-experiment-even-with-small-samples-dividing"
+                            className="max-w-2xl leading-relaxed text-ink-2"
+                        >
                             Even with small samples, dividing by the degrees of freedom gives us the population variance
                             of 3 on average. As we draw more samples, the observed miss tends toward zero.
-                        </p>
+                        </LessonText>
                     )}
                     <span className="sr-only" aria-live={row.playback.playing ? 'off' : 'polite'}>
                         {row.playback.count.toLocaleString()} {row.playback.count === 1 ? 'sample' : 'samples'}.
