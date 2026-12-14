@@ -1,10 +1,13 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
-import { InlineProse, Prose } from '@/components/concept/Prose';
+import { InlineProse } from '@/components/concept/Prose';
 import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import type { Concept } from '@/types/concept';
+
+import { type EditableBlock, assembleSteps, changedFields } from './editorSteps';
+import { StepPreview } from './StepPreview';
 
 interface ConceptPageRecord {
     id: number;
@@ -73,21 +76,6 @@ interface Props {
 interface FlashProps {
     status?: string | null;
     error?: string | null;
-}
-
-interface EditableBlock {
-    position: number;
-    block_key: string;
-    label: string;
-    title: string;
-    body: string;
-    slots: string[];
-    saved_label: string;
-    saved_title: string;
-    saved_body: string;
-    published_label: string;
-    published_title: string;
-    published_body: string;
 }
 
 type ViewMode = 'write' | 'split' | 'preview';
@@ -168,7 +156,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const [pageTitle, setPageTitle] = useState(savedPageTitle);
     const [pageSummary, setPageSummary] = useState(savedPageSummary);
     const [note, setNote] = useState('');
-    const [blocks, setBlocks] = useState<EditableBlock[]>(() => toEditableBlocks(initialBlocks));
+    const lessonPath = concept ? concept.slug + '/' + page.slug : '';
+    const initialSteps = () => assembleSteps(lessonPath, toEditableBlocks(initialBlocks));
+    const [blocks, setBlocks] = useState<EditableBlock[]>(initialSteps);
 
     // Inertia keeps this component mounted across saves, discards, and restores, so the
     // form is reset whenever the server sends different content rather than only on mount.
@@ -183,7 +173,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const [syncedPage, setSyncedPage] = useState(pageSnapshot);
     if (syncedPage !== pageSnapshot) {
         setSyncedPage(pageSnapshot);
-        setBlocks(toEditableBlocks(initialBlocks));
+        setBlocks(initialSteps());
         setPageTitle(savedPageTitle);
         setPageSummary(savedPageSummary);
     }
@@ -198,6 +188,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     }
 
     const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+    const previewRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const seriesFields = useRef<HTMLDivElement>(null);
 
     const pageDirty = pageTitle !== savedPageTitle || pageSummary !== savedPageSummary || blocks.some(isUnsaved);
@@ -262,6 +253,13 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     };
 
     const submitPage = (publish: boolean) => {
+        let fields;
+        try {
+            fields = changedFields(blocks.filter(isUnsaved), toEditableBlocks(initialBlocks));
+        } catch (error) {
+            setRequestError(error instanceof Error ? error.message : 'Check the step placeholders.');
+            return;
+        }
         router.put(
             base,
             {
@@ -269,7 +267,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                 page_summary: pageSummary,
                 note: note || null,
                 publish,
-                blocks: blocks.filter(isUnsaved).map((block) => ({
+                blocks: fields.map((block) => ({
                     block_key: block.block_key,
                     position: block.position,
                     label: block.label,
@@ -285,7 +283,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const discardDraft = () => {
         if (!page.has_draft) {
             if (!window.confirm('Discard your unsaved edits on this page?')) return;
-            setBlocks(toEditableBlocks(initialBlocks));
+            setBlocks(initialSteps());
             setPageTitle(savedPageTitle);
             setPageSummary(savedPageSummary);
             return;
@@ -338,19 +336,29 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const anyDraftOrUnsaved = page.has_draft || pageDirty;
     const query = search.trim().toLowerCase();
     // Keep the current result visible as the author replaces the matching words.
-    const results = query
+    const matches = query
         ? blocks.filter((block) =>
               [block.saved_body, block.saved_label, block.saved_title, block.block_key].some((value) =>
                   value.toLowerCase().includes(query),
               ),
           )
         : blocks;
+    const secondary = (block: EditableBlock) => block.block_key.startsWith('inline-');
+    const results = matches.filter((block) => !secondary(block));
+    const other = matches.filter(secondary);
+    const totalSteps = blocks.filter((block) => !secondary(block)).length;
+    const isLesson = !!concept && totalSteps > 0;
 
     return (
         <SiteLayout>
             <div className="flex flex-col gap-6">
                 {/* Sticky top toolbar */}
                 <div className="sticky top-[calc(var(--site-bar-height)+0.5rem)] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-card/95 px-4 py-3 shadow-sm backdrop-blur">
+                    {requestError && (
+                        <p role="alert" className="w-full text-sm font-semibold text-bias">
+                            {requestError}
+                        </p>
+                    )}
                     <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
                         <Link
                             href="/admin"
@@ -479,15 +487,6 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                         className="rounded-2xl border border-series-2/40 bg-series-2/10 px-4 py-2.5 text-sm text-ink"
                     >
                         {status}
-                    </p>
-                )}
-
-                {requestError && (
-                    <p
-                        role="alert"
-                        className="rounded-2xl border border-series-3/50 bg-series-3/10 px-4 py-2.5 text-sm text-ink"
-                    >
-                        {requestError}
                     </p>
                 )}
 
@@ -783,7 +782,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 className="min-w-0 flex-1 rounded-xl border border-rule bg-card px-3 py-2 text-base text-ink outline-none focus:border-ink"
                             />
                             <span className="text-xs text-ink-3 tabular-nums" role="status">
-                                {results.length} of {blocks.length} blocks
+                                {results.length} of {totalSteps} {isLesson ? 'steps' : 'blocks'}
                             </span>
                         </label>
                     )}
@@ -798,8 +797,10 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                     {results.map((block) => {
                         const unsaved = isUnsaved(block);
                         const draft = !unsaved && differsFromPublished(block);
-                        const inline = block.block_key.startsWith('inline-');
-                        const plain = block.block_key.startsWith('inline-label-');
+                        const longStep = !!block.parts && viewMode === 'split' && block.saved_body.length > 1200;
+                        const insertable = block.parts
+                            ? block.slots.filter((slot) => !block.body.includes('{{' + slot + '}}'))
+                            : block.slots;
 
                         return (
                             <article
@@ -811,9 +812,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                         <span className="grid size-6 place-items-center rounded-full bg-ink font-mono text-xs text-card">
                                             {block.position + 1}
                                         </span>
-                                        <code className="min-w-0 break-all font-mono text-xs text-ink-3">
-                                            {block.block_key}
-                                        </code>
+                                        <span className="min-w-0 font-semibold text-ink">{block.label}</span>
                                         {unsaved && (
                                             <span className="rounded-full bg-series-3/15 px-2 py-0.5 font-mono text-[11px] text-ink">
                                                 Unsaved
@@ -826,10 +825,10 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                         )}
                                     </div>
 
-                                    {block.slots.length > 0 && (
+                                    {viewMode !== 'preview' && insertable.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span className="font-mono text-[11px] text-ink-3">Insert slot:</span>
-                                            {block.slots.map((slot) => (
+                                            {insertable.map((slot) => (
                                                 <button
                                                     key={slot}
                                                     type="button"
@@ -843,87 +842,134 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                     )}
                                 </div>
 
-                                {!inline && (
-                                    <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
-                                        <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                            Sidebar label
-                                            <input
-                                                type="text"
-                                                value={block.label}
-                                                onChange={(e) =>
-                                                    updateBlock(block.block_key, { label: e.target.value })
-                                                }
-                                                className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
-                                            />
-                                        </label>
+                                <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
+                                    <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
+                                        Sidebar label
+                                        <input
+                                            type="text"
+                                            value={block.label}
+                                            onChange={(e) => updateBlock(block.block_key, { label: e.target.value })}
+                                            className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
+                                        />
+                                    </label>
 
-                                        <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                            Step heading
-                                            <input
-                                                type="text"
-                                                value={block.title}
-                                                onChange={(e) =>
-                                                    updateBlock(block.block_key, { title: e.target.value })
-                                                }
-                                                className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm font-medium text-ink outline-none focus:border-ink"
-                                            />
-                                        </label>
-                                    </div>
+                                    <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
+                                        Step heading
+                                        <input
+                                            type="text"
+                                            value={block.title}
+                                            onChange={(e) => updateBlock(block.block_key, { title: e.target.value })}
+                                            className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm font-medium text-ink outline-none focus:border-ink"
+                                        />
+                                    </label>
+                                </div>
+                                {block.parts && block.slots.length > 0 && viewMode !== 'preview' && (
+                                    <p className="text-xs text-ink-3">
+                                        Keep the placeholders, headings and numbered items in order. Leave a blank line
+                                        above and below each standalone placeholder.
+                                    </p>
                                 )}
                                 <div
                                     className={
-                                        viewMode === 'split' ? 'grid gap-4 lg:grid-cols-2' : 'flex flex-col gap-4'
+                                        viewMode === 'split'
+                                            ? 'grid min-w-0 gap-4 lg:grid-cols-2'
+                                            : 'flex flex-col gap-4'
                                     }
                                 >
                                     {viewMode !== 'preview' && (
                                         <label className="flex h-full flex-col gap-1 text-xs font-medium text-ink-2">
-                                            {inline ? block.label : 'Markdown body'}
+                                            Markdown body
                                             <textarea
                                                 ref={(el) => {
                                                     textareaRefs.current[block.block_key] = el;
                                                 }}
-                                                rows={
-                                                    inline
-                                                        ? 2
-                                                        : estimateRows(block.body, viewMode === 'split' ? 54 : 96)
+                                                onScroll={
+                                                    longStep
+                                                        ? (event) => {
+                                                              const input = event.currentTarget;
+                                                              const preview = previewRefs.current[block.block_key];
+                                                              if (!preview) return;
+                                                              const fraction =
+                                                                  input.scrollTop /
+                                                                  Math.max(1, input.scrollHeight - input.clientHeight);
+                                                              preview.scrollTop =
+                                                                  fraction *
+                                                                  (preview.scrollHeight - preview.clientHeight);
+                                                          }
+                                                        : undefined
                                                 }
+                                                rows={estimateRows(block.body, viewMode === 'split' ? 54 : 96)}
                                                 style={AUTO_GROW_STYLE}
                                                 value={block.body}
                                                 onChange={(e) => updateBlock(block.block_key, { body: e.target.value })}
-                                                className={`w-full flex-1 resize-y rounded-xl border border-rule bg-paper-2 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-ink ${inline ? '' : 'min-h-48'}`}
+                                                className={`min-h-48 w-full flex-1 resize-y rounded-xl border border-rule bg-paper-2 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-ink ${longStep ? 'h-[60dvh] max-h-[60dvh] flex-none' : ''}`}
                                             />
                                         </label>
                                     )}
 
                                     {viewMode !== 'write' && (
-                                        <div className="flex flex-col gap-2 rounded-2xl border border-rule bg-paper-2/40 p-4">
+                                        <div
+                                            ref={(el) => {
+                                                previewRefs.current[block.block_key] = el;
+                                            }}
+                                            className={`flex min-w-0 flex-col gap-2 rounded-2xl border border-rule bg-paper-2/40 p-4 ${longStep ? 'max-h-[calc(60dvh+1.25rem)] overflow-y-auto' : ''}`}
+                                        >
                                             <span className="font-mono text-[11px] tracking-wider text-ink-3 uppercase">
                                                 Rendered preview
                                             </span>
-                                            {inline ? (
-                                                <div className="text-[15px] leading-relaxed text-ink-2">
-                                                    {plain ? (
-                                                        block.body
-                                                    ) : (
-                                                        <InlineProse text={block.body} previewSlots />
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                <>
-                                                    <h3 className="text-xl font-bold tracking-tight text-ink">
-                                                        <InlineProse text={block.title} previewSlots />
-                                                    </h3>
-                                                    <div className="flex flex-col gap-3 text-[15px] leading-relaxed text-ink-2">
-                                                        <Prose text={block.body} previewSlots />
-                                                    </div>
-                                                </>
-                                            )}
+                                            <h3 className="text-xl font-bold tracking-tight text-ink">
+                                                <InlineProse text={block.title} previewSlots />
+                                            </h3>
+                                            <div className="flex shrink-0 flex-col gap-3 text-[15px] leading-relaxed text-ink-2">
+                                                <StepPreview block={block} />
+                                            </div>
                                         </div>
                                     )}
                                 </div>
                             </article>
                         );
                     })}
+                    {other.length > 0 && (
+                        <details
+                            key={query ? 'results' : 'all'}
+                            open={!!query}
+                            className="rounded-3xl border border-rule bg-card p-5 sm:p-6"
+                        >
+                            <summary className="cursor-pointer font-semibold text-ink">
+                                Figure labels, instructions and conditional text ({other.length})
+                            </summary>
+                            <div className="mt-4 divide-y divide-rule">
+                                {other.map((block) => (
+                                    <div key={block.block_key} className="grid min-w-0 gap-3 py-3 text-sm text-ink-2">
+                                        <label className="flex flex-col gap-1 text-xs font-medium">
+                                            {block.label}
+                                            {isUnsaved(block)
+                                                ? ' · Unsaved'
+                                                : differsFromPublished(block)
+                                                  ? ' · Draft'
+                                                  : ''}
+                                            {viewMode !== 'preview' && (
+                                                <textarea
+                                                    rows={2}
+                                                    style={AUTO_GROW_STYLE}
+                                                    value={block.body}
+                                                    onChange={(e) =>
+                                                        updateBlock(block.block_key, { body: e.target.value })
+                                                    }
+                                                    className="w-full resize-y rounded-xl border border-rule bg-paper-2 px-3 py-2 font-mono text-sm text-ink outline-none focus:border-ink"
+                                                />
+                                            )}
+                                        </label>
+                                        {viewMode !== 'write' && (
+                                            <div>
+                                                <InlineProse text={block.body} previewSlots />
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </details>
+                    )}
                 </div>
 
                 {/* Bottom action bar */}

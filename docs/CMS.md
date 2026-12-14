@@ -15,6 +15,14 @@ Sign in at `/admin/login` and open a published lesson or About. Use the pencil b
 
 Lesson prose embedded in React uses `LessonText`. Keep its `name` stable when changing the wording or moving a paragraph. The first edit creates an `inline-<name>` content block. Wrap live expressions in fragments, as in `<>{mean.toFixed(2)}</>`, so the editor preserves them as `{{value1}}`, `{{value2}}`, and so on. Keep their order stable in the source. The editor can move the placeholders within the sentence.
 
+## Editing a walkthrough
+
+The full editor shows one Markdown body per step. Figure labels, instructions and conditional text have their own section below the steps. Use **Preview draft** to try the controls with your saved changes.
+
+For lessons built from `LessonText`, keep standalone placeholders such as `{{regressionEquation}}` between blank lines. You can add or combine paragraphs between them. Keep headings, numbered items and standalone placeholders in order. The editor translates named values back to each paragraph’s local slots when saving. The popup and revision history use the same records as before.
+
+When adding a lesson, register it in `scripts/lesson-blocks.mjs`. Give embedded equations and widgets a stable `data-lesson-slot` name, and name each paragraph’s live values in `liveValues`. Run `npm run lessons:build` and commit both generated catalogs. Run `npm run lessons:check` to check them against the JSX.
+
 ## Markdown & Live Slot Syntax
 
 Stored prose is **Markdown** (never raw HTML), rendered safely to React elements in `resources/js/components/concept/Prose.tsx`:

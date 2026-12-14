@@ -5,6 +5,8 @@ import { formatSlugLabel } from '@/components/site/ConceptCard';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import type { Concept } from '@/types/concept';
 
+import { lessonLayout } from './editorSteps';
+
 interface PageOverview {
     id: number;
     slug: string;
@@ -183,6 +185,7 @@ interface PageCardProps {
 
 // One editable page: its label, path, block count, and links to edit and preview it.
 function PageCard({ page, path, editUrl, previewUrl }: PageCardProps) {
+    const layout = lessonLayout(path.slice(1));
     return (
         <div className="flex flex-col justify-between gap-3 rounded-2xl border border-rule bg-paper-2/60 p-4">
             <div className="flex flex-col gap-1">
@@ -195,7 +198,10 @@ function PageCard({ page, path, editUrl, previewUrl }: PageCardProps) {
                     )}
                 </div>
                 <p className="font-mono text-xs text-ink-3">
-                    {path} · {page.block_count} {page.block_count === 1 ? 'block' : 'blocks'}
+                    {path} ·{' '}
+                    {layout
+                        ? `${layout.stepCount} steps`
+                        : `${page.block_count} ${page.block_count === 1 ? 'block' : 'blocks'}`}
                 </p>
             </div>
 
