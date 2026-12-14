@@ -4,6 +4,7 @@ pub mod admin_pages;
 pub mod concept_simulations;
 pub mod concepts;
 pub mod explorations;
+pub mod inline_edits;
 pub mod mcp;
 pub mod og_cards;
 pub mod robots;

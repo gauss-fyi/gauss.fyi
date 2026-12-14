@@ -631,3 +631,86 @@ async fn the_about_page_is_edited_as_a_site_page(app: Application) {
         .assert_inertia()
         .equals("page.blocks.1.title", "Still being built");
 }
+
+#[laravel::test(app = cms_app)]
+async fn inline_edits_publish_one_paragraph_and_reject_stale_writes(app: Application) -> laravel::Result<()> {
+    let url = "/admin/concepts/degrees-of-freedom/free-values/inline";
+    let body = json!({"key":"inline-example", "field":"body", "original":"{{n}} values","text":"There are {{n}} observations."});
+    app.put(url).json(body.clone()).await.assert_redirect_to("/admin/login");
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    app.put(url)
+        .with_cookies_from(&login)
+        .json(body.clone())
+        .await
+        .assert_ok();
+    app.put(url)
+        .with_cookies_from(&login)
+        .json(body)
+        .await
+        .assert_status(StatusCode::CONFLICT);
+    app.put(url)
+        .with_cookies_from(&login)
+        .json(json!({
+            "key":"inline-example","field":"body","previous":"There are {{n}} observations.","text":"There are 10."
+        }))
+        .await
+        .assert_status(StatusCode::UNPROCESSABLE_ENTITY);
+    app.put(url).with_cookies_from(&login).json(json!({
+        "key":"inline-example","field":"body","previous":"There are {{n}} observations.","text":"We have {{n}} observations."
+    })).await.assert_ok();
+    app.get("/concepts/degrees-of-freedom/free-values")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("isEditor", false)
+        .equals(
+            "content.free-values.blocks.inline-example.body",
+            "We have {{n}} observations.",
+        );
+    let page = app::cms::load_editable_page("degrees-of-freedom", "free-values")
+        .await?
+        .unwrap();
+    assert_eq!(page.revisions.len(), 2);
+    Ok(())
+}
+
+#[laravel::test(app = cms_app)]
+async fn inline_publication_preserves_other_drafts(app: Application) {
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let page = "/admin/concepts/normal-distributions-in-nature/genetics";
+    app.put(page)
+        .with_cookies_from(&login)
+        .json(json!({
+            "page_title":"Draft page title",
+            "blocks":[{"block_key":"step-2","label":"Draft","title":"Pending","body":"Do not publish"}]
+        }))
+        .await
+        .assert_redirect();
+    let url = format!("{page}/inline");
+    app.put(&url)
+        .with_cookies_from(&login)
+        .json(json!({
+            "key":"step-1","field":"title","previous":"How much of our height is genetic?","text":"Revised heading"
+        }))
+        .await
+        .assert_ok();
+    app.put(&url)
+        .with_cookies_from(&login)
+        .json(json!({
+            "key":"step-2","field":"label","previous":"Gene variants and alleles","text":"Another label"
+        }))
+        .await
+        .assert_status(StatusCode::CONFLICT);
+    app.get("/concepts/normal-distributions-in-nature/genetics")
+        .await
+        .assert_inertia()
+        .equals("content.genetics.blocks.step-1.title", "Revised heading")
+        .equals("content.genetics.blocks.step-2.label", "Gene variants and alleles")
+        .equals("content.genetics.has_draft", true);
+    app.get("/concepts/normal-distributions-in-nature/genetics?draft=1")
+        .with_cookies_from(&login)
+        .await
+        .assert_inertia()
+        .equals("content.genetics.title", "Draft page title")
+        .equals("content.genetics.blocks.step-2.body", "Do not publish");
+}

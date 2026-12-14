@@ -373,9 +373,8 @@ async fn overview(page: ConceptPage) -> laravel::Result<PageOverview> {
     })
 }
 
-/// Loads one full page with its concept, ordered blocks, and recent revision history.
-/// Site pages are addressed with the series slug `SITE`, as in `site/about`.
-pub async fn load_editable_page(concept_slug: &str, page_slug: &str) -> laravel::Result<Option<EditablePage>> {
+/// Resolve both stand-alone site pages and simulations within a series.
+async fn find_page(concept_slug: &str, page_slug: &str) -> laravel::Result<Option<(Option<Concept>, ConceptPage)>> {
     let (concept, page) = if concept_slug == SITE {
         (None, site_page(page_slug).await?)
     } else {
@@ -389,6 +388,15 @@ pub async fn load_editable_page(concept_slug: &str, page_slug: &str) -> laravel:
         (Some(concept), page)
     };
     let Some(page) = page else {
+        return Ok(None);
+    };
+
+    Ok(Some((concept, page)))
+}
+
+/// Loads one full page with its concept, ordered blocks, and recent revision history.
+pub async fn load_editable_page(concept_slug: &str, page_slug: &str) -> laravel::Result<Option<EditablePage>> {
+    let Some((concept, page)) = find_page(concept_slug, page_slug).await? else {
         return Ok(None);
     };
 
@@ -643,6 +651,131 @@ async fn write_page(
     .await?;
 
     Ok(load_editable_page(concept_slug, page_slug).await?)
+}
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct InlineEdit {
+    #[validate(required, max_length(255))]
+    pub key: String,
+    #[validate(required, max_length(20))]
+    pub field: String,
+    pub previous: Option<String>,
+    pub original: Option<String>,
+    #[validate(required, max_length(50000))]
+    pub text: String,
+}
+
+/// Inline publication must never run the page-wide draft promotion in write_page.
+pub async fn publish_inline(concept_slug: &str, page_slug: &str, edit: InlineEdit) -> laravel::Result<()> {
+    let (_, page) = find_page(concept_slug, page_slug).await?.or_abort(404)?;
+    let page_id = page.id;
+    let InlineEdit {
+        key,
+        field,
+        previous,
+        original,
+        text,
+    } = edit;
+    laravel::abort_if(field != "body" && text.chars().count() > 255, 422)?;
+    if field != "page_title" {
+        let source = previous.as_deref().or(original.as_deref()).unwrap_or_default();
+        let mut slots = extract_slots(source);
+        let mut next = extract_slots(&text);
+        slots.sort();
+        next.sort();
+        laravel::abort_if(slots != next, 422)?;
+    }
+
+    db::transaction(async |_| {
+        // Serialize first edits too, when the paragraph has no database row yet.
+        db::table("concept_pages")
+            .filter(db::col("id").eq(page_id))
+            .lock_for_update()
+            .value::<i64>("id")
+            .await?
+            .or_abort(404)?;
+        let mut page = ConceptPage::find_or_fail(page_id).await?;
+        if field == "page_title" {
+            laravel::abort_if(page.draft_title.is_some() || page.title != previous, 409)?;
+            update!(page {
+                title: Some(text.clone())
+            })
+            .await?;
+        } else {
+            let block = ContentBlock::query()
+                .filter(ContentBlock::concept_page_id.eq(page_id) & ContentBlock::block_key.eq(&key))
+                .first()
+                .await?;
+            if let Some(mut block) = block {
+                let current = match field.as_str() {
+                    "body" => &block.body,
+                    "title" => &block.title,
+                    "label" => &block.label,
+                    _ => return Err(laravel::abort(422)),
+                };
+                laravel::abort_if(
+                    block.has_draft || Some(current.as_str()).filter(|v| !v.is_empty()) != previous.as_deref(),
+                    409,
+                )?;
+                match field.as_str() {
+                    "body" => {
+                        update!(block { body: text.clone() }).await?;
+                    }
+                    "title" => {
+                        update!(block { title: text.clone() }).await?;
+                    }
+                    _ => {
+                        update!(block { label: text.clone() }).await?;
+                    }
+                }
+            } else {
+                laravel::abort_if(previous.is_some(), 409)?;
+                laravel::abort_if(
+                    page.concept_id.is_none()
+                        || field != "body"
+                        || !key.starts_with("inline-")
+                        || !key.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-'),
+                    422,
+                )?;
+                let last = ContentBlock::query()
+                    .filter(ContentBlock::concept_page_id.eq(page_id))
+                    .order_by(ContentBlock::position.desc())
+                    .first()
+                    .await?;
+                let label = key.trim_start_matches("inline-").replace('-', " ");
+                laravel::abort_if(label.trim().is_empty(), 422)?;
+                create!(ContentBlock {
+                    concept_page_id: page_id,
+                    block_key: key.clone(),
+                    position: last.map_or(0, |block| block.position + 1),
+                    label: label.clone(),
+                    title: label,
+                    body: text.clone(),
+                    slots: Json(extract_slots(&text)),
+                    draft_label: None::<String>,
+                    draft_title: None::<String>,
+                    draft_body: None::<String>,
+                    has_draft: false,
+                })
+                .await?;
+            }
+        }
+        update!(page {
+            published_at: Some(laravel::now())
+        })
+        .await?;
+        record_revision(
+            page_id,
+            "publish",
+            "web",
+            Some(format!("Inline edit of {key} {field}")),
+            false,
+        )
+        .await?;
+        Ok(())
+    })
+    .await
 }
 
 /// Promotes a page's pending draft fields to live published content.
