@@ -27,6 +27,11 @@ test('the same sample means give different scores and coverage when we estimate 
     expect(summary).toMatchObject({ average: 2.125, absolute: 1.875, known: 1, plugIn: 1, corrected: 2 });
 });
 
+test('the school trial opens empty and an empty shared trial stays empty', () => {
+    expect(parseStudentState(undefined, true).trials).toBe(0);
+    expect(parseStudentState({ trials: 0, step: 0 }, true)).toMatchObject({ trials: 0, step: 0 });
+});
+
 test('trial sizes default to 10 and use even numbers independently of the sampling steps', () => {
     expect(parseStudentState(undefined, true)).toMatchObject({ students: 10, n: 5, trialSd: 4 });
     expect(parseStudentState({ trials: 100, n: 5 }, true)).toMatchObject({ students: 6, n: 5 });

@@ -47,7 +47,7 @@ function SamplingControls({ state, update }: StudentProps) {
             return;
         }
         const timer = window.setTimeout(
-            () => update({ [key]: Math.min(limit, count + Math.ceil(count / 16)) }),
+            () => update({ [key]: Math.min(limit, count + Math.max(1, Math.ceil(count / 16))) }),
             count < (trial ? 16 : 8) ? 220 : 50,
         );
         return () => window.clearTimeout(timer);
@@ -79,7 +79,7 @@ function SamplingControls({ state, update }: StudentProps) {
                     {single ? 'Next sample' : amount === 1 ? `Add 1 ${unit}` : `Add ${amount.toLocaleString('en-US')}`}
                 </button>
             ))}
-            <button type="button" className="btn btn-sm" onClick={() => change(1)}>
+            <button type="button" className="btn btn-sm" onClick={() => change(trial ? studentDefaults.trials : 1)}>
                 Reset
             </button>
             <span className="font-mono text-sm">
@@ -124,7 +124,7 @@ function TrialControls({ state, update }: StudentProps) {
     const { students, trialSd } = state;
     const changeSetting = (setting: 'students' | 'trialSd', value: number) => {
         if (state[setting] === value) return;
-        update({ [setting]: value, trials: 1 });
+        update({ [setting]: value, trials: studentDefaults.trials });
     };
     return (
         <div className="flex min-w-0 flex-col gap-5">
@@ -151,7 +151,7 @@ function TrialControls({ state, update }: StudentProps) {
 
 function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
     const stats = useStats();
-    const { students, seed } = props.state;
+    const { students, seed, trials } = props.state;
     return (
         <Prose
             text={text}
@@ -159,7 +159,9 @@ function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
             slots={{
                 studentsPerGroup: students / 2,
                 trialControls: <TrialControls {...props} />,
-                trialResults: stats && <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />,
+                trialResults: trials > 0 && stats && (
+                    <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />
+                ),
                 degreesOfFreedom: `${students} − 2 = ${students - 2}`,
             }}
         />
