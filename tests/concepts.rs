@@ -51,6 +51,7 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(refresher.split_once("\n:::").unwrap().0.contains("{{distance}}"));
 
     let shape = app::cms::editable_step("normal-curve", "formula", "step-4").await?;
+    assert_eq!(shape.label, "Making it bell shaped");
     let (intro, after_plot) = shape.body.split_once("{{shape}}").expect("bell shape graph");
     assert!(intro.trim_end().ends_with("Look what happens when we plot $-z^2/2$."));
     let (definition, exponent) = intro
@@ -59,6 +60,7 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(definition.contains(r"$$z=\frac{x-\mu}{\sigma}$$"));
     let (exponential, area) = after_plot.split_once("{{bellHeights}}").expect("unscaled heights");
     assert!(exponential.contains(r"### Exponentiating $-\frac{z^2}{2}$"));
+    assert!(!exponential.contains("bounding probability distributions"));
     assert!(exponential.contains("from $-4$ to $4$ in increments of $0.1$"));
     assert!(exponential.contains(r"e^{-z^2/2}=e^{-\frac{(x-\mu)^2}{2\sigma^2}}"));
     assert!(
@@ -68,6 +70,20 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
     assert!(!area.contains("0.71"));
     assert!(area.contains(r"\int_{-2}^{2}e^{-z^2/2}"));
     assert!(exponent.contains(r"-\frac{(x-\mu)^2}{2\sigma^2}=-\frac{z^2}{2}"));
+
+    let scaling = app::cms::editable_step("normal-curve", "formula", "step-5").await?;
+    assert_eq!(scaling.label, "To a probability distribution");
+    assert_eq!(
+        scaling.title,
+        "Why do we divide by σ√(2π) to scale to a probability distribution?"
+    );
+    let (calculation, conclusion) = scaling.body.split_once("{{area}}").expect("area graph");
+    let (_, fraction) = calculation
+        .split_once(r"\int_{-\infty}^{\infty} e^{-z^2/2}")
+        .expect("total area");
+    assert!(fraction.contains(r"\int_{-2}^{2} e^{-z^2/2}"));
+    assert!(fraction.contains(r"\frac{2.393}{2.51} \approx 0.95"));
+    assert!(conclusion.contains(r"$\sigma\sqrt{2\pi}$"));
     Ok(())
 }
 

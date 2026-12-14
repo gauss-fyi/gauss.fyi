@@ -430,7 +430,8 @@ export function NormalCurveWalkthrough(props: Props) {
             slots: { distance: live ? <Explore {...live} mode="distance" /> : loading },
         },
         {
-            label: 'The bell shape',
+            anchor: 'the-bell-shape',
+            label: 'Making it bell shaped',
             title: 'Where does the bell shape come from?',
             level: 'Intermediate',
             figure: null,
@@ -440,8 +441,9 @@ export function NormalCurveWalkthrough(props: Props) {
             },
         },
         {
-            label: 'The area under the curve',
-            title: 'Why do we divide by σ√(2π)?',
+            anchor: 'the-area-under-the-curve',
+            label: 'To a probability distribution',
+            title: 'Why do we divide by σ√(2π) to scale to a probability distribution?',
             level: 'Intermediate',
             figure: null,
             slots: { area: live ? <Area {...live} /> : loading },
