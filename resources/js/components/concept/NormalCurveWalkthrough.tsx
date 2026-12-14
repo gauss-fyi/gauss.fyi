@@ -155,7 +155,17 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
                 <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => update({ mean: 0, sd: 1, x: 1, xMin: defaults.xMin, xMax: defaults.xMax })}
+                    onClick={() =>
+                        update({
+                            mean: 0,
+                            sd: 1,
+                            x: 1,
+                            xMin: defaults.xMin,
+                            xMax: defaults.xMax,
+                            lower: defaults.lower,
+                            upper: defaults.upper,
+                        })
+                    }
                 >
                     Reset
                 </button>
@@ -189,6 +199,18 @@ function Interval({ stats, state, update }: Props & { stats: Stats }) {
         b = (upper - mean) / sd;
     const [lo, hi] = stats.normal_cdf_grid(Float64Array.from(a > 0 ? [-b, -a] : [a, b]));
     const percent = (hi - lo) * 100;
+    const result =
+        lower === upper
+            ? '=0'
+            : percent < 0.01
+              ? '<0.01'
+              : percent > 99.99
+                ? '>99.99'
+                : String.raw`\approx ${percent.toFixed(2)}`;
+    const density =
+        mean === 0 && sd === 1
+            ? String.raw`\frac{1}{\sqrt{2\pi}}\,e^{-x^2/2}`
+            : String.raw`\frac{1}{${sd}\sqrt{2\pi}}\,e^{-\frac{(x-${signed(mean)})^2}{2\,\cdot\,${sd}^2}}`;
     return (
         <div className={stack}>
             <NormalPlot
@@ -209,21 +231,10 @@ function Interval({ stats, state, update }: Props & { stats: Stats }) {
                 />
                 <NumberControl label="To" {...range} min={lower} value={upper} onChange={(v) => update({ upper: v })} />
             </div>
-            <div className={row}>
-                <Readout
-                    items={[
-                        [
-                            `P(${lower} ≤ X ≤ ${upper})`,
-                            lower === upper
-                                ? '0%'
-                                : percent < 0.01
-                                  ? '<0.01%'
-                                  : percent > 99.99
-                                    ? '>99.99%'
-                                    : percent.toFixed(2) + '%',
-                        ],
-                    ]}
-                />
+            <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-3 rounded-2xl bg-paper-2 px-2 py-5 text-sm text-ink sm:text-base">
+                <Tex>{String.raw`P(${lower}\le X\le ${upper})`}</Tex>
+                <Tex>{String.raw`\displaystyle =\int_{${lower}}^{${upper}} ${density}\,dx`}</Tex>
+                <Tex>{String.raw`${result}\%`}</Tex>
             </div>
         </div>
     );

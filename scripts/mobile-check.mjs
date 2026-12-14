@@ -154,6 +154,14 @@ async function checkPage(page, path, failures) {
             assert.equal(await plot.getAttribute('aria-valuenow'), '0');
             await page.locator('dd').getByText('0.3989', { exact: true }).first().waitFor();
             assert.match(await page.locator('.katex-display annotation').last().textContent(), /f\(0\).*0\.3989/);
+            const from = page.getByRole('slider', { name: 'From', exact: true });
+            const to = page.getByRole('slider', { name: 'To', exact: true });
+            const integral = page.locator('.katex annotation').filter({ hasText: String.raw`\displaystyle =\int_` });
+            await from.press('ArrowLeft');
+            assert.match(await integral.textContent(), /\\int_\{-1\.05\}\^\{1\}/);
+            await to.press('Home');
+            assert.match(await integral.textContent(), /\\int_\{-1\.05\}\^\{-1\.05\}/);
+            assert.equal(await page.locator('.katex annotation').last().textContent(), String.raw`=0\%`);
         }
         if (id === 'height-at-a-point') {
             const plot = page.getByRole('slider', { name: 'Compare heights at x' });
