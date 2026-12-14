@@ -89,11 +89,12 @@ function SamplingControls({ state, update }: StudentProps) {
 }
 
 function TrialResults({ state, stats }: { state: StudentProps['state']; stats: Stats }) {
-    const { patients: n, seed, trials, trialSd } = state;
+    const { students: n, seed, trials, trialSd } = state;
     const target = Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
-    const { values, received, error } = useDraws({ kind: 'normal-stats', sampleSize: n }, target, seed);
-    const limits = useMemo(() => cutoffs(stats, n - 1), [stats, n]);
-    const shown = Math.min(received, trials);
+    const { values, received, error } = useDraws({ kind: 'score-stats', sampleSize: n / 2 }, 2 * target, seed);
+    const df = n - 2;
+    const limits = useMemo(() => cutoffs(stats, df), [stats, df]);
+    const shown = Math.min(Math.floor(received / 2), trials);
     const [results, setResults] = useState<ReturnType<typeof compareTrials>>();
     useEffect(() => {
         if (shown) setResults((previous) => compareTrials(values, shown, n, trialSd, limits, previous));
@@ -103,14 +104,14 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     const extra = results.methods[0].errors - results.methods[1].errors;
     return (
         <>
-            <TrialIntervals {...results} df={n - 1} />
+            <TrialIntervals {...results} df={df} />
             {extra === 0 ? (
                 <LessonText name="trial-equal-counts" className="mt-4 text-sm text-ink-2">
                     Both cutoffs produced the same number of false positives.
                 </LessonText>
             ) : (
                 <LessonText name="trial-count-key" className="mt-4 text-sm text-ink-2">
-                    With <>{n}</> patients per trial, the normal cutoff produced <>{extra.toLocaleString('en-US')}</>{' '}
+                    With <>{n}</> students per trial, the normal cutoff produced <>{extra.toLocaleString('en-US')}</>{' '}
                     more false <>{extra === 1 ? 'positive' : 'positives'}</> than the t cutoff.
                 </LessonText>
             )}
@@ -118,10 +119,10 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     );
 }
 
-function ClinicalTrial({ state, update }: StudentProps) {
+function SchoolTrial({ state, update }: StudentProps) {
     const stats = useStats();
-    const { patients, trialSd } = state;
-    const changeSetting = (setting: 'patients' | 'trialSd', value: number) => {
+    const { students, trialSd } = state;
+    const changeSetting = (setting: 'students' | 'trialSd', value: number) => {
         if (state[setting] === value) return;
         update({ [setting]: value, trials: 1 });
     };
@@ -129,46 +130,56 @@ function ClinicalTrial({ state, update }: StudentProps) {
         <div className="flex min-w-0 flex-col gap-5">
             <div className={row}>
                 <NumberControl
-                    label="Patients per trial"
+                    label="Students per trial"
                     {...TRIAL_SIZE}
-                    value={patients}
-                    onChange={(value) => changeSetting('patients', value)}
-                    presets={[2, 4, 6, 10, 20, 30, 50, 100]}
+                    value={students}
+                    onChange={(value) => changeSetting('students', value)}
+                    presets={[4, 6, 8, 10, 20, 30, 50, 100]}
                 />
                 <NumberControl
-                    label="Population SD"
+                    label="Score SD in each group"
                     {...TRIAL_SD}
                     value={trialSd}
-                    format={(v) => v + ' mmHg'}
+                    format={(v) => v + (v === 1 ? ' point' : ' points')}
                     onChange={(value) => changeSetting('trialSd', value)}
                 />
             </div>
             <LessonText name="trial-false-positive">
-                The true mean difference is zero. If our 95% confidence interval excludes zero, we’ve detected an effect
-                that isn’t there. That’s a <strong>Type I error</strong>. At a 5% significance level, how close does
-                each method get to 5%?
+                We assign <>{students / 2}</> students to each curriculum. We subtract the mean score under the existing
+                curriculum from the mean score under the new one. If our 95% confidence interval for that difference
+                excludes zero, we’ve made a <strong>Type I error</strong>. How close does each method get to 5%?
             </LessonText>
-            <SamplingControls key={`${patients}:${trialSd}`} state={state} update={update} />
+            <SamplingControls key={`${students}:${trialSd}`} state={state} update={update} />
             <div>
                 <LessonText name="trial-interval-key" className="mb-4 text-sm text-ink-2">
                     Each row shows the same trial twice. The dot is the mean difference and the line is its 95%
                     confidence interval. Red marks a false positive. Arrows mark intervals that extend off the graph.
-                    Select a row to compare the two intervals.
+                    Select a row to compare the two intervals. We round only for display.
                 </LessonText>
-                {stats && <TrialResults key={`${patients}:${state.seed}`} stats={stats} state={state} />}
+                {stats && <TrialResults key={`${students}:${state.seed}`} stats={stats} state={state} />}
             </div>
             <LessonText as="h3" name="trial-cutoffs" className="font-bold text-ink">
                 Why do the tests disagree?
             </LessonText>
             <LessonText name="trial-assumptions">
-                We draw each patient’s difference independently from a normal distribution. We know the population SD
-                because we set it. But in a real trial, we’d have to estimate it. Both tests use the same estimate of
-                the standard error (SE). They both test the null hypothesis (H₀) that the true mean difference is zero.
-                The only difference is how many standard errors we go in each direction to form the interval.
+                We draw independent scores from the same approximately normal distribution for both groups. Both tests
+                use the two groups’ sample variances to estimate the standard error of the difference in means. The only
+                difference is how many standard errors we go in each direction to form the interval.
+            </LessonText>
+            <LessonText name="trial-score-sd">
+                Try changing the score SD from 4 points to 2 and repeating the same trials. The differences in means and
+                the widths of the intervals are both cut in half. The same intervals still include zero.
+            </LessonText>
+            <LessonText name="trial-degrees-of-freedom">
+                We estimate two means, one for each curriculum. That leaves us with{' '}
+                <>
+                    {students} − 2 = {students - 2}
+                </>{' '}
+                degrees of freedom for the two-sample t test.
             </LessonText>
             <LessonText name="trial-tradeoff">
-                With few patients, the t cutoff gives us wider intervals. More of them include zero, so we get fewer
-                false positives. Try increasing the number of patients per trial. What happens to the gap between the
+                With few students, the t cutoff gives us wider intervals. More of them include zero, so we get fewer
+                false positives. Try increasing the number of students per trial. What happens to the gap between the
                 two false positive rates?
             </LessonText>
         </div>
@@ -419,9 +430,9 @@ export function WhyTWalkthrough(props: StudentProps) {
         {
             blockKey: 'clinical-trial',
             anchor: 'clinical-trial',
-            label: 'A small clinical trial',
-            title: 'How often do we get the wrong answer?',
-            figure: <ClinicalTrial {...props} />,
+            label: 'A small randomized trial',
+            title: 'Student’s t-distribution can make statistical inference more accurate',
+            figure: <SchoolTrial {...props} />,
         },
         {
             blockKey: 'step-1',

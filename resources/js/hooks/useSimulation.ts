@@ -52,8 +52,8 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
         if (!instance) return;
 
         const [source, seed] = JSON.parse(key) as [DrawSource, number];
-        // A normal sample contributes a pair (mean, variance). All counts and offsets stay in samples.
-        const stride = source.kind === 'normal-stats' ? 2 : 1;
+        // Each group or normal sample contributes a pair (mean, variance). All counts and offsets stay in samples.
+        const stride = source.kind === 'normal-stats' || source.kind === 'score-stats' ? 2 : 1;
         const current = store.current;
         const fresh = current.key !== key;
         if (fresh) {
@@ -109,7 +109,7 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 // of re-renders. Coin shocks are read 64 at a time, so each costs about 1/64
 // as much. A sampled value costs about as much as a shock.
 function costOf(source: DrawSource): number {
-    if (source.kind === 'normal-stats') return 4 * source.sampleSize;
+    if (source.kind === 'normal-stats' || source.kind === 'score-stats') return 4 * source.sampleSize;
     if ('weights' in source) return Math.max(1, source.sampleSize);
     // A regression observation is two normal values and a share of the fit.
     if (source.kind === 'regression-slopes') return 4 * source.sampleSize;

@@ -3,8 +3,8 @@ import { snap } from './normalCurve';
 export const DF = { min: 1, max: 200, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
-export const TRIAL_SIZE = { ...SAMPLE_SIZE, step: 2 };
-export const TRIAL_SD = { min: 1, max: 30, step: 1 };
+export const TRIAL_SIZE = { ...SAMPLE_SIZE, min: 4, step: 2 };
+export const TRIAL_SD = { min: 1, max: 5, step: 0.5 };
 export const MAX_SAMPLES = 50_000;
 export const MAX_TRIALS = 1_000_000;
 
@@ -18,9 +18,9 @@ export const studentDefaults = {
     location: 2,
     n: 5,
     count: 100,
-    patients: 20,
+    students: 10,
     trials: 10_000,
-    trialSd: 10,
+    trialSd: 4,
     seed: 42,
     statistic: 1,
     corrected: 0,
@@ -45,7 +45,7 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
         location: { ...POINT, min: -3, max: 3 },
         n: SAMPLE_SIZE,
         count: { min: 1, max: MAX_SAMPLES, step: 1 },
-        patients: TRIAL_SIZE,
+        students: TRIAL_SIZE,
         trials: { min: 1, max: MAX_TRIALS, step: 1 },
         trialSd: TRIAL_SD,
         seed: { min: 0, max: 0xffffffff, step: 1 },
@@ -58,8 +58,12 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
     }
     // Older shared links predate the opening clinical trial.
     if (inference && 'step' in saved && !('trials' in saved)) state.step = Math.min(5, state.step + 1);
-    if (inference && 'trials' in saved && 'n' in saved && !('patients' in saved)) {
-        state.patients = snap(state.n, TRIAL_SIZE);
+    if (inference && !('students' in saved)) {
+        if ('patients' in saved && typeof saved.patients === 'number' && Number.isFinite(saved.patients)) {
+            state.students = snap(saved.patients, TRIAL_SIZE);
+        } else if ('trials' in saved && 'n' in saved) {
+            state.students = snap(state.n, TRIAL_SIZE);
+        }
     }
     return state;
 }
@@ -89,6 +93,8 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
 
 export interface TrialInterval {
     number: number;
+    newMean: number;
+    existingMean: number;
     mean: number;
     half: number;
     statistic: number;
@@ -97,11 +103,7 @@ export interface TrialInterval {
 
 export const VISIBLE_TRIALS = 4;
 
-function trialStatistic(rows: Float64Array, i: number, n: number) {
-    const mean = rows[2 * i];
-    const se = Math.sqrt(rows[2 * i + 1] / n);
-    return se === 0 && mean === 0 ? 0 : mean / se;
-}
+const SCORE_MEAN = 85;
 
 type TrialCounts = { count: number; methods: { cutoff: number; errors: number }[] };
 
@@ -123,22 +125,31 @@ export function compareTrials(
         errors: extend ? previous.methods[i].errors : 0,
         intervals: [] as TrialInterval[],
     }));
+    const groupSize = n / 2;
     const firstVisible = Math.max(0, count - VISIBLE_TRIALS);
     for (let i = Math.min(start, firstVisible); i < count; i++) {
-        const statistic = trialStatistic(rows, i, n);
+        // Each trial pairs two independent groups, each with a standardized mean and variance.
+        const j = 4 * i;
+        const difference = rows[j] - rows[j + 2];
+        // With equally sized groups the pooled variance is the average of the two variances.
+        const pooled = (rows[j + 1] + rows[j + 3]) / 2;
+        const se = Math.sqrt(pooled * (2 / groupSize));
+        const statistic = se === 0 && difference === 0 ? 0 : difference / se;
         for (const method of methods) {
             const rejects = Math.abs(statistic) > method.cutoff;
             if (i >= start && rejects) method.errors++;
             if (i >= firstVisible) {
                 method.intervals.push({
                     number: i + 1,
-                    mean: sd * rows[2 * i],
-                    half: method.cutoff * sd * Math.sqrt(rows[2 * i + 1] / n),
+                    newMean: SCORE_MEAN + sd * rows[j],
+                    existingMean: SCORE_MEAN + sd * rows[j + 2],
+                    mean: sd * difference,
+                    half: method.cutoff * sd * se,
                     statistic,
                     rejects,
                 });
             }
         }
     }
-    return { methods, span: (4 * sd) / Math.sqrt(n), count };
+    return { methods, span: 4 * sd * Math.sqrt(2 / groupSize), count };
 }

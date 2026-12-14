@@ -72,6 +72,12 @@ pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<
     Ok(stats_core::student::normal_sample_stats(n, start, count, seed)?)
 }
 
+/// Standardized score means and variances, one pair per curriculum group.
+#[wasm_bindgen]
+pub fn score_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::score_sample_stats(n, start, count, seed)?)
+}
+
 /// A kernel density estimate of `values` at every point in `xs`, with a normal
 /// kernel and the bandwidth of R's `bw.nrd0`.
 ///

@@ -46,6 +46,7 @@ async function run(request: RunRequest): Promise<void> {
 function simulate(wasm: Stats, request: RunRequest, start: number, count: number): Float64Array {
     const { source, seed } = request;
 
+    if (source.kind === 'score-stats') return wasm.score_sample_stats(source.sampleSize, start, count, seed);
     if (source.kind === 'normal-stats') return wasm.normal_sample_stats(source.sampleSize, start, count, seed);
 
     if (source.kind === 'process') {

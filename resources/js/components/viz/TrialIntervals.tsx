@@ -18,7 +18,7 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
             <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <strong className="text-base text-ink sm:text-lg">False positives</strong>
                 <span className="text-xs text-ink-2 tabular-nums">
-                    {count.toLocaleString('en-US')} {count === 1 ? 'trial' : 'trials'} · No treatment effect
+                    {count.toLocaleString('en-US')} {count === 1 ? 'trial' : 'trials'} · Equal population means
                 </span>
             </div>
             <div className="relative isolate mt-4 pt-6">
@@ -104,7 +104,7 @@ export function TrialIntervals({ methods, span, count, df }: Props) {
                                                 <button
                                                     type="button"
                                                     key={number}
-                                                    aria-label={`Trial ${number}, ${names[index]}, ${fixed(mean - half)} to ${fixed(mean + half)} mmHg, ${rejects ? 'incorrect' : 'correct'} decision`}
+                                                    aria-label={`Trial ${number}, ${names[index]}, ${fixed(mean - half)} to ${fixed(mean + half)} points, ${rejects ? 'incorrect' : 'correct'} decision`}
                                                     aria-pressed={number === active.number}
                                                     onPointerEnter={() => setSelected(number)}
                                                     onFocus={() => setSelected(number)}
@@ -138,7 +138,7 @@ export function TrialIntervals({ methods, span, count, df }: Props) {
                                     <span className="font-bold text-ink">0</span>
                                     <span>+{fixed(span)}</span>
                                 </div>
-                                <div className="mt-1 text-center text-xs text-ink-2">Mean difference (mmHg)</div>
+                                <div className="mt-1 text-center text-xs text-ink-2">Mean difference (points)</div>
                             </div>
                         </div>
                     );
@@ -146,8 +146,11 @@ export function TrialIntervals({ methods, span, count, df }: Props) {
             </div>
             <div className="mt-4 rounded-xl bg-paper-2 p-3 text-center text-sm tabular-nums">
                 <div className="font-semibold text-ink">
-                    Trial {active.number.toLocaleString('en-US')} · Mean {fixed(active.mean)} mmHg · Test statistic{' '}
-                    {active.statistic.toFixed(3)}
+                    Trial {active.number.toLocaleString('en-US')} · New curriculum {active.newMean.toFixed(3)} ·
+                    Existing curriculum {active.existingMean.toFixed(3)}
+                </div>
+                <div className="mt-1 text-ink-2">
+                    Mean difference {active.mean.toFixed(3)} points · Test statistic {active.statistic.toFixed(3)}
                 </div>
                 <div className="mt-2 grid grid-cols-2 divide-x divide-rule">
                     {methods.map(({ intervals }, i) => {

@@ -1,5 +1,5 @@
 //! Paired comparisons for inference about a normal population mean.
-use statrs::distribution::{ContinuousCDF, Normal, StudentsT};
+use statrs::distribution::{Continuous, ContinuousCDF, Normal, StudentsT};
 
 use crate::{Error, Result, positive, rng::DrawRng};
 
@@ -11,6 +11,22 @@ pub fn t_cdf_grid(df: f64, xs: &[f64]) -> Result<Vec<f64>> {
 /// Interleaved sample means and unbiased sample variances from N(0, 1).
 /// Derive both z and t from each pair so only the denominator changes.
 pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
+    let normal = Normal::standard();
+    sample_stats(n, start, count, seed, |p| normal.inverse_cdf(p))
+}
+
+/// Standardized group scores. Truncate symmetrically and restore unit variance
+/// so even the widest setting (mean 85, SD 5) stays below 100.
+pub fn score_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
+    let normal = Normal::standard();
+    let bound = 2.9;
+    let tail = normal.cdf(-bound);
+    let mass = 1.0 - 2.0 * tail;
+    let sd = (1.0 - 2.0 * bound * normal.pdf(bound) / mass).sqrt();
+    sample_stats(n, start, count, seed, |p| normal.inverse_cdf(tail + p * mass) / sd)
+}
+
+fn sample_stats(n: u32, start: u32, count: u32, seed: u32, quantile: impl Fn(f64) -> f64) -> Result<Vec<f64>> {
     if n < 2 {
         return Err(Error::OutOfRange {
             name: "n",
@@ -19,13 +35,12 @@ pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<
             max: u32::MAX.into(),
         });
     }
-    let normal = Normal::standard();
     let mut out = Vec::with_capacity(2 * count as usize);
     for offset in 0..count {
         let mut rng = DrawRng::new(seed, start.wrapping_add(offset));
         let (mut mean, mut ss) = (0.0, 0.0);
         for i in 1..=n {
-            let x = normal.inverse_cdf(rng.uniform());
+            let x = quantile(rng.uniform());
             let delta = x - mean;
             mean += delta / f64::from(i);
             ss += delta * (x - mean);
@@ -55,6 +70,25 @@ mod tests {
         let all = normal_sample_stats(5, 0, 20, 42).unwrap();
         assert_eq!(all.len(), 40);
         assert_eq!(normal_sample_stats(5, 8, 12, 42).unwrap(), all[16..]);
+    }
+
+    #[test]
+    fn score_groups_are_bounded_standardized_and_reproducible() {
+        let draws = score_sample_stats(2, 0, 20_000, 42).unwrap();
+        assert_eq!(score_sample_stats(2, 6, 3, 42).unwrap(), draws[12..18]);
+        let mut sum = 0.0;
+        let mut variance = 0.0;
+        for pair in draws.as_chunks::<2>().0 {
+            sum += pair[0];
+            variance += pair[1];
+            // For two observations we can reconstruct both from the summary.
+            let delta = (pair[1] / 2.0).sqrt();
+            for z in [pair[0] - delta, pair[0] + delta] {
+                assert!((0.0..=100.0).contains(&(85.0 + 5.0 * z)));
+            }
+        }
+        assert_abs_diff_eq!(sum / 20_000.0, 0.0, epsilon = 0.02);
+        assert_abs_diff_eq!(variance / 20_000.0, 1.0, epsilon = 0.03);
     }
 
     #[test]
