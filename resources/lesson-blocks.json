@@ -385,6 +385,41 @@
     "t-distribution/formula": [],
     "why-t/sampling-error": [
         {
+            "key": "inline-trial-false-positive",
+            "kind": "Text",
+            "body": "The true mean difference is zero. If our 95% confidence interval excludes zero, we’ve detected an effect that isn’t there. That’s a **Type I error**. At a 5% significance level, how close does each method get to 5%?"
+        },
+        {
+            "key": "inline-trial-false-negative",
+            "kind": "Text",
+            "body": "The drug lowers blood pressure by {{value1}} mmHg on average. If our 95% confidence interval includes zero, we’ve missed a real effect. That’s a **Type II error**. The proportion of trials that detect an effect is the **power** of the test."
+        },
+        {
+            "key": "inline-trial-interval-key",
+            "kind": "Text",
+            "body": "Each row shows the same trial twice. The dot is the mean difference and the line is its 95% confidence interval. Red marks a wrong decision. Select a row to compare the two intervals."
+        },
+        {
+            "key": "inline-trial-count-key",
+            "kind": "Text",
+            "body": "The graphs show up to the last 16 trials. The percentages use all the trials."
+        },
+        {
+            "key": "inline-trial-cutoffs",
+            "kind": "Heading",
+            "body": "Why do the tests disagree?"
+        },
+        {
+            "key": "inline-trial-assumptions",
+            "kind": "Text",
+            "body": "We draw each patient’s difference independently from a normal distribution. We know the population SD because we set it. But in a real trial, we’d have to estimate it. Both tests use the same estimate of the standard error (SE). They both test the null hypothesis (H₀) that the true mean difference is zero. The only difference is how many standard errors we go in each direction to form the interval."
+        },
+        {
+            "key": "inline-trial-tradeoff",
+            "kind": "Text",
+            "body": "With few patients, the t cutoff gives us wider intervals. That makes it harder to declare an effect when there’s none. It also makes it easier to miss a real effect. Try increasing the number of patients per trial. What happens to the two error rates?"
+        },
+        {
             "key": "inline-t-tail-key",
             "kind": "Text",
             "body": "The shaded tails include values outside the two cutoffs. The percentages include the entire distribution, even beyond the ends of the graph."

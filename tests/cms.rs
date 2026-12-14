@@ -499,7 +499,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("degrees-of-freedom", "free-values", 5),
         ("normal-curve", "formula", 7),
         ("t-distribution", "formula", 7),
-        ("why-t", "sampling-error", 5),
+        ("why-t", "sampling-error", 6),
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),

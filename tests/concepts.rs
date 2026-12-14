@@ -110,9 +110,9 @@ async fn normal_log_likelihood_uses_live_values_from_the_three_observations(_app
 
 #[laravel::test]
 async fn both_student_t_lessons_have_their_own_editable_steps(app: Application) {
-    for (slug, page, first) in [
-        ("t-distribution", "formula", "Two curves"),
-        ("why-t", "sampling-error", "Sampling error"),
+    for (slug, page, key, first) in [
+        ("t-distribution", "formula", "step-1", "Two curves"),
+        ("why-t", "sampling-error", "clinical-trial", "A small clinical trial"),
     ] {
         app.get(format!("/concepts/{slug}/{page}"))
             .await
@@ -120,7 +120,7 @@ async fn both_student_t_lessons_have_their_own_editable_steps(app: Application) 
             .assert_inertia()
             .component("Concepts/StudentT")
             .equals("simulation", page)
-            .equals(&format!("content.{page}.blocks.step-1.label"), first);
+            .equals(&format!("content.{page}.blocks.{key}.label"), first);
     }
     app.get("/concepts/why-t/formula").await.assert_not_found();
 }
