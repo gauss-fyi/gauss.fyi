@@ -114,10 +114,6 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
     const markers = mode === 'curve' ? { onMove: update } : { observations: [x], onPick: select };
     return (
         <div className={stack}>
-            <div className={row}>
-                <NumberControl label="Mean (μ)" {...MEAN} value={mean} onChange={(v) => update({ mean: v })} />
-                <NumberControl label="Standard deviation (σ)" {...SD} value={sd} onChange={(v) => update({ sd: v })} />
-            </div>
             <NormalPlot
                 stats={stats}
                 mean={mean}
@@ -132,6 +128,10 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
                     {mode === 'height' && <Readout items={[['Height', decimal(density)]]} />}
                 </div>
             )}
+            <div className={row}>
+                <NumberControl label="Mean (μ)" {...MEAN} value={mean} onChange={(v) => update({ mean: v })} />
+                <NumberControl label="Standard deviation (σ)" {...SD} value={sd} onChange={(v) => update({ sd: v })} />
+            </div>
             <div className={row}>
                 <AxisLimit
                     label="Minimum x"
