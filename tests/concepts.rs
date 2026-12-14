@@ -20,7 +20,7 @@ async fn the_index_lists_concepts_in_order(app: Application) {
 }
 
 #[laravel::test]
-async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Application) {
+async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Application) -> laravel::Result<()> {
     app.get("/concepts/normal-curve/formula")
         .await
         .assert_ok()
@@ -29,6 +29,12 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
         .equals("simulation", "formula")
         .equals("content.formula.blocks.step-2.label", "Height and probability")
         .equals("content.formula.blocks.step-7.label", "Likelihood");
+
+    let block = app::cms::editable_step("normal-curve", "formula", "step-3").await?;
+    let (lesson, refresher) = block.body.split_once(":::details ").expect("z-score refresher");
+    assert!(lesson.contains(r"\left(\frac{x-\mu}{\sigma}\right)^2"));
+    assert!(refresher.split_once("\n:::").unwrap().0.contains("{{distance}}"));
+    Ok(())
 }
 
 #[laravel::test]
