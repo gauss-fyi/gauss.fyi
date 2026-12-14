@@ -36,6 +36,7 @@ export interface SlopeParams {
 // t statistic, (x̄ − center) / (s / √n): an interval x̄ ± c·s/√n contains
 // `center` exactly when |t| ≤ c.
 export type DrawSource =
+    | { kind: 'normal-stats'; sampleSize: number }
     | ({ kind: 'process' } & ProcessParams)
     | ({ kind: 'sample-means' } & SampleMeanParams)
     | ({ kind: 'sample-variance' } & Omit<SampleMeanParams, 'center'>)

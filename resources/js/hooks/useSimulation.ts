@@ -52,14 +52,16 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
         if (!instance) return;
 
         const [source, seed] = JSON.parse(key) as [DrawSource, number];
+        // A normal sample contributes a pair (mean, variance). All counts and offsets stay in samples.
+        const stride = source.kind === 'normal-stats' ? 2 : 1;
         const current = store.current;
         const fresh = current.key !== key;
         if (fresh) {
-            store.current = { key, values: new Float64Array(n), received: 0 };
-        } else if (current.values.length < n) {
+            store.current = { key, values: new Float64Array(n * stride), received: 0 };
+        } else if (current.values.length < n * stride) {
             // Grow by at least doubling, so adding a few draws at a time stays cheap.
-            const grown = new Float64Array(Math.max(n, current.values.length * 2));
-            grown.set(current.values.subarray(0, current.received));
+            const grown = new Float64Array(Math.max(n * stride, current.values.length * 2));
+            grown.set(current.values.subarray(0, current.received * stride));
             current.values = grown;
         }
 
@@ -83,8 +85,8 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
             if (message.runId !== id) return;
 
             if (message.type === 'chunk') {
-                state.values.set(message.values, message.start);
-                state.received = message.start + message.values.length;
+                state.values.set(message.values, message.start * stride);
+                state.received = message.start + message.values.length / stride;
                 publish();
             } else if (message.type === 'error') {
                 publish({ done: true, error: message.message });
@@ -107,6 +109,7 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 // of re-renders. Coin shocks are read 64 at a time, so each costs about 1/64
 // as much. A sampled value costs about as much as a shock.
 function costOf(source: DrawSource): number {
+    if (source.kind === 'normal-stats') return 4 * source.sampleSize;
     if ('weights' in source) return Math.max(1, source.sampleSize);
     // A regression observation is two normal values and a share of the fit.
     if (source.kind === 'regression-slopes') return 4 * source.sampleSize;

@@ -59,6 +59,19 @@ pub fn pdf_grid(dist: DistKind, params: &[f64], xs: &[f64]) -> Result<Vec<f64>, 
     Ok(stats_core::pdf_grid(dist_from(dist, params)?, xs))
 }
 
+/// Lower-tail probabilities at the requested points on a standard Student t curve.
+#[wasm_bindgen]
+pub fn t_cdf_grid(df: f64, xs: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::t_cdf_grid(df, xs)?)
+}
+
+/// One flat Float64Array of [mean, variance] pairs, two entries per draw.
+/// The worker transfers each chunk without copying individual observations.
+#[wasm_bindgen]
+pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::normal_sample_stats(n, start, count, seed)?)
+}
+
 /// A kernel density estimate of `values` at every point in `xs`, with a normal
 /// kernel and the bandwidth of R's `bw.nrd0`.
 ///

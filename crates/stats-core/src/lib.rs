@@ -16,6 +16,7 @@ pub mod population;
 pub mod regression;
 pub mod rng;
 pub mod shocks;
+pub mod student;
 
 pub use density::{Dist, kernel_density, pdf_grid, quantile_grid};
 pub use population::BinnedPopulation;
