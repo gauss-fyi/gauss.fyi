@@ -9,6 +9,7 @@
 // Run with: npm run refs:check
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fetchCrossref } from './crossref.mjs';
 
 const root = resolve(import.meta.dirname, '../../../..');
 const { REFERENCES } = await import(join(root, 'resources/js/lib/references.ts'));
@@ -23,11 +24,14 @@ const normalize = (text) =>
         .toLowerCase();
 
 async function fetchText(url) {
-    const response = await fetch(url, {
-        headers: { 'User-Agent': AGENT },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(30_000),
-    });
+    const request = () =>
+        fetch(url, {
+            headers: { 'User-Agent': AGENT },
+            redirect: 'follow',
+            signal: AbortSignal.timeout(30_000),
+        });
+    // Both DOI lookups and a reference's verify.at URL can hit Crossref.
+    const response = new URL(url).hostname === 'api.crossref.org' ? await fetchCrossref(request) : await request();
     return { status: response.status, text: await response.text() };
 }
 
@@ -48,7 +52,7 @@ async function check(id, ref) {
         if (resolved !== 200) problems.push(`DOI ${ref.doi} does not resolve (HTTP ${resolved})`);
 
         const { status, text } = await fetchText(`https://api.crossref.org/works/${encodeURIComponent(ref.doi)}`);
-        if (status !== 200) problems.push(`Crossref has no record for ${ref.doi} (HTTP ${status})`);
+        if (status !== 200) problems.push(`Crossref lookup for ${ref.doi} returned HTTP ${status}`);
         else {
             const work = JSON.parse(text).message;
             const title = (work.title ?? []).join(' ');
