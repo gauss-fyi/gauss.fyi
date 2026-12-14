@@ -397,7 +397,7 @@
         {
             "key": "inline-trial-count-key",
             "kind": "Text",
-            "body": "For each trial, we divide the mean difference by its estimated standard error. Both graphs show this same test statistic. The lines mark the z cutoffs on the left and the t cutoffs on the right. Every trial beyond either cutoff is a false positive. The end bins include values beyond the axis limits."
+            "body": "We divide each mean difference by its estimated standard error and rank the trials by the absolute value of that test statistic, largest first. The black dot marks the selected trial. The vertical lines mark the z and t cutoffs. How far does the red extend past the 5% line?"
         },
         {
             "key": "inline-trial-cutoffs",

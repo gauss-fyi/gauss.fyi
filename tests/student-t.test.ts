@@ -59,40 +59,36 @@ test('error counts include older trials and touching zero does not reject', () =
     const rows = new Float64Array(200).fill(1);
     const { methods } = compareTrials(rows, 100, 4, 10, [1.96, 2]);
     expect(methods.map((m) => m.errors)).toEqual([100, 0]);
-    expect(methods[0].intervals[0].number).toBe(93);
+    expect(methods[0].intervals[0].number).toBe(97);
 });
 
-test('each histogram separates both tails at the exact cutoff, including ties and overflow', () => {
+test('absolute ranks combine both signs and place ties on the non-rejecting side', () => {
     for (const cutoff of [1.95996398454, 2.09302405441, 3.182446, 12.706205]) {
         const values = [0, cutoff - 1e-12, cutoff, cutoff + 1e-12, 50];
-        // Unit SE so the means are the test statistics.
         const rows = Float64Array.from(values.flatMap((v) => [v, 4, -v, 4]));
         const {
             methods: [method],
+            ranked,
         } = compareTrials(rows, 10, 4, 1, [cutoff]);
-        const { center, inside, width, counts } = method.histogram;
-        expect((inside + 0.5) * width).toBeCloseTo(cutoff, 12);
-        expect(counts[0]).toBe(1);
-        expect(counts.at(-1)).toBe(1);
-        expect(counts[center]).toBe(2);
-        for (const sign of [-1, 1]) {
-            expect(counts[center + sign * inside]).toBe(2);
-            expect(counts[center + sign * (inside + 1)]).toBe(1);
-        }
-        expect(counts.reduce((a, b) => a + b)).toBe(10);
+        expect([...ranked]).toEqual(values.reverse().flatMap((v) => [v, v]));
         expect(method.errors).toBe(4);
+        expect(ranked[method.errors]).toBe(cutoff);
     }
 });
 
-test('identical means go into different bins when their estimated standard errors differ', () => {
-    const rows = Float64Array.of(1, 1, 1, 4);
-    const { methods } = compareTrials(rows, 2, 4, 10, [1.96, 2.093]);
-    for (const { histogram, intervals, errors } of methods) {
-        expect(intervals.map((row) => row.statistic)).toEqual([2, 1]);
-        const { counts, center, inside } = histogram;
-        expect(counts.reduce((total, count, i) => (Math.abs(i - center) > inside ? total + count : total), 0)).toBe(
-            errors,
-        );
+test('streaming merges batches into one ranking and a reset discards earlier ranks', () => {
+    const rows = Float64Array.of(1, 4, -3, 4, -2, 4, 0.5, 4, 4, 4);
+    const compare = (count: number, previous?: Float64Array) =>
+        compareTrials(rows, count, 4, 1, [1.96, 2.093], previous);
+    const first = compare(2);
+    const merged = compare(5, first.ranked);
+    expect([...first.ranked]).toEqual([3, 1]);
+    expect(merged).toEqual(compare(5));
+    expect([...merged.ranked]).toEqual([4, 3, 2, 1, 0.5]);
+    expect(merged.methods.map((m) => m.errors)).toEqual([3, 2]);
+    for (const method of merged.methods) {
+        expect(method.intervals.map((r) => r.rank)).toEqual([2, 3, 5, 1]);
+        expect(method.intervals.every((r) => r.rejects === r.rank <= method.errors)).toBe(true);
     }
-    expect(methods.map((m) => m.errors)).toEqual([1, 0]);
+    expect(compare(1, merged.ranked)).toEqual(compare(1));
 });

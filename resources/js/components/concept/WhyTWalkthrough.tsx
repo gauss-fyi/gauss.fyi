@@ -94,20 +94,13 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     const { values, received, error } = useDraws({ kind: 'normal-stats', sampleSize: n }, target, seed);
     const limits = useMemo(() => cutoffs(stats, n - 1), [stats, n]);
     const shown = Math.min(received, trials);
-    const results = useMemo(
-        () => (shown ? compareTrials(values, shown, n, trialSd, limits) : null),
-        [values, shown, n, trialSd, limits],
-    );
+    const [results, setResults] = useState<ReturnType<typeof compareTrials>>();
+    useEffect(() => {
+        if (shown) setResults((previous) => compareTrials(values, shown, n, trialSd, limits, previous?.ranked));
+    }, [values, shown, n, trialSd, limits]);
     if (error) return <div role="alert">{error}</div>;
     if (!results) return <div role="status">Drawing trials…</div>;
-    return (
-        <TrialIntervals
-            {...results}
-            count={shown}
-            expected={[tailAreas(stats, n - 1, limits[0])[1], 0.05]}
-            df={n - 1}
-        />
-    );
+    return <TrialIntervals {...results} expected={[tailAreas(stats, n - 1, limits[0])[1], 0.05]} df={n - 1} />;
 }
 
 function ClinicalTrial({ state, update }: StudentProps) {
@@ -147,11 +140,11 @@ function ClinicalTrial({ state, update }: StudentProps) {
                     confidence interval. Red marks a false positive. Arrows mark intervals that extend off the graph.
                     Select a row to compare the two intervals.
                 </LessonText>
-                {stats && <TrialResults key={patients} stats={stats} state={state} />}
+                {stats && <TrialResults key={`${patients}:${state.seed}`} stats={stats} state={state} />}
                 <LessonText name="trial-count-key" className="mt-2 text-center text-xs text-ink-2">
-                    For each trial, we divide the mean difference by its estimated standard error. Both graphs show this
-                    same test statistic. The lines mark the z cutoffs on the left and the t cutoffs on the right. Every
-                    trial beyond either cutoff is a false positive. The end bins include values beyond the axis limits.
+                    We divide each mean difference by its estimated standard error and rank the trials by the absolute
+                    value of that test statistic, largest first. The black dot marks the selected trial. The vertical
+                    lines mark the z and t cutoffs. How far does the red extend past the 5% line?
                 </LessonText>
             </div>
             <LessonText as="h3" name="trial-cutoffs" className="font-bold text-ink">

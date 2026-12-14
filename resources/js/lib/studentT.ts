@@ -92,53 +92,83 @@ export interface TrialInterval {
     mean: number;
     half: number;
     statistic: number;
+    rank: number;
     rejects: boolean;
 }
 
-export const VISIBLE_TRIALS = 8;
+export const VISIBLE_TRIALS = 4;
 
-// Center one bin at zero. Adjust the bin width so each cutoff falls exactly
-// halfway between the last non-rejecting bin and the first rejecting bin.
-function trialHistogram(cutoff: number, range: number) {
-    const inside = Math.floor((20 * cutoff) / range);
-    const width = cutoff / (inside + 0.5);
-    const center = Math.max(inside + 1, Math.floor(range / width - 0.5));
-    return { inside, width, center, counts: new Uint32Array(2 * center + 1) };
+function trialStatistic(rows: Float64Array, i: number, n: number) {
+    const mean = rows[2 * i];
+    const se = Math.sqrt(rows[2 * i + 1] / n);
+    return se === 0 && mean === 0 ? 0 : mean / se;
 }
 
-// Both methods estimate the SE from the same trial. Only the critical value changes.
-export function compareTrials(rows: Float64Array, count: number, n: number, sd: number, cutoffs: number[]) {
+// The worker appends to the same sequence. Sort just the new batch, then merge
+// it into the existing ranking so playback needn't re-sort a million values.
+function rankTrials(rows: Float64Array, count: number, n: number, previous?: Float64Array) {
+    const prefix = previous && previous.length <= count ? previous : undefined;
+    const start = prefix?.length ?? 0;
+    if (prefix && start === count) return prefix;
+    const batch = new Float64Array(count - start);
+    for (let i = start; i < count; i++) batch[i - start] = Math.abs(trialStatistic(rows, i, n));
+    batch.sort().reverse();
+    if (!prefix) return batch;
+    const ranked = new Float64Array(count);
+    let i = 0,
+        j = 0;
+    while (i < prefix.length && j < batch.length) {
+        ranked[i + j] = prefix[i] >= batch[j] ? prefix[i++] : batch[j++];
+    }
+    ranked.set(prefix.subarray(i), i + j);
+    ranked.set(batch.subarray(j), i + j);
+    return ranked;
+}
+
+// A statistic exactly on the cutoff does not reject the null.
+function countAbove(ranked: Float64Array, value: number) {
+    let lo = 0,
+        hi = ranked.length;
+    while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (ranked[mid] > value) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
+}
+
+export function compareTrials(
+    rows: Float64Array,
+    count: number,
+    n: number,
+    sd: number,
+    cutoffs: number[],
+    previous?: Float64Array,
+) {
+    const ranked = rankTrials(rows, count, n, previous);
     const range = Math.max(4, Math.ceil(1.25 * Math.max(...cutoffs)));
     const methods = cutoffs.map((cutoff) => ({
         cutoff,
-        errors: 0,
+        errors: countAbove(ranked, cutoff),
         intervals: [] as TrialInterval[],
-        histogram: trialHistogram(cutoff, range),
     }));
     const span = (4 * sd) / Math.sqrt(n);
-    for (let i = 0; i < count; i++) {
-        const sampleMean = rows[2 * i];
-        const se = Math.sqrt(rows[2 * i + 1] / n);
-        const statistic = se === 0 && sampleMean === 0 ? 0 : sampleMean / se;
+    for (let i = Math.max(0, count - VISIBLE_TRIALS); i < count; i++) {
+        const mean = sd * rows[2 * i];
+        const se = sd * Math.sqrt(rows[2 * i + 1] / n);
+        const statistic = trialStatistic(rows, i, n);
         const magnitude = Math.abs(statistic);
+        const rank = countAbove(ranked, magnitude) + 1;
         for (const method of methods) {
-            const rejects = magnitude > method.cutoff;
-            if (rejects) method.errors++;
-            const { inside, width, center, counts } = method.histogram;
-            // Use the actual decision even for ties and floating-point neighbors of a cutoff.
-            const offset = Math.round(magnitude / width);
-            const distance = rejects ? Math.min(center, Math.max(inside + 1, offset)) : Math.min(inside, offset);
-            counts[statistic < 0 ? center - distance : center + distance]++;
-            if (i >= count - VISIBLE_TRIALS) {
-                method.intervals.push({
-                    number: i + 1,
-                    mean: sd * sampleMean,
-                    half: method.cutoff * se * sd,
-                    statistic,
-                    rejects,
-                });
-            }
+            method.intervals.push({
+                number: i + 1,
+                mean,
+                half: method.cutoff * se,
+                statistic,
+                rank,
+                rejects: magnitude > method.cutoff,
+            });
         }
     }
-    return { methods, span, range };
+    return { methods, span, range, ranked };
 }

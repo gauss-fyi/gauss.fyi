@@ -1,116 +1,125 @@
 import { useState } from 'react';
-import { VISIBLE_TRIALS, type compareTrials } from '@/lib/studentT';
+import { VISIBLE_TRIALS, type TrialInterval, type compareTrials } from '@/lib/studentT';
 import { useWidth } from './useWidth';
 
 const fixed = (value: number) =>
     (Math.abs(value) < 0.05 && value !== 0 ? value.toPrecision(2) : value.toFixed(1)).replace('-', '−');
 const pct = (fraction: number) => (100 * fraction).toFixed(1) + '%';
-type Props = ReturnType<typeof compareTrials> & { count: number; expected: number[]; df: number };
+type Props = ReturnType<typeof compareTrials> & { expected: number[]; df: number };
 
-function TrialPile({
+const HEIGHT = 400;
+const grid = Array.from({ length: 21 }, (_, i) => i * 5);
+
+function RankedTrials({
     method,
+    ranked,
     range,
-    peak,
+    first,
     name,
-}: {
+    active,
+}: Pick<Props, 'ranked' | 'range'> & {
     method: Props['methods'][number];
-    range: number;
-    peak: number;
+    first: boolean;
     name: string;
+    active: TrialInterval;
 }) {
     const [ref, width] = useWidth<HTMLDivElement>(300);
-    const {
-        cutoff,
-        histogram: { counts, center, inside, width: binWidth },
-    } = method;
-    const height = 148;
-    const scale = width / (2 * range);
-    const binPx = binWidth * scale;
-    const step = Math.min(binPx, height / peak);
-    const dots = step >= 3;
+    const { cutoff, errors } = method;
+    const x = (value: number) => Math.min(value / range, 1) * width;
+    const crowded = x(cutoff) < 32 || width - x(cutoff) < 48;
+    const y = (rank: number) => (rank / ranked.length) * HEIGHT;
+    // Keep exact ranks at the decision boundary. At high counts, sample the
+    // outline once per pixel within each color instead of drawing hidden rows.
+    function bars(start: number, end: number) {
+        const steps = Math.min(end - start, Math.ceil(y(end - start)));
+        const gap = y(1) >= 4 ? 1 : 0;
+        let path = '';
+        for (let i = 0; i < steps; i++) {
+            const a = start + ((end - start) * i) / steps;
+            const b = start + ((end - start) * (i + 1)) / steps;
+            const value = ranked[Math.floor((a + b) / 2)];
+            path += `M0,${y(a) + gap / 2}H${x(value)}V${y(b) - gap / 2}H0Z`;
+        }
+        return path;
+    }
     return (
-        <div ref={ref} className="mt-5">
+        <div ref={ref} className="relative mt-6">
             <svg
                 width="100%"
-                height={height + 24}
+                height={HEIGHT}
+                className="overflow-visible"
                 role="img"
-                aria-label={`${name} trial counts by test statistic. False positives fall below −${cutoff.toFixed(3)} or above +${cutoff.toFixed(3)}.`}
-                className="border-b border-rule"
+                aria-label={`${name}. ${errors.toLocaleString('en-US')} of ${ranked.length.toLocaleString('en-US')} trials exceed ${cutoff.toFixed(3)}. Ranked by absolute test statistic, largest first. The dashed horizontal line marks 5%.`}
             >
-                {Array.from(counts, (total, bin) => {
-                    const rejects = Math.abs(bin - center) > inside;
-                    const x = width / 2 + (bin - center) * binPx;
+                <path d={bars(0, errors)} className="fill-red" />
+                <path d={bars(errors, ranked.length)} className="fill-series-1" />
+                {grid.map((percent) => {
+                    const target = percent === 5;
+                    const major = percent % 10 === 0;
+                    const at = (percent * HEIGHT) / 100;
                     return (
-                        <g
-                            key={bin}
-                            transform={`translate(${x}, ${height + 23})`}
-                            className={rejects ? 'fill-red' : 'fill-series-1'}
-                        >
-                            <title>{`${total.toLocaleString('en-US')} ${total === 1 ? 'trial' : 'trials'}${rejects ? ' (false positives)' : ''}`}</title>
-                            {dots ? (
-                                Array.from({ length: total }, (_, i) => (
-                                    <circle key={i} cy={-step * (i + 0.5)} r={step * 0.44} />
-                                ))
-                            ) : (
-                                <rect x={-binPx * 0.43} width={binPx * 0.86} y={-step * total} height={step * total} />
+                        <g key={percent}>
+                            <line
+                                x1={first ? (major ? -6 : -3) : 0}
+                                x2={width}
+                                y1={at}
+                                y2={at}
+                                className={target ? 'stroke-ink' : major ? 'stroke-ink/25' : 'stroke-ink/10'}
+                                strokeDasharray={target ? '6 3' : undefined}
+                                strokeWidth={target ? 2 : 1}
+                            />
+                            {first && (major || target) && (
+                                <text
+                                    x={-9}
+                                    y={at}
+                                    dy="0.35em"
+                                    textAnchor="end"
+                                    className={`font-mono text-[11px] ${target ? 'fill-ink font-bold' : 'fill-ink-2'}`}
+                                >
+                                    {percent}%
+                                </text>
                             )}
                         </g>
                     );
                 })}
-                {[-cutoff, cutoff].map((value) => {
-                    const x = width / 2 + value * scale;
-                    const labelWidth = width < 220 ? 20 : 25;
-                    const labelX = Math.max(
-                        labelWidth,
-                        Math.min(
-                            width - labelWidth,
-                            width / 2 + Math.sign(value) * Math.max(labelWidth + 2, cutoff * scale),
-                        ),
-                    );
-                    return (
-                        <g key={value}>
-                            <line
-                                x1={x}
-                                x2={x}
-                                y1={20}
-                                y2={height + 23}
-                                strokeDasharray="4 3"
-                                strokeWidth={1.5}
-                                className="stroke-ink"
-                            />
-                            <text
-                                x={labelX}
-                                y={13}
-                                textAnchor="middle"
-                                className="fill-ink font-mono font-semibold"
-                                fontSize={width < 220 ? 11 : 12}
-                            >
-                                {value < 0 ? '−' : '+'}
-                                {cutoff.toFixed(width < 220 ? 2 : 3)}
-                            </text>
-                        </g>
-                    );
-                })}
+                <line
+                    x1={x(cutoff)}
+                    x2={x(cutoff)}
+                    y1={0}
+                    y2={HEIGHT}
+                    strokeWidth={1.5}
+                    strokeDasharray="3 4"
+                    className="stroke-ink/75"
+                />
+                <circle
+                    cx={x(Math.abs(active.statistic))}
+                    cy={y(active.rank - 0.5)}
+                    r={4}
+                    strokeWidth={2}
+                    className="fill-ink stroke-card"
+                />
             </svg>
-            <div className="flex justify-between pt-1 font-mono text-xs text-ink-2">
-                <span>−{range}</span>
+            <div className={`relative mt-1 flex justify-between font-mono text-xs text-ink-2 ${crowded ? 'pt-4' : ''}`}>
                 <span>0</span>
-                <span>+{range}</span>
+                <span className="absolute top-0 -translate-x-1/2 font-semibold text-ink" style={{ left: x(cutoff) }}>
+                    {cutoff.toFixed(width < 220 ? 2 : 3)}
+                </span>
+                <span>≥{range}</span>
             </div>
         </div>
     );
 }
 
-export function TrialIntervals({ methods, span, range, count, expected, df }: Props) {
+export function TrialIntervals({ methods, span, range, ranked, expected, df }: Props) {
     const [selected, setSelected] = useState<number>();
     const rows = methods[0].intervals;
     const active = rows.find((row) => row.number === selected) ?? rows[rows.length - 1];
     const position = (value: number) => Math.max(0, Math.min(100, 50 + (50 * value) / span));
-    const peak = Math.max(...methods.flatMap(({ histogram }) => Array.from(histogram.counts)));
+    const count = ranked.length;
     const names = ['Normal', 'Student’s t'];
     return (
         <div className="min-w-0">
-            <div className="grid grid-cols-2 divide-x divide-rule">
+            <div className="grid grid-cols-2 divide-x divide-rule pl-9 sm:pl-11">
                 {methods.map((method, index) => {
                     const { cutoff, errors, intervals } = method;
                     return (
@@ -179,17 +188,24 @@ export function TrialIntervals({ methods, span, range, count, expected, df }: Pr
                                     <span>+{fixed(span)}</span>
                                 </div>
                                 <div className="mt-1 text-center text-xs text-ink-2">Mean difference (mmHg)</div>
-                                <TrialPile method={method} range={range} peak={peak} name={names[index]} />
+                                <RankedTrials
+                                    method={method}
+                                    ranked={ranked}
+                                    range={range}
+                                    first={index === 0}
+                                    name={names[index]}
+                                    active={active}
+                                />
                             </div>
                         </div>
                     );
                 })}
             </div>
-            <div className="mt-1 text-center text-xs text-ink-2">Test statistic (mean difference ÷ estimated SE)</div>
+            <div className="mt-1 text-center text-xs text-ink-2">Absolute test statistic</div>
             <div className="mt-4 rounded-xl bg-paper-2 p-3 text-center text-sm tabular-nums">
                 <div className="font-semibold text-ink">
-                    Trial {active.number.toLocaleString('en-US')} · Mean {fixed(active.mean)} mmHg · Test statistic{' '}
-                    {active.statistic.toFixed(3)}
+                    Trial {active.number.toLocaleString('en-US')} · Rank {active.rank.toLocaleString('en-US')} · Mean{' '}
+                    {fixed(active.mean)} mmHg · Test statistic {active.statistic.toFixed(3)}
                 </div>
                 <div className="mt-2 grid grid-cols-2 divide-x divide-rule">
                     {methods.map(({ intervals }, i) => {
