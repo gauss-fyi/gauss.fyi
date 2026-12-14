@@ -148,6 +148,11 @@ function SchoolTrial({ state, update }: StudentProps) {
                 of the time, we’ll incorrectly reject the null hypothesis that the two curricula produce the same mean
                 score.
             </LessonText>
+            <LessonText name="trial-false-positive">
+                We assign <>{students / 2}</> students to each curriculum. We subtract the mean score under the existing
+                curriculum from the mean score under the new one. If our 95% confidence interval for that difference
+                excludes zero, we’ve made a <strong>Type I error</strong>. How close does each method get to 5%?
+            </LessonText>
             <div className={row}>
                 <NumberControl
                     label="Students per trial"
@@ -164,11 +169,6 @@ function SchoolTrial({ state, update }: StudentProps) {
                     onChange={(value) => changeSetting('trialSd', value)}
                 />
             </div>
-            <LessonText name="trial-false-positive">
-                We assign <>{students / 2}</> students to each curriculum. We subtract the mean score under the existing
-                curriculum from the mean score under the new one. If our 95% confidence interval for that difference
-                excludes zero, we’ve made a <strong>Type I error</strong>. How close does each method get to 5%?
-            </LessonText>
             <SamplingControls key={`${students}:${trialSd}`} state={state} update={update} />
             <div>
                 <LessonText name="trial-interval-key" className="mb-4 text-sm text-ink-2">
