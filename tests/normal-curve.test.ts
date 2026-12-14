@@ -1,5 +1,13 @@
 import { expect, test } from 'vite-plus/test';
-import { areaFactor, decimal, defaults, normalState, sdFromPeak, shapeAt } from '../resources/js/lib/normalCurve';
+import {
+    areaFactor,
+    decimal,
+    defaults,
+    normalState,
+    sdFromPeak,
+    shapeAt,
+    zoomLimits,
+} from '../resources/js/lib/normalCurve';
 
 test('a shared point keeps the curve, interval and current likelihood comparison', () => {
     const state = {
@@ -34,6 +42,15 @@ test('narrow and wide x limits restore the visible point and interval', () => {
     const wide = { mean: -3, sd: 0.1, xMin: -12, xMax: 10, x: 8, lower: -10, upper: 7 };
     expect(normalState(wide)).toMatchObject(wide);
     expect(normalState({ mean: -3, xMin: 2, xMax: -2 })).toMatchObject({ xMin: -3.1, xMax: -2 });
+});
+
+test('zoom preserves the peak position within asymmetric limits until it reaches an axis boundary', () => {
+    const state = { ...defaults, mean: 1, xMin: -3, xMax: 7 };
+    const closer = zoomLimits(state, 'in');
+    expect(closer).toEqual({ xMin: -1, xMax: 4 });
+    expect(zoomLimits({ ...state, ...closer }, 'out')).toEqual({ xMin: -3, xMax: 7 });
+    expect(zoomLimits(state, 'out')).toEqual({ xMin: -7, xMax: 12 });
+    expect(zoomLimits({ ...state, xMin: 0.9, xMax: 1.1 }, 'in')).toEqual({ xMin: 0.9, xMax: 1.1 });
 });
 
 test('vertical drags can reach the entire range of standard deviations', () => {

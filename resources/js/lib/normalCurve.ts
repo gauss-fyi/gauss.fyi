@@ -76,6 +76,15 @@ export function xRange({ xMin, xMax }: NormalState) {
     return { min: xMin, max: xMax, step: X.step };
 }
 
+export function zoomLimits({ mean, xMin, xMax }: NormalState, direction: 'in' | 'out') {
+    // Round distances in whole ticks so both sides stay at least one tick from the peak.
+    const scale = (distance: number) => {
+        const ticks = Math.round(distance / AXIS.step);
+        return (direction === 'in' ? Math.ceil(ticks / 2) : ticks * 2) * AXIS.step;
+    };
+    return { xMin: snap(mean - scale(mean - xMin), AXIS), xMax: snap(mean + scale(xMax - mean), AXIS) };
+}
+
 // Scale the density axis with the peak. Its fraction of the plot height is
 // 1 / (1 + σ), so the peak stays on screen and still rises as σ decreases.
 export function sdFromPeak(fraction: number) {

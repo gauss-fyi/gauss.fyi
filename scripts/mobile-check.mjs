@@ -60,9 +60,21 @@ async function checkPeakDrag(page) {
     try {
         await pull(5, -90);
         assert.equal(await sd.inputValue(), '0.1');
-        await page.getByRole('button', { name: 'Fit curve', exact: true }).tap();
-        assert.equal(await page.getByLabel('Minimum x').inputValue(), '-0.4');
-        assert.equal(await page.getByLabel('Maximum x').inputValue(), '0.4');
+        const min = page.getByLabel('Minimum x');
+        const max = page.getByLabel('Maximum x');
+        await page.getByRole('button', { name: 'Zoom in', exact: true }).tap();
+        assert.equal(await min.inputValue(), '-3');
+        assert.equal(await max.inputValue(), '3');
+        await page.getByRole('button', { name: 'Zoom out', exact: true }).tap();
+        assert.equal(await min.inputValue(), '-6');
+        assert.equal(await max.inputValue(), '6');
+        await min.fill('-0.4');
+        await min.press('Enter');
+        await max.fill('0.4');
+        await max.press('Enter');
+        assert.equal(await min.inputValue(), '-0.4');
+        assert.equal(await max.inputValue(), '0.4');
+        await curve.evaluate((el) => el.scrollIntoView({ block: 'center' }));
         await pull(-5, 105);
         const widened = await sd.inputValue();
         assert.ok(Number(widened) > 1);
