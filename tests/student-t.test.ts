@@ -62,12 +62,37 @@ test('error counts include older trials and touching zero does not reject', () =
     expect(methods[0].intervals[0].number).toBe(93);
 });
 
-test('the piles keep all trials on the same axis and group misses in both tails', () => {
-    const rows = Float64Array.of(-10, 1, -1.2, 1, 0, 1, 1.2, 1, 10, 1);
-    const { span, totals, methods } = compareTrials(rows, 5, 4, 10, [1.96, 3.182]);
-    expect(span).toBe(compareTrials(rows, 1, 4, 10, [1.96, 3.182]).span);
-    expect(totals[0]).toBe(1);
-    expect(totals.at(-1)).toBe(1);
-    expect(totals.reduce((a, b) => a + b)).toBe(5);
-    expect(methods.map((m) => m.misses.reduce((a, b) => a + b))).toEqual([4, 2]);
+test('each histogram separates both tails at the exact cutoff, including ties and overflow', () => {
+    for (const cutoff of [1.95996398454, 2.09302405441, 3.182446, 12.706205]) {
+        const values = [0, cutoff - 1e-12, cutoff, cutoff + 1e-12, 50];
+        // Unit SE so the means are the test statistics.
+        const rows = Float64Array.from(values.flatMap((v) => [v, 4, -v, 4]));
+        const {
+            methods: [method],
+        } = compareTrials(rows, 10, 4, 1, [cutoff]);
+        const { center, inside, width, counts } = method.histogram;
+        expect((inside + 0.5) * width).toBeCloseTo(cutoff, 12);
+        expect(counts[0]).toBe(1);
+        expect(counts.at(-1)).toBe(1);
+        expect(counts[center]).toBe(2);
+        for (const sign of [-1, 1]) {
+            expect(counts[center + sign * inside]).toBe(2);
+            expect(counts[center + sign * (inside + 1)]).toBe(1);
+        }
+        expect(counts.reduce((a, b) => a + b)).toBe(10);
+        expect(method.errors).toBe(4);
+    }
+});
+
+test('identical means go into different bins when their estimated standard errors differ', () => {
+    const rows = Float64Array.of(1, 1, 1, 4);
+    const { methods } = compareTrials(rows, 2, 4, 10, [1.96, 2.093]);
+    for (const { histogram, intervals, errors } of methods) {
+        expect(intervals.map((row) => row.statistic)).toEqual([2, 1]);
+        const { counts, center, inside } = histogram;
+        expect(counts.reduce((total, count, i) => (Math.abs(i - center) > inside ? total + count : total), 0)).toBe(
+            errors,
+        );
+    }
+    expect(methods.map((m) => m.errors)).toEqual([1, 0]);
 });

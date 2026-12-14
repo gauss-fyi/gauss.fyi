@@ -7,70 +7,112 @@ const fixed = (value: number) =>
 const pct = (fraction: number) => (100 * fraction).toFixed(1) + '%';
 type Props = ReturnType<typeof compareTrials> & { count: number; expected: number[]; df: number };
 
-function TrialPile({ totals, misses, name }: { totals: Uint32Array; misses: Uint32Array; name: string }) {
+function TrialPile({
+    method,
+    range,
+    peak,
+    name,
+}: {
+    method: Props['methods'][number];
+    range: number;
+    peak: number;
+    name: string;
+}) {
     const [ref, width] = useWidth<HTMLDivElement>(300);
+    const {
+        cutoff,
+        histogram: { counts, center, inside, width: binWidth },
+    } = method;
     const height = 148;
-    const binWidth = width / totals.length;
-    const step = Math.min(binWidth, height / Math.max(...totals));
+    const scale = width / (2 * range);
+    const binPx = binWidth * scale;
+    const step = Math.min(binPx, height / peak);
     const dots = step >= 3;
     return (
-        <div ref={ref} className="relative mt-3 border-b border-rule">
+        <div ref={ref} className="mt-5">
             <svg
                 width="100%"
-                height={height}
+                height={height + 24}
                 role="img"
-                aria-label={`${name} trials grouped by mean difference, with false positives in red`}
+                aria-label={`${name} trial counts by test statistic. False positives fall below −${cutoff.toFixed(3)} or above +${cutoff.toFixed(3)}.`}
+                className="border-b border-rule"
             >
-                {Array.from(totals, (total, bin) => {
-                    const hits = total - misses[bin];
+                {Array.from(counts, (total, bin) => {
+                    const rejects = Math.abs(bin - center) > inside;
+                    const x = width / 2 + (bin - center) * binPx;
                     return (
-                        <g key={bin} transform={`translate(${binWidth * (bin + 0.5)}, ${height})`}>
-                            <title>{`${total.toLocaleString('en-US')} trials, ${misses[bin].toLocaleString('en-US')} false positives`}</title>
+                        <g
+                            key={bin}
+                            transform={`translate(${x}, ${height + 23})`}
+                            className={rejects ? 'fill-red' : 'fill-series-1'}
+                        >
+                            <title>{`${total.toLocaleString('en-US')} ${total === 1 ? 'trial' : 'trials'}${rejects ? ' (false positives)' : ''}`}</title>
                             {dots ? (
                                 Array.from({ length: total }, (_, i) => (
-                                    <circle
-                                        key={i}
-                                        cy={-step * (i + 0.5)}
-                                        r={step * 0.44}
-                                        className={i >= hits ? 'fill-red' : 'fill-series-1'}
-                                    />
+                                    <circle key={i} cy={-step * (i + 0.5)} r={step * 0.44} />
                                 ))
                             ) : (
-                                <>
-                                    <rect
-                                        className="fill-series-1"
-                                        x={-binWidth * 0.43}
-                                        width={binWidth * 0.86}
-                                        y={-step * hits}
-                                        height={step * hits}
-                                    />
-                                    <rect
-                                        className="fill-red"
-                                        x={-binWidth * 0.43}
-                                        width={binWidth * 0.86}
-                                        y={-step * total}
-                                        height={step * misses[bin]}
-                                    />
-                                </>
+                                <rect x={-binPx * 0.43} width={binPx * 0.86} y={-step * total} height={step * total} />
                             )}
                         </g>
                     );
                 })}
+                {[-cutoff, cutoff].map((value) => {
+                    const x = width / 2 + value * scale;
+                    const labelWidth = width < 220 ? 20 : 25;
+                    const labelX = Math.max(
+                        labelWidth,
+                        Math.min(
+                            width - labelWidth,
+                            width / 2 + Math.sign(value) * Math.max(labelWidth + 2, cutoff * scale),
+                        ),
+                    );
+                    return (
+                        <g key={value}>
+                            <line
+                                x1={x}
+                                x2={x}
+                                y1={20}
+                                y2={height + 23}
+                                strokeDasharray="4 3"
+                                strokeWidth={1.5}
+                                className="stroke-ink"
+                            />
+                            <text
+                                x={labelX}
+                                y={13}
+                                textAnchor="middle"
+                                className="fill-ink font-mono font-semibold"
+                                fontSize={width < 220 ? 11 : 12}
+                            >
+                                {value < 0 ? '−' : '+'}
+                                {cutoff.toFixed(width < 220 ? 2 : 3)}
+                            </text>
+                        </g>
+                    );
+                })}
             </svg>
+            <div className="flex justify-between pt-1 font-mono text-xs text-ink-2">
+                <span>−{range}</span>
+                <span>0</span>
+                <span>+{range}</span>
+            </div>
         </div>
     );
 }
 
-export function TrialIntervals({ methods, span, totals, count, expected, df }: Props) {
+export function TrialIntervals({ methods, span, range, count, expected, df }: Props) {
     const [selected, setSelected] = useState<number>();
     const rows = methods[0].intervals;
     const active = rows.find((row) => row.number === selected) ?? rows[rows.length - 1];
     const position = (value: number) => Math.max(0, Math.min(100, 50 + (50 * value) / span));
+    const peak = Math.max(...methods.flatMap(({ histogram }) => Array.from(histogram.counts)));
     const names = ['Normal', 'Student’s t'];
     return (
         <div className="min-w-0">
             <div className="grid grid-cols-2 divide-x divide-rule">
-                {methods.map(({ cutoff, errors, intervals, misses }, index) => {
+                {methods.map((method, index) => {
+                    const { cutoff, errors, intervals } = method;
                     return (
                         <div
                             key={index}
@@ -80,7 +122,9 @@ export function TrialIntervals({ methods, span, totals, count, expected, df }: P
                                 <strong className="text-base text-ink sm:text-lg">{names[index]}</strong>
                                 <span className="font-mono text-xs text-ink-2">±{cutoff.toFixed(3)} SE</span>
                             </div>
-                            <div className="mb-2 text-xs text-ink-2">{index === 0 ? 'Normal cutoff' : `${df} df`}</div>
+                            <div className="mb-2 text-xs text-ink-2">
+                                {index === 0 ? 'z cutoff' : `t cutoff · ${df} df`}
+                            </div>
                             <div className="text-sm font-medium">False positives</div>
                             <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
                                 <strong className="text-2xl text-red sm:text-3xl">{pct(errors / count)}</strong>
@@ -128,22 +172,24 @@ export function TrialIntervals({ methods, span, totals, count, expected, df }: P
                                                 </button>
                                             ))}
                                     </div>
-                                    <TrialPile totals={totals} misses={misses} name={names[index]} />
                                 </div>
                                 <div className="flex justify-between pt-1 font-mono text-xs text-ink-2">
                                     <span>−{fixed(span)}</span>
                                     <span className="font-bold text-ink">0</span>
                                     <span>+{fixed(span)}</span>
                                 </div>
+                                <div className="mt-1 text-center text-xs text-ink-2">Mean difference (mmHg)</div>
+                                <TrialPile method={method} range={range} peak={peak} name={names[index]} />
                             </div>
                         </div>
                     );
                 })}
             </div>
-            <div className="mt-1 text-center text-xs text-ink-2">Mean blood pressure reduction (mmHg)</div>
+            <div className="mt-1 text-center text-xs text-ink-2">Test statistic (mean difference ÷ estimated SE)</div>
             <div className="mt-4 rounded-xl bg-paper-2 p-3 text-center text-sm tabular-nums">
                 <div className="font-semibold text-ink">
-                    Trial {active.number.toLocaleString('en-US')} · Mean {fixed(active.mean)} mmHg
+                    Trial {active.number.toLocaleString('en-US')} · Mean {fixed(active.mean)} mmHg · Test statistic{' '}
+                    {active.statistic.toFixed(3)}
                 </div>
                 <div className="mt-2 grid grid-cols-2 divide-x divide-rule">
                     {methods.map(({ intervals }, i) => {

@@ -91,40 +91,54 @@ export interface TrialInterval {
     number: number;
     mean: number;
     half: number;
+    statistic: number;
     rejects: boolean;
 }
 
 export const VISIBLE_TRIALS = 8;
-const TRIAL_BINS = 33;
 
-// The worker returns the mean and sample variance of standard normal draws.
-// Under the null, both tests use the same zero-centered draws and estimated SE.
+// Center one bin at zero. Adjust the bin width so each cutoff falls exactly
+// halfway between the last non-rejecting bin and the first rejecting bin.
+function trialHistogram(cutoff: number, range: number) {
+    const inside = Math.floor((20 * cutoff) / range);
+    const width = cutoff / (inside + 0.5);
+    const center = Math.max(inside + 1, Math.floor(range / width - 0.5));
+    return { inside, width, center, counts: new Uint32Array(2 * center + 1) };
+}
+
+// Both methods estimate the SE from the same trial. Only the critical value changes.
 export function compareTrials(rows: Float64Array, count: number, n: number, sd: number, cutoffs: number[]) {
+    const range = Math.max(4, Math.ceil(1.25 * Math.max(...cutoffs)));
     const methods = cutoffs.map((cutoff) => ({
         cutoff,
         errors: 0,
         intervals: [] as TrialInterval[],
-        misses: new Uint32Array(TRIAL_BINS),
+        histogram: trialHistogram(cutoff, range),
     }));
-    const totals = new Uint32Array(TRIAL_BINS);
-    // Keep both panels on the same scale throughout playback, including rare draws in the end bins.
     const span = (4 * sd) / Math.sqrt(n);
     for (let i = 0; i < count; i++) {
-        const mean = sd * rows[2 * i];
-        const se = sd * Math.sqrt(rows[2 * i + 1] / n);
-        const bin = Math.max(0, Math.min(TRIAL_BINS - 1, Math.floor((0.5 + mean / (2 * span)) * TRIAL_BINS)));
-        totals[bin]++;
+        const sampleMean = rows[2 * i];
+        const se = Math.sqrt(rows[2 * i + 1] / n);
+        const statistic = se === 0 && sampleMean === 0 ? 0 : sampleMean / se;
+        const magnitude = Math.abs(statistic);
         for (const method of methods) {
-            const half = method.cutoff * se;
-            const rejects = Math.abs(mean) > half;
-            if (rejects) {
-                method.errors++;
-                method.misses[bin]++;
-            }
+            const rejects = magnitude > method.cutoff;
+            if (rejects) method.errors++;
+            const { inside, width, center, counts } = method.histogram;
+            // Use the actual decision even for ties and floating-point neighbors of a cutoff.
+            const offset = Math.round(magnitude / width);
+            const distance = rejects ? Math.min(center, Math.max(inside + 1, offset)) : Math.min(inside, offset);
+            counts[statistic < 0 ? center - distance : center + distance]++;
             if (i >= count - VISIBLE_TRIALS) {
-                method.intervals.push({ number: i + 1, mean, half, rejects });
+                method.intervals.push({
+                    number: i + 1,
+                    mean: sd * sampleMean,
+                    half: method.cutoff * se * sd,
+                    statistic,
+                    rejects,
+                });
             }
         }
     }
-    return { methods, span, totals };
+    return { methods, span, range };
 }

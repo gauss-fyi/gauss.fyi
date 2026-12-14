@@ -144,13 +144,14 @@ function ClinicalTrial({ state, update }: StudentProps) {
             <div>
                 <LessonText name="trial-interval-key" className="mb-4 text-sm text-ink-2">
                     Each row shows the same trial twice. The dot is the mean difference and the line is its 95%
-                    confidence interval. Red marks a false positive. Select a row to compare the two intervals.
+                    confidence interval. Red marks a false positive. Arrows mark intervals that extend off the graph.
+                    Select a row to compare the two intervals.
                 </LessonText>
                 {stats && <TrialResults key={patients} stats={stats} state={state} />}
                 <LessonText name="trial-count-key" className="mt-2 text-center text-xs text-ink-2">
-                    The newest intervals appear at the top. Below, we group all trials by their mean difference. Red
-                    shows the false positives. Arrows mark intervals that extend beyond the graph. The end bins include
-                    means beyond the axis limits.
+                    For each trial, we divide the mean difference by its estimated standard error. Both graphs show this
+                    same test statistic. The lines mark the z cutoffs on the left and the t cutoffs on the right. Every
+                    trial beyond either cutoff is a false positive. The end bins include values beyond the axis limits.
                 </LessonText>
             </div>
             <LessonText as="h3" name="trial-cutoffs" className="font-bold text-ink">
