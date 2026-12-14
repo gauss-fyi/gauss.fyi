@@ -25,20 +25,30 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 4)
+        .has_count("concepts", 5)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "degrees-of-freedom")
-        .equals("concepts.3.slug", "normal-distributions-in-nature")
-        .has_count("topics", 4);
+        .equals("concepts.3.slug", "normal-curve")
+        .equals("concepts.4.slug", "normal-distributions-in-nature")
+        .has_count("topics", 5);
 
     app.get("/concepts/degrees-of-freedom/free-values").await.assert_ok();
+    app.get("/concepts/normal-curve/formula")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/NormalCurve")
+        .equals(
+            "content.formula.title",
+            "What is the normal curve and what is its formula?",
+        )
+        .equals("content.formula.blocks.step-1.title", "What is the normal curve?");
 }
 
 #[laravel::test(app = production_defaults_app)]
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
-        "normal-curve",
         "t-distribution",
         "why-t",
         "sampling-distributions",
@@ -68,6 +78,9 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&url::to("/concepts/standard-deviation"))
         .assert_see(&url::to("/concepts/covariance"))
         .assert_see(&url::to("/concepts/degrees-of-freedom/free-values"))
+        .assert_see(&url::to("/concepts/normal-curve/formula"))
+        .assert_dont_see("/concepts/t-distribution")
+        .assert_dont_see("/concepts/why-t")
         .assert_see(&url::to("/concepts/normal-distributions-in-nature/genetics"))
         .assert_dont_see("/concepts/sampling-distributions")
         .assert_dont_see("/concepts/linear-regression")
