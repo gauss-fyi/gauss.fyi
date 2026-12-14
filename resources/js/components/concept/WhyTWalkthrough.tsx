@@ -128,6 +128,9 @@ function SchoolTrial({ state, update }: StudentProps) {
     };
     return (
         <div className="flex min-w-0 flex-col gap-5">
+            <LessonText as="h3" name="trial-sampling-uncertainty" className="font-bold text-ink">
+                Simulating Sampling Uncertainty: Student's vs. Normal Distribution
+            </LessonText>
             <div className={row}>
                 <NumberControl
                     label="Students per trial"

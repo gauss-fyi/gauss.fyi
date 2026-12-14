@@ -395,6 +395,11 @@
             "body": "With {{value1}} students per trial, the normal cutoff produced {{value2}} more false {{value3}} than the t cutoff."
         },
         {
+            "key": "inline-trial-sampling-uncertainty",
+            "kind": "Heading",
+            "body": "Simulating Sampling Uncertainty: Student's vs. Normal Distribution"
+        },
+        {
             "key": "inline-trial-false-positive",
             "kind": "Text",
             "body": "We assign {{value1}} students to each curriculum. We subtract the mean score under the existing curriculum from the mean score under the new one. If our 95% confidence interval for that difference excludes zero, we’ve made a **Type I error**. How close does each method get to 5%?"
