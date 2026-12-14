@@ -140,6 +140,8 @@ async fn the_home_and_about_pages_describe_the_site(app: Application) {
         .title(title)
         .meta("og:title", title)
         .meta("twitter:title", title)
+        .meta("og:image", &url::to("/og/home.png?v=f9666196"))
+        .meta("twitter:image", &url::to("/og/home.png?v=f9666196"))
         .meta("og:url", &url::to("/"))
         .schema("WebSite")
         .schema("ItemList");
