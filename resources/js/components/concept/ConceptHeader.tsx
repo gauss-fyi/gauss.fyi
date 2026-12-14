@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { EditText } from './EditText';
 import { formatSlugLabel } from '@/components/site/ConceptCard';
 import type { Concept, ResolvedPage } from '@/types/concept';
 
@@ -50,7 +51,10 @@ export function ConceptHeader({
                 </div>
             )}
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">{title}</h1>
+                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
+                    {title}
+                    <EditText field="page_title" blockKey="page" previous={pageContent?.title ?? null} text={title} />
+                </h1>
                 {isEditor && !previewingDraft && (
                     <Link
                         href={editUrl}

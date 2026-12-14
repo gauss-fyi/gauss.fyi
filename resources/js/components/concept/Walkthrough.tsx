@@ -6,6 +6,8 @@ import { DifficultyLevel } from '@/components/site/DifficultyLevel';
 import type { ReferenceId } from '@/lib/references';
 import type { Concept, ConceptPageProps, ResolvedPage } from '@/types/concept';
 
+import { EditText } from './EditText';
+import { LessonText } from './LessonText';
 import { InlineProse, Prose, type ProseSlots, extractReferenceIds } from './Prose';
 
 export interface Step {
@@ -60,17 +62,42 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
         ? rawSteps.map((step, i) => {
               const key = step.blockKey ?? `step-${i + 1}`;
               const block = resolvedContent.blocks[key];
-              if (!block) return step;
+              const label = resolvedContent.blocks['inline-label-' + key]?.body;
+              if (!block) return label ? { ...step, anchor: anchorOf(step), label } : step;
               const cited = extractReferenceIds(block.body);
               return {
                   ...step,
+                  anchor: anchorOf(step),
                   label: block.label || step.label,
-                  title: block.title ? <InlineProse text={block.title} slots={step.slots} /> : step.title,
-                  body: block.body ? <Prose text={block.body} slots={step.slots} /> : step.body,
+                  title: block.title ? (
+                      <>
+                          <InlineProse text={block.title} slots={step.slots} />
+                          <EditText blockKey={key} field="title" text={block.title} slots={step.slots} />
+                      </>
+                  ) : (
+                      step.title
+                  ),
+                  body: block.body ? <Prose blockKey={key} text={block.body} slots={step.slots} /> : step.body,
                   sources: cited.length > 0 ? cited : step.sources,
               };
           })
         : rawSteps;
+    const editLabel = (i: number) => {
+        const key = rawSteps[i].blockKey ?? `step-${i + 1}`;
+        const block = resolvedContent?.blocks[key];
+        const fallback = 'inline-label-' + key;
+        return block ? (
+            <EditText blockKey={key} field="label" text={block.label} />
+        ) : (
+            <EditText
+                blockKey={fallback}
+                field="body"
+                text={steps[i].label}
+                previous={resolvedContent?.blocks[fallback]?.body ?? null}
+            />
+        );
+    };
+
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
     const stepColumn = useRef<HTMLDivElement>(null);
@@ -118,7 +145,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
             <nav aria-label="Steps" className="hidden min-w-[13.5rem] lg:block">
                 <ol className="sticky top-(--walkthrough-top,1.5rem) flex flex-col gap-1 border-r border-rule pr-4">
                     {steps.map((s, i) => (
-                        <li key={s.label}>
+                        <li key={anchorOf(s)} className="flex items-center">
                             <button
                                 type="button"
                                 onClick={() => onChange(i)}
@@ -135,6 +162,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                                     <DifficultyLevel level={levelOf(s)} compact />
                                 </span>
                             </button>
+                            {editLabel(i)}
                         </li>
                     ))}
                 </ol>
@@ -148,7 +176,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                 <div className="flex gap-1.5 lg:hidden" aria-hidden="true">
                     {steps.map((s, i) => (
                         <span
-                            key={s.label}
+                            key={anchorOf(s)}
                             className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${i === index ? 'w-6 bg-ink' : i < index ? 'w-3 bg-ink-3' : 'w-3 bg-rule'}`}
                         />
                     ))}
@@ -160,7 +188,13 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                             id={anchorOf(step)}
                             className="scroll-mt-(--walkthrough-scroll-top,1.5rem) text-2xl font-bold tracking-tight text-ink"
                         >
-                            {step.title}
+                            {typeof step.title === 'string' ? (
+                                <LessonText as="span" name={`heading-${step.blockKey ?? 'step-' + (index + 1)}`}>
+                                    {step.title}
+                                </LessonText>
+                            ) : (
+                                step.title
+                            )}
                         </h2>
                         <DifficultyLevel level={levelOf(step)} />
                     </div>

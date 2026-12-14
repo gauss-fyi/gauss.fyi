@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 
+import { EditText } from '@/components/concept/EditText';
 import { Prose } from '@/components/concept/Prose';
 import { GaussPortrait } from '@/components/viz/GaussPortrait';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -46,6 +47,7 @@ export default function About({ page, previewingDraft }: Props) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
                         {intro?.title ?? 'About gauss.fyi'}
+                        {intro && <EditText blockKey={intro.key} text={intro.title} field="title" />}
                     </h1>
                     {isEditor && !previewingDraft && (
                         <Link
@@ -56,7 +58,7 @@ export default function About({ page, previewingDraft }: Props) {
                         </Link>
                     )}
                 </div>
-                {intro && <Prose text={intro.body} />}
+                {intro && <Prose blockKey={intro.key} text={intro.body} />}
                 {/* Beside the text column on wide screens, under the intro on narrow ones. */}
                 <figure className="flex flex-col items-center gap-1 self-center lg:absolute lg:top-2 lg:left-[calc(100%+4rem)]">
                     <div className="h-52 w-40">
@@ -71,8 +73,9 @@ export default function About({ page, previewingDraft }: Props) {
                     <section key={section.key} className="flex flex-col gap-5">
                         <h2 id={section.key} className="mt-4 scroll-mt-6 text-2xl font-bold tracking-tight text-ink">
                             {section.title}
+                            <EditText blockKey={section.key} text={section.title} field="title" />
                         </h2>
-                        <Prose text={section.body} />
+                        <Prose blockKey={section.key} text={section.body} />
                     </section>
                 ))}
             </article>

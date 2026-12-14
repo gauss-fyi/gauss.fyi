@@ -9,6 +9,12 @@ Prose for concept series and sub-pages lives in Postgres so copy edits, drafts, 
 - **`content_blocks`** — Ordered Markdown text blocks (`step-1`, `step-2`, ...) belonging to a `concept_page`, with published columns (`label`, `title`, `body`), draft columns (`draft_label`, `draft_title`, `draft_body`, `has_draft`), and an allowed `slots` list (`Vec<String>`) validated on every save.
 - **`content_revisions`** — Append-only snapshots recording `action` (`save_draft`, `publish`, `discard_draft`, `restore`), `source` (`web`, `mcp`, `cli`), optional `note`, and a full JSON snapshot of the page and its blocks.
 
+## Editing on the page
+
+Sign in at `/admin/login` and open a published lesson or About. Use the pencil beside a heading, paragraph, or list item to edit it. **Save and publish** updates the live text and records a revision. Cancel or Escape closes the dialog without saving. Use the full editor for drafts. Inline publication rejects stale text and blocks with pending drafts, and leaves drafts elsewhere on the page untouched.
+
+Lesson prose embedded in React uses `LessonText`. Keep its `name` stable when changing the wording or moving a paragraph. The first edit creates an `inline-<name>` content block. Wrap live expressions in fragments, as in `<>{mean.toFixed(2)}</>`, so the editor preserves them as `{{value1}}`, `{{value2}}`, and so on. Keep their order stable in the source. The editor can move the placeholders within the sentence.
+
 ## Markdown & Live Slot Syntax
 
 Stored prose is **Markdown** (never raw HTML), rendered safely to React elements in `resources/js/components/concept/Prose.tsx`:

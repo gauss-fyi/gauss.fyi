@@ -5,6 +5,8 @@ import { Cite } from '@/components/cite/Cite';
 import { Tex } from '@/components/math/Tex';
 import { REFERENCES, type ReferenceId } from '@/lib/references';
 
+import { EditText } from './EditText';
+
 export type ProseSlots = Record<string, ReactNode>;
 
 interface InlineProps {
@@ -15,6 +17,7 @@ interface InlineProps {
 }
 
 interface ProseProps extends InlineProps {
+    blockKey?: string;
     className?: string;
 }
 
@@ -156,20 +159,29 @@ const DISPLAY_MATH = /^\$\$([\s\S]+?)\$\$$/;
 // Renders multi-paragraph Markdown stored in the CMS database, hydrating live {{slots}},
 // inline/display KaTeX math, and [@citation] references. A paragraph whose every line
 // starts with "- " is a bulleted list.
-export function Prose({ text, slots, previewSlots = false, className }: ProseProps) {
-    const blocks = text
-        .replace(/\r\n/g, '\n')
+export function Prose({ text, slots, previewSlots = false, className, blockKey }: ProseProps) {
+    const source = text.replace(/\r\n/g, '\n');
+    const blocks = source
         .split(/\n{2,}/)
         .map((chunk) => chunk.trim())
         .filter((chunk) => chunk.length > 0);
 
+    let cursor = 0;
     const rendered = blocks.map((block, index) => {
+        const start = source.indexOf(block, cursor);
+        cursor = start + block.length;
+        const edit = blockKey && (
+            <EditText blockKey={blockKey} field="body" text={block} previous={source} start={start} slots={slots} />
+        );
         const displayMatch = block.match(DISPLAY_MATH);
         if (displayMatch) {
             return (
-                <Tex key={index} display className="overflow-x-auto text-[17px] text-ink">
-                    {displayMatch[1].trim()}
-                </Tex>
+                <Fragment key={index}>
+                    <Tex display className="overflow-x-auto text-[17px] text-ink">
+                        {displayMatch[1].trim()}
+                    </Tex>
+                    {edit}
+                </Fragment>
             );
         }
 
@@ -195,13 +207,28 @@ export function Prose({ text, slots, previewSlots = false, className }: ProsePro
 
         const lines = block.split('\n');
         if (lines.every((line) => /^[-*] /.test(line))) {
+            let offset = start;
             return (
                 <ul key={index} className="flex list-disc flex-col gap-2 pl-5">
-                    {lines.map((line, item) => (
-                        <li key={item}>
-                            <InlineProse text={line.slice(2)} slots={slots} previewSlots={previewSlots} />
-                        </li>
-                    ))}
+                    {lines.map((line, item) => {
+                        const itemStart = offset + 2;
+                        offset += line.length + 1;
+                        return (
+                            <li key={item}>
+                                <InlineProse text={line.slice(2)} slots={slots} previewSlots={previewSlots} />
+                                {blockKey && (
+                                    <EditText
+                                        blockKey={blockKey}
+                                        field="body"
+                                        text={line.slice(2)}
+                                        previous={source}
+                                        start={itemStart}
+                                        slots={slots}
+                                    />
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             );
         }
@@ -209,6 +236,7 @@ export function Prose({ text, slots, previewSlots = false, className }: ProsePro
         return (
             <p key={index}>
                 <InlineProse text={block} slots={slots} previewSlots={previewSlots} />
+                {edit}
             </p>
         );
     });

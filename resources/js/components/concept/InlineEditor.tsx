@@ -1,0 +1,36 @@
+import { usePage } from '@inertiajs/react';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
+
+import type { ConceptPageProps } from '@/types/concept';
+
+import { Editing, type TextEdit } from './EditText';
+
+const EditDialog = lazy(() => import('./EditDialog'));
+
+export function InlineEditor({ children }: { children: ReactNode }) {
+    const { props, component } = usePage();
+    const { concept, simulation, content, previewingDraft, exploration } = props as Partial<ConceptPageProps>;
+    const [editing, open] = useState<TextEdit>();
+    const about = component === 'About';
+    const slug = about ? 'site' : concept?.slug;
+    const example = (exploration?.state as { example?: string } | undefined)?.example;
+    const name = about
+        ? 'about'
+        : (simulation ?? concept?.simulations.find((id) => id === example) ?? concept?.simulations[0]);
+    const page = name ? content?.[name] : undefined;
+    const enabled = props.isEditor === true && !previewingDraft && !!slug && !!name && (about || !!page);
+    return (
+        <Editing.Provider value={{ page, open: enabled ? open : undefined }}>
+            {children}
+            {enabled && editing && (
+                <Suspense fallback={<p role="status">Opening editor…</p>}>
+                    <EditDialog
+                        edit={editing}
+                        url={`/admin/concepts/${slug}/${name}/inline`}
+                        close={() => open(undefined)}
+                    />
+                </Suspense>
+            )}
+        </Editing.Provider>
+    );
+}

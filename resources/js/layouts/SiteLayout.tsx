@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { InlineEditor } from '@/components/concept/InlineEditor';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { ThemeSwitch } from '@/components/site/ThemeSwitch';
 import { TopicsMenu } from '@/components/site/TopicsMenu';
@@ -38,7 +39,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                     </div>
                 </header>
                 <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-6 sm:px-6 lg:pt-8 lg:pb-10">
-                    {children}
+                    <InlineEditor>{children}</InlineEditor>
                 </div>
                 <SiteFooter />
             </div>
