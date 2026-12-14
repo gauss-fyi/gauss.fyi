@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
+import { Tex } from '@/components/math/Tex';
 import { Derivation } from '@/components/math/Derivation';
 import { DotPile } from '@/components/viz/DotPile';
 import { IntervalLadder } from '@/components/viz/IntervalLadder';
@@ -130,6 +131,22 @@ function SchoolTrial({ state, update }: StudentProps) {
         <div className="flex min-w-0 flex-col gap-5">
             <LessonText as="h3" name="trial-sampling-uncertainty" className="font-bold text-ink">
                 Simulating Sampling Uncertainty: Student's vs. Normal Distribution
+            </LessonText>
+            <LessonText name="trial-curricula">
+                Imagine a randomized trial of a new way of teaching statistics. The school has only a small number of
+                students, so it randomly assigns half of them to learn under the new curriculum and half to learn under
+                the existing one. The school makes sure that neither students nor instructors share notes or otherwise
+                allow “cross-contamination” between groups. (This is imaginary, after all.)
+            </LessonText>
+            <LessonText name="trial-true-scores">
+                Now, imagine the new curriculum is equal in quality to the old one and we accurately measure student
+                learning on a scale of 0 to 100. The true mean score in both groups is 85.
+            </LessonText>
+            <LessonText name="trial-significance">
+                Below, we can simulate up to a million repetitions of this trial. With{' '}
+                <Tex>{String.raw`\alpha=0.05`}</Tex>, we expect false positives about 5% of the time. That is, about 5%
+                of the time, we’ll incorrectly reject the null hypothesis that the two curricula produce the same mean
+                score.
             </LessonText>
             <div className={row}>
                 <NumberControl

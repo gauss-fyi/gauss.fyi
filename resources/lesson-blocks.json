@@ -400,6 +400,21 @@
             "body": "Simulating Sampling Uncertainty: Student's vs. Normal Distribution"
         },
         {
+            "key": "inline-trial-curricula",
+            "kind": "Text",
+            "body": "Imagine a randomized trial of a new way of teaching statistics. The school has only a small number of students, so it randomly assigns half of them to learn under the new curriculum and half to learn under the existing one. The school makes sure that neither students nor instructors share notes or otherwise allow “cross-contamination” between groups. (This is imaginary, after all.)"
+        },
+        {
+            "key": "inline-trial-true-scores",
+            "kind": "Text",
+            "body": "Now, imagine the new curriculum is equal in quality to the old one and we accurately measure student learning on a scale of 0 to 100. The true mean score in both groups is 85."
+        },
+        {
+            "key": "inline-trial-significance",
+            "kind": "Text",
+            "body": "Below, we can simulate up to a million repetitions of this trial. With $\\alpha=0.05$, we expect false positives about 5% of the time. That is, about 5% of the time, we’ll incorrectly reject the null hypothesis that the two curricula produce the same mean score."
+        },
+        {
             "key": "inline-trial-false-positive",
             "kind": "Text",
             "body": "We assign {{value1}} students to each curriculum. We subtract the mean score under the existing curriculum from the mean score under the new one. If our 95% confidence interval for that difference excludes zero, we’ve made a **Type I error**. How close does each method get to 5%?"
