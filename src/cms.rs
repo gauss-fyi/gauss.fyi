@@ -1,3 +1,8 @@
+mod lesson_blocks;
+
+pub use lesson_blocks::EditorBlock;
+use lesson_blocks::{editor_blocks, templates};
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use laravel::db::{self, Json};
@@ -103,7 +108,7 @@ pub struct EditablePage {
     pub concept: Option<Concept>,
     pub visible_in_production: bool,
     pub page: ConceptPage,
-    pub blocks: Vec<ContentBlock>,
+    pub blocks: Vec<EditorBlock>,
     pub revisions: Vec<ContentRevision>,
 }
 
@@ -326,7 +331,7 @@ pub async fn list_series() -> laravel::Result<Vec<SeriesOverview>> {
 
         let mut page_overviews = Vec::with_capacity(pages.len());
         for page in pages {
-            page_overviews.push(overview(page).await?);
+            page_overviews.push(overview(&concept.slug, page).await?);
         }
 
         series.push(SeriesOverview {
@@ -349,17 +354,21 @@ pub async fn list_site_pages() -> laravel::Result<Vec<PageOverview>> {
 
     let mut overviews = Vec::with_capacity(pages.len());
     for page in pages {
-        overviews.push(overview(page).await?);
+        overviews.push(overview(SITE, page).await?);
     }
 
     Ok(overviews)
 }
 
-async fn overview(page: ConceptPage) -> laravel::Result<PageOverview> {
-    let block_count = ContentBlock::query()
+async fn overview(concept: &str, page: ConceptPage) -> laravel::Result<PageOverview> {
+    let mut keys: BTreeSet<String> = ContentBlock::query()
         .filter(ContentBlock::concept_page_id.eq(page.id))
-        .count()
-        .await? as usize;
+        .pluck(ContentBlock::block_key)
+        .await?
+        .into_iter()
+        .collect();
+    keys.extend(templates(concept, &page.slug).iter().map(|block| block.key.clone()));
+    let block_count = keys.len();
 
     Ok(PageOverview {
         id: page.id,
@@ -404,11 +413,7 @@ pub async fn load_editable_page(concept_slug: &str, page_slug: &str) -> laravel:
         Some(concept) => features::is_topic_enabled(&concept.slug).await?,
         None => true,
     };
-    let blocks = ContentBlock::query()
-        .filter(ContentBlock::concept_page_id.eq(page.id))
-        .order_by(ContentBlock::position.asc())
-        .get()
-        .await?;
+    let blocks = editor_blocks(concept_slug, &page).await?;
     let revisions = ContentRevision::query()
         .filter(ContentRevision::concept_page_id.eq(page.id))
         .order_by(ContentRevision::id.desc())
@@ -473,10 +478,9 @@ async fn write_page(
         return Ok(None);
     };
 
-    let existing_by_key: BTreeMap<String, ContentBlock> = editable
+    let existing_by_key: BTreeMap<String, &EditorBlock> = editable
         .blocks
         .iter()
-        .cloned()
         .map(|block| (block.block_key.clone(), block))
         .collect();
 
@@ -496,6 +500,19 @@ async fn write_page(
             return Err(CmsError::Validation(format!("Block `{key}` title cannot be empty.")));
         }
 
+        if key.starts_with("inline-")
+            && let Some(block) = existing_by_key.get(key)
+        {
+            let mut expected = block.slots.clone();
+            let mut supplied = extract_slots(&block_input.body());
+            expected.sort();
+            supplied.sort();
+            if expected != supplied || block_input.body().is_empty() {
+                return Err(CmsError::Validation(format!(
+                    "Keep the text and all live values in `{key}`."
+                )));
+            }
+        }
         let allowed_slots: &[String] = block_input
             .slots
             .as_deref()
@@ -525,9 +542,17 @@ async fn write_page(
             let title = block_input.title().to_string();
             let body = block_input.body();
 
-            if let Some(mut existing) = existing_by_key.get(&key).cloned() {
+            let current = existing_by_key.get(&key);
+            if current.is_some_and(|block| block.stored.is_none() && block.body == body) {
+                continue;
+            }
+            if let Some(mut existing) = current.and_then(|b| b.stored.clone()) {
                 let position = block_input.position.unwrap_or(existing.position);
-                let slots = block_input.slots.unwrap_or_else(|| existing.slots.0.clone());
+                let slots = if key.starts_with("inline-") {
+                    existing.slots.0.clone()
+                } else {
+                    block_input.slots.unwrap_or_else(|| existing.slots.0.clone())
+                };
 
                 if publish {
                     update!(existing {
@@ -560,7 +585,10 @@ async fn write_page(
                     next_new_position += 1;
                     pos
                 });
-                let slots = block_input.slots.unwrap_or_default();
+                let slots = current
+                    .map(|b| b.slots.clone())
+                    .or(block_input.slots)
+                    .unwrap_or_default();
 
                 if publish {
                     create!(ContentBlock {
@@ -584,7 +612,7 @@ async fn write_page(
                         position: position,
                         label: label.clone(),
                         title: title.clone(),
-                        body: String::new(),
+                        body: current.map(|b| b.body.clone()).unwrap_or_default(),
                         draft_label: Some(label),
                         draft_title: Some(title),
                         draft_body: Some(body),
@@ -679,7 +707,12 @@ pub async fn publish_inline(concept_slug: &str, page_slug: &str, edit: InlineEdi
     } = edit;
     laravel::abort_if(field != "body" && text.chars().count() > 255, 422)?;
     if field != "page_title" {
-        let source = previous.as_deref().or(original.as_deref()).unwrap_or_default();
+        let default = templates(concept_slug, page_slug).iter().find(|t| t.key == key);
+        let source = previous
+            .as_deref()
+            .or_else(|| default.map(|t| t.body.as_str()))
+            .or(original.as_deref())
+            .unwrap_or_default();
         let mut slots = extract_slots(source);
         let mut next = extract_slots(&text);
         slots.sort();
@@ -793,7 +826,7 @@ pub async fn publish_page(
     let note = normalize_optional(note);
 
     db::transaction(async |_| {
-        for block in editable.blocks.iter().cloned() {
+        for block in editable.blocks.iter().filter_map(|b| b.stored.clone()) {
             promote_block_draft(block).await?;
         }
 
@@ -835,7 +868,7 @@ pub async fn discard_draft(
     let note = normalize_optional(note);
 
     db::transaction(async |_| {
-        for mut block in editable.blocks.iter().cloned() {
+        for mut block in editable.blocks.iter().filter_map(|b| b.stored.clone()) {
             if block.has_draft {
                 update!(block {
                     draft_label: None::<String>,
@@ -954,12 +987,7 @@ pub async fn search_prose(query: &str, limit: usize) -> laravel::Result<Vec<Sear
             .await?;
 
         for page in pages {
-            let blocks = ContentBlock::query()
-                .filter(ContentBlock::concept_page_id.eq(page.id))
-                .order_by(ContentBlock::position.asc())
-                .get()
-                .await?;
-
+            let blocks = editor_blocks(&concept.slug, &page).await?;
             for block in blocks {
                 let candidates: [(&str, Option<&str>, bool); 6] = [
                     ("label", Some(&block.label), false),
@@ -1006,11 +1034,7 @@ async fn record_revision(
         Some(id) => Some(Concept::find(id).await?.or_abort(404)?),
         None => None,
     };
-    let blocks = ContentBlock::query()
-        .filter(ContentBlock::concept_page_id.eq(page.id))
-        .order_by(ContentBlock::position.asc())
-        .get()
-        .await?;
+    let blocks = editor_blocks(concept.as_ref().map_or(SITE, |c| c.slug.as_str()), &page).await?;
 
     let snapshot = RevisionSnapshot {
         concept_title: concept.as_ref().map(|c| c.title.clone()).unwrap_or_default(),
@@ -1031,9 +1055,9 @@ async fn record_revision(
             .map(|block| RevisionBlock {
                 block_key: block.block_key.clone(),
                 position: block.position,
-                label: block.effective_label(include_draft).to_string(),
-                title: block.effective_title(include_draft).to_string(),
-                body: block.effective_body(include_draft).to_string(),
+                label: block.draft_label.filter(|_| include_draft).unwrap_or(block.label),
+                title: block.draft_title.filter(|_| include_draft).unwrap_or(block.title),
+                body: block.draft_body.filter(|_| include_draft).unwrap_or(block.body),
             })
             .collect(),
     };

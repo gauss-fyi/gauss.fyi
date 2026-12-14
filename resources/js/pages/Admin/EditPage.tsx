@@ -22,7 +22,7 @@ interface ConceptPageRecord {
 }
 
 interface ContentBlockRecord {
-    id: number;
+    id: number | null;
     concept_page_id: number;
     block_key: string;
     position: number;
@@ -76,6 +76,7 @@ interface FlashProps {
 }
 
 interface EditableBlock {
+    position: number;
     block_key: string;
     label: string;
     title: string;
@@ -117,6 +118,7 @@ const toEditableBlocks = (records: ContentBlockRecord[]): EditableBlock[] =>
         const body = block.draft_body ?? block.body;
         return {
             block_key: block.block_key,
+            position: block.position,
             label,
             title,
             body,
@@ -141,6 +143,7 @@ const differsFromPublished = (block: EditableBlock) =>
 export default function AdminEditPage({ concept, visibleInProduction, page, blocks: initialBlocks, revisions }: Props) {
     const { status, error } = usePage().props as FlashProps;
 
+    const [search, setSearch] = useState('');
     const [viewMode, setViewMode] = useState<ViewMode>('split');
     const [showMetadata, setShowMetadata] = useState(false);
     const [showRevisions, setShowRevisions] = useState(false);
@@ -266,9 +269,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                 page_summary: pageSummary,
                 note: note || null,
                 publish,
-                blocks: blocks.map((block, index) => ({
+                blocks: blocks.filter(isUnsaved).map((block) => ({
                     block_key: block.block_key,
-                    position: index,
+                    position: block.position,
                     label: block.label,
                     title: block.title,
                     body: block.body,
@@ -333,6 +336,15 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     };
 
     const anyDraftOrUnsaved = page.has_draft || pageDirty;
+    const query = search.trim().toLowerCase();
+    // Keep the current result visible as the author replaces the matching words.
+    const results = query
+        ? blocks.filter((block) =>
+              [block.saved_body, block.saved_label, block.saved_title, block.block_key].some((value) =>
+                  value.toLowerCase().includes(query),
+              ),
+          )
+        : blocks;
 
     return (
         <SiteLayout>
@@ -761,6 +773,20 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
 
                 {/* All text blocks on this page */}
                 <div className="flex flex-col gap-5">
+                    {blocks.length > 0 && (
+                        <label className="flex flex-wrap items-center gap-3 text-sm font-medium text-ink-2">
+                            Find text
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                className="min-w-0 flex-1 rounded-xl border border-rule bg-card px-3 py-2 text-base text-ink outline-none focus:border-ink"
+                            />
+                            <span className="text-xs text-ink-3 tabular-nums" role="status">
+                                {results.length} of {blocks.length} blocks
+                            </span>
+                        </label>
+                    )}
                     {blocks.length === 0 && (
                         <div className="rounded-3xl border border-dashed border-rule bg-card p-8 text-center">
                             <p className="text-sm text-ink-2">
@@ -769,9 +795,11 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                         </div>
                     )}
 
-                    {blocks.map((block, index) => {
+                    {results.map((block) => {
                         const unsaved = isUnsaved(block);
                         const draft = !unsaved && differsFromPublished(block);
+                        const inline = block.block_key.startsWith('inline-');
+                        const plain = block.block_key.startsWith('inline-label-');
 
                         return (
                             <article
@@ -781,9 +809,11 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
                                     <div className="flex items-center gap-2.5">
                                         <span className="grid size-6 place-items-center rounded-full bg-ink font-mono text-xs text-card">
-                                            {index + 1}
+                                            {block.position + 1}
                                         </span>
-                                        <code className="font-mono text-xs text-ink-3">{block.block_key}</code>
+                                        <code className="min-w-0 break-all font-mono text-xs text-ink-3">
+                                            {block.block_key}
+                                        </code>
                                         {unsaved && (
                                             <span className="rounded-full bg-series-3/15 px-2 py-0.5 font-mono text-[11px] text-ink">
                                                 Unsaved
@@ -813,28 +843,33 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                     )}
                                 </div>
 
-                                <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
-                                    <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                        Sidebar label
-                                        <input
-                                            type="text"
-                                            value={block.label}
-                                            onChange={(e) => updateBlock(block.block_key, { label: e.target.value })}
-                                            className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
-                                        />
-                                    </label>
+                                {!inline && (
+                                    <div className="grid gap-3 sm:grid-cols-[14rem_minmax(0,1fr)]">
+                                        <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
+                                            Sidebar label
+                                            <input
+                                                type="text"
+                                                value={block.label}
+                                                onChange={(e) =>
+                                                    updateBlock(block.block_key, { label: e.target.value })
+                                                }
+                                                className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
+                                            />
+                                        </label>
 
-                                    <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                        Step heading
-                                        <input
-                                            type="text"
-                                            value={block.title}
-                                            onChange={(e) => updateBlock(block.block_key, { title: e.target.value })}
-                                            className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm font-medium text-ink outline-none focus:border-ink"
-                                        />
-                                    </label>
-                                </div>
-
+                                        <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
+                                            Step heading
+                                            <input
+                                                type="text"
+                                                value={block.title}
+                                                onChange={(e) =>
+                                                    updateBlock(block.block_key, { title: e.target.value })
+                                                }
+                                                className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm font-medium text-ink outline-none focus:border-ink"
+                                            />
+                                        </label>
+                                    </div>
+                                )}
                                 <div
                                     className={
                                         viewMode === 'split' ? 'grid gap-4 lg:grid-cols-2' : 'flex flex-col gap-4'
@@ -842,16 +877,20 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 >
                                     {viewMode !== 'preview' && (
                                         <label className="flex h-full flex-col gap-1 text-xs font-medium text-ink-2">
-                                            Markdown body
+                                            {inline ? block.label : 'Markdown body'}
                                             <textarea
                                                 ref={(el) => {
                                                     textareaRefs.current[block.block_key] = el;
                                                 }}
-                                                rows={estimateRows(block.body, viewMode === 'split' ? 54 : 96)}
+                                                rows={
+                                                    inline
+                                                        ? 2
+                                                        : estimateRows(block.body, viewMode === 'split' ? 54 : 96)
+                                                }
                                                 style={AUTO_GROW_STYLE}
                                                 value={block.body}
                                                 onChange={(e) => updateBlock(block.block_key, { body: e.target.value })}
-                                                className="min-h-48 w-full flex-1 resize-y rounded-xl border border-rule bg-paper-2 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-ink"
+                                                className={`w-full flex-1 resize-y rounded-xl border border-rule bg-paper-2 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-ink ${inline ? '' : 'min-h-48'}`}
                                             />
                                         </label>
                                     )}
@@ -861,12 +900,24 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                             <span className="font-mono text-[11px] tracking-wider text-ink-3 uppercase">
                                                 Rendered preview
                                             </span>
-                                            <h3 className="text-xl font-bold tracking-tight text-ink">
-                                                <InlineProse text={block.title} previewSlots />
-                                            </h3>
-                                            <div className="flex flex-col gap-3 text-[15px] leading-relaxed text-ink-2">
-                                                <Prose text={block.body} previewSlots />
-                                            </div>
+                                            {inline ? (
+                                                <div className="text-[15px] leading-relaxed text-ink-2">
+                                                    {plain ? (
+                                                        block.body
+                                                    ) : (
+                                                        <InlineProse text={block.body} previewSlots />
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <h3 className="text-xl font-bold tracking-tight text-ink">
+                                                        <InlineProse text={block.title} previewSlots />
+                                                    </h3>
+                                                    <div className="flex flex-col gap-3 text-[15px] leading-relaxed text-ink-2">
+                                                        <Prose text={block.body} previewSlots />
+                                                    </div>
+                                                </>
+                                            )}
                                         </div>
                                     )}
                                 </div>

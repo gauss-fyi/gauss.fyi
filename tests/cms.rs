@@ -49,7 +49,7 @@ async fn admin_routes_require_a_valid_token_session(app: Application) {
         .component("Admin/EditPage")
         .equals("concept.slug", "normal-distributions-in-nature")
         .equals("page.slug", "genetics")
-        .has_count("blocks", 7);
+        .has_count("blocks", 9);
 
     // Signing out invalidates the session and locks `/admin` again.
     let signed_out = app.post("/admin/logout").with_cookies_from(&signed_in).await;
@@ -275,7 +275,11 @@ async fn mcp_endpoint_authenticates_and_runs_cms_tools(app: Application) {
         .json();
     assert_eq!(fetched["result"]["isError"], false);
     let page_json: Value = serde_json::from_str(fetched["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
-    assert_eq!(page_json["blocks"].as_array().unwrap().len(), 7);
+    assert_eq!(page_json["blocks"].as_array().unwrap().len(), 10);
+    assert_eq!(
+        page_json["blocks"][9]["block_key"],
+        "inline-measurement-here-the-average-of-sightings"
+    );
 
     // Save a draft via MCP, verify search_prose finds it, then publish it via MCP.
     let drafted: Value = app
@@ -383,7 +387,7 @@ async fn mcp_endpoint_authenticates_and_runs_cms_tools(app: Application) {
 }
 
 #[laravel::test(app = cms_app)]
-async fn every_concept_page_has_valid_seeded_blocks(app: Application) -> laravel::Result<()> {
+async fn every_concept_page_has_valid_editable_blocks(app: Application) -> laravel::Result<()> {
     let expected = [
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
@@ -397,13 +401,29 @@ async fn every_concept_page_has_valid_seeded_blocks(app: Application) -> laravel
         ("bayes-rule", "librarian-or-farmer", 8),
     ];
 
-    let _ = app;
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let series = app::cms::list_series().await?;
+    for topic in &series {
+        for page in &topic.pages {
+            let slug = &topic.concept.slug;
+            assert!(page.block_count > 0, "No editable text on {slug}/{}", page.slug);
+            app.get(format!("/admin/concepts/{slug}/{}", page.slug))
+                .with_cookies_from(&signed_in)
+                .await
+                .assert_inertia()
+                .has_count("blocks", page.block_count);
+        }
+    }
     for (concept_slug, page_slug, expected_count) in expected {
         let editable = app::cms::load_editable_page(concept_slug, page_slug)
             .await?
             .unwrap_or_else(|| panic!("missing page {concept_slug}/{page_slug}"));
         assert_eq!(
-            editable.blocks.len(),
+            editable
+                .blocks
+                .iter()
+                .filter(|block| !block.block_key.starts_with("inline-"))
+                .count(),
             expected_count,
             "unexpected block count for {concept_slug}/{page_slug}"
         );
@@ -713,4 +733,83 @@ async fn inline_publication_preserves_other_drafts(app: Application) {
         .assert_inertia()
         .equals("content.genetics.title", "Draft page title")
         .equals("content.genetics.blocks.step-2.body", "Do not publish");
+}
+
+#[laravel::test(app = cms_app)]
+async fn the_editor_lists_lesson_text_before_any_inline_edit(app: Application) -> laravel::Result<()> {
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    for (concept, page, text) in [
+        ("standard-deviation", "spread", "The standard deviation describes"),
+        ("covariance", "paired-data", "Generate some data"),
+        ("degrees-of-freedom", "free-values", "All five sample means equal"),
+    ] {
+        app.get(format!("/admin/concepts/{concept}/{page}"))
+            .with_cookies_from(&signed_in)
+            .await
+            .assert_inertia()
+            .satisfies("blocks", |blocks: Vec<Value>| {
+                blocks.iter().any(|b| b["body"].as_str().unwrap().starts_with(text))
+                    && blocks.iter().any(|b| b["label"] == "Sidebar label")
+                    && blocks.iter().any(|b| b["label"] == "Step heading")
+                    && blocks
+                        .iter()
+                        .any(|b| b["body"].as_str().unwrap().contains("{{value1}}"))
+            });
+    }
+    Ok(())
+}
+
+#[laravel::test(app = cms_app)]
+async fn code_backed_blocks_keep_live_values_and_share_edits_with_the_popup(app: Application) -> laravel::Result<()> {
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let editor = "/admin/concepts/degrees-of-freedom/free-values";
+    let url = "/concepts/degrees-of-freedom/free-values";
+    let key = "inline-variance-example-suppose-the-population-mean-is";
+    let path = format!("content.free-values.blocks.{key}.body");
+    let before = app::cms::load_editable_page("degrees-of-freedom", "free-values")
+        .await?
+        .unwrap();
+    let block = before.blocks.iter().find(|b| b.block_key == key).unwrap();
+    assert_eq!(block.slots, ["value1"]);
+    let payload = |body: &str| json!({"blocks":[{"block_key":key, "label":"Text","title":"Text","body":body}]});
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(payload("A fixed 5."))
+        .await
+        .assert_session_has("error", format!("Keep the text and all live values in `{key}`."));
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(payload("Mean {{value1}}."))
+        .await
+        .assert_session_missing("error");
+    app.get(url).await.assert_inertia().equals(&path, &block.body);
+    app.get(format!("{url}?draft=1"))
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_inertia()
+        .equals(&path, "Mean {{value1}}.");
+    app.post(format!("{editor}/publish"))
+        .with_cookies_from(&signed_in)
+        .json(json!({}))
+        .await
+        .assert_redirect();
+    app.get(url).await.assert_inertia().equals(&path, "Mean {{value1}}.");
+    app.put(format!("{editor}/inline"))
+        .with_cookies_from(&signed_in)
+        .json(json!({
+            "key":key,"field":"body","previous":"Mean {{value1}}.","text":"Our mean is {{value1}}."
+        }))
+        .await
+        .assert_ok();
+    let after = app::cms::load_editable_page("degrees-of-freedom", "free-values")
+        .await?
+        .unwrap();
+    assert_eq!(before.blocks.len(), after.blocks.len());
+    assert_eq!(after.blocks.iter().filter(|b| b.id.is_some()).count(), 1);
+    assert_eq!(
+        after.blocks.iter().find(|b| b.block_key == key).unwrap().body,
+        "Our mean is {{value1}}."
+    );
+    assert_eq!(after.revisions[0].snapshot.blocks.len(), before.blocks.len());
+    Ok(())
 }
