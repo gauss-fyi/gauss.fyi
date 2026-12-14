@@ -73,6 +73,7 @@ pub async fn index() -> laravel::Result<Page> {
     );
     head::merge(
         Head::new()
+            .exact_title("Fun, interactive statistical explanations – gauss.fyi")
             .canonical_url("/")
             .meta("og:url", url::to("/"))
             .schema(

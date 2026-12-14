@@ -31,7 +31,7 @@ export function SiteFooter() {
                         gauss.fyi
                     </Link>
                     <p className="max-w-md">
-                        gauss.fyi is a set of interactive walkthroughs and explainers of statistical concepts. It
+                        gauss.fyi is a set of interactive walkthroughs and explanations of statistical concepts. It
                         combines statistical computation that runs in the browser with visualizations built with D3.js.
                     </p>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
