@@ -363,3 +363,29 @@ async fn the_degrees_of_freedom_concept_renders_its_own_page(app: Application) {
         .equals("concept.title", "What are degrees of freedom and why do we use them?")
         .equals("simulation", "free-values");
 }
+
+#[laravel::test]
+async fn sample_spread_and_variance_bias_use_deviations(app: Application) -> laravel::Result<()> {
+    let spread = app::cms::editable_step("standard-deviation", "spread", "step-3").await?;
+    app.get("/concepts/standard-deviation/spread")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("content.spread.blocks.step-3.title", "Calculate deviations");
+    assert!(spread.body.contains("difference between a value and the mean"));
+    assert!(!spread.body.contains("residual"));
+
+    let bias = app::cms::editable_step("degrees-of-freedom", "free-values", "variance-bias").await?;
+    assert!(bias.body.contains("$d_i$ for the deviation from the sample mean"));
+    assert!(bias.body.contains("The deviations add up to zero"));
+    assert!(!bias.body.contains("$r_i$"));
+    assert!(
+        !bias
+            .body
+            .replace("{{residual}}", "")
+            .replace("{{residualAndError}}", "")
+            .contains("residual")
+    );
+    assert_eq!(app::cms::extract_slots(&bias.body), bias.slots.0);
+    Ok(())
+}

@@ -68,3 +68,22 @@ test('the editor keeps optional calculations and live controls inside a collapse
     );
     expect(html).not.toContain(':::');
 });
+
+test('the variance proof uses d for sample deviations throughout the rendered equations', () => {
+    const slots = [
+        'residualAndError',
+        'squareBothSides',
+        'sumTerms',
+        'firstTerm',
+        'secondTerm',
+        'sumOfResiduals',
+        'combineTerms',
+    ];
+    const body = slots.map((slot) => '{{' + slot + '}}').join('\n\n');
+    const [block] = toEditableBlocks([{ ...record, block_key: 'variance-bias', body, slots }]);
+    const html = renderToStaticMarkup(<StepFields path={path} block={block} viewMode="preview" onChange={() => {}} />);
+    expect(html.match(/katex-display/g)).toHaveLength(slots.length);
+    expect(html).toContain('d_i');
+    expect(html).toContain('d_n');
+    expect(html).not.toMatch(/r_[i12n]|katex-error/);
+});

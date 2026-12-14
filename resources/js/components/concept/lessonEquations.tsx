@@ -71,45 +71,45 @@ const equations: Record<string, ReactNode> = {
     ),
     residualAndError: (
         <Derivation
-            lines={[String.raw`r_i &= x_i - \bar{x}`, String.raw`e &= \bar{x} - \mu`, String.raw`x_i - \mu &= r_i + e`]}
+            lines={[String.raw`d_i &= x_i - \bar{x}`, String.raw`e &= \bar{x} - \mu`, String.raw`x_i - \mu &= d_i + e`]}
         />
     ),
     squareBothSides: (
         <Derivation
             lines={[
-                String.raw`(x_i-\mu)^2 &= (r_i+e)^2`,
-                String.raw`&= (r_i+e)(r_i+e)`,
-                String.raw`&= r_i(r_i+e) + e(r_i+e)`,
-                String.raw`&= r_i r_i + r_i e + e r_i + e e`,
-                String.raw`&= r_i^2 + r_i e + r_i e + e^2`,
-                String.raw`&= r_i^2 + 2r_i e + e^2`,
+                String.raw`(x_i-\mu)^2 &= (d_i+e)^2`,
+                String.raw`&= (d_i+e)(d_i+e)`,
+                String.raw`&= d_i(d_i+e) + e(d_i+e)`,
+                String.raw`&= d_i d_i + d_i e + e d_i + e e`,
+                String.raw`&= d_i^2 + d_i e + d_i e + e^2`,
+                String.raw`&= d_i^2 + 2d_i e + e^2`,
             ]}
         />
     ),
     sumTerms: (
         <Derivation
             lines={[
-                String.raw`\sum (x_i-\mu)^2 &= \sum (r_i^2 + 2r_i e + e^2)`,
-                String.raw`&= \sum r_i^2 + \sum 2r_i e + \sum e^2`,
+                String.raw`\sum (x_i-\mu)^2 &= \sum (d_i^2 + 2d_i e + e^2)`,
+                String.raw`&= \sum d_i^2 + \sum 2d_i e + \sum e^2`,
             ]}
         />
     ),
-    firstTerm: <Derivation lines={[String.raw`\sum r_i^2 &= \sum (x_i-\bar{x})^2`]} />,
+    firstTerm: <Derivation lines={[String.raw`\sum d_i^2 &= \sum (x_i-\bar{x})^2`]} />,
     secondTerm: (
         <Derivation
             lines={[
-                String.raw`\sum 2r_i e &= 2er_1 + 2er_2 + \cdots + 2er_n`,
-                String.raw`&= 2e(r_1 + r_2 + \cdots + r_n)`,
-                String.raw`&= 2e\sum r_i`,
+                String.raw`\sum 2d_i e &= 2ed_1 + 2ed_2 + \cdots + 2ed_n`,
+                String.raw`&= 2e(d_1 + d_2 + \cdots + d_n)`,
+                String.raw`&= 2e\sum d_i`,
             ]}
         />
     ),
     sumOfResiduals: (
         <Derivation
             lines={[
-                String.raw`\sum r_i &= -1 - 0.5 + 0 + 0.5 + 1`,
+                String.raw`\sum d_i &= -1 - 0.5 + 0 + 0.5 + 1`,
                 String.raw`&= 0`,
-                String.raw`2e\sum r_i &= 2e \times 0`,
+                String.raw`2e\sum d_i &= 2e \times 0`,
                 String.raw`&= 0`,
             ]}
         />
@@ -126,8 +126,8 @@ const equations: Record<string, ReactNode> = {
     combineTerms: (
         <Derivation
             lines={[
-                String.raw`\sum(x_i-\mu)^2 &= \sum r_i^2 + 0 + ne^2`,
-                String.raw`\sum(x_i-\mu)^2 - \sum r_i^2 &= \sum r_i^2 - \sum r_i^2 + ne^2`,
+                String.raw`\sum(x_i-\mu)^2 &= \sum d_i^2 + 0 + ne^2`,
+                String.raw`\sum(x_i-\mu)^2 - \sum d_i^2 &= \sum d_i^2 - \sum d_i^2 + ne^2`,
                 String.raw`&= 0 + ne^2`,
                 String.raw`&= ne^2`,
                 String.raw`\text{Decrease in SS} &= n(\bar{x}-\mu)^2`,
