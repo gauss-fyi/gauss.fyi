@@ -156,7 +156,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const [seriesTags, setSeriesTags] = useState(seriesTagsSaved);
     // Where this page is edited and previewed.
     const base = concept ? `/admin/concepts/${concept.slug}/${page.slug}` : `/admin/concepts/site/${page.slug}`;
-    const previewUrl = concept ? `/concepts/${concept.slug}/${page.slug}?draft=1` : `/${page.slug}?draft=1`;
+    const seriesUrl = concept ? `/concepts/${concept.slug}` : '/admin#site-pages';
+    const pageUrl = concept ? `${seriesUrl}/${page.slug}` : `/${page.slug}`;
+    const previewQuery = concept && !visibleInProduction ? '?draft=1' : '';
 
     const savedPageTitle = overrideText(page.draft_title, page.title);
     const savedPageSummary = overrideText(page.draft_summary, page.summary);
@@ -337,14 +339,33 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
             <div className="flex flex-col gap-6">
                 {/* Sticky top toolbar */}
                 <div className="sticky top-[calc(var(--site-bar-height)+0.5rem)] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-card/95 px-4 py-3 shadow-sm backdrop-blur">
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <Link href="/admin" className="font-mono text-xs text-ink-3 hover:text-ink">
+                    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
+                        <Link
+                            href="/admin"
+                            className="font-mono text-xs text-ink-3 underline-offset-4 hover:text-ink hover:underline"
+                        >
                             Admin
                         </Link>
                         <span className="text-ink-3">/</span>
-                        <h1 className="text-sm font-semibold text-ink">{concept?.title ?? 'Site pages'}</h1>
+                        <h1 className="text-sm font-semibold text-ink">
+                            <a
+                                href={seriesUrl + previewQuery}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="underline-offset-4 hover:underline"
+                            >
+                                {concept?.title ?? 'Site pages'}
+                            </a>
+                        </h1>
                         <span className="text-ink-3">/</span>
-                        <span className="font-mono text-xs text-ink-2">{page.label}</span>
+                        <a
+                            href={pageUrl + previewQuery}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-mono text-xs text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+                        >
+                            {page.label}
+                        </a>
                         {pageDirty ? (
                             <span className="rounded-full bg-series-3/15 px-2.5 py-0.5 font-mono text-[11px] text-ink">
                                 Unsaved edits
@@ -363,7 +384,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 Series hidden
                             </span>
                         )}
-                    </div>
+                    </nav>
 
                     <div className="flex flex-wrap items-center gap-2">
                         <div
@@ -389,7 +410,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                         </div>
 
                         <a
-                            href={previewUrl}
+                            href={`${pageUrl}?draft=1`}
                             target="_blank"
                             rel="noreferrer"
                             title={

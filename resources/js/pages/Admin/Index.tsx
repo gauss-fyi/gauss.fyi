@@ -88,7 +88,10 @@ export default function AdminIndex({ series, sitePages }: Props) {
 
                 <div className="flex flex-col gap-5">
                     {sitePages.length > 0 && (
-                        <section className="flex flex-col gap-4 rounded-3xl border border-rule bg-card p-5 sm:p-6">
+                        <section
+                            id="site-pages"
+                            className="flex flex-col gap-4 rounded-3xl border border-rule bg-card p-5 sm:p-6"
+                        >
                             <h2 className="text-xl font-bold tracking-tight text-ink">Site pages</h2>
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {sitePages.map((page) => (
