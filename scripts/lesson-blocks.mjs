@@ -10,6 +10,7 @@ const pages = {
     'standard-deviation/spread': 'Spread',
     'covariance/paired-data': 'Covariance',
     'degrees-of-freedom/free-values': 'Freedom',
+    'normal-curve/formula': 'NormalCurve',
     'normal-distributions-in-nature/genetics': 'Genetics',
     'normal-distributions-in-nature/measurement': 'Measurement',
     'normal-distributions-in-nature/diffusion': 'Diffusion',

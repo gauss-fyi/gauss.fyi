@@ -28,6 +28,23 @@ const dot = (x: number, y: number, size: number, tone: string, seed: number) => 
     />
 );
 
+function NormalCurve() {
+    const curve = Array.from({ length: 51 }, (_, i): [number, number] => [
+        10 + 4 * i,
+        BASE - 96 * normal((i - 25) / 8),
+    ]);
+    const [x, y] = curve[32];
+    return (
+        <>
+            <Sketch drawable={sketch.curve(curve, { strokeWidth: 2.7, seed: 12 })} stroke="series-1" />
+            <Sketch drawable={sketch.line(10, y, x, y, { seed: 8 })} stroke="ink-3" dashed />
+            <Sketch drawable={sketch.line(x, y, x, BASE, { strokeWidth: 2.6, seed: 2 })} stroke="series-2" />
+            {dot(x, y, 9, 'series-2', 4)}
+            {axis(7)}
+        </>
+    );
+}
+
 // Normal distributions in nature: a pile of dots under a normal curve.
 function Bell() {
     const columns = 23;
@@ -529,6 +546,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'standard-deviation': Spread,
     covariance: Covariance,
     'degrees-of-freedom': Freedom,
+    'normal-curve': NormalCurve,
     'normal-distributions-in-nature': Bell,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,

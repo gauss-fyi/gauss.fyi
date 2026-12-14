@@ -350,6 +350,18 @@
             "body": "Drag {{value1}} {{value2}} or its bar to change its {{value3}}."
         }
     ],
+    "normal-curve/formula": [
+        {
+            "key": "inline-normal-reference",
+            "kind": "Text",
+            "body": "The dashed curve shows the standard normal distribution."
+        },
+        {
+            "key": "inline-normal-complete",
+            "kind": "Text",
+            "body": "The dashed curve uses the full formula with a mean of 1 and a standard deviation of 1.5."
+        }
+    ],
     "normal-distributions-in-nature/genetics": [
         {
             "key": "inline-genetics-copy-effect",

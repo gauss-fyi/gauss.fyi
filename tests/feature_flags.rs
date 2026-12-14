@@ -38,6 +38,7 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
 #[laravel::test(app = production_defaults_app)]
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
+        "normal-curve",
         "sampling-distributions",
         "linear-regression",
         "interaction-effects",

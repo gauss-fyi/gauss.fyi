@@ -81,6 +81,13 @@ async function checkPage(page, path, failures) {
         ) {
             await checkDeviationDrag(page);
         }
+        if (id === 'height-and-probability') {
+            const plot = page.getByRole('slider', { name: 'Select x on the curve' });
+            await plot.tap();
+            assert.equal(await plot.getAttribute('aria-valuenow'), '0');
+            await page.getByText('0.3989', { exact: true }).first().waitFor();
+            assert.match(await page.locator('.katex-display annotation').nth(1).textContent(), /f\(0\).*0\.3989/);
+        }
         if (id === 'calculate-deviations') {
             const sort = page.getByRole('button', { name: /^Sort by / }).first();
             await sort.tap();
