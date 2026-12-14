@@ -110,6 +110,10 @@ export function bellHeight(z: number) {
     return Math.exp(normalExponent(z));
 }
 
+export function logLikelihood(densities: Float64Array) {
+    return densities.reduce((sum, density) => sum + Math.log(density), 0);
+}
+
 // The unscaled exponential has area σ√(2π). Dividing the heights scales the entire area.
 export function areaFactor(sd: number, divisor: number) {
     return [sd * Math.sqrt(2 * Math.PI), sd, 1][divisor];

@@ -90,9 +90,7 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
 }
 
 #[laravel::test]
-async fn normal_log_likelihood_uses_the_unrounded_density_at_each_observation(
-    _app: Application,
-) -> laravel::Result<()> {
+async fn normal_log_likelihood_uses_live_values_from_the_three_observations(_app: Application) -> laravel::Result<()> {
     let lesson = app::cms::editable_step("normal-curve", "formula", "step-7").await?;
     let (examples, logs) = lesson
         .body
@@ -100,14 +98,9 @@ async fn normal_log_likelihood_uses_the_unrounded_density_at_each_observation(
         .expect("log likelihood example");
     assert!(examples.contains("{{one}}") && examples.contains("{{many}}"));
     assert!(!examples.contains("most probable"));
-    let densities = [0.0_f64, 1.0, 2.0].map(|x| (-x * x / 2.0).exp() / std::f64::consts::TAU.sqrt());
-    let likelihood = densities.iter().product::<f64>();
-    let log_likelihood = densities.map(f64::ln).iter().sum::<f64>();
-    assert!(logs.contains(&format!(r"\approx {likelihood:.9}")));
-    for density in densities {
-        assert!(logs.contains(&format!(r"\approx {:.5}", density.ln())));
-    }
-    assert!(logs.contains(&format!(r"\approx {log_likelihood:.6}")));
+    assert!(logs.contains("very, very small"));
+    assert!(logs.contains("{{logSum}}") && logs.contains("{{exponentiate}}"));
+    assert_eq!(lesson.slots.0, app::cms::extract_slots(&lesson.body));
     Ok(())
 }
 

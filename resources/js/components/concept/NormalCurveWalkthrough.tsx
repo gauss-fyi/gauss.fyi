@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Stepper } from '@/components/controls/Stepper';
@@ -20,6 +20,7 @@ import {
     decimal,
     defaults,
     formulaCurve,
+    logLikelihood,
     normalExponent,
     xRange,
 } from '@/lib/normalCurve';
@@ -343,13 +344,16 @@ function Pieces({ stats, state, update }: Props & { stats: Stats }) {
     );
 }
 
-function Likelihood({ stats, state, update, many = false }: Props & { stats: Stats; many?: boolean }) {
+const observations = [0, 1, 2];
+
+function Likelihood({ stats, state, update, sample }: Props & { stats: Stats; sample?: Float64Array }) {
+    const many = sample !== undefined;
     const range = many ? X : xRange(state);
-    const points = many ? [0, 1, 2] : [state.x];
+    const points = many ? observations : [state.x];
     const sd = many ? 1 : state.sd;
     const mean = many ? state.trial : state.candidate;
     const best = many ? 1 : state.x;
-    const values = heights(stats, mean, sd, points);
+    const values = sample ?? heights(stats, mean, sd, points);
     const product = values.reduce((acc, y) => acc * y, 1);
     const change = (v: number) => update(many ? { trial: v } : { candidate: v });
     return (
@@ -395,6 +399,9 @@ export function NormalCurveWalkthrough(props: Props) {
     const stats = useStats();
     const live = stats && { ...props, stats };
     const loading = <div role="status">Loading curve…</div>;
+    const { trial } = props.state;
+    const sample = useMemo(() => stats && heights(stats, trial, 1, observations), [stats, trial]);
+    const logSum = sample ? logLikelihood(sample) : null;
     const height = live ? <Explore {...live} mode="height" /> : loading;
     const interval = live ? <Interval {...live} /> : loading;
     const steps: Step[] = [
@@ -474,7 +481,26 @@ export function NormalCurveWalkthrough(props: Props) {
             figure: null,
             slots: {
                 one: live ? <Likelihood {...live} /> : loading,
-                many: live ? <Likelihood {...live} many /> : loading,
+                many: live && sample ? <Likelihood {...live} sample={sample} /> : loading,
+                logSum:
+                    sample && logSum !== null ? (
+                        <div className="flex flex-wrap items-center justify-center gap-1 rounded-2xl bg-paper-2 px-2 py-5 text-sm text-ink sm:text-base">
+                            {Array.from(sample, (value, i) => (
+                                <Tex key={i}>{String.raw`${i ? '+\\,' : ''}\ln(${decimal(value)})`}</Tex>
+                            ))}
+                            <Tex>{String.raw`\approx ${decimal(logSum)}`}</Tex>
+                        </div>
+                    ) : (
+                        loading
+                    ),
+                exponentiate:
+                    logSum !== null ? (
+                        <Derivation
+                            lines={[String.raw`e^{${decimal(logSum)}}&\approx ${texDecimal(Math.exp(logSum))}`]}
+                        />
+                    ) : (
+                        loading
+                    ),
             },
         },
     ];

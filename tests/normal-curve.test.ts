@@ -5,6 +5,7 @@ import {
     decimal,
     defaults,
     formulaCurve,
+    logLikelihood,
     normalState,
     sdFromPeak,
     normalExponent,
@@ -94,6 +95,17 @@ test('only the full divisor keeps the area at one as the curve widens', () => {
         expect(areaFactor(sd, 0)).toBeCloseTo(sd * 2.506628);
         expect(areaFactor(sd, 1)).toBe(sd);
         expect(areaFactor(sd, 2)).toBe(1);
+    }
+});
+
+test('exponentiating the sum of log heights recovers the displayed product at every trial mean', () => {
+    for (let i = -20; i <= 60; i++) {
+        const mean = i / 20;
+        const heights = Float64Array.from([0, 1, 2], (x) => bellHeight(x - mean) / Math.sqrt(2 * Math.PI));
+        const product = heights.reduce((p, value) => p * value, 1);
+        const recovered = Math.exp(logLikelihood(heights));
+        expect(recovered).toBeCloseTo(product, 14);
+        expect(decimal(recovered)).toBe(decimal(product));
     }
 });
 
