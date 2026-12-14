@@ -25,26 +25,31 @@ export function heights(stats: Stats, mean: number, sd: number, points: number[]
     return stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), Float64Array.from(points));
 }
 
-const standardXs = Array.from({ length: 61 }, (_, i) => (i - 30) / 10);
-const wholeNumbers = [-3, -2, -1, 0, 1, 2, 3];
-
 export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unscaled?: boolean }) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const [active, setActive] = useState<number | null>(null);
     const narrow = width < 410;
     const height = narrow ? 260 : 320;
+    const limit = unscaled ? 4 : 3;
+    const center = limit * 10;
+    const xs = useMemo(() => Array.from({ length: 2 * center + 1 }, (_, i) => (i - center) / 10), [center]);
+    const wholeNumbers = grid(-limit, limit, 2 * limit + 1);
     const ticks = unscaled ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.1, 0.2, 0.3, 0.4];
-    const f = frame(width, height, [-3, 3], [0, unscaled ? 1 : 0.4], { left: 49, right: 25, top: 32 });
+    const f = frame(width, height, [-limit, limit], [0, unscaled ? 1 : 0.4], {
+        left: 49,
+        right: 25,
+        top: unscaled ? 14 : 32,
+    });
     const ys = useMemo(
-        () => (unscaled ? standardXs.map((z) => Math.exp(normalExponent(z))) : heights(stats, 0, 1, standardXs)),
-        [stats, unscaled],
+        () => (unscaled ? xs.map((z) => Math.exp(normalExponent(z))) : heights(stats, 0, 1, xs)),
+        [stats, unscaled, xs],
     );
-    const points = standardXs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
+    const points = xs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
     const select = (fraction: number) => setActive(Math.round(fraction * (points.length - 1)));
-    const index = active ?? 30;
+    const index = active ?? center;
     const valueText = unscaled
-        ? `z = ${standardXs[index]}, height = ${decimal(ys[index])}`
-        : `f(${standardXs[index]}) = ${decimal(ys[index])}`;
+        ? `z = ${xs[index]}, height = ${decimal(ys[index])}`
+        : `f(${xs[index]}) = ${decimal(ys[index])}`;
     const middle = f.x(0);
     const [px, py] = points[index];
     return (
@@ -63,7 +68,7 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
             onPointerLeave={(event) => {
                 if (event.pointerType !== 'touch') setActive(null);
             }}
-            onFocus={() => setActive((current) => current ?? 30)}
+            onFocus={() => setActive((current) => current ?? center)}
             onBlur={() => setActive(null)}
         >
             <svg
@@ -72,7 +77,7 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
                 role="img"
                 aria-label={
                     unscaled
-                        ? 'Unscaled bell curve at 61 points from −3 to 3. It peaks at 1. The area from −2 to 2 is shaded.'
+                        ? 'Unscaled bell curve at 81 points from −4 to 4. It peaks at 1 when z is zero.'
                         : 'Standard normal density at 61 points from −3 to 3. The height rises from 0.0044 to 0.3989 at zero, then falls symmetrically.'
                 }
             >
@@ -87,60 +92,53 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
                     xLabel={unscaled ? 'z' : 'x'}
                     yLabel={unscaled ? 'Height' : 'Density'}
                 />
-                {unscaled && (
-                    <path
-                        d={area<[number, number]>().y0(f.bottom)(
-                            points.filter((_, i) => Math.abs(standardXs[i]) <= 2),
-                        )!}
-                        className="fill-series-1/15"
-                    />
-                )}
                 <path d={line()(points)!} className="fill-none stroke-series-1/60" strokeWidth={1.5} />
                 {points.map(([x, y], i) => {
-                    const integer = Number.isInteger(standardXs[i]);
+                    const annotated = !unscaled && Number.isInteger(xs[i]);
                     const selected = active === i;
                     return (
                         <circle
                             key={i}
                             cx={x}
                             cy={y}
-                            r={selected ? 5 : integer ? 4 : Math.min(3.4, (f.right - f.left) / 155)}
+                            r={selected ? 5 : annotated ? 4 : Math.min(3.4, (f.right - f.left) / (2.5 * xs.length))}
                             className={selected ? 'fill-series-2 stroke-ink' : 'fill-series-1'}
                         />
                     );
                 })}
-                {wholeNumbers.map((x) => {
-                    const i = (x + 3) * 10;
-                    const [cx, cy] = points[i];
-                    const distance = Math.abs(x);
-                    // Stagger the two tail labels when their points are less than a label width apart.
-                    const offset = narrow ? [0, 27, 3, -21] : [0, 27, 27, -25];
-                    const lift = narrow ? [12, 12, 49, 43] : [12, 12, 12, 23];
-                    return (
-                        <text
-                            key={x}
-                            x={cx + Math.sign(x) * offset[distance]}
-                            y={cy - lift[distance]}
-                            textAnchor="middle"
-                            className="fill-ink stroke-card font-mono text-[10px] font-semibold sm:text-xs"
-                            strokeWidth={4}
-                            paintOrder="stroke"
-                        >
-                            {decimal(ys[i])}
-                        </text>
-                    );
-                })}
+                {!unscaled &&
+                    wholeNumbers.map((x) => {
+                        const i = center + x * 10;
+                        const [cx, cy] = points[i];
+                        const distance = Math.abs(x);
+                        // Stagger the two tail labels when their points are less than a label width apart.
+                        const offset = narrow ? [0, 27, 3, -21] : [0, 27, 27, -25];
+                        const lift = narrow ? [12, 12, 49, 43] : [12, 12, 12, 23];
+                        return (
+                            <text
+                                key={x}
+                                x={cx + Math.sign(x) * offset[distance]}
+                                y={cy - lift[distance]}
+                                textAnchor="middle"
+                                className="fill-ink stroke-card font-mono text-[10px] font-semibold sm:text-xs"
+                                strokeWidth={4}
+                                paintOrder="stroke"
+                            >
+                                {decimal(ys[i])}
+                            </text>
+                        );
+                    })}
             </svg>
             <Track
                 label={unscaled ? 'Inspect unscaled heights' : 'Inspect standard normal heights'}
                 hint="Use the arrow keys to move by 0.1."
-                min={-3}
-                max={3}
-                value={standardXs[index]}
+                min={-limit}
+                max={limit}
+                value={xs[index]}
                 valueText={valueText}
                 style={{ left: f.left, width: f.right - f.left, top: 0, height: f.bottom + 8, cursor: 'crosshair' }}
                 onDrag={select}
-                onKey={(key) => setActive(stepValue(index, key, { min: 0, max: 60, step: 1 }))}
+                onKey={(key) => setActive(stepValue(index, key, { min: 0, max: xs.length - 1, step: 1 }))}
             />
             {active !== null && (
                 <div
