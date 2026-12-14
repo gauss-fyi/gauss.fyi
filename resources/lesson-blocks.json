@@ -385,6 +385,16 @@
     "t-distribution/formula": [],
     "why-t/sampling-error": [
         {
+            "key": "inline-trial-equal-counts",
+            "kind": "Text",
+            "body": "Both cutoffs produced the same number of false positives."
+        },
+        {
+            "key": "inline-trial-count-key",
+            "kind": "Text",
+            "body": "With {{value1}} patients per trial, the normal cutoff produced {{value2}} more false {{value3}} than the t cutoff."
+        },
+        {
             "key": "inline-trial-false-positive",
             "kind": "Text",
             "body": "The true mean difference is zero. If our 95% confidence interval excludes zero, we’ve detected an effect that isn’t there. That’s a **Type I error**. At a 5% significance level, how close does each method get to 5%?"
@@ -393,11 +403,6 @@
             "key": "inline-trial-interval-key",
             "kind": "Text",
             "body": "Each row shows the same trial twice. The dot is the mean difference and the line is its 95% confidence interval. Red marks a false positive. Arrows mark intervals that extend off the graph. Select a row to compare the two intervals."
-        },
-        {
-            "key": "inline-trial-count-key",
-            "kind": "Text",
-            "body": "We divide each mean difference by its estimated standard error and rank the trials by the absolute value of that test statistic, largest first. The black dot marks the selected trial. The vertical lines mark the z and t cutoffs. How far does the red extend past the 5% line?"
         },
         {
             "key": "inline-trial-cutoffs",

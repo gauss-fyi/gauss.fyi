@@ -62,33 +62,26 @@ test('error counts include older trials and touching zero does not reject', () =
     expect(methods[0].intervals[0].number).toBe(97);
 });
 
-test('absolute ranks combine both signs and place ties on the non-rejecting side', () => {
+test('false positives include both tails and exclude values exactly on either cutoff', () => {
     for (const cutoff of [1.95996398454, 2.09302405441, 3.182446, 12.706205]) {
         const values = [0, cutoff - 1e-12, cutoff, cutoff + 1e-12, 50];
         const rows = Float64Array.from(values.flatMap((v) => [v, 4, -v, 4]));
         const {
             methods: [method],
-            ranked,
         } = compareTrials(rows, 10, 4, 1, [cutoff]);
-        expect([...ranked]).toEqual(values.reverse().flatMap((v) => [v, v]));
         expect(method.errors).toBe(4);
-        expect(ranked[method.errors]).toBe(cutoff);
     }
 });
 
-test('streaming merges batches into one ranking and a reset discards earlier ranks', () => {
+test('streaming counts each trial once and resets without retaining old errors', () => {
     const rows = Float64Array.of(1, 4, -3, 4, -2, 4, 0.5, 4, 4, 4);
-    const compare = (count: number, previous?: Float64Array) =>
+    const compare = (count: number, previous?: ReturnType<typeof compareTrials>) =>
         compareTrials(rows, count, 4, 1, [1.96, 2.093], previous);
     const first = compare(2);
-    const merged = compare(5, first.ranked);
-    expect([...first.ranked]).toEqual([3, 1]);
+    const merged = compare(5, first);
+    expect(first.methods.map((m) => m.errors)).toEqual([1, 1]);
     expect(merged).toEqual(compare(5));
-    expect([...merged.ranked]).toEqual([4, 3, 2, 1, 0.5]);
     expect(merged.methods.map((m) => m.errors)).toEqual([3, 2]);
-    for (const method of merged.methods) {
-        expect(method.intervals.map((r) => r.rank)).toEqual([2, 3, 5, 1]);
-        expect(method.intervals.every((r) => r.rejects === r.rank <= method.errors)).toBe(true);
-    }
-    expect(compare(1, merged.ranked)).toEqual(compare(1));
+    expect(compare(5, merged)).toEqual(merged);
+    expect(compare(1, merged)).toEqual(compare(1));
 });

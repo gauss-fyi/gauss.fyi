@@ -92,7 +92,6 @@ export interface TrialInterval {
     mean: number;
     half: number;
     statistic: number;
-    rank: number;
     rejects: boolean;
 }
 
@@ -104,71 +103,42 @@ function trialStatistic(rows: Float64Array, i: number, n: number) {
     return se === 0 && mean === 0 ? 0 : mean / se;
 }
 
-// The worker appends to the same sequence. Sort just the new batch, then merge
-// it into the existing ranking so playback needn't re-sort a million values.
-function rankTrials(rows: Float64Array, count: number, n: number, previous?: Float64Array) {
-    const prefix = previous && previous.length <= count ? previous : undefined;
-    const start = prefix?.length ?? 0;
-    if (prefix && start === count) return prefix;
-    const batch = new Float64Array(count - start);
-    for (let i = start; i < count; i++) batch[i - start] = Math.abs(trialStatistic(rows, i, n));
-    batch.sort().reverse();
-    if (!prefix) return batch;
-    const ranked = new Float64Array(count);
-    let i = 0,
-        j = 0;
-    while (i < prefix.length && j < batch.length) {
-        ranked[i + j] = prefix[i] >= batch[j] ? prefix[i++] : batch[j++];
-    }
-    ranked.set(prefix.subarray(i), i + j);
-    ranked.set(batch.subarray(j), i + j);
-    return ranked;
-}
+type TrialCounts = { count: number; methods: { cutoff: number; errors: number }[] };
 
-// A statistic exactly on the cutoff does not reject the null.
-function countAbove(ranked: Float64Array, value: number) {
-    let lo = 0,
-        hi = ranked.length;
-    while (lo < hi) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (ranked[mid] > value) lo = mid + 1;
-        else hi = mid;
-    }
-    return lo;
-}
-
+// The worker appends trials for the same seed and sample size. Count only
+// new decisions, but always show the most recent intervals, even after Reset.
 export function compareTrials(
     rows: Float64Array,
     count: number,
     n: number,
     sd: number,
     cutoffs: number[],
-    previous?: Float64Array,
+    previous?: TrialCounts,
 ) {
-    const ranked = rankTrials(rows, count, n, previous);
-    const range = Math.max(4, Math.ceil(1.25 * Math.max(...cutoffs)));
-    const methods = cutoffs.map((cutoff) => ({
+    const extend =
+        previous && previous.count <= count && cutoffs.every((cutoff, i) => previous.methods[i]?.cutoff === cutoff);
+    const start = extend ? previous.count : 0;
+    const methods = cutoffs.map((cutoff, i) => ({
         cutoff,
-        errors: countAbove(ranked, cutoff),
+        errors: extend ? previous.methods[i].errors : 0,
         intervals: [] as TrialInterval[],
     }));
-    const span = (4 * sd) / Math.sqrt(n);
-    for (let i = Math.max(0, count - VISIBLE_TRIALS); i < count; i++) {
-        const mean = sd * rows[2 * i];
-        const se = sd * Math.sqrt(rows[2 * i + 1] / n);
+    const firstVisible = Math.max(0, count - VISIBLE_TRIALS);
+    for (let i = Math.min(start, firstVisible); i < count; i++) {
         const statistic = trialStatistic(rows, i, n);
-        const magnitude = Math.abs(statistic);
-        const rank = countAbove(ranked, magnitude) + 1;
         for (const method of methods) {
-            method.intervals.push({
-                number: i + 1,
-                mean,
-                half: method.cutoff * se,
-                statistic,
-                rank,
-                rejects: magnitude > method.cutoff,
-            });
+            const rejects = Math.abs(statistic) > method.cutoff;
+            if (i >= start && rejects) method.errors++;
+            if (i >= firstVisible) {
+                method.intervals.push({
+                    number: i + 1,
+                    mean: sd * rows[2 * i],
+                    half: method.cutoff * sd * Math.sqrt(rows[2 * i + 1] / n),
+                    statistic,
+                    rejects,
+                });
+            }
         }
     }
-    return { methods, span, range, ranked };
+    return { methods, span: (4 * sd) / Math.sqrt(n), count };
 }

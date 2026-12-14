@@ -96,11 +96,26 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     const shown = Math.min(received, trials);
     const [results, setResults] = useState<ReturnType<typeof compareTrials>>();
     useEffect(() => {
-        if (shown) setResults((previous) => compareTrials(values, shown, n, trialSd, limits, previous?.ranked));
+        if (shown) setResults((previous) => compareTrials(values, shown, n, trialSd, limits, previous));
     }, [values, shown, n, trialSd, limits]);
     if (error) return <div role="alert">{error}</div>;
     if (!results) return <div role="status">Drawing trials…</div>;
-    return <TrialIntervals {...results} expected={[tailAreas(stats, n - 1, limits[0])[1], 0.05]} df={n - 1} />;
+    const extra = results.methods[0].errors - results.methods[1].errors;
+    return (
+        <>
+            <TrialIntervals {...results} df={n - 1} />
+            {extra === 0 ? (
+                <LessonText name="trial-equal-counts" className="mt-4 text-sm text-ink-2">
+                    Both cutoffs produced the same number of false positives.
+                </LessonText>
+            ) : (
+                <LessonText name="trial-count-key" className="mt-4 text-sm text-ink-2">
+                    With <>{n}</> patients per trial, the normal cutoff produced <>{extra.toLocaleString('en-US')}</>{' '}
+                    more false <>{extra === 1 ? 'positive' : 'positives'}</> than the t cutoff.
+                </LessonText>
+            )}
+        </>
+    );
 }
 
 function ClinicalTrial({ state, update }: StudentProps) {
@@ -141,11 +156,6 @@ function ClinicalTrial({ state, update }: StudentProps) {
                     Select a row to compare the two intervals.
                 </LessonText>
                 {stats && <TrialResults key={`${patients}:${state.seed}`} stats={stats} state={state} />}
-                <LessonText name="trial-count-key" className="mt-2 text-center text-xs text-ink-2">
-                    We divide each mean difference by its estimated standard error and rank the trials by the absolute
-                    value of that test statistic, largest first. The black dot marks the selected trial. The vertical
-                    lines mark the z and t cutoffs. How far does the red extend past the 5% line?
-                </LessonText>
             </div>
             <LessonText as="h3" name="trial-cutoffs" className="font-bold text-ink">
                 Why do the tests disagree?
