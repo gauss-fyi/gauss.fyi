@@ -34,7 +34,7 @@ pub fn configure() -> ApplicationBuilder {
                     .og_type(OgType::Website)
                     .og_site_name(&config.app.name)
                     .og_locale("en_US")
-                    .og_image(OgImage::new("/og/home.png?v=f9666196").alt("gauss.fyi").size(1200, 630))
+                    .og_image(OgImage::new("/og/home.png?v=fd4508c9").alt("gauss.fyi").size(1200, 630))
                     .twitter_card(TwitterCard::SummaryLargeImage)
                     .theme_color_for(Media::Light, "#fbfbf9")
                     .theme_color_for(Media::Dark, "#1d1a16"),

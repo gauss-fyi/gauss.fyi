@@ -144,8 +144,8 @@ async fn the_home_and_about_pages_describe_the_site(app: Application) {
         .meta("description", description)
         .meta("og:description", description)
         .meta("twitter:description", description)
-        .meta("og:image", &url::to("/og/home.png?v=f9666196"))
-        .meta("twitter:image", &url::to("/og/home.png?v=f9666196"))
+        .meta("og:image", &url::to("/og/home.png?v=fd4508c9"))
+        .meta("twitter:image", &url::to("/og/home.png?v=fd4508c9"))
         .meta("og:url", &url::to("/"))
         .schema("WebSite")
         .schema("ItemList");
