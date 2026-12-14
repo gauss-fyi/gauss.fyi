@@ -1,0 +1,273 @@
+import { area, line } from 'd3-shape';
+import type { PointerEvent } from 'react';
+import { MEAN, SD, X, Z, decimal, shapeAt, snap } from '@/lib/normalCurve';
+import { DistKind, type Stats } from '@/lib/stats';
+import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
+import { useWidth } from './useWidth';
+
+interface Props {
+    stats: Stats;
+    mean: number;
+    sd: number;
+    factor?: number;
+    reference?: { mean: number; sd: number };
+    observations?: number[];
+    onPick?: (x: number) => void;
+    onMove?: (change: { mean: number } | { sd: number }) => void;
+    interval?: [number, number];
+    onInterval?: (lower: number, upper: number) => void;
+    shade?: boolean;
+}
+
+const xs = Float64Array.from(grid(X.min, X.max, 241));
+
+export function heights(stats: Stats, mean: number, sd: number, points: number[]) {
+    return stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), Float64Array.from(points));
+}
+
+function density(stats: Stats, f: Frame, mean: number, sd: number, factor = 1) {
+    const ys = stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), xs);
+    return Array.from(xs, (x, i): [number, number] => [f.x(x), f.y(ys[i] * factor)]);
+}
+
+// Each handle has an equivalent labeled range input outside the SVG.
+function Handle({
+    f,
+    x,
+    y,
+    onMove,
+    blue = false,
+}: {
+    f: Frame;
+    x: number;
+    y: number;
+    onMove: (x: number) => void;
+    blue?: boolean;
+}) {
+    const drag = (event: PointerEvent<SVGCircleElement>) => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const left = event.currentTarget.ownerSVGElement!.getBoundingClientRect().left;
+        const fraction = (event.clientX - left - f.left) / (f.right - f.left);
+        onMove(X.min + fraction * (X.max - X.min));
+    };
+    return (
+        <g>
+            <Dot x={f.x(x)} y={f.y(y)} color={blue ? 'series-1' : 'series-2'} />
+            <circle
+                cx={f.x(x)}
+                cy={f.y(y)}
+                r={18}
+                fill="transparent"
+                className="cursor-ew-resize touch-pan-y"
+                onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+                onPointerMove={drag}
+            />
+        </g>
+    );
+}
+
+export function NormalPlot({
+    stats,
+    mean,
+    sd,
+    factor = 1,
+    reference,
+    observations = [],
+    onPick,
+    onMove,
+    interval,
+    onInterval,
+    shade,
+}: Props) {
+    const [ref, width] = useWidth<HTMLDivElement>();
+    const height = width < 460 ? 258 : 298;
+    const peak = factor / (sd * Math.sqrt(2 * Math.PI));
+    const top = shade ? 1 : onMove || onPick || interval || peak > 0.4 ? 0.8 : 0.4;
+    const f = frame(width, height, [X.min, X.max], [0, top], { top: 30, left: 52 });
+    const points = density(stats, f, mean, sd, factor);
+    const ys = interval || observations.length ? heights(stats, mean, sd, interval ?? observations) : [];
+    const [lower, upper] = interval ?? [X.min, X.max];
+    const fill = area<[number, number]>()
+        .x((p) => p[0])
+        .y0(f.bottom)
+        .y1((p) => p[1]);
+    const labelX = observations.length === 1 ? f.x(observations[0]) : 0;
+    const flip = labelX > (f.left + f.right) / 2;
+    const selected = observations.length === 1 ? decimal(ys[0]) : '';
+    return (
+        <div ref={ref} style={{ height }} className="relative select-none">
+            <svg
+                width={width}
+                height={height}
+                className="absolute inset-0"
+                role="img"
+                aria-label={
+                    `Curve centered at ${mean}, standard deviation ${sd}.` +
+                    (selected ? ` Height at ${observations[0]} is ${selected}.` : '')
+                }
+            >
+                <Axes
+                    frame={f}
+                    xTicks={width < 400 ? [-6, -3, 0, 3, 6] : [-6, -4, -2, 0, 2, 4, 6]}
+                    yTicks={grid(0, top, 5)}
+                    formatY={(v) => String(+v.toFixed(2))}
+                    xLabel="x"
+                    yLabel={shade ? 'height' : 'density'}
+                    rules={[top / 2, top]}
+                />
+                {(interval || shade) && (
+                    <path
+                        d={fill(points.filter(([x]) => x >= f.x(lower) - 0.01 && x <= f.x(upper) + 0.01))!}
+                        className="fill-series-1/20"
+                    />
+                )}
+                {reference && (
+                    <path
+                        d={line()(density(stats, f, reference.mean, reference.sd))!}
+                        className="fill-none stroke-ink-3/60"
+                        strokeDasharray="5 5"
+                        strokeWidth={2}
+                    />
+                )}
+                <Segment from={[f.x(mean), f.bottom]} to={[f.x(mean), f.y(peak)]} stroke="series-3" dashed />
+                <path
+                    d={line()(points)!}
+                    className="fill-none stroke-series-1"
+                    strokeWidth={3}
+                    strokeLinejoin="round"
+                />
+                {onMove && (
+                    <>
+                        {[-1, 1].map((sign) => (
+                            <Handle
+                                key={sign}
+                                f={f}
+                                x={mean + sign * sd}
+                                y={peak * Math.exp(-0.5)}
+                                blue
+                                onMove={(v) => onMove({ sd: snap(sign * (v - mean), SD) })}
+                            />
+                        ))}
+                        <Handle f={f} x={mean} y={peak} onMove={(v) => onMove({ mean: snap(v, MEAN) })} />
+                        <text
+                            x={f.x(mean)}
+                            y={f.y(peak) - 15}
+                            textAnchor="middle"
+                            className="fill-ink font-mono text-xs"
+                        >
+                            μ = {mean}
+                        </text>
+                    </>
+                )}
+                {interval &&
+                    onInterval &&
+                    interval.map((x, i) => {
+                        const y = ys[i];
+                        return (
+                            <g key={i}>
+                                <Segment from={[f.x(x), f.bottom]} to={[f.x(x), f.y(y)]} stroke="series-2" />
+                                <Handle
+                                    f={f}
+                                    x={x}
+                                    y={y}
+                                    onMove={(v) =>
+                                        i === 0
+                                            ? onInterval(Math.min(upper, snap(v, X)), upper)
+                                            : onInterval(lower, Math.max(lower, snap(v, X)))
+                                    }
+                                />
+                            </g>
+                        );
+                    })}
+                {observations.map((x, i) => (
+                    <g key={x}>
+                        {selected && (
+                            <Segment from={[f.left, f.y(ys[i])]} to={[f.x(x), f.y(ys[i])]} dashed stroke="ink-3" />
+                        )}
+                        <line
+                            x1={f.x(x)}
+                            x2={f.x(x)}
+                            y1={f.bottom}
+                            y2={f.y(ys[i])}
+                            className="stroke-series-2"
+                            strokeWidth={2.5}
+                        />
+                        <Dot x={f.x(x)} y={f.y(ys[i])} size={12} />
+                    </g>
+                ))}
+                {selected && (
+                    <text
+                        x={labelX + (flip ? -9 : 9)}
+                        y={f.y(ys[0]) - 12}
+                        textAnchor={flip ? 'end' : 'start'}
+                        className="fill-ink stroke-card font-mono text-xs font-semibold"
+                        strokeWidth={4}
+                        paintOrder="stroke"
+                    >
+                        {width >= 420 ? `f(${observations[0]}) = ${selected}` : selected}
+                    </text>
+                )}
+            </svg>
+            {onPick && (
+                <Track
+                    label="Select x on the curve"
+                    hint="Use the arrow keys to move the point."
+                    min={X.min}
+                    max={X.max}
+                    style={{ left: f.left, width: f.right - f.left, top: 12, height: f.bottom - 2 }}
+                    value={observations[0]}
+                    valueText={`x = ${observations[0]}, height ${selected}`}
+                    onDrag={(fraction) => onPick(snap(X.min + fraction * (X.max - X.min), X))}
+                    onKey={(key) => onPick(stepValue(observations[0], key, X))}
+                />
+            )}
+        </div>
+    );
+}
+
+export function ShapePlot({ operation, z, onChange }: { operation: number; z: number; onChange: (z: number) => void }) {
+    const [ref, width] = useWidth<HTMLDivElement>();
+    const height = 260;
+    const negative = operation === 1 || operation === 2;
+    const domain: [number, number] = negative ? [-9, 0] : [0, operation === 3 ? 1 : 9];
+    const f = frame(width, height, [Z.min, Z.max], domain, { top: 23 });
+    const points = grid(Z.min, Z.max, 121).map((value): [number, number] => [
+        f.x(value),
+        f.y(shapeAt(value, operation)),
+    ]);
+    const y = f.y(shapeAt(z, operation));
+    return (
+        <div className="relative select-none" ref={ref} style={{ height }}>
+            <svg
+                className="absolute inset-0"
+                role="img"
+                aria-label={`At z = ${z} the result is ${decimal(shapeAt(z, operation))}.`}
+                width={width}
+                height={height}
+            >
+                <Axes
+                    frame={f}
+                    xTicks={[-3, -2, -1, 0, 1, 2, 3]}
+                    yTicks={grid(...domain, operation === 3 ? 5 : 4)}
+                    xLabel="z"
+                    yLabel="result"
+                    rules={[0]}
+                />
+                <path d={line()(points)!} className="fill-none stroke-series-1" strokeWidth={3} />
+                <Segment from={[f.x(z), f.y(0)]} to={[f.x(z), y]} stroke="series-2" />
+                <Dot x={f.x(z)} y={y} />
+            </svg>
+            <Track
+                label="Select z"
+                hint="Use the arrow keys to move the point."
+                min={Z.min}
+                max={Z.max}
+                value={z}
+                valueText={String(z)}
+                style={{ left: f.left, width: f.right - f.left, top: 0, height: f.bottom + 10 }}
+                onDrag={(fraction) => onChange(snap(Z.min + fraction * (Z.max - Z.min), Z))}
+                onKey={(key) => onChange(stepValue(z, key, Z))}
+            />
+        </div>
+    );
+}
