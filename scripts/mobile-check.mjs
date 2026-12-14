@@ -127,13 +127,21 @@ async function checkPage(page, path, failures) {
                     ),
                 7,
             );
-            const practice = page.locator('details').filter({ hasText: 'Calculate heights and probabilities' });
-            await practice.locator('summary').tap();
+            const labels = await figure.locator('text').allTextContents();
+            assert.deepEqual(
+                labels.filter((text) => /^0\.\d{4}$/.test(text)),
+                ['0.0044', '0.0540', '0.2420', '0.3989', '0.2420', '0.0540', '0.0044'],
+            );
+            const inspect = page.getByRole('slider', { name: 'Inspect standard normal heights' });
+            await inspect.tap();
+            await page.getByText('f(0) = 0.3989', { exact: true }).first().waitFor();
+            await inspect.press('ArrowLeft');
+            assert.equal(await inspect.getAttribute('aria-valuetext'), 'f(-0.1) = 0.3970');
             const plot = page.getByRole('slider', { name: 'Select x on the curve' });
             await plot.tap();
             assert.equal(await plot.getAttribute('aria-valuenow'), '0');
-            await page.getByText('0.3989', { exact: true }).first().waitFor();
-            assert.match(await practice.locator('.katex-display annotation').first().textContent(), /f\(0\).*0\.3989/);
+            await page.locator('dd').getByText('0.3989', { exact: true }).first().waitFor();
+            assert.match(await page.locator('.katex-display annotation').last().textContent(), /f\(0\).*0\.3989/);
         }
         if (id === 'height-at-a-point') {
             const plot = page.getByRole('slider', { name: 'Compare heights at x' });

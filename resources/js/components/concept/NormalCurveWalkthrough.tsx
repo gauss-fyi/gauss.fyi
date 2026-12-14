@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Derivation } from '@/components/math/Derivation';
@@ -355,20 +355,6 @@ function Likelihood({ stats, state, update, many = false }: Props & { stats: Sta
     );
 }
 
-function Practice({ children }: { children: ReactNode }) {
-    // Mount the plots only once their container has a measurable width.
-    const [open, setOpen] = useState(false);
-    return (
-        <details
-            className="border-y border-rule py-3 sm:rounded-2xl sm:border sm:px-4"
-            onToggle={(event) => setOpen(event.currentTarget.open)}
-        >
-            <summary className="cursor-pointer font-semibold text-ink">Calculate heights and probabilities</summary>
-            {open && <div className="mt-4 flex flex-col gap-3">{children}</div>}
-        </details>
-    );
-}
-
 export function NormalCurveWalkthrough(props: Props) {
     const stats = useStats();
     const live = stats && { ...props, stats };
@@ -389,7 +375,10 @@ export function NormalCurveWalkthrough(props: Props) {
             slots: {
                 standardHeights: stats ? <StandardNormalHeights stats={stats} /> : loading,
                 practice: (
-                    <Practice>
+                    <div className="flex min-w-0 flex-col gap-3">
+                        <LessonText as="h3" name="normal-practice" className="mt-3 text-lg font-semibold text-ink">
+                            Calculate heights and probabilities
+                        </LessonText>
                         <LessonText name="normal-height-hint">
                             Click or tap the curve to see how we calculate its height at that point.
                         </LessonText>
@@ -399,7 +388,7 @@ export function NormalCurveWalkthrough(props: Props) {
                             the probability is zero even at the peak of the curve.
                         </LessonText>
                         {interval}
-                    </Practice>
+                    </div>
                 ),
                 // Older revisions and saved drafts place the two calculators separately.
                 height,

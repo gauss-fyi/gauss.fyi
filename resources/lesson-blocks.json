@@ -362,6 +362,11 @@
             "body": "The dashed curve uses the full formula with a mean of 1 and a standard deviation of 1.5."
         },
         {
+            "key": "inline-normal-practice",
+            "kind": "Heading",
+            "body": "Calculate heights and probabilities"
+        },
+        {
             "key": "inline-normal-height-hint",
             "kind": "Text",
             "body": "Click or tap the curve to see how we calculate its height at that point."

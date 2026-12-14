@@ -1,6 +1,6 @@
 import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
-import { useMemo, useRef, type PointerEvent } from 'react';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { MEAN, SD, X, Z, decimal, sdFromPeak, shapeAt, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
 import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
@@ -30,12 +30,36 @@ const wholeNumbers = [-3, -2, -1, 0, 1, 2, 3];
 
 export function StandardNormalHeights({ stats }: { stats: Stats }) {
     const [ref, width] = useWidth<HTMLDivElement>();
-    const height = width < 460 ? 235 : 300;
-    const f = frame(width, height, [-3, 3], [0, 0.4], { left: 49, right: 14, top: 14 });
+    const [active, setActive] = useState<number | null>(null);
+    const narrow = width < 410;
+    const height = narrow ? 260 : 320;
+    const f = frame(width, height, [-3, 3], [0, 0.4], { left: 49, right: 25, top: 32 });
     const ys = useMemo(() => heights(stats, 0, 1, standardXs), [stats]);
     const points = standardXs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
+    const select = (fraction: number) => setActive(Math.round(fraction * (points.length - 1)));
+    const index = active ?? 30;
+    const valueText = `f(${standardXs[index]}) = ${decimal(ys[index])}`;
+    const middle = f.x(0);
+    const [px, py] = points[index];
     return (
-        <div ref={ref}>
+        <div
+            ref={ref}
+            className="relative"
+            onPointerMove={(event) => {
+                if (event.pointerType === 'touch' || event.buttons) return;
+                const box = event.currentTarget.getBoundingClientRect();
+                const fraction = (event.clientX - box.left - f.left) / (f.right - f.left);
+                const y = event.clientY - box.top;
+                if (event.clientX - box.left < f.left - 6 || event.clientX - box.left > f.right + 6 || y > f.bottom + 8)
+                    setActive(null);
+                else select(Math.max(0, Math.min(1, fraction)));
+            }}
+            onPointerLeave={(event) => {
+                if (event.pointerType !== 'touch') setActive(null);
+            }}
+            onFocus={() => setActive((current) => current ?? 30)}
+            onBlur={() => setActive(null)}
+        >
             <svg
                 width={width}
                 height={height}
@@ -54,16 +78,63 @@ export function StandardNormalHeights({ stats }: { stats: Stats }) {
                     yLabel="Density"
                 />
                 <path d={line()(points)!} className="fill-none stroke-series-1/60" strokeWidth={1.5} />
-                {points.map(([x, y], i) => (
-                    <circle
-                        key={i}
-                        cx={x}
-                        cy={y}
-                        r={Math.min(3.4, (f.right - f.left) / 155)}
-                        className="fill-series-1"
-                    />
-                ))}
+                {points.map(([x, y], i) => {
+                    const integer = Number.isInteger(standardXs[i]);
+                    const selected = active === i;
+                    return (
+                        <circle
+                            key={i}
+                            cx={x}
+                            cy={y}
+                            r={selected ? 5 : integer ? 4 : Math.min(3.4, (f.right - f.left) / 155)}
+                            className={selected ? 'fill-series-2 stroke-ink' : 'fill-series-1'}
+                        />
+                    );
+                })}
+                {wholeNumbers.map((x) => {
+                    const i = (x + 3) * 10;
+                    const [cx, cy] = points[i];
+                    const distance = Math.abs(x);
+                    // Stagger the two tail labels when their points are less than a label width apart.
+                    const offset = narrow ? [0, 27, 11, -4] : [0, 27, 27, -25];
+                    const lift = narrow ? [12, 12, 36, 19] : [12, 12, 12, 23];
+                    return (
+                        <text
+                            key={x}
+                            x={cx + Math.sign(x) * offset[distance]}
+                            y={cy - lift[distance]}
+                            textAnchor="middle"
+                            className="fill-ink stroke-card font-mono text-[11px] font-semibold sm:text-xs"
+                            strokeWidth={4}
+                            paintOrder="stroke"
+                        >
+                            {decimal(ys[i])}
+                        </text>
+                    );
+                })}
             </svg>
+            <Track
+                label="Inspect standard normal heights"
+                hint="Use the arrow keys to move by 0.1."
+                min={-3}
+                max={3}
+                value={standardXs[index]}
+                valueText={valueText}
+                style={{ left: f.left, width: f.right - f.left, top: 0, height: f.bottom + 8, cursor: 'crosshair' }}
+                onDrag={select}
+                onKey={(key) => setActive(stepValue(index, key, { min: 0, max: 60, step: 1 }))}
+            />
+            {active !== null && (
+                <div
+                    className="pointer-events-none absolute -translate-x-1/2 rounded-lg border border-ink bg-card px-2 py-1 font-mono text-xs font-semibold whitespace-nowrap text-ink"
+                    style={{
+                        left: narrow ? middle : px + Math.sign(middle - px) * Math.min(76, Math.abs(middle - px)),
+                        top: py > f.bottom - 46 ? f.bottom - 86 : py + 14,
+                    }}
+                >
+                    {valueText}
+                </div>
+            )}
         </div>
     );
 }
