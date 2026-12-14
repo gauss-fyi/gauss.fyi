@@ -3,7 +3,7 @@ export const SD = { min: 0.1, max: 2, step: 0.1 };
 export const X = { min: -6, max: 6, step: 0.05 };
 export const AXIS = { min: -12, max: 12, step: 0.1 };
 const point = { ...AXIS, step: X.step };
-export const Z = { min: -4, max: 4, step: 0.1 };
+export const Z = { min: -6, max: 6, step: 0.1 };
 
 const limits = {
     step: { min: 0, max: 6, step: 1 },
@@ -14,7 +14,6 @@ const limits = {
     x: point,
     lower: point,
     upper: point,
-    operation: { min: 0, max: 3, step: 1 },
     z: Z,
     divisor: { min: 0, max: 2, step: 1 },
     width: SD,
@@ -33,7 +32,6 @@ export const defaults: NormalState = {
     x: 1,
     lower: -1,
     upper: 1,
-    operation: 2,
     z: 1,
     divisor: 0,
     width: 1,
@@ -99,9 +97,8 @@ export function sdFromPeak(fraction: number) {
     return fraction <= 0 ? SD.max : snap(1 / fraction - 1, SD);
 }
 
-export function shapeAt(z: number, operation: number) {
-    const square = z * z;
-    return [square, -square, -square / 2, Math.exp(-square / 2)][operation];
+export function normalExponent(z: number) {
+    return -(z * z) / 2;
 }
 
 // The unscaled exponential has area σ√(2π). Dividing the heights scales the entire area.

@@ -4,7 +4,7 @@ import { NumberControl } from '@/components/controls/NumberControl';
 import { Stepper } from '@/components/controls/Stepper';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
-import { NormalPlot, ShapePlot, NormalHeights, heights } from '@/components/viz/NormalPlot';
+import { NormalPlot, ExponentPlot, NormalHeights, heights } from '@/components/viz/NormalPlot';
 import { Readout } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
 import {
@@ -17,7 +17,7 @@ import {
     areaFactor,
     decimal,
     defaults,
-    shapeAt,
+    normalExponent,
     xRange,
 } from '@/lib/normalCurve';
 import type { Stats } from '@/lib/stats';
@@ -235,21 +235,15 @@ function Interval({ stats, state, update }: Props & { stats: Stats }) {
     );
 }
 
-function Shape({ state, update }: Props) {
-    const { operation, z } = state;
-    const expressions = ['z^2', '-z^2', String.raw`-\frac{z^2}{2}`, 'e^{-z^2/2}'];
+function Exponent({ state, update }: Props) {
+    const { z } = state;
+    const select = (value: number) => update({ z: value });
     return (
         <div className={stack}>
-            <Choices
-                label="Operation"
-                options={options(['Square z', 'Change sign', 'Divide by 2', 'Raise e to this power'])}
-                selected={String(operation)}
-                onSelect={(key) => update({ operation: Number(key) })}
-            />
-            <ShapePlot operation={operation} z={z} onChange={(v) => update({ z: v })} />
+            <ExponentPlot z={z} onChange={select} />
             <div className={row}>
-                <NumberControl label="z" {...Z} value={z} onChange={(v) => update({ z: v })} />
-                <Tex className="text-lg text-ink">{String.raw`${expressions[operation]}=${expressions[operation].replace('z', signed(z))}${operation === 3 ? '\\approx' : '='}${operation === 3 ? decimal(shapeAt(z, operation)) : fmt(shapeAt(z, operation))}`}</Tex>
+                <NumberControl label="z" {...Z} value={z} onChange={select} />
+                <Tex className="text-lg text-ink">{String.raw`-\frac{z^2}{2}=-\frac{${signed(z)}^2}{2}=${fmt(normalExponent(z))}`}</Tex>
             </div>
         </div>
     );
@@ -425,7 +419,7 @@ export function NormalCurveWalkthrough(props: Props) {
             level: 'Intermediate',
             figure: null,
             slots: {
-                shape: <Shape {...props} />,
+                shape: <Exponent {...props} />,
                 bellHeights: stats ? <NormalHeights stats={stats} unscaled /> : loading,
             },
         },

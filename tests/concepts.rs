@@ -52,6 +52,12 @@ async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Appli
 
     let shape = app::cms::editable_step("normal-curve", "formula", "step-4").await?;
     let (intro, after_plot) = shape.body.split_once("{{shape}}").expect("bell shape graph");
+    assert!(intro.trim_end().ends_with("Look what happens when we plot $-z^2/2$."));
+    assert!(
+        after_plot
+            .trim_start()
+            .starts_with("### What happens when we exponentiate it?")
+    );
     let (definition, exponent) = intro
         .split_once(r"z^2=\left(\frac{x-\mu}{\sigma}\right)^2")
         .expect("squared z-score");

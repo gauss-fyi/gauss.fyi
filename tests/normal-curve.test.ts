@@ -5,7 +5,7 @@ import {
     defaults,
     normalState,
     sdFromPeak,
-    shapeAt,
+    normalExponent,
     updateNormalState,
 } from '../resources/js/lib/normalCurve';
 
@@ -25,13 +25,13 @@ test('a shared point keeps the curve, interval and current likelihood comparison
 });
 
 test('invalid shared settings cannot yield a zero width, reversed interval or unknown step', () => {
-    expect(normalState({ sd: 0, step: 10, upper: -3, lower: 8, x: '2', operation: 1.8 })).toMatchObject({
+    expect(normalState({ sd: 0, step: 10, upper: -3, lower: 8, x: '2', z: 12 })).toMatchObject({
         sd: 0.1,
         step: 6,
         lower: -3,
         upper: defaults.xMax,
         x: 1,
-        operation: 2,
+        z: 6,
     });
 });
 
@@ -64,16 +64,18 @@ test('vertical drags can reach the entire range of standard deviations', () => {
     expect(sdFromPeak(-0.1)).toBe(2);
 });
 
-test('the first plot opens on the exponent and shared plots keep the selected operation', () => {
-    expect(shapeAt(2, normalState(null).operation)).toBe(-2);
-    expect(normalState({ operation: 0, z: -4 })).toMatchObject({ operation: 0, z: -4 });
+test('old shared plots keep z and ignore the retired operation selector', () => {
+    const saved = normalState({ operation: 0, z: -4 });
+    expect(saved.z).toBe(-4);
+    expect(saved).not.toHaveProperty('operation');
+    expect(normalExponent(saved.z)).toBe(-8);
 });
 
-test('building the exponential preserves symmetry and positive tail heights', () => {
-    for (const z of [2, -2]) {
-        expect([0, 1, 2, 3].map((op) => shapeAt(z, op))).toEqual([4, -4, -2, Math.exp(-2)]);
-    }
-    expect(decimal(shapeAt(8, 3))).toBe('1.266e-14');
+test('the exponent and the resulting bell curve are symmetric', () => {
+    for (const z of [-6, 6]) expect(normalExponent(z)).toBe(-18);
+    for (const z of [-2, 2]) expect(normalExponent(z)).toBe(-2);
+    expect(Math.exp(normalExponent(0))).toBe(1);
+    expect(decimal(Math.exp(normalExponent(8)))).toBe('1.266e-14');
 });
 
 test('only the full divisor keeps the area at one as the curve widens', () => {

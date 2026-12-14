@@ -1,7 +1,7 @@
 import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
-import { MEAN, SD, X, Z, decimal, sdFromPeak, shapeAt, snap } from '@/lib/normalCurve';
+import { MEAN, SD, X, Z, decimal, normalExponent, sdFromPeak, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
 import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
 import { useWidth } from './useWidth';
@@ -36,7 +36,7 @@ export function NormalHeights({ stats, unscaled = false }: { stats: Stats; unsca
     const ticks = unscaled ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.1, 0.2, 0.3, 0.4];
     const f = frame(width, height, [-3, 3], [0, unscaled ? 1 : 0.4], { left: 49, right: 25, top: 32 });
     const ys = useMemo(
-        () => (unscaled ? standardXs.map((z) => shapeAt(z, 3)) : heights(stats, 0, 1, standardXs)),
+        () => (unscaled ? standardXs.map((z) => Math.exp(normalExponent(z))) : heights(stats, 0, 1, standardXs)),
         [stats, unscaled],
     );
     const points = standardXs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
@@ -431,33 +431,28 @@ export function NormalPlot({
     );
 }
 
-export function ShapePlot({ operation, z, onChange }: { operation: number; z: number; onChange: (z: number) => void }) {
+export function ExponentPlot({ z, onChange }: { z: number; onChange: (z: number) => void }) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 410 ? 265 : 325;
-    const negative = operation === 1 || operation === 2;
-    const domain: [number, number] = negative ? [-17, 1] : operation === 3 ? [0, 1.1] : [-1, 17];
-    const ticks = negative ? grid(-16, 0, 5) : grid(0, operation === 3 ? 1 : 16, 5);
-    const f = frame(width, height, [Z.min, Z.max], domain, { top: 23 });
-    const points = grid(Z.min, Z.max, 121).map((value): [number, number] => [
-        f.x(value),
-        f.y(shapeAt(value, operation)),
-    ]);
-    const y = f.y(shapeAt(z, operation));
+    const minimum = normalExponent(Z.max);
+    const f = frame(width, height, [Z.min, Z.max], [minimum - 1, 1], { top: 16 });
+    const points = grid(Z.min, Z.max, 121).map((value): [number, number] => [f.x(value), f.y(normalExponent(value))]);
+    const y = f.y(normalExponent(z));
     return (
         <div className="relative select-none" ref={ref} style={{ height }}>
             <svg
                 className="absolute inset-0"
                 role="img"
-                aria-label={`At z = ${z} the result is ${decimal(shapeAt(z, operation))}.`}
+                aria-label={`At z = ${z} the result is ${decimal(normalExponent(z))}.`}
                 width={width}
                 height={height}
             >
                 <Axes
                     frame={f}
-                    xTicks={grid(Z.min, Z.max, width < 410 ? 5 : 9)}
-                    yTicks={ticks}
+                    xTicks={grid(Z.min, Z.max, width < 410 ? 7 : 13)}
+                    yTicks={grid(minimum, 0, 7)}
                     xLabel="z"
-                    yLabel="result"
+                    yLabel="−z²/2"
                     rules={[0]}
                 />
                 <path d={line()(points)!} className="fill-none stroke-series-1" strokeWidth={3} />
