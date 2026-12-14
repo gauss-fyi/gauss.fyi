@@ -1,21 +1,25 @@
-export const MEAN = { min: -2, max: 2, step: 0.1 };
-export const SD = { min: 0.5, max: 2, step: 0.1 };
+export const MEAN = { min: -3, max: 3, step: 0.1 };
+export const SD = { min: 0.1, max: 2, step: 0.1 };
 export const X = { min: -6, max: 6, step: 0.05 };
+export const AXIS = { min: -12, max: 12, step: 0.1 };
+const point = { ...AXIS, step: X.step };
 export const Z = { min: -3, max: 3, step: 0.1 };
 
 const limits = {
     step: { min: 0, max: 6, step: 1 },
     mean: MEAN,
     sd: SD,
-    x: X,
-    lower: X,
-    upper: X,
+    xMin: AXIS,
+    xMax: AXIS,
+    x: point,
+    lower: point,
+    upper: point,
     operation: { min: 0, max: 3, step: 1 },
     z: Z,
     divisor: { min: 0, max: 2, step: 1 },
     width: SD,
     omit: { min: 0, max: 3, step: 1 },
-    candidate: X,
+    candidate: point,
     trial: { min: -1, max: 3, step: 0.05 },
 };
 
@@ -25,6 +29,8 @@ export const defaults: NormalState = {
     step: 0,
     mean: 0,
     sd: 1,
+    xMin: X.min,
+    xMax: X.max,
     x: 1,
     lower: -1,
     upper: 1,
@@ -50,8 +56,30 @@ export function normalState(saved: unknown): NormalState {
             if (typeof value === 'number' && Number.isFinite(value)) state[key] = snap(value, limits[key]);
         }
     }
+    // Keep the peak reachable when the reader moves the mean past a zoomed-in axis.
+    state.xMin = Math.min(state.xMin, snap(state.mean - AXIS.step, AXIS));
+    state.xMax = Math.max(state.xMax, snap(state.mean + AXIS.step, AXIS));
+    const { min, max } = xRange(state);
+    if (state.x < min || state.x > max) state.x = state.mean;
+    if (state.candidate < min || state.candidate > max) state.candidate = state.mean;
     if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
+    if (state.upper < min || state.lower > max) {
+        state.lower = snap(state.mean - state.sd, point);
+        state.upper = snap(state.mean + state.sd, point);
+    }
+    state.lower = Math.max(min, state.lower);
+    state.upper = Math.min(max, state.upper);
     return state;
+}
+
+export function xRange({ xMin, xMax }: NormalState) {
+    return { min: xMin, max: xMax, step: X.step };
+}
+
+// Scale the density axis with the peak. Its fraction of the plot height is
+// 1 / (1 + σ), so the peak stays on screen and still rises as σ decreases.
+export function sdFromPeak(fraction: number) {
+    return fraction <= 0 ? SD.max : snap(1 / fraction - 1, SD);
 }
 
 export function shapeAt(z: number, operation: number) {

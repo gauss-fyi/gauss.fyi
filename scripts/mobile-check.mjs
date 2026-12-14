@@ -58,9 +58,12 @@ async function checkPeakDrag(page) {
         await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     };
     try {
-        await pull(5, -60);
-        assert.ok(Number(await sd.inputValue()) < 1);
-        await pull(-5, 95);
+        await pull(5, -90);
+        assert.equal(await sd.inputValue(), '0.1');
+        await page.getByRole('button', { name: 'Fit curve', exact: true }).tap();
+        assert.equal(await page.getByLabel('Minimum x').inputValue(), '-0.4');
+        assert.equal(await page.getByLabel('Maximum x').inputValue(), '0.4');
+        await pull(-5, 105);
         const widened = await sd.inputValue();
         assert.ok(Number(widened) > 1);
         assert.equal(await mean.inputValue(), '0');

@@ -1,6 +1,7 @@
+import { scaleLinear } from 'd3-scale';
 import { area, line } from 'd3-shape';
 import { useRef, type PointerEvent } from 'react';
-import { MEAN, SD, X, Z, decimal, shapeAt, snap } from '@/lib/normalCurve';
+import { MEAN, SD, X, Z, decimal, sdFromPeak, shapeAt, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
 import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
 import { useWidth } from './useWidth';
@@ -10,6 +11,7 @@ interface Props {
     mean: number;
     sd: number;
     factor?: number;
+    range?: typeof X;
     reference?: { mean: number; sd: number };
     observations?: number[];
     onPick?: (x: number) => void;
@@ -19,13 +21,13 @@ interface Props {
     shade?: boolean;
 }
 
-const xs = Float64Array.from(grid(X.min, X.max, 241));
-
 export function heights(stats: Stats, mean: number, sd: number, points: number[]) {
     return stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), Float64Array.from(points));
 }
 
-function density(stats: Stats, f: Frame, mean: number, sd: number, factor = 1) {
+function density(stats: Stats, f: Frame, range: typeof X, mean: number, sd: number, factor = 1) {
+    // Resolve narrow curves even when the x limits are wide. Include all 0.05-step interval endpoints.
+    const xs = Float64Array.from(grid(range.min, range.max, Math.round((range.max - range.min) * 100) + 1));
     const ys = stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), xs);
     return Array.from(xs, (x, i): [number, number] => [f.x(x), f.y(ys[i] * factor)]);
 }
@@ -36,22 +38,24 @@ function Handle({
     x,
     y,
     onMove,
+    range,
     blue = false,
 }: {
     f: Frame;
     x: number;
     y: number;
     onMove: (x: number) => void;
+    range: typeof X;
     blue?: boolean;
 }) {
     const drag = (event: PointerEvent<SVGCircleElement>) => {
         if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
         const left = event.currentTarget.ownerSVGElement!.getBoundingClientRect().left;
         const fraction = (event.clientX - left - f.left) / (f.right - f.left);
-        onMove(X.min + fraction * (X.max - X.min));
+        onMove(range.min + fraction * (range.max - range.min));
     };
     return (
-        <g>
+        <g visibility={x < range.min || x > range.max ? 'hidden' : undefined}>
             <Dot x={f.x(x)} y={f.y(y)} color={blue ? 'series-1' : 'series-2'} />
             <circle
                 cx={f.x(x)}
@@ -71,17 +75,22 @@ function Handle({
 function PeakHandle({
     f,
     mean,
-    sd,
     peak,
     onMove,
 }: {
     f: Frame;
     mean: number;
-    sd: number;
     peak: number;
     onMove: NonNullable<Props['onMove']>;
 }) {
-    const start = useRef<{ left: number; top: number; mean: number; peak: number; axis?: 'x' | 'y' } | null>(null);
+    const start = useRef<{
+        left: number;
+        top: number;
+        mean: number;
+        y: number;
+        scale: number;
+        axis?: 'x' | 'y';
+    } | null>(null);
     const drag = (event: PointerEvent<HTMLDivElement>) => {
         const origin = start.current;
         if (!origin || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -93,11 +102,10 @@ function PeakHandle({
             origin.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
         }
         if (origin.axis === 'x') {
-            onMove({ mean: snap(origin.mean + dx / (f.x(1) - f.x(0)), MEAN) });
+            onMove({ mean: snap(origin.mean + dx / origin.scale, MEAN) });
         } else {
-            // Peak height is inversely proportional to the standard deviation.
-            const height = origin.peak - dy / (f.y(0) - f.y(1));
-            onMove({ sd: height <= 0 ? SD.max : snap((sd * peak) / height, SD) });
+            const fraction = (f.bottom - origin.y - dy) / (f.bottom - f.top);
+            onMove({ sd: sdFromPeak(fraction) });
         }
     };
     return (
@@ -107,7 +115,7 @@ function PeakHandle({
             style={{ left: f.x(mean), top: f.y(peak) }}
             onPointerDown={(event) => {
                 if (!event.isPrimary || event.button !== 0) return;
-                start.current = { left: event.clientX, top: event.clientY, mean, peak };
+                start.current = { left: event.clientX, top: event.clientY, mean, y: f.y(peak), scale: f.x(1) - f.x(0) };
                 event.currentTarget.setPointerCapture(event.pointerId);
             }}
             onLostPointerCapture={() => (start.current = null)}
@@ -121,6 +129,7 @@ export function NormalPlot({
     mean,
     sd,
     factor = 1,
+    range = X,
     reference,
     observations = [],
     onPick,
@@ -132,16 +141,22 @@ export function NormalPlot({
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 258 : 298;
     const peak = factor / (sd * Math.sqrt(2 * Math.PI));
-    const top = shade ? 1 : onMove || onPick || interval || peak > 0.4 ? 0.8 : 0.4;
-    const f = frame(width, height, [X.min, X.max], [0, top], { top: 30, left: 52 });
-    const points = density(stats, f, mean, sd, factor);
+    const top = shade ? Math.max(1, peak) : peak + 1 / Math.sqrt(2 * Math.PI);
+    const domain: [number, number] = [range.min, range.max];
+    const f = frame(width, height, domain, [0, top], { top: 30, left: 52, right: 20 });
+    const points = density(stats, f, range, mean, sd, factor);
+    const xTicks = scaleLinear()
+        .domain(domain)
+        .ticks(width < 400 ? 4 : 7);
+    const yTicks = scaleLinear().domain([0, top]).ticks(4);
     const ys = interval || observations.length ? heights(stats, mean, sd, interval ?? observations) : [];
-    const [lower, upper] = interval ?? [X.min, X.max];
+    const [lower, upper] = interval ?? domain;
     const fill = area<[number, number]>()
         .x((p) => p[0])
         .y0(f.bottom)
         .y1((p) => p[1]);
     const labelX = observations.length === 1 ? f.x(observations[0]) : 0;
+    const peakX = f.x(mean);
     const flip = labelX > (f.left + f.right) / 2;
     const selected = observations.length === 1 ? decimal(ys[0]) : '';
     return (
@@ -158,12 +173,12 @@ export function NormalPlot({
             >
                 <Axes
                     frame={f}
-                    xTicks={width < 400 ? [-6, -3, 0, 3, 6] : [-6, -4, -2, 0, 2, 4, 6]}
-                    yTicks={grid(0, top, 5)}
+                    xTicks={xTicks}
+                    yTicks={yTicks}
                     formatY={(v) => String(+v.toFixed(2))}
                     xLabel="x"
                     yLabel={shade ? 'height' : 'density'}
-                    rules={[top / 2, top]}
+                    rules={yTicks.slice(1)}
                 />
                 {(interval || shade) && (
                     <path
@@ -173,7 +188,7 @@ export function NormalPlot({
                 )}
                 {reference && (
                     <path
-                        d={line()(density(stats, f, reference.mean, reference.sd))!}
+                        d={line()(density(stats, f, range, reference.mean, reference.sd))!}
                         className="fill-none stroke-ink-3/60"
                         strokeDasharray="5 5"
                         strokeWidth={2}
@@ -192,6 +207,7 @@ export function NormalPlot({
                             <Handle
                                 key={sign}
                                 f={f}
+                                range={range}
                                 x={mean + sign * sd}
                                 y={peak * Math.exp(-0.5)}
                                 blue
@@ -200,7 +216,7 @@ export function NormalPlot({
                         ))}
                         <Dot x={f.x(mean)} y={f.y(peak)} color="series-2" />
                         <text
-                            x={f.x(mean)}
+                            x={Math.max(f.left + 19, Math.min(f.right - 19, peakX))}
                             y={f.y(peak) - 15}
                             textAnchor="middle"
                             className="fill-ink font-mono text-xs"
@@ -218,12 +234,13 @@ export function NormalPlot({
                                 <Segment from={[f.x(x), f.bottom]} to={[f.x(x), f.y(y)]} stroke="series-2" />
                                 <Handle
                                     f={f}
+                                    range={range}
                                     x={x}
                                     y={y}
                                     onMove={(v) =>
                                         i === 0
-                                            ? onInterval(Math.min(upper, snap(v, X)), upper)
-                                            : onInterval(lower, Math.max(lower, snap(v, X)))
+                                            ? onInterval(Math.min(upper, snap(v, range)), upper)
+                                            : onInterval(lower, Math.max(lower, snap(v, range)))
                                     }
                                 />
                             </g>
@@ -258,18 +275,18 @@ export function NormalPlot({
                     </text>
                 )}
             </svg>
-            {onMove && <PeakHandle f={f} mean={mean} sd={sd} peak={peak} onMove={onMove} />}
+            {onMove && <PeakHandle f={f} mean={mean} peak={peak} onMove={onMove} />}
             {onPick && (
                 <Track
                     label="Select x on the curve"
                     hint="Use the arrow keys to move the point."
-                    min={X.min}
-                    max={X.max}
+                    min={range.min}
+                    max={range.max}
                     style={{ left: f.left, width: f.right - f.left, top: 12, height: f.bottom - 2 }}
                     value={observations[0]}
                     valueText={`x = ${observations[0]}, height ${selected}`}
-                    onDrag={(fraction) => onPick(snap(X.min + fraction * (X.max - X.min), X))}
-                    onKey={(key) => onPick(stepValue(observations[0], key, X))}
+                    onDrag={(fraction) => onPick(snap(range.min + fraction * (range.max - range.min), range))}
+                    onKey={(key) => onPick(stepValue(observations[0], key, range))}
                 />
             )}
         </div>

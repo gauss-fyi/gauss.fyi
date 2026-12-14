@@ -15,7 +15,7 @@ const SIMULATION = 'formula';
 export default function NormalCurve({ concept, simulation, exploration, content, previewingDraft }: ConceptPageProps) {
     const [state, setState] = useState(() => normalState(exploration?.state));
     const update = useCallback(
-        (change: Partial<NormalState>) => setState((current) => ({ ...current, ...change })),
+        (change: Partial<NormalState>) => setState((current) => normalState({ ...current, ...change })),
         [],
     );
 

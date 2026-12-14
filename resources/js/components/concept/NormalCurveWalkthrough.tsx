@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Derivation } from '@/components/math/Derivation';
@@ -5,7 +6,19 @@ import { Tex } from '@/components/math/Tex';
 import { NormalPlot, ShapePlot, heights } from '@/components/viz/NormalPlot';
 import { Readout } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
-import { MEAN, SD, X, Z, type NormalState, areaFactor, decimal, defaults, shapeAt } from '@/lib/normalCurve';
+import {
+    AXIS,
+    MEAN,
+    SD,
+    X,
+    Z,
+    type NormalState,
+    areaFactor,
+    decimal,
+    defaults,
+    shapeAt,
+    xRange,
+} from '@/lib/normalCurve';
 import type { Stats } from '@/lib/stats';
 import { LessonText } from './LessonText';
 import { type Step, Walkthrough } from './Walkthrough';
@@ -38,8 +51,46 @@ function Calculation({ mean, sd, x, height }: { mean: number; sd: number; x: num
     );
 }
 
+function AxisLimit({
+    label,
+    value,
+    min,
+    max,
+    onChange,
+}: {
+    label: string;
+    value: number;
+    min: number;
+    max: number;
+    onChange: (value: number) => void;
+}) {
+    const [draft, setDraft] = useState<string | null>(null);
+    return (
+        <input
+            type="number"
+            aria-label={label}
+            min={min}
+            max={max}
+            step={AXIS.step}
+            value={draft ?? value}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={(event) => {
+                const next = event.target.valueAsNumber;
+                if (Number.isFinite(next)) onChange(next);
+                setDraft(null);
+            }}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+                if (event.key === 'Escape') setDraft(null);
+            }}
+            className="w-20 rounded-lg border-2 border-rule bg-card px-1 py-0.5 text-center font-mono text-ink tabular-nums focus:border-ink max-lg:text-base"
+        />
+    );
+}
+
 function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: 'curve' | 'height' | 'distance' }) {
-    const { mean, sd, x } = state;
+    const { mean, sd, x, xMin, xMax } = state;
+    const range = xRange(state);
 
     const z = (x - mean) / sd;
     const density = heights(stats, mean, sd, [x])[0];
@@ -56,13 +107,47 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
                 stats={stats}
                 mean={mean}
                 sd={sd}
+                range={range}
                 reference={showReference ? defaults : undefined}
                 {...markers}
             />
+            {mode !== 'curve' && (
+                <div className={row}>
+                    <NumberControl label="x" {...range} value={x} onChange={select} />
+                    {mode === 'height' && <Readout items={[['Height', decimal(density)]]} />}
+                </div>
+            )}
             <div className={row}>
-                {mode !== 'curve' && <NumberControl label="x" {...X} value={x} onChange={select} />}
-                {mode === 'height' && <Readout items={[['Height', decimal(density)]]} />}
-                <button type="button" className="btn btn-sm" onClick={() => update({ mean: 0, sd: 1, x: 1 })}>
+                <div className="flex items-center gap-2 rounded-full bg-paper-2 py-1 pr-2 pl-3.5 text-sm font-semibold text-ink-2">
+                    x limits
+                    <AxisLimit
+                        label="Minimum x"
+                        value={xMin}
+                        min={AXIS.min}
+                        max={Number((mean - AXIS.step).toFixed(1))}
+                        onChange={(xMin) => update({ xMin })}
+                    />
+                    to
+                    <AxisLimit
+                        label="Maximum x"
+                        value={xMax}
+                        min={Number((mean + AXIS.step).toFixed(1))}
+                        max={AXIS.max}
+                        onChange={(xMax) => update({ xMax })}
+                    />
+                </div>
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => update({ xMin: mean - 4 * sd, xMax: mean + 4 * sd })}
+                >
+                    Fit curve
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => update({ mean: 0, sd: 1, x: 1, xMin: defaults.xMin, xMax: defaults.xMax })}
+                >
                     Reset
                 </button>
             </div>
@@ -89,6 +174,7 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
 
 function Interval({ stats, state, update }: Props & { stats: Stats }) {
     const { mean, sd, lower, upper } = state;
+    const range = xRange(state);
     // In the right tail, use symmetry to avoid subtracting two CDFs rounded to one.
     const a = (lower - mean) / sd,
         b = (upper - mean) / sd;
@@ -100,19 +186,26 @@ function Interval({ stats, state, update }: Props & { stats: Stats }) {
                 stats={stats}
                 mean={mean}
                 sd={sd}
+                range={range}
                 interval={[lower, upper]}
                 onInterval={(lower, upper) => update({ lower, upper })}
             />
             <div className={row}>
-                <NumberControl label="From" {...X} max={upper} value={lower} onChange={(v) => update({ lower: v })} />
-                <NumberControl label="To" {...X} min={lower} value={upper} onChange={(v) => update({ upper: v })} />
+                <NumberControl
+                    label="From"
+                    {...range}
+                    max={upper}
+                    value={lower}
+                    onChange={(v) => update({ lower: v })}
+                />
+                <NumberControl label="To" {...range} min={lower} value={upper} onChange={(v) => update({ upper: v })} />
             </div>
             <div className={row}>
                 <Readout
                     items={[
                         [
                             `P(${lower} ≤ X ≤ ${upper})`,
-                            percent === 0
+                            lower === upper
                                 ? '0%'
                                 : percent < 0.01
                                   ? '<0.01%'
@@ -215,6 +308,7 @@ function Pieces({ stats, state, update }: Props & { stats: Stats }) {
 }
 
 function Likelihood({ stats, state, update, many = false }: Props & { stats: Stats; many?: boolean }) {
+    const range = many ? X : xRange(state);
     const points = many ? [0, 1, 2] : [state.x];
     const sd = many ? 1 : state.sd;
     const mean = many ? state.trial : state.candidate;
@@ -233,12 +327,12 @@ function Likelihood({ stats, state, update, many = false }: Props & { stats: Sta
                 />
                 <NumberControl
                     label="Candidate mean (μ)"
-                    {...(many ? { min: -1, max: 3, step: 0.05 } : X)}
+                    {...(many ? { min: -1, max: 3, step: 0.05 } : range)}
                     value={mean}
                     onChange={change}
                 />
             </div>
-            <NormalPlot stats={stats} mean={mean} sd={sd} observations={points} />
+            <NormalPlot stats={stats} mean={mean} sd={sd} range={range} observations={points} />
             <div className={row}>
                 <Readout items={points.map((x, i) => [`f(${x})`, decimal(values[i])])} />
                 <button type="button" className="btn btn-sm" onClick={() => change(best)}>
