@@ -51,6 +51,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
     for slug in [
         "t-distribution",
         "why-t",
+        "why-t-draft",
         "sampling-distributions",
         "linear-regression",
         "interaction-effects",

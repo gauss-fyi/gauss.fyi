@@ -113,6 +113,7 @@ async fn both_student_t_lessons_have_their_own_editable_steps(app: Application) 
     for (slug, page, key, first) in [
         ("t-distribution", "formula", "step-1", "Two curves"),
         ("why-t", "sampling-error", "clinical-trial", "A small experiment"),
+        ("why-t-draft", "sampling-error", "step-1", "Sample means"),
     ] {
         app.get(format!("/concepts/{slug}/{page}"))
             .await

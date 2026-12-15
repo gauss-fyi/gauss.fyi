@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { StudentTWalkthrough } from '@/components/concept/StudentTWalkthrough';
+import { WhyTDraftWalkthrough } from '@/components/concept/WhyTDraftWalkthrough';
 import { WhyTWalkthrough } from '@/components/concept/WhyTWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
@@ -13,8 +14,9 @@ import type { ConceptPageProps } from '@/types/concept';
 export default function StudentT({ concept, simulation, exploration, content, previewingDraft }: ConceptPageProps) {
     const page = concept.simulations[0];
     const inference = page === 'sampling-error';
-    const Lesson = inference ? WhyTWalkthrough : StudentTWalkthrough;
-    const [state, setState] = useState(() => parseStudentState(exploration?.state, inference));
+    const draft = concept.slug === 'why-t-draft';
+    const Lesson = draft ? WhyTDraftWalkthrough : inference ? WhyTWalkthrough : StudentTWalkthrough;
+    const [state, setState] = useState(() => parseStudentState(exploration?.state, inference, draft));
     const update = useCallback(
         (change: Partial<StudentState>) => setState((current) => ({ ...current, ...change })),
         [],

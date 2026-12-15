@@ -1,6 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import {
     compareTrials,
+    scoreBins,
     trialAt,
     MAX_SAMPLES,
     parseStudentState,
@@ -120,4 +121,27 @@ test('an earlier experiment shows the same scores and decisions after the stream
     expect(earlier.intervals.map((interval) => interval.rejects)).toEqual([true, false]);
     expect(trialAt(rows, 1, 4, methods).mean).toBe(0);
     expect(trialAt(rows, 7, 4, methods).mean).toBe(30);
+});
+
+test('the draft opens with known SD and its own four steps, leaving existing shared links unchanged', () => {
+    expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 5, statistic: 0, count: 0 });
+    expect(parseStudentState({ step: 1, statistic: 1, count: 100 }, true, true)).toMatchObject({
+        step: 1,
+        statistic: 1,
+        count: 100,
+    });
+    expect(parseStudentState({ step: 5 }, true, true).step).toBe(3);
+    expect(parseStudentState({ step: 1 }, true).step).toBe(2);
+});
+
+test('the middle bars include both cutoffs, with extreme scores retained in the tails', () => {
+    const scores = Float64Array.of(-30, -1.9601, -1.96, 0, 1.96, 1.9601, 30);
+    for (const divisions of [4, 7, 8]) {
+        const { bins } = scoreBins(scores, 1.96, divisions);
+        const count = (values: Uint32Array) => values.reduce((total, n) => total + n, 0);
+        expect(count(bins)).toBe(scores.length);
+        expect(count(bins.slice(divisions, 3 * divisions))).toBe(3);
+        expect(bins[0]).toBe(1);
+        expect(bins.at(-1)).toBe(1);
+    }
 });

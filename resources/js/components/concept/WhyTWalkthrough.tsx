@@ -29,11 +29,15 @@ const row = 'flex flex-wrap items-center justify-center gap-3';
 const pct = (fraction: number) => (100 * fraction).toFixed(1) + '%';
 const fixed = (v: number) => v.toFixed(3);
 
-function SamplingControls({ state, update, onReset }: StudentProps & { onReset?: () => void }) {
-    const { step } = state;
-    const trial = step === 0;
+export function SamplingControls({
+    state,
+    update,
+    onReset,
+    mode = 'samples',
+}: StudentProps & { onReset?: () => void; mode?: 'samples' | 'experiment' | 'single' }) {
+    const trial = mode === 'experiment';
     const limit = trial ? MAX_TRIALS : MAX_SAMPLES;
-    const single = step === 2;
+    const single = mode === 'single';
     const unit = trial ? 'experiment' : 'sample';
     const count = trial ? state.trials : state.count;
     const key = trial ? 'trials' : 'count';
@@ -300,12 +304,12 @@ function TrialControls({ state, update, onReset }: StudentProps & { onReset: () 
                     presets={trialPresets}
                 />
             </div>
-            <SamplingControls key={students} state={state} update={update} onReset={onReset} />
+            <SamplingControls mode="experiment" key={students} state={state} update={update} onReset={onReset} />
         </div>
     );
 }
 
-function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
+export function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
     const stats = useStats();
     const { students, seed, trials } = props.state;
     const [simulated, setSimulated] = useState<ResultsBySize>(() => new Map());
@@ -588,7 +592,12 @@ function Experiment({ state, update }: StudentProps) {
                     <Multiplier stats={stats} state={state} update={update} />
                 ) : (
                     <>
-                        <SamplingControls key={`${step}:${n}`} state={state} update={update} />
+                        <SamplingControls
+                            mode={step === 2 ? 'single' : 'samples'}
+                            key={`${step}:${n}`}
+                            state={state}
+                            update={update}
+                        />
                         <Samples key={n} stats={stats} state={state} update={update} />
                     </>
                 ))}

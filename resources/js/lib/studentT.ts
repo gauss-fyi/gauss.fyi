@@ -29,12 +29,13 @@ export interface StudentProps {
     update: (change: Partial<StudentState>) => void;
 }
 
-export function parseStudentState(saved: unknown, inference: boolean): StudentState {
+export function parseStudentState(saved: unknown, inference: boolean, draft = false): StudentState {
     const state = { ...studentDefaults };
+    if (draft) state.statistic = 0;
     if (!saved || typeof saved !== 'object') return state;
     const toggle = { min: 0, max: 1, step: 1 };
     const bounds = {
-        step: { ...toggle, max: inference ? 5 : 6 },
+        step: { ...toggle, max: draft ? 3 : inference ? 5 : 6 },
         df: DF,
         x: POINT,
         distance: { ...POINT, min: 0 },
@@ -53,6 +54,7 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
         const value = (saved as Record<string, unknown>)[k];
         if (typeof value === 'number' && Number.isFinite(value)) state[k] = snap(value, bounds[k]);
     }
+    if (draft) return state;
     // Older shared links predate the opening clinical trial.
     if (inference && 'step' in saved && !('trials' in saved)) state.step = Math.min(5, state.step + 1);
     if (inference && !('students' in saved)) {
@@ -97,8 +99,8 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
     };
 }
 
-const SCORE_MEAN = 85;
-const SCORE_SD = 5;
+export const SCORE_MEAN = 85;
+export const SCORE_SD = 5;
 
 type TrialMethod = { cutoff: number; errors: number };
 
@@ -157,4 +159,20 @@ export function compareTrials(rows: Float64Array, count: number, n: number, cuto
         }
     }
     return { methods, span, count };
+}
+
+// Split at the critical values so no bar contains both outcomes.
+// The two end bins also count observations beyond the visible range.
+export function scoreBins(scores: Float64Array, cutoff: number, divisions: number, halfBins = 2 * divisions) {
+    const bins = new Uint32Array(2 * halfBins);
+    const width = cutoff / divisions;
+    for (const score of scores) {
+        const distance = Math.abs(score);
+        const index =
+            distance <= cutoff
+                ? Math.min(divisions - 1, Math.floor(distance / width))
+                : Math.min(halfBins - 1, Math.max(divisions, Math.floor(distance / width)));
+        bins[score < 0 ? halfBins - 1 - index : halfBins + index]++;
+    }
+    return { bins, width };
 }

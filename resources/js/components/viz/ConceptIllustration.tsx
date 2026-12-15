@@ -598,6 +598,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'normal-curve': NormalCurve,
     't-distribution': StudentT,
     'why-t': WhyT,
+    'why-t-draft': WhyT,
     'normal-distributions-in-nature': Bell,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,
