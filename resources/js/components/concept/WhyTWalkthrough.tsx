@@ -116,7 +116,16 @@ const TrialErrorRates = memo(function TrialErrorRates({
     run: (n: number) => void;
     pending: boolean;
 }) {
-    const [revealed, setRevealed] = useState<ReadonlySet<number>>(() => new Set());
+    const theoretical = useMemo(
+        () =>
+            trialSizes.map((n) => {
+                const df = n - 2;
+                // Both cutoffs use the pooled sample SD, so the null statistic follows t for both.
+                const rates = cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1]);
+                return { n, rates };
+            }),
+        [stats],
+    );
     return (
         <div className="@container mt-2 w-full">
             <table className="w-full text-center text-xs tabular-nums @2xl:text-sm">
@@ -126,7 +135,7 @@ const TrialErrorRates = memo(function TrialErrorRates({
                     </LessonText>
                     <LessonText name="trial-rates-intro" className="text-sm">
                         The below table quantifies precisely how often we would make a mistake in the above experiment.
-                        Click Show to see the theoretical results. Click Run to simulate 10,000 times.
+                        Click Run to simulate 10,000 times.
                     </LessonText>
                 </caption>
                 <thead className="text-ink">
@@ -140,7 +149,7 @@ const TrialErrorRates = memo(function TrialErrorRates({
                         <th colSpan={4} scope="colgroup" className="border-b border-rule py-1">
                             Make wrong inference
                         </th>
-                        <th rowSpan={3} colSpan={2} scope="colgroup" className="hidden @xl:table-cell">
+                        <th rowSpan={3} scope="col" className="hidden @xl:table-cell">
                             Experiment
                         </th>
                     </tr>
@@ -167,36 +176,16 @@ const TrialErrorRates = memo(function TrialErrorRates({
                         </th>
                     </tr>
                 </thead>
-                {trialSizes.map((n) => {
-                    const df = n - 2;
-                    // Under the null the statistic follows t for both cutoffs because both use the pooled sample SD.
-                    const rates = revealed.has(n)
-                        ? cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1])
-                        : null;
+                {theoretical.map(({ n, rates }) => {
                     const observed = simulated.get(n);
                     const size = n.toLocaleString('en-US');
-                    const show = () => setRevealed(new Set(revealed).add(n));
-                    const showButton = (
-                        <button
-                            type="button"
-                            className={tableAction}
-                            disabled={revealed.has(n)}
-                            aria-label={`Show theoretical results for ${size} students`}
-                            onClick={show}
-                        >
-                            Show
-                        </button>
-                    );
                     const runButton = (
                         <button
                             type="button"
                             className={tableAction}
                             disabled={pending}
                             aria-label={`Run 10,000 experiments with ${size} students`}
-                            onClick={() => {
-                                show();
-                                run(n);
-                            }}
+                            onClick={() => run(n)}
                         >
                             {pending && students === n ? '…' : 'Run'}
                         </button>
@@ -211,9 +200,9 @@ const TrialErrorRates = memo(function TrialErrorRates({
                                     {size}
                                 </th>
                                 <td className="hidden @xl:table-cell">{(n / 2).toLocaleString('en-US')}</td>
-                                {[0, 1].map((i) => (
+                                {rates.map((rate, i) => (
                                     <td key={i} className="w-[20%] @xl:w-[15%]">
-                                        {rates ? (100 * rates[i]).toFixed(3) + '%' : '—'}
+                                        {(100 * rate).toFixed(3)}%
                                     </td>
                                 ))}
                                 {[0, 1].map((i) => (
@@ -221,14 +210,10 @@ const TrialErrorRates = memo(function TrialErrorRates({
                                         {observed ? (100 * observed[i]).toFixed(2) + '%' : '—'}
                                     </td>
                                 ))}
-                                <td className="hidden py-1 @xl:table-cell">{showButton}</td>
                                 <td className="hidden py-1 @xl:table-cell">{runButton}</td>
                             </tr>
                             <tr className="@xl:hidden">
-                                <td />
-                                <td colSpan={2} className="pb-2">
-                                    {showButton}
-                                </td>
+                                <td colSpan={3} />
                                 <td colSpan={2} className="border-l border-rule pb-2">
                                     {runButton}
                                 </td>
@@ -237,16 +222,6 @@ const TrialErrorRates = memo(function TrialErrorRates({
                     );
                 })}
             </table>
-            <div className="mt-3 flex justify-end">
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={trialSizes.every((n) => revealed.has(n))}
-                    onClick={() => setRevealed(new Set(trialSizes))}
-                >
-                    Show all
-                </button>
-            </div>
         </div>
     );
 });
@@ -328,7 +303,6 @@ function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
     const stats = useStats();
     const { students, seed, trials } = props.state;
     const [simulated, setSimulated] = useState<ResultsBySize>(() => new Map());
-    const [resetCount, setResetCount] = useState(0);
     const record = useCallback((n: number, rates: number[]) => {
         setSimulated((previous) => new Map(previous).set(n, rates));
     }, []);
@@ -343,24 +317,19 @@ function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
         },
         [props.update, seed],
     );
-    const reset = () => {
-        setSimulated(new Map());
-        setResetCount((count) => count + 1);
-    };
     return (
         <Prose
             text={text}
             wide
             slots={{
                 studentsPerGroup: students / 2,
-                trialControls: <TrialControls key={seed} {...props} onReset={reset} />,
+                trialControls: <TrialControls key={seed} {...props} onReset={() => setSimulated(new Map())} />,
                 trialResults: stats && (
                     <>
                         <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} onResult={record} />
                         <TrialErrorRates
                             stats={stats}
                             students={students}
-                            key={resetCount}
                             simulated={simulated}
                             run={run}
                             pending={trials === experimentBatch && !simulated.has(students)}
