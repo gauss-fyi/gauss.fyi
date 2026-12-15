@@ -102,7 +102,8 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
 export const SCORE_MEAN = 85;
 export const SCORE_SD = 5;
 
-type TrialMethod = { cutoff: number; errors: number };
+export type TrialScenario = 'school' | 'drug';
+type TrialMethod = { cutoff: number; errors: number; belowZero: number };
 
 // Each experiment contributes two (standardized mean, sample variance) pairs.
 function trialStatistic(rows: Float64Array, index: number, n: number) {
@@ -146,6 +147,7 @@ export function compareTrials(rows: Float64Array, count: number, n: number, cuto
     const methods = cutoffs.map((cutoff, i) => ({
         cutoff,
         errors: extend ? previous.methods[i].errors : 0,
+        belowZero: extend ? previous.methods[i].belowZero : 0,
     }));
     const widest = Math.max(...cutoffs);
     const unit = (2 * SCORE_SD) / Math.sqrt(n);
@@ -156,6 +158,7 @@ export function compareTrials(rows: Float64Array, count: number, n: number, cuto
         if (extent > span) span = Math.ceil(extent / unit) * unit;
         for (const method of methods) {
             if (Math.abs(statistic) > method.cutoff) method.errors++;
+            if (statistic < -method.cutoff) method.belowZero++;
         }
     }
     return { methods, span, count };

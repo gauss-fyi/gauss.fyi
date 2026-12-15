@@ -15,7 +15,7 @@ import {
     summarizeSamples,
     type StudentProps,
 } from '@/lib/studentT';
-import { SamplingControls, SchoolTrial } from './WhyTWalkthrough';
+import { SamplingControls, RandomizedTrial } from './WhyTWalkthrough';
 import { type Step, Walkthrough } from './Walkthrough';
 
 const row = 'flex flex-wrap items-center justify-center gap-x-4 gap-y-2';
@@ -169,9 +169,9 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             figure: null,
         },
         {
-            label: 'A school experiment',
-            title: 'Should the school change its curriculum?',
-            renderBody: (text) => <SchoolTrial {...props} text={text} />,
+            label: 'A randomized trial',
+            title: 'Does the drug work?',
+            renderBody: (text) => <RandomizedTrial scenario="drug" {...props} text={text} />,
             figure: null,
         },
     ];

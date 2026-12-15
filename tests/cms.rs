@@ -963,6 +963,26 @@ async fn the_step_pencil_and_page_editor_edit_one_document(app: Application) -> 
 }
 
 #[laravel::test(app = cms_app)]
+async fn drug_trial_in_the_draft_has_its_own_editable_step(app: Application) {
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let step: Value = app
+        .get("/admin/concepts/why-t-draft/sampling-error/steps/step-4")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(step["title"], "Does the drug work?");
+    assert_eq!(
+        step["slots"],
+        json!(["patientsPerGroup", "degreesOfFreedom", "trialControls", "trialResults"])
+    );
+    let body = step["body"].as_str().unwrap();
+    assert!(body.contains("drug minus placebo"));
+    assert!(body.contains("well calibrated"));
+    assert!(!body.contains("curriculum"));
+}
+
+#[laravel::test(app = cms_app)]
 async fn school_trial_prose_and_simulation_share_one_step(app: Application) -> laravel::Result<()> {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let step: Value = app

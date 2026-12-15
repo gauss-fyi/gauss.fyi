@@ -18,6 +18,7 @@ import {
     compareTrials,
     SAMPLE_SIZE,
     type StudentProps,
+    type TrialScenario,
     studentDefaults,
     summarizeSamples,
 } from '@/lib/studentT';
@@ -116,12 +117,14 @@ type ResultsBySize = ReadonlyMap<number, number[]>;
 const TrialErrorRates = memo(function TrialErrorRates({
     stats,
     students,
+    scenario,
     simulated,
     run,
     pending,
 }: {
     stats: Stats;
     students: number;
+    scenario: TrialScenario;
     simulated: ResultsBySize;
     run: (n: number) => void;
     pending: boolean;
@@ -194,7 +197,7 @@ const TrialErrorRates = memo(function TrialErrorRates({
                             type="button"
                             className={tableAction}
                             disabled={pending}
-                            aria-label={`Run 10,000 experiments with ${size} students`}
+                            aria-label={`Run 10,000 experiments with ${size} ${scenario === 'drug' ? 'patients' : 'students'}`}
                             onClick={() => run(n)}
                         >
                             {pending && students === n ? '…' : 'Run'}
@@ -239,17 +242,23 @@ const TrialErrorRates = memo(function TrialErrorRates({
 function TrialResults({
     state,
     stats,
+    scenario,
     onResult,
 }: {
     state: StudentProps['state'];
     stats: Stats;
+    scenario: TrialScenario;
     onResult: (n: number, rates: number[]) => void;
 }) {
     const { students: n, seed, trials } = state;
     // Avoid precomputing millions of scores for a single large experiment.
     const target =
         trials === 0 || n > 100 ? trials : Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
-    const { values, received, error } = useDraws({ kind: 'score-stats', sampleSize: n / 2 }, 2 * target, seed);
+    const { values, received, error } = useDraws(
+        { kind: scenario === 'drug' ? 'normal-stats' : 'score-stats', sampleSize: n / 2 },
+        2 * target,
+        seed,
+    );
     const df = n - 2;
     const limits = useMemo(() => cutoffs(stats, df), [stats, df]);
     const shown = Math.min(Math.floor(received / 2), trials);
@@ -267,12 +276,15 @@ function TrialResults({
     }, [results, n, trials, error, onResult]);
     if (error) return <div role="alert">{error}</div>;
     if (!shown || !results) {
-        return <TrialIntervals values={values} {...compareTrials(values, 0, n, limits)} df={df} />;
+        return <TrialIntervals scenario={scenario} values={values} {...compareTrials(values, 0, n, limits)} df={df} />;
+    }
+    if (scenario === 'drug') {
+        return <TrialIntervals scenario={scenario} values={values} {...results} df={df} />;
     }
     const extra = results.methods[0].errors - results.methods[1].errors;
     return (
         <>
-            <TrialIntervals values={values} {...results} df={df} />
+            <TrialIntervals scenario={scenario} values={values} {...results} df={df} />
             {extra === 0 ? (
                 <LessonText name="trial-equal-counts" className="mt-4 text-sm text-ink-2">
                     Both cutoffs produced the same number of false positives.
@@ -288,13 +300,18 @@ function TrialResults({
     );
 }
 
-function TrialControls({ state, update, onReset }: StudentProps & { onReset: () => void }) {
+function TrialControls({
+    state,
+    update,
+    onReset,
+    scenario,
+}: StudentProps & { onReset: () => void; scenario: TrialScenario }) {
     const { students } = state;
     return (
         <div className="flex min-w-0 flex-col gap-5">
             <div className={row}>
                 <NumberControl
-                    label="Students per experiment"
+                    label={scenario === 'drug' ? 'Patients per experiment' : 'Students per experiment'}
                     {...TRIAL_SIZE}
                     log
                     value={students}
@@ -309,7 +326,11 @@ function TrialControls({ state, update, onReset }: StudentProps & { onReset: () 
     );
 }
 
-export function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
+export function RandomizedTrial({
+    text,
+    scenario,
+    ...props
+}: StudentProps & { text: string; scenario: TrialScenario }) {
     const stats = useStats();
     const { students, seed, trials } = props.state;
     const [simulated, setSimulated] = useState<ResultsBySize>(() => new Map());
@@ -332,12 +353,21 @@ export function SchoolTrial({ text, ...props }: StudentProps & { text: string })
             text={text}
             wide
             slots={{
-                studentsPerGroup: students / 2,
-                trialControls: <TrialControls key={seed} {...props} onReset={() => setSimulated(new Map())} />,
+                [scenario === 'drug' ? 'patientsPerGroup' : 'studentsPerGroup']: students / 2,
+                trialControls: (
+                    <TrialControls scenario={scenario} key={seed} {...props} onReset={() => setSimulated(new Map())} />
+                ),
                 trialResults: stats && (
                     <>
-                        <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} onResult={record} />
+                        <TrialResults
+                            scenario={scenario}
+                            key={`${students}:${seed}`}
+                            stats={stats}
+                            state={props.state}
+                            onResult={record}
+                        />
                         <TrialErrorRates
+                            scenario={scenario}
                             stats={stats}
                             students={students}
                             simulated={simulated}
@@ -613,7 +643,7 @@ export function WhyTWalkthrough(props: StudentProps) {
             anchor: 'clinical-trial',
             label: 'A small experiment',
             title: 'Demonstrating uncertainty in small samples with an experiment',
-            renderBody: (text) => <SchoolTrial {...props} text={text} />,
+            renderBody: (text) => <RandomizedTrial scenario="school" {...props} text={text} />,
             figure: null,
         },
         {

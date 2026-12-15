@@ -67,6 +67,8 @@ test('two equal groups use the pooled standard error and the new score minus the
     const groups = Float64Array.of(1, 0.5, -0.5, 2, -0.5, 2, 1, 0.5);
     const { methods } = compareTrials(groups, 2, 10, [1.96, 2.306]);
     expect(methods.map((m) => m.errors)).toEqual([2, 0]);
+    // Only the negative difference suggests fewer minutes of symptoms on the drug.
+    expect(methods.map((m) => m.belowZero)).toEqual([1, 0]);
     const first = trialAt(groups, 1, 10, methods);
     const second = trialAt(groups, 2, 10, methods);
     expect(first).toMatchObject({ newMean: 90, existingMean: 82.5, mean: 7.5 });
@@ -85,6 +87,7 @@ test('false positives include both tails and exclude values exactly on either cu
         const rows = Float64Array.from(values.flatMap((v) => [v, 1, 0, 1, -v, 1, 0, 1]));
         const { methods } = compareTrials(rows, 10, 4, [cutoff]);
         expect(methods[0].errors).toBe(4);
+        expect(methods[0].belowZero).toBe(2);
         expect(trialAt(rows, 3, 4, methods).intervals[0].rejects).toBe(false);
         expect(trialAt(rows, 8, 4, methods).intervals[0].rejects).toBe(true);
     }
@@ -99,6 +102,7 @@ test('streaming counts each trial once and resets without retaining old errors',
     expect(first.methods.map((m) => m.errors)).toEqual([1, 1]);
     expect(merged).toEqual(compare(5));
     expect(merged.methods.map((m) => m.errors)).toEqual([3, 2]);
+    expect(merged.methods.map((m) => m.belowZero)).toEqual([2, 1]);
     expect(compare(5, merged)).toEqual(merged);
     expect(compare(1, merged)).toEqual(compare(1));
 });

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { trialAt, type compareTrials } from '@/lib/studentT';
+import { trialAt, type compareTrials, type TrialScenario } from '@/lib/studentT';
 
 const fixed = (value: number) =>
     (Math.abs(value) < 0.05 && value !== 0 ? value.toPrecision(2) : value.toFixed(1)).replace('-', '−');
-type Props = ReturnType<typeof compareTrials> & { df: number; values: Float64Array };
+type Props = ReturnType<typeof compareTrials> & { df: number; values: Float64Array; scenario: TrialScenario };
 const names = ['Normal', 'Student’s t'];
 
-function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>) {
+function FalsePositiveRates({ methods, count, scenario }: Pick<Props, 'methods' | 'count' | 'scenario'>) {
     const rates = methods.map(({ errors }) => (count ? (100 * errors) / count : 0));
     const highest = Math.max(...rates);
     const limit = highest <= 15 ? 15 : highest <= 20 ? 20 : highest <= 40 ? 40 : 100;
@@ -75,6 +75,26 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
                     ))}
                 </div>
             </div>
+            {scenario === 'drug' && (
+                <div className="mt-5 text-sm text-ink-2">
+                    <strong className="text-ink">False positives suggesting the drug helps</strong>
+                    <dl className="mt-1 grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-1 tabular-nums">
+                        {methods.map(({ belowZero }, i) => (
+                            <div key={names[i]} className="contents">
+                                <dt>{names[i]}</dt>
+                                <dd className="text-right">
+                                    {count
+                                        ? belowZero.toLocaleString('en-US') + ' of ' + count.toLocaleString('en-US')
+                                        : '—'}
+                                </dd>
+                                <dd className="text-right font-mono font-bold text-ink">
+                                    {count ? ((100 * belowZero) / count).toFixed(2) + '%' : '—'}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            )}
         </div>
     );
 }
@@ -83,7 +103,8 @@ type Trial = ReturnType<typeof trialAt>;
 const decision = (rejects: boolean) => (rejects ? 'Reject H₀' : 'Do not reject H₀');
 const decimal = (value: number) => value.toFixed(3).replace('-', '−');
 
-function TrialDetails({ trial, close }: { trial: Trial; close: () => void }) {
+function TrialDetails({ trial, close, scenario }: { trial: Trial; close: () => void; scenario: TrialScenario }) {
+    const drug = scenario === 'drug';
     const dialog = useRef<HTMLDialogElement>(null);
     useEffect(() => {
         const element = dialog.current!;
@@ -113,29 +134,29 @@ function TrialDetails({ trial, close }: { trial: Trial; close: () => void }) {
                 </button>
             </div>
             <div className="mb-3 text-ink-2">
-                {(trial.n / 2).toLocaleString('en-US')} students per group · True difference = 0
+                {(trial.n / 2).toLocaleString('en-US')} {drug ? 'patients' : 'students'} per group · True difference = 0
             </div>
             <table className="w-full text-right tabular-nums">
                 <thead>
                     <tr className="border-b border-rule">
                         <th scope="col" className="py-1 text-left">
-                            Curriculum
+                            {drug ? 'Group' : 'Curriculum'}
                         </th>
-                        <th scope="col">Mean</th>
+                        <th scope="col">{drug ? 'Mean (min)' : 'Mean'}</th>
                         <th scope="col">Sample SD</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
                         <th scope="row" className="pt-1 text-left font-normal">
-                            New
+                            {drug ? 'Drug' : 'New'}
                         </th>
                         <td>{decimal(trial.newMean)}</td>
                         <td>{decimal(trial.newSd)}</td>
                     </tr>
                     <tr>
                         <th scope="row" className="text-left font-normal">
-                            Existing
+                            {drug ? 'Placebo' : 'Existing'}
                         </th>
                         <td>{decimal(trial.existingMean)}</td>
                         <td>{decimal(trial.existingSd)}</td>
@@ -143,7 +164,7 @@ function TrialDetails({ trial, close }: { trial: Trial; close: () => void }) {
                 </tbody>
             </table>
             <dl className="my-4 grid grid-cols-[1fr_auto] gap-1 rounded-xl bg-paper-2 p-3 tabular-nums">
-                <dt>Mean difference (new − existing)</dt>
+                <dt>Mean difference {drug ? '(drug − placebo)' : '(new − existing)'}</dt>
                 <dd className="text-right font-semibold">{decimal(trial.mean)}</dd>
                 <dt>Standard error</dt>
                 <dd className="text-right">{decimal(trial.standardError)}</dd>
@@ -162,6 +183,7 @@ function TrialDetails({ trial, close }: { trial: Trial; close: () => void }) {
                     </div>
                     <div className="text-ink-2 tabular-nums">
                         95% CI from {decimal(trial.mean - half)} to {decimal(trial.mean + half)}
+                        {drug ? ' minutes' : ''}
                     </div>
                 </div>
             ))}
@@ -173,7 +195,8 @@ const rowHeight = 32;
 const visible = 4;
 const columns = 'grid grid-cols-[4rem_minmax(0,1fr)_6.25rem] items-center gap-x-1';
 
-export function TrialIntervals({ methods, span, count, df, values }: Props) {
+export function TrialIntervals({ methods, span, count, df, values, scenario }: Props) {
+    const unit = scenario === 'drug' ? 'minutes' : 'points';
     const [selected, setSelected] = useState<number>();
     const [details, setDetails] = useState<Trial>();
     const panels = useRef<(HTMLDivElement | null)[]>([]);
@@ -238,7 +261,7 @@ export function TrialIntervals({ methods, span, count, df, values }: Props) {
                                         <button
                                             type="button"
                                             key={number}
-                                            aria-label={`Trial ${number}, ${names[index]}, 95% CI ${decimal(mean - half)} to ${decimal(mean + half)} points, ${decision(rejects)}`}
+                                            aria-label={`Trial ${number}, ${names[index]}, 95% CI ${decimal(mean - half)} to ${decimal(mean + half)} ${unit}, ${decision(rejects)}`}
                                             aria-haspopup="dialog"
                                             onPointerEnter={() => setSelected(number)}
                                             onFocus={() => setSelected(number)}
@@ -284,12 +307,12 @@ export function TrialIntervals({ methods, span, count, df, values }: Props) {
                                 </div>
                             </div>
                         </div>
-                        <div className="mt-1 text-center text-xs text-ink-2">Mean difference (points)</div>
+                        <div className="mt-1 text-center text-xs text-ink-2">Mean difference ({unit})</div>
                     </div>
                 ))}
             </div>
-            <FalsePositiveRates methods={methods} count={count} />
-            {details && <TrialDetails trial={details} close={() => setDetails(undefined)} />}
+            <FalsePositiveRates scenario={scenario} methods={methods} count={count} />
+            {details && <TrialDetails scenario={scenario} trial={details} close={() => setDetails(undefined)} />}
         </div>
     );
 }

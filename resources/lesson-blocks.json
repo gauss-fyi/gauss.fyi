@@ -435,16 +435,6 @@
             "key": "inline-trial-rates-intro",
             "kind": "Text",
             "body": "The below table quantifies precisely how often we would make a mistake in the above experiment. Click Run to simulate 10,000 times."
-        },
-        {
-            "key": "inline-trial-equal-counts",
-            "kind": "Text",
-            "body": "Both cutoffs produced the same number of false positives."
-        },
-        {
-            "key": "inline-trial-count-key",
-            "kind": "Text",
-            "body": "With {{value1}} students per experiment, the normal cutoff produced {{value2}} more false {{value3}} than the t cutoff."
         }
     ],
     "normal-distributions-in-nature/genetics": [
