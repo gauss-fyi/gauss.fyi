@@ -1,6 +1,6 @@
 import { area, line } from 'd3-shape';
 import { DistKind, type Stats } from '@/lib/stats';
-import { SCORE_MEAN, SCORE_SD, scoreBins } from '@/lib/studentT';
+import { HEIGHT_MEAN, HEIGHT_SD, scoreBins, type heightIntervals } from '@/lib/studentT';
 import { Axes, type Frame, frame, grid } from './chart';
 import { useWidth } from './useWidth';
 
@@ -41,12 +41,12 @@ interface HistogramProps {
 export function SampleHistogram({ scores, comparison, cutoff, n, means, estimated }: HistogramProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 260 : 308;
-    const se = SCORE_SD / Math.sqrt(n);
-    const divisions = means ? Math.max(4, Math.round(cutoff * se)) : 8;
+    const se = HEIGHT_SD / Math.sqrt(n);
+    const divisions = means ? Math.max(4, Math.round((cutoff * se) / 2)) : 8;
     // Keep the score axis fixed when switching SD. Leave room on the mean axis
     // for the two lines to visibly converge as the sample size increases.
     const halfBins = means
-        ? Math.min(4 * divisions, Math.max(2 * divisions, Math.round((9 * divisions) / (cutoff * se))))
+        ? Math.min(4 * divisions, Math.max(2 * divisions, Math.round((18 * divisions) / (cutoff * se))))
         : 2 * divisions;
     const { bins, width: binWidth } = scoreBins(scores, cutoff, divisions, halfBins);
     const edge = halfBins * binWidth;
@@ -56,9 +56,9 @@ export function SampleHistogram({ scores, comparison, cutoff, n, means, estimate
     const peak = Math.max(...bins, ...(other ?? [])) / Math.max(1, total);
     const top = Math.ceil(20 * Math.max(binWidth * 0.41, peak)) / 20;
     const f = frame(width, height, [-edge, edge], [0, top], { top: 30, left: 54, right: 20 });
-    const tight = f.x(cutoff) - f.x(0) < 32;
-    const label = means ? 'Sample mean' : estimated ? 't-score' : 'z-score';
-    const tick = (z: number) => String(+(means ? SCORE_MEAN + z * se : z).toFixed(2));
+    const tight = f.x(cutoff) - f.x(0) < 37;
+    const label = means ? 'Mean height (cm)' : estimated ? 't-score' : 'z-score';
+    const tick = (z: number) => String(+(means ? HEIGHT_MEAN + z * se : z).toFixed(means ? 1 : 2));
     const normal = line<number>()
         .x((z) => f.x(z))
         .y((z) => f.y((binWidth * Math.exp((-z * z) / 2)) / Math.sqrt(2 * Math.PI)));
@@ -185,5 +185,128 @@ export function CriticalAreas({ stats, df, normalCut, tCut, corrected }: Critica
                 <Guides f={f} cutoff={cutoff} labels={['−' + cutoff.toFixed(3), '+' + cutoff.toFixed(3)]} />
             </svg>
         </div>
+    );
+}
+
+interface HeightPlotProps {
+    intervals: ReturnType<typeof heightIntervals>;
+    span: number;
+    cutoff: number;
+    method: string;
+    count: number;
+    misses: number;
+}
+
+export function HeightIntervals({ intervals, span, cutoff, method, count, misses }: HeightPlotProps) {
+    const [ref, width] = useWidth<HTMLDivElement>();
+    const height = 258;
+    const f = frame(width, height, [HEIGHT_MEAN - span, HEIGHT_MEAN + span], [0, 8], {
+        left: 49,
+        right: 22,
+        top: 25,
+        bottom: 26,
+    });
+    const latest = intervals[0];
+    const rate = count ? ((100 * misses) / count).toFixed(2) + '%' : '—';
+    return (
+        <figure className="min-w-0">
+            <figcaption className="flex flex-wrap items-baseline justify-between gap-1">
+                <strong className="text-ink">{method}</strong>
+                <span className="text-xs tabular-nums">95% CI · ±{cutoff.toFixed(3)} SE</span>
+            </figcaption>
+            <div className="relative" style={{ height }} ref={ref}>
+                <svg
+                    role="img"
+                    aria-label={
+                        method + ' confidence intervals for mean height. ' + misses + ' of ' + count + ' miss 173 cm.'
+                    }
+                    width={width}
+                    height={height}
+                    className="absolute inset-0"
+                >
+                    <text x={f.left - 10} y={15} textAnchor="end" className="fill-ink-2 font-mono text-xs">
+                        #
+                    </text>
+                    <text x={f.x(HEIGHT_MEAN)} y={15} textAnchor="middle" className="fill-ink font-mono text-xs">
+                        173 cm
+                    </text>
+                    {Array.from({ length: 8 }, (_, i) => (
+                        <line
+                            key={i}
+                            x1={f.left}
+                            x2={f.right}
+                            y1={f.y(i + 0.5)}
+                            y2={f.y(i + 0.5)}
+                            className="stroke-rule"
+                        />
+                    ))}
+                    <line
+                        x1={f.x(HEIGHT_MEAN)}
+                        x2={f.x(HEIGHT_MEAN)}
+                        y1={f.top}
+                        y2={f.bottom}
+                        className="stroke-ink"
+                        strokeDasharray="3 4"
+                        strokeWidth={1.5}
+                    />
+                    {intervals.map(({ number, center, half, misses }, i) => {
+                        const y = f.y(7.5 - i);
+                        return (
+                            <g key={number} className={misses ? 'text-red' : 'text-series-1'}>
+                                <title>
+                                    Sample {number}, mean {center.toFixed(2)} cm, 95% CI {(center - half).toFixed(2)} to{' '}
+                                    {(center + half).toFixed(2)} cm
+                                </title>
+                                <text
+                                    x={f.left - 10}
+                                    y={y + 4}
+                                    textAnchor="end"
+                                    className="fill-ink-2 font-mono text-xs"
+                                >
+                                    {number}
+                                </text>
+                                <line
+                                    x1={f.x(center - half)}
+                                    x2={f.x(center + half)}
+                                    y1={y}
+                                    y2={y}
+                                    stroke="currentColor"
+                                    strokeWidth={3}
+                                    strokeLinecap="round"
+                                />
+                                <circle cx={f.x(center)} cy={y} r={4.5} fill="currentColor" />
+                            </g>
+                        );
+                    })}
+                    {[-span, 0, span].map((x) => (
+                        <text
+                            key={x}
+                            x={f.x(HEIGHT_MEAN + x)}
+                            y={height - 7}
+                            textAnchor="middle"
+                            className="fill-ink-2 font-mono text-xs"
+                        >
+                            {HEIGHT_MEAN + x}
+                        </text>
+                    ))}
+                </svg>
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-1 border-t border-rule py-2 text-sm tabular-nums">
+                <span>Miss rate · all samples</span>
+                <span>
+                    {misses.toLocaleString('en-US')} of {count.toLocaleString('en-US')}{' '}
+                    <strong className="ml-1 text-bias">{rate}</strong>
+                </span>
+            </div>
+            <div className="text-center text-xs tabular-nums">
+                {latest ? 'Sample #' + latest.number + ' · ' : ''}95% CI{' '}
+                {latest
+                    ? (latest.center - latest.half).toFixed(2) +
+                      ' to ' +
+                      (latest.center + latest.half).toFixed(2) +
+                      ' cm'
+                    : '—'}
+            </div>
+        </figure>
     );
 }

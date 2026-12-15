@@ -47,7 +47,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
-        statistic: toggle,
+        statistic: draft ? { ...toggle, max: 2 } : toggle,
         corrected: toggle,
     };
     for (const k of Object.keys(bounds) as (keyof StudentState)[]) {
@@ -99,8 +99,29 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
     };
 }
 
-export const SCORE_MEAN = 85;
-export const SCORE_SD = 5;
+export const HEIGHT_MEAN = 173;
+export const HEIGHT_SD = 10;
+
+export function heightIntervals(
+    samples: ReturnType<typeof summarizeSamples>,
+    n: number,
+    cutoff: number,
+    disagreements?: [number, number],
+) {
+    const se = HEIGHT_SD / Math.sqrt(n);
+    const intervals = [];
+    for (let i = samples.z.length - 1; i >= 0 && intervals.length < 8; i--) {
+        const score = Math.abs(samples.t[i]);
+        if (disagreements && (score <= disagreements[0] || score > disagreements[1])) continue;
+        const center = HEIGHT_MEAN + se * samples.z[i];
+        const half = cutoff * se * Math.sqrt(samples.variance[i]);
+        intervals.push({ number: i + 1, center, half, misses: score > cutoff });
+    }
+    return intervals;
+}
+
+const SCORE_MEAN = 85;
+const SCORE_SD = 5;
 
 export type TrialScenario = 'school' | 'drug';
 type TrialMethod = { cutoff: number; errors: number; belowZero: number };

@@ -2,6 +2,7 @@ import { expect, test } from 'vite-plus/test';
 import {
     compareTrials,
     scoreBins,
+    heightIntervals,
     trialAt,
     MAX_SAMPLES,
     parseStudentState,
@@ -127,7 +128,7 @@ test('an earlier experiment shows the same scores and decisions after the stream
     expect(trialAt(rows, 7, 4, methods).mean).toBe(30);
 });
 
-test('the draft opens with known SD and its own four steps, leaving existing shared links unchanged', () => {
+test('the draft opens with sample means and its own four steps, leaving existing shared links unchanged', () => {
     expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 5, statistic: 0, count: 0 });
     expect(parseStudentState({ step: 1, statistic: 1, count: 100 }, true, true)).toMatchObject({
         step: 1,
@@ -135,6 +136,7 @@ test('the draft opens with known SD and its own four steps, leaving existing sha
         count: 100,
     });
     expect(parseStudentState({ step: 5 }, true, true).step).toBe(3);
+    expect(parseStudentState({ statistic: 2 }, true, true).statistic).toBe(2);
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);
 });
 
@@ -148,4 +150,40 @@ test('the middle bars include both cutoffs, with extreme scores retained in the 
         expect(bins[0]).toBe(1);
         expect(bins.at(-1)).toBe(1);
     }
+});
+
+test('the same heights give the same center and estimated SE with either critical value', () => {
+    // n=4, mean 183 cm, sample SD 8 cm, estimated SE 4 cm. The t-score is 2.5.
+    const samples = summarizeSamples(Float64Array.of(1, 0.64), 1, 4, 1.96, 3.182);
+    const normal = heightIntervals(samples, 4, 1.96)[0];
+    const t = heightIntervals(samples, 4, 3.182)[0];
+    expect(normal.center).toBe(183);
+    expect(t.center).toBe(normal.center);
+    expect(normal.half).toBeCloseTo(1.96 * 4);
+    expect(t.half).toBeCloseTo(3.182 * 4);
+    expect(normal.misses).toBe(true);
+    expect(t.misses).toBe(false);
+    expect(samples).toMatchObject({ known: 0, plugIn: 0, corrected: 1 });
+});
+
+test('the height chart streams recent samples while the error rate counts all draws', () => {
+    const rows = Float64Array.from(Array.from({ length: 10 }, (_, i) => [i === 0 ? -3 : 0, 1]).flat());
+    const samples = summarizeSamples(rows, 10, 5, 1.96, 2.776);
+    const shown = heightIntervals(samples, 5, 1.96);
+    expect(shown.map((v) => v.number)).toEqual([10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(shown.every((v) => !v.misses)).toBe(true);
+    expect(samples.plugIn).toBe(9);
+    expect(heightIntervals(summarizeSamples(rows, 0, 5, 1.96, 2.776), 5, 1.96)).toEqual([]);
+});
+
+test('filtering to disagreements keeps the same sample numbers and full error counts', () => {
+    const rows = Float64Array.from([0, 1.96, -2, 2.7, 2.9].flatMap((t) => [t / 2, 1]));
+    const summary = summarizeSamples(rows, 5, 4, 1.96, 2.7);
+    const normal = heightIntervals(summary, 4, 1.96, [1.96, 2.7]);
+    const student = heightIntervals(summary, 4, 2.7, [1.96, 2.7]);
+    expect(normal.map((x) => x.number)).toEqual([4, 3]);
+    expect(normal.map((x) => x.center)).toEqual(student.map((x) => x.center));
+    expect(normal.every((x) => x.misses)).toBe(true);
+    expect(student.every((x) => !x.misses)).toBe(true);
+    expect(summary).toMatchObject({ plugIn: 2, corrected: 4 });
 });

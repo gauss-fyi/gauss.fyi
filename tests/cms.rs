@@ -963,6 +963,27 @@ async fn the_step_pencil_and_page_editor_edit_one_document(app: Application) -> 
 }
 
 #[laravel::test(app = cms_app)]
+async fn height_lesson_keeps_each_simulation_in_its_editable_step(app: Application) {
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    for (step, slots) in [
+        (1, json!(["sampleSize", "intervals"])),
+        (2, json!(["sampleSize", "trueSE", "scores"])),
+        (3, json!(["tails", "comparison"])),
+    ] {
+        let block: Value = app
+            .get(format!("/admin/concepts/why-t-draft/sampling-error/steps/step-{step}"))
+            .with_cookies_from(&login)
+            .await
+            .assert_ok()
+            .json();
+        assert_eq!(block["slots"], slots);
+        let body = block["body"].as_str().unwrap();
+        assert!(body.contains("173"));
+        assert!(!body.contains("mean score"));
+    }
+}
+
+#[laravel::test(app = cms_app)]
 async fn drug_trial_in_the_draft_has_its_own_editable_step(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let step: Value = app
