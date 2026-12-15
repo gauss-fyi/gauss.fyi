@@ -182,7 +182,6 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
                     the t cutoff.
                 </LessonText>
             )}
-            <TrialErrorRates stats={stats} students={n} />
         </>
     );
 }
@@ -217,7 +216,12 @@ function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
             slots={{
                 studentsPerGroup: students / 2,
                 trialControls: <TrialControls {...props} />,
-                trialResults: stats && <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />,
+                trialResults: stats && (
+                    <>
+                        <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />
+                        <TrialErrorRates stats={stats} students={students} />
+                    </>
+                ),
                 degreesOfFreedom: `${students} − 2 = ${students - 2}`,
             }}
         />
