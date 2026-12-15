@@ -974,7 +974,8 @@ async fn school_trial_prose_and_simulation_share_one_step(app: Application) -> l
     assert!(body.starts_with("Imagine a randomized experiment"));
     assert_eq!(body.matches("Imagine a randomized experiment").count(), 1);
     assert!(body.contains("We assign {{studentsPerGroup}} students"));
-    assert!(body.ends_with("{{trialResults}}"));
+    assert!(body.contains("{{trialResults}}\n\nThe above exercise shows us"));
+    assert!(body.ends_with("On the next page, we'll look at why."));
     assert!(!body.contains("wider intervals"));
     assert_eq!(body.matches("The true standard deviation is 5.").count(), 1);
     assert!(!body.contains("Try changing the score SD"));
