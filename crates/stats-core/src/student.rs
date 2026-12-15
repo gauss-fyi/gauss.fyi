@@ -16,7 +16,7 @@ pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<
 }
 
 /// Standardized group scores. Truncate symmetrically and restore unit variance
-/// so even the widest setting (mean 85, SD 5) stays below 100.
+/// so scores with mean 85 and SD 5 stay below 100.
 pub fn score_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
     let normal = Normal::standard();
     let bound = 2.9;

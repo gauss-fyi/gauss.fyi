@@ -4,7 +4,6 @@ export const DF = { min: 1, max: 200, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
 export const TRIAL_SIZE = { ...SAMPLE_SIZE, min: 4, step: 2 };
-export const TRIAL_SD = { min: 1, max: 5, step: 0.5 };
 export const MAX_SAMPLES = 50_000;
 export const MAX_TRIALS = 1_000_000;
 
@@ -20,7 +19,6 @@ export const studentDefaults = {
     count: 100,
     students: 10,
     trials: 0,
-    trialSd: 4,
     seed: 42,
     statistic: 1,
     corrected: 0,
@@ -47,7 +45,6 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
         count: { min: 1, max: MAX_SAMPLES, step: 1 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
-        trialSd: TRIAL_SD,
         seed: { min: 0, max: 0xffffffff, step: 1 },
         statistic: toggle,
         corrected: toggle,
@@ -104,19 +101,13 @@ export interface TrialInterval {
 export const VISIBLE_TRIALS = 4;
 
 const SCORE_MEAN = 85;
+const SCORE_SD = 5;
 
 type TrialCounts = { count: number; methods: { cutoff: number; errors: number }[] };
 
 // The worker appends trials for the same seed and sample size. Count only
 // new decisions, but always show the most recent intervals, even after Reset.
-export function compareTrials(
-    rows: Float64Array,
-    count: number,
-    n: number,
-    sd: number,
-    cutoffs: number[],
-    previous?: TrialCounts,
-) {
+export function compareTrials(rows: Float64Array, count: number, n: number, cutoffs: number[], previous?: TrialCounts) {
     const extend =
         previous && previous.count <= count && cutoffs.every((cutoff, i) => previous.methods[i]?.cutoff === cutoff);
     const start = extend ? previous.count : 0;
@@ -141,15 +132,15 @@ export function compareTrials(
             if (i >= firstVisible) {
                 method.intervals.push({
                     number: i + 1,
-                    newMean: SCORE_MEAN + sd * rows[j],
-                    existingMean: SCORE_MEAN + sd * rows[j + 2],
-                    mean: sd * difference,
-                    half: method.cutoff * sd * se,
+                    newMean: SCORE_MEAN + SCORE_SD * rows[j],
+                    existingMean: SCORE_MEAN + SCORE_SD * rows[j + 2],
+                    mean: SCORE_SD * difference,
+                    half: method.cutoff * SCORE_SD * se,
                     statistic,
                     rejects,
                 });
             }
         }
     }
-    return { methods, span: 4 * sd * Math.sqrt(2 / groupSize), count };
+    return { methods, span: 4 * SCORE_SD * Math.sqrt(2 / groupSize), count };
 }

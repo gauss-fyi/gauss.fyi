@@ -14,7 +14,6 @@ import type { Stats } from '@/lib/stats';
 import {
     MAX_SAMPLES,
     MAX_TRIALS,
-    TRIAL_SD,
     TRIAL_SIZE,
     compareTrials,
     SAMPLE_SIZE,
@@ -90,7 +89,7 @@ function SamplingControls({ state, update }: StudentProps) {
 }
 
 function TrialResults({ state, stats }: { state: StudentProps['state']; stats: Stats }) {
-    const { students: n, seed, trials, trialSd } = state;
+    const { students: n, seed, trials } = state;
     const target = trials === 0 ? 0 : Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
     const { values, received, error } = useDraws({ kind: 'score-stats', sampleSize: n / 2 }, 2 * target, seed);
     const df = n - 2;
@@ -98,11 +97,11 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     const shown = Math.min(Math.floor(received / 2), trials);
     const [results, setResults] = useState<ReturnType<typeof compareTrials>>();
     useEffect(() => {
-        setResults((previous) => (shown ? compareTrials(values, shown, n, trialSd, limits, previous) : undefined));
-    }, [values, shown, n, trialSd, limits]);
+        setResults((previous) => (shown ? compareTrials(values, shown, n, limits, previous) : undefined));
+    }, [values, shown, n, limits]);
     if (error) return <div role="alert">{error}</div>;
     if (!shown || !results) {
-        return <TrialIntervals {...compareTrials(values, 0, n, trialSd, limits)} df={df} />;
+        return <TrialIntervals {...compareTrials(values, 0, n, limits)} df={df} />;
     }
     const extra = results.methods[0].errors - results.methods[1].errors;
     return (
@@ -124,11 +123,7 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
 }
 
 function TrialControls({ state, update }: StudentProps) {
-    const { students, trialSd } = state;
-    const changeSetting = (setting: 'students' | 'trialSd', value: number) => {
-        if (state[setting] === value) return;
-        update({ [setting]: value, trials: studentDefaults.trials });
-    };
+    const { students } = state;
     return (
         <div className="flex min-w-0 flex-col gap-5">
             <div className={row}>
@@ -136,18 +131,13 @@ function TrialControls({ state, update }: StudentProps) {
                     label="Students per experiment"
                     {...TRIAL_SIZE}
                     value={students}
-                    onChange={(value) => changeSetting('students', value)}
+                    onChange={(value) => {
+                        if (value !== students) update({ students: value, trials: studentDefaults.trials });
+                    }}
                     presets={[4, 6, 8, 10, 20, 30, 50, 100]}
                 />
-                <NumberControl
-                    label="Score SD in each group"
-                    {...TRIAL_SD}
-                    value={trialSd}
-                    format={(v) => v + (v === 1 ? ' point' : ' points')}
-                    onChange={(value) => changeSetting('trialSd', value)}
-                />
             </div>
-            <SamplingControls key={`${students}:${trialSd}`} state={state} update={update} />
+            <SamplingControls key={students} state={state} update={update} />
         </div>
     );
 }
