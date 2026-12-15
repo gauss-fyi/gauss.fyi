@@ -91,17 +91,19 @@ function SamplingControls({ state, update }: StudentProps) {
 
 function TrialResults({ state, stats }: { state: StudentProps['state']; stats: Stats }) {
     const { students: n, seed, trials, trialSd } = state;
-    const target = Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
+    const target = trials === 0 ? 0 : Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
     const { values, received, error } = useDraws({ kind: 'score-stats', sampleSize: n / 2 }, 2 * target, seed);
     const df = n - 2;
     const limits = useMemo(() => cutoffs(stats, df), [stats, df]);
     const shown = Math.min(Math.floor(received / 2), trials);
     const [results, setResults] = useState<ReturnType<typeof compareTrials>>();
     useEffect(() => {
-        if (shown) setResults((previous) => compareTrials(values, shown, n, trialSd, limits, previous));
+        setResults((previous) => (shown ? compareTrials(values, shown, n, trialSd, limits, previous) : undefined));
     }, [values, shown, n, trialSd, limits]);
     if (error) return <div role="alert">{error}</div>;
-    if (!results) return <div role="status">Drawing trials…</div>;
+    if (!shown || !results) {
+        return <TrialIntervals {...compareTrials(values, 0, n, trialSd, limits)} df={df} />;
+    }
     const extra = results.methods[0].errors - results.methods[1].errors;
     return (
         <>
@@ -112,8 +114,9 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
                 </LessonText>
             ) : (
                 <LessonText name="trial-count-key" className="mt-4 text-sm text-ink-2">
-                    With <>{n}</> students per trial, the normal cutoff produced <>{extra.toLocaleString('en-US')}</>{' '}
-                    more false <>{extra === 1 ? 'positive' : 'positives'}</> than the t cutoff.
+                    With <>{n}</> students per experiment, the normal cutoff produced{' '}
+                    <>{extra.toLocaleString('en-US')}</> more false <>{extra === 1 ? 'positive' : 'positives'}</> than
+                    the t cutoff.
                 </LessonText>
             )}
         </>
@@ -130,7 +133,7 @@ function TrialControls({ state, update }: StudentProps) {
         <div className="flex min-w-0 flex-col gap-5">
             <div className={row}>
                 <NumberControl
-                    label="Students per trial"
+                    label="Students per experiment"
                     {...TRIAL_SIZE}
                     value={students}
                     onChange={(value) => changeSetting('students', value)}
@@ -151,7 +154,7 @@ function TrialControls({ state, update }: StudentProps) {
 
 function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
     const stats = useStats();
-    const { students, seed, trials } = props.state;
+    const { students, seed } = props.state;
     return (
         <Prose
             text={text}
@@ -159,9 +162,7 @@ function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
             slots={{
                 studentsPerGroup: students / 2,
                 trialControls: <TrialControls {...props} />,
-                trialResults: trials > 0 && stats && (
-                    <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />
-                ),
+                trialResults: stats && <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />,
                 degreesOfFreedom: `${students} − 2 = ${students - 2}`,
             }}
         />

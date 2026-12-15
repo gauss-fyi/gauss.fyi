@@ -7,7 +7,7 @@ type Props = ReturnType<typeof compareTrials> & { df: number };
 const names = ['Normal', 'Student’s t'];
 
 function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>) {
-    const rates = methods.map(({ errors }) => (100 * errors) / count);
+    const rates = methods.map(({ errors }) => (count ? (100 * errors) / count : 0));
     const highest = Math.max(...rates);
     const limit = highest <= 15 ? 15 : highest <= 20 ? 20 : highest <= 40 ? 40 : 100;
     const ticks = limit === 15 ? 3 : 4;
@@ -33,16 +33,24 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
                         <div className="mb-1.5 flex items-baseline justify-between gap-1">
                             <strong className="relative z-10 bg-card pr-1 text-sm text-ink">{names[i]}</strong>
                             <div className="relative z-10 flex items-baseline gap-2 bg-card pl-1 tabular-nums">
-                                <span className="text-xs text-ink-2">
-                                    {errors.toLocaleString('en-US')} of {count.toLocaleString('en-US')}
-                                </span>
-                                <strong className="font-mono text-base text-ink">{rates[i].toFixed(2)}%</strong>
+                                {count > 0 && (
+                                    <span className="text-xs text-ink-2">
+                                        {errors.toLocaleString('en-US')} of {count.toLocaleString('en-US')}
+                                    </span>
+                                )}
+                                <strong className="font-mono text-base text-ink">
+                                    {count ? rates[i].toFixed(2) + '%' : '—'}
+                                </strong>
                             </div>
                         </div>
                         <div
                             className="relative h-5 rounded bg-paper-2"
                             role="img"
-                            aria-label={`${names[i]} false positives: ${rates[i].toFixed(2)}% against a 5% target`}
+                            aria-label={
+                                count
+                                    ? `${names[i]} false positives: ${rates[i].toFixed(2)}% against a 5% target`
+                                    : `${names[i]} false positives: no trials yet`
+                            }
                         >
                             <div
                                 className="h-full rounded bg-red motion-safe:transition-[width] motion-safe:duration-150"
@@ -146,23 +154,28 @@ export function TrialIntervals({ methods, span, count, df }: Props) {
             </div>
             <div className="mt-4 rounded-xl bg-paper-2 p-3 text-center text-sm tabular-nums">
                 <div className="font-semibold text-ink">
-                    Trial {active.number.toLocaleString('en-US')} · New curriculum {active.newMean.toFixed(3)} ·
-                    Existing curriculum {active.existingMean.toFixed(3)}
+                    Trial {active?.number.toLocaleString('en-US') ?? '—'} · New curriculum{' '}
+                    {active?.newMean.toFixed(3) ?? '—'} · Existing curriculum {active?.existingMean.toFixed(3) ?? '—'}
                 </div>
                 <div className="mt-1 text-ink-2">
-                    Mean difference {active.mean.toFixed(3)} points · Test statistic {active.statistic.toFixed(3)}
+                    Mean difference {active?.mean.toFixed(3) ?? '—'} points · Test statistic{' '}
+                    {active?.statistic.toFixed(3) ?? '—'}
                 </div>
                 <div className="mt-2 grid grid-cols-2 divide-x divide-rule">
                     {methods.map(({ intervals }, i) => {
-                        const { mean, half, rejects } = intervals[active.number - rows[0].number];
+                        const interval = active && intervals[active.number - rows[0].number];
                         return (
                             <div key={i} className="px-1">
                                 <div>{names[i]} 95% CI</div>
                                 <div className="font-mono text-xs sm:text-sm">
-                                    {fixed(mean - half)} to {fixed(mean + half)}
+                                    {interval
+                                        ? `${fixed(interval.mean - interval.half)} to ${fixed(interval.mean + interval.half)}`
+                                        : '—'}
                                 </div>
-                                <div className={rejects ? 'font-semibold text-red' : 'font-semibold text-ink'}>
-                                    {rejects ? 'Reject H₀' : 'Do not reject H₀'}
+                                <div
+                                    className={interval?.rejects ? 'font-semibold text-red' : 'font-semibold text-ink'}
+                                >
+                                    {!interval ? '—' : interval.rejects ? 'Reject H₀' : 'Do not reject H₀'}
                                 </div>
                             </div>
                         );

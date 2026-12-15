@@ -392,7 +392,7 @@
         {
             "key": "inline-trial-count-key",
             "kind": "Text",
-            "body": "With {{value1}} students per trial, the normal cutoff produced {{value2}} more false {{value3}} than the t cutoff."
+            "body": "With {{value1}} students per experiment, the normal cutoff produced {{value2}} more false {{value3}} than the t cutoff."
         },
         {
             "key": "inline-t-tail-key",
