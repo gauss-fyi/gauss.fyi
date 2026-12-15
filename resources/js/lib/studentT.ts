@@ -88,25 +88,46 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
     return { variance, z, t, average: sum / count, absolute: absError / count, known, plugIn, corrected };
 }
 
-export interface TrialInterval {
-    number: number;
-    newMean: number;
-    existingMean: number;
-    mean: number;
-    half: number;
-    statistic: number;
-    rejects: boolean;
-}
-
-export const VISIBLE_TRIALS = 4;
-
 const SCORE_MEAN = 85;
 const SCORE_SD = 5;
 
-type TrialCounts = { count: number; methods: { cutoff: number; errors: number }[] };
+type TrialMethod = { cutoff: number; errors: number };
 
-// The worker appends trials for the same seed and sample size. Count only
-// new decisions, but always show the most recent intervals, even after Reset.
+// Each experiment contributes two (standardized mean, sample variance) pairs.
+function trialStatistic(rows: Float64Array, index: number, n: number) {
+    const j = 4 * index;
+    const difference = rows[j] - rows[j + 2];
+    const pooled = (rows[j + 1] + rows[j + 3]) / 2;
+    const se = Math.sqrt(pooled * (4 / n));
+    const statistic = se === 0 && difference === 0 ? 0 : difference / se;
+    return { difference, se, statistic };
+}
+
+// Read only the visible experiments from the worker's buffer, even for a million draws.
+export function trialAt(rows: Float64Array, number: number, n: number, methods: TrialMethod[]) {
+    const j = 4 * (number - 1);
+    const { difference, se, statistic } = trialStatistic(rows, number - 1, n);
+    return {
+        number,
+        n,
+        newMean: SCORE_MEAN + SCORE_SD * rows[j],
+        existingMean: SCORE_MEAN + SCORE_SD * rows[j + 2],
+        newSd: SCORE_SD * Math.sqrt(rows[j + 1]),
+        existingSd: SCORE_SD * Math.sqrt(rows[j + 3]),
+        mean: SCORE_SD * difference,
+        standardError: SCORE_SD * se,
+        statistic,
+        intervals: methods.map(({ cutoff }) => ({
+            cutoff,
+            half: cutoff * SCORE_SD * se,
+            rejects: Math.abs(statistic) > cutoff,
+        })),
+    };
+}
+
+type TrialCounts = { count: number; methods: TrialMethod[]; span: number };
+
+// For a fixed seed and sample size the worker appends draws. Count only new decisions.
 export function compareTrials(rows: Float64Array, count: number, n: number, cutoffs: number[], previous?: TrialCounts) {
     const extend =
         previous && previous.count <= count && cutoffs.every((cutoff, i) => previous.methods[i]?.cutoff === cutoff);
@@ -114,33 +135,17 @@ export function compareTrials(rows: Float64Array, count: number, n: number, cuto
     const methods = cutoffs.map((cutoff, i) => ({
         cutoff,
         errors: extend ? previous.methods[i].errors : 0,
-        intervals: [] as TrialInterval[],
     }));
-    const groupSize = n / 2;
-    const firstVisible = Math.max(0, count - VISIBLE_TRIALS);
-    for (let i = Math.min(start, firstVisible); i < count; i++) {
-        // Each trial pairs two independent groups, each with a standardized mean and variance.
-        const j = 4 * i;
-        const difference = rows[j] - rows[j + 2];
-        // With equally sized groups the pooled variance is the average of the two variances.
-        const pooled = (rows[j + 1] + rows[j + 3]) / 2;
-        const se = Math.sqrt(pooled * (2 / groupSize));
-        const statistic = se === 0 && difference === 0 ? 0 : difference / se;
+    const widest = Math.max(...cutoffs);
+    const unit = (2 * SCORE_SD) / Math.sqrt(n);
+    let span = extend ? previous.span : 4 * unit;
+    for (let i = start; i < count; i++) {
+        const { difference, se, statistic } = trialStatistic(rows, i, n);
+        const extent = SCORE_SD * (Math.abs(difference) + widest * se);
+        if (extent > span) span = Math.ceil(extent / unit) * unit;
         for (const method of methods) {
-            const rejects = Math.abs(statistic) > method.cutoff;
-            if (i >= start && rejects) method.errors++;
-            if (i >= firstVisible) {
-                method.intervals.push({
-                    number: i + 1,
-                    newMean: SCORE_MEAN + SCORE_SD * rows[j],
-                    existingMean: SCORE_MEAN + SCORE_SD * rows[j + 2],
-                    mean: SCORE_SD * difference,
-                    half: method.cutoff * SCORE_SD * se,
-                    statistic,
-                    rejects,
-                });
-            }
+            if (Math.abs(statistic) > method.cutoff) method.errors++;
         }
     }
-    return { methods, span: 4 * SCORE_SD * Math.sqrt(2 / groupSize), count };
+    return { methods, span, count };
 }

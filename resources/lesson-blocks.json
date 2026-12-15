@@ -392,7 +392,7 @@
         {
             "key": "inline-trial-rates-intro",
             "kind": "Text",
-            "body": "The below table quantifies precisely how often we would make a mistake in the above experiment."
+            "body": "The below table quantifies precisely how often we would make a mistake in the above experiment. Click Show to see the theoretical results. Click Run to simulate 10,000 times."
         },
         {
             "key": "inline-trial-equal-counts",

@@ -1,6 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import {
     compareTrials,
+    trialAt,
     MAX_SAMPLES,
     parseStudentState,
     studentDefaults,
@@ -59,13 +60,15 @@ test('two equal groups use the pooled standard error and the new score minus the
     const groups = Float64Array.of(1, 0.5, -0.5, 2, -0.5, 2, 1, 0.5);
     const { methods } = compareTrials(groups, 2, 10, [1.96, 2.306]);
     expect(methods.map((m) => m.errors)).toEqual([2, 0]);
-    const [first, second] = methods[0].intervals;
-    expect(first).toMatchObject({ newMean: 90, existingMean: 82.5, mean: 7.5, rejects: true });
-    expect(first.half).toBeCloseTo(1.96 * Math.sqrt(12.5));
+    const first = trialAt(groups, 1, 10, methods);
+    const second = trialAt(groups, 2, 10, methods);
+    expect(first).toMatchObject({ newMean: 90, existingMean: 82.5, mean: 7.5 });
+    expect(first.intervals[0].rejects).toBe(true);
+    expect(first.intervals[0].half).toBeCloseTo(1.96 * Math.sqrt(12.5));
     expect(first.statistic).toBeCloseTo(7.5 / Math.sqrt(12.5));
     expect(second.mean).toBe(-7.5);
     expect(second.statistic).toBe(-first.statistic);
-    expect(methods[1].intervals[0].half).toBeCloseTo(2.306 * Math.sqrt(12.5));
+    expect(first.intervals[1].half).toBeCloseTo(2.306 * Math.sqrt(12.5));
 });
 
 test('false positives include both tails and exclude values exactly on either cutoff', () => {
@@ -75,7 +78,8 @@ test('false positives include both tails and exclude values exactly on either cu
         const rows = Float64Array.from(values.flatMap((v) => [v, 1, 0, 1, -v, 1, 0, 1]));
         const { methods } = compareTrials(rows, 10, 4, [cutoff]);
         expect(methods[0].errors).toBe(4);
-        expect(methods[0].intervals[0].number).toBe(7);
+        expect(trialAt(rows, 3, 4, methods).intervals[0].rejects).toBe(false);
+        expect(trialAt(rows, 8, 4, methods).intervals[0].rejects).toBe(true);
     }
 });
 
@@ -90,4 +94,24 @@ test('streaming counts each trial once and resets without retaining old errors',
     expect(merged.methods.map((m) => m.errors)).toEqual([3, 2]);
     expect(compare(5, merged)).toEqual(merged);
     expect(compare(1, merged)).toEqual(compare(1));
+});
+
+test('an earlier experiment shows the same scores and decisions after the stream grows', () => {
+    const rows = Float64Array.from([0, 2.1, 1, -2, 0, 5, 6].flatMap((v) => [v, 1, 0, 1]));
+    const { methods, span } = compareTrials(rows, 7, 4, [1.96, 4.303]);
+    expect(span).toBeGreaterThanOrEqual(30 + 4.303 * 5);
+    const earlier = trialAt(rows, 2, 4, methods);
+    expect(earlier).toMatchObject({
+        number: 2,
+        newMean: 95.5,
+        existingMean: 85,
+        newSd: 5,
+        existingSd: 5,
+        mean: 10.5,
+        standardError: 5,
+        statistic: 2.1,
+    });
+    expect(earlier.intervals.map((interval) => interval.rejects)).toEqual([true, false]);
+    expect(trialAt(rows, 1, 4, methods).mean).toBe(0);
+    expect(trialAt(rows, 7, 4, methods).mean).toBe(30);
 });

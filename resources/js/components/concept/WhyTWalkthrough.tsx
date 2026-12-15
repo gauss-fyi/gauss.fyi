@@ -34,7 +34,7 @@ function SamplingControls({ state, update, onReset }: StudentProps & { onReset?:
     const trial = step === 0;
     const limit = trial ? MAX_TRIALS : MAX_SAMPLES;
     const single = step === 2;
-    const unit = trial ? 'trial' : 'sample';
+    const unit = trial ? 'experiment' : 'sample';
     const count = trial ? state.trials : state.count;
     const key = trial ? 'trials' : 'count';
     const [playing, setPlaying] = useState(false);
@@ -64,7 +64,7 @@ function SamplingControls({ state, update, onReset }: StudentProps & { onReset?:
                     disabled={count === limit}
                     onClick={() => (reduced ? change(limit) : setPlaying(!playing))}
                 >
-                    {reduced ? (trial ? 'Run 1,000,000 trials' : 'Show all') : playing ? 'Pause' : 'Play'}
+                    {reduced ? (trial ? 'Run 1,000,000 experiments' : 'Show all') : playing ? 'Pause' : 'Play'}
                 </button>
             )}
             {(single ? [1] : trial ? [1, 10, 100, 1000, 10000, 100000] : [1, 100, 1000, 10000]).map((amount) => (
@@ -98,102 +98,152 @@ function SamplingControls({ state, update, onReset }: StudentProps & { onReset?:
 const trialPresets = [4, 6, 8, 10, 20, 30, 50, 100];
 const trialSizes = [...trialPresets, 500, 1000, 10000];
 
+const experimentBatch = 10_000;
+const tableAction =
+    'rounded-full border-2 border-rule bg-card px-2 py-1 font-semibold text-ink hover:border-ink-3 disabled:opacity-50';
+type ResultsBySize = ReadonlyMap<number, number[]>;
+
 const TrialErrorRates = memo(function TrialErrorRates({
     stats,
     students,
-    active,
-    revealed,
-    update,
-    showAll,
+    simulated,
+    run,
+    pending,
 }: {
     stats: Stats;
     students: number;
-    active: boolean;
-    revealed: ReadonlySet<number>;
-    update: StudentProps['update'];
-    showAll: () => void;
+    simulated: ResultsBySize;
+    run: (n: number) => void;
+    pending: boolean;
 }) {
+    const [revealed, setRevealed] = useState<ReadonlySet<number>>(() => new Set());
     return (
-        <table className="mt-2 w-full max-w-2xl text-right text-[11px] tabular-nums min-[375px]:text-xs sm:text-sm">
-            <caption className="pb-3 text-left">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <LessonText name="trial-rates-title" as="h3" className="text-base font-bold text-ink">
+        <div className="@container mt-2 w-full">
+            <table className="w-full text-center text-xs tabular-nums @2xl:text-sm">
+                <caption className="pb-3 text-left">
+                    <LessonText name="trial-rates-title" as="h3" className="mb-2 text-base font-bold text-ink">
                         How often we make mistakes for different sample sizes
                     </LessonText>
-                    <button
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={trialSizes.every((n) => revealed.has(n))}
-                        onClick={showAll}
-                    >
-                        Show all
-                    </button>
-                </div>
-                <LessonText name="trial-rates-intro" className="text-sm">
-                    The below table quantifies precisely how often we would make a mistake in the above experiment.
-                </LessonText>
-            </caption>
-            <thead className="text-ink">
-                <tr>
-                    <th rowSpan={2} scope="col" className="text-left">
-                        Total N
-                    </th>
-                    <th rowSpan={2} scope="col" className="px-1">
-                        Per group
-                    </th>
-                    <th colSpan={2} scope="colgroup" className="border-b border-rule py-1 text-center">
-                        Make wrong inference
-                    </th>
-                    <th rowSpan={2} scope="col" className="text-center">
-                        Trial
-                    </th>
-                </tr>
-                <tr>
-                    <th scope="col" className="px-1 py-2 text-center">
-                        Normal
-                    </th>
-                    <th scope="col" className="pl-1 text-center">
-                        Student’s t
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
+                    <LessonText name="trial-rates-intro" className="text-sm">
+                        The below table quantifies precisely how often we would make a mistake in the above experiment.
+                        Click Show to see the theoretical results. Click Run to simulate 10,000 times.
+                    </LessonText>
+                </caption>
+                <thead className="text-ink">
+                    <tr>
+                        <th rowSpan={3} scope="col" className="text-left">
+                            Total N
+                        </th>
+                        <th rowSpan={3} scope="col" className="hidden @xl:table-cell">
+                            Per group
+                        </th>
+                        <th colSpan={4} scope="colgroup" className="border-b border-rule py-1">
+                            Make wrong inference
+                        </th>
+                        <th rowSpan={3} colSpan={2} scope="colgroup" className="hidden @xl:table-cell">
+                            Experiment
+                        </th>
+                    </tr>
+                    <tr>
+                        <th colSpan={2} scope="colgroup" className="pt-2">
+                            Theoretical
+                        </th>
+                        <th colSpan={2} scope="colgroup" className="border-l border-rule pt-2">
+                            Simulated
+                        </th>
+                    </tr>
+                    <tr>
+                        <th scope="col" className="py-2 font-medium">
+                            Normal
+                        </th>
+                        <th scope="col" className="font-medium">
+                            Student’s t
+                        </th>
+                        <th scope="col" className="border-l border-rule font-medium">
+                            Normal
+                        </th>
+                        <th scope="col" className="font-medium">
+                            Student’s t
+                        </th>
+                    </tr>
+                </thead>
                 {trialSizes.map((n) => {
                     const df = n - 2;
                     // Under the null the statistic follows t for both cutoffs because both use the pooled sample SD.
                     const rates = revealed.has(n)
                         ? cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1])
                         : null;
+                    const observed = simulated.get(n);
+                    const size = n.toLocaleString('en-US');
+                    const showButton = (
+                        <button
+                            type="button"
+                            className={tableAction}
+                            disabled={revealed.has(n)}
+                            aria-label={`Show theoretical results for ${size} students`}
+                            onClick={() => setRevealed(new Set(revealed).add(n))}
+                        >
+                            Show
+                        </button>
+                    );
+                    const runButton = (
+                        <button
+                            type="button"
+                            className={tableAction}
+                            disabled={pending}
+                            aria-label={`Run 10,000 experiments with ${size} students`}
+                            onClick={() => run(n)}
+                        >
+                            {pending && students === n ? '…' : 'Run'}
+                        </button>
+                    );
                     return (
-                        <tr
+                        <tbody
                             key={n}
                             className={`border-t border-rule ${students === n ? 'bg-paper-2 font-semibold text-ink' : ''}`}
                         >
-                            <th scope="row" className="py-2 text-left font-medium">
-                                {n.toLocaleString('en-US')}
-                            </th>
-                            <td className="px-1">{(n / 2).toLocaleString('en-US')}</td>
-                            {[0, 1].map((i) => (
-                                <td key={i} className="w-[23%] text-center">
-                                    {rates ? (100 * rates[i]).toFixed(3) + '%' : '—'}
+                            <tr>
+                                <th scope="row" className="py-2 text-left font-medium">
+                                    {size}
+                                </th>
+                                <td className="hidden @xl:table-cell">{(n / 2).toLocaleString('en-US')}</td>
+                                {[0, 1].map((i) => (
+                                    <td key={i} className="w-[20%] @xl:w-[15%]">
+                                        {rates ? (100 * rates[i]).toFixed(3) + '%' : '—'}
+                                    </td>
+                                ))}
+                                {[0, 1].map((i) => (
+                                    <td key={i} className={i === 0 ? 'border-l border-rule' : undefined}>
+                                        {observed ? (100 * observed[i]).toFixed(2) + '%' : '—'}
+                                    </td>
+                                ))}
+                                <td className="hidden py-1 @xl:table-cell">{showButton}</td>
+                                <td className="hidden py-1 @xl:table-cell">{runButton}</td>
+                            </tr>
+                            <tr className="@xl:hidden">
+                                <td />
+                                <td colSpan={2} className="pb-2">
+                                    {showButton}
                                 </td>
-                            ))}
-                            <td className="py-1 text-center">
-                                <button
-                                    type="button"
-                                    className="rounded-full border-2 border-rule bg-card px-2 py-1 font-semibold text-ink hover:border-ink-3 disabled:opacity-50"
-                                    disabled={students === n && active}
-                                    aria-label={`Run trial with ${n.toLocaleString('en-US')} students`}
-                                    onClick={() => update({ students: n, trials: 1 })}
-                                >
-                                    Run
-                                </button>
-                            </td>
-                        </tr>
+                                <td colSpan={2} className="border-l border-rule pb-2">
+                                    {runButton}
+                                </td>
+                            </tr>
+                        </tbody>
                     );
                 })}
-            </tbody>
-        </table>
+            </table>
+            <div className="mt-3 flex justify-end">
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={trialSizes.every((n) => revealed.has(n))}
+                    onClick={() => setRevealed(new Set(trialSizes))}
+                >
+                    Show all
+                </button>
+            </div>
+        </div>
     );
 });
 
@@ -204,7 +254,7 @@ function TrialResults({
 }: {
     state: StudentProps['state'];
     stats: Stats;
-    onResult: (n: number) => void;
+    onResult: (n: number, rates: number[]) => void;
 }) {
     const { students: n, seed, trials } = state;
     // Avoid precomputing millions of scores for a single large experiment.
@@ -218,18 +268,22 @@ function TrialResults({
     useEffect(() => {
         setResults((previous) => (shown ? compareTrials(values, shown, n, limits, previous) : undefined));
     }, [values, shown, n, limits]);
-    const hasResult = shown > 0 && !!results && !error;
     useEffect(() => {
-        if (hasResult) onResult(n);
-    }, [hasResult, n, onResult]);
+        if (trials === experimentBatch && results?.count === experimentBatch && !error) {
+            onResult(
+                n,
+                results.methods.map(({ errors }) => errors / experimentBatch),
+            );
+        }
+    }, [results, n, trials, error, onResult]);
     if (error) return <div role="alert">{error}</div>;
     if (!shown || !results) {
-        return <TrialIntervals {...compareTrials(values, 0, n, limits)} df={df} />;
+        return <TrialIntervals values={values} {...compareTrials(values, 0, n, limits)} df={df} />;
     }
     const extra = results.methods[0].errors - results.methods[1].errors;
     return (
         <>
-            <TrialIntervals {...results} df={df} />
+            <TrialIntervals values={values} {...results} df={df} />
             {extra === 0 ? (
                 <LessonText name="trial-equal-counts" className="mt-4 text-sm text-ink-2">
                     Both cutoffs produced the same number of false positives.
@@ -269,28 +323,43 @@ function TrialControls({ state, update, onReset }: StudentProps & { onReset: () 
 function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
     const stats = useStats();
     const { students, seed, trials } = props.state;
-    const [revealed, setRevealed] = useState<ReadonlySet<number>>(() => new Set());
-    const reveal = useCallback((n: number) => {
-        setRevealed((previous) => (previous.has(n) ? previous : new Set(previous).add(n)));
+    const [simulated, setSimulated] = useState<ResultsBySize>(() => new Map());
+    const [resetCount, setResetCount] = useState(0);
+    const record = useCallback((n: number, rates: number[]) => {
+        setSimulated((previous) => new Map(previous).set(n, rates));
     }, []);
-    const showAll = useCallback(() => setRevealed(new Set(trialSizes)), []);
+    const run = useCallback(
+        (n: number) => {
+            setSimulated((previous) => {
+                const next = new Map(previous);
+                next.delete(n);
+                return next;
+            });
+            props.update({ students: n, trials: experimentBatch, seed: (seed + 1) >>> 0 });
+        },
+        [props.update, seed],
+    );
+    const reset = () => {
+        setSimulated(new Map());
+        setResetCount((count) => count + 1);
+    };
     return (
         <Prose
             text={text}
             wide
             slots={{
                 studentsPerGroup: students / 2,
-                trialControls: <TrialControls {...props} onReset={() => setRevealed(new Set())} />,
+                trialControls: <TrialControls key={seed} {...props} onReset={reset} />,
                 trialResults: stats && (
                     <>
-                        <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} onResult={reveal} />
+                        <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} onResult={record} />
                         <TrialErrorRates
                             stats={stats}
                             students={students}
-                            active={trials > 0}
-                            revealed={revealed}
-                            update={props.update}
-                            showAll={showAll}
+                            key={resetCount}
+                            simulated={simulated}
+                            run={run}
+                            pending={trials === experimentBatch && !simulated.has(students)}
                         />
                     </>
                 ),

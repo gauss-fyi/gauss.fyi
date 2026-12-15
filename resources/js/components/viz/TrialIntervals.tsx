@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { VISIBLE_TRIALS, type compareTrials } from '@/lib/studentT';
+import { useEffect, useRef, useState } from 'react';
+import { trialAt, type compareTrials } from '@/lib/studentT';
 
 const fixed = (value: number) =>
     (Math.abs(value) < 0.05 && value !== 0 ? value.toPrecision(2) : value.toFixed(1)).replace('-', '−');
-type Props = ReturnType<typeof compareTrials> & { df: number };
+type Props = ReturnType<typeof compareTrials> & { df: number; values: Float64Array };
 const names = ['Normal', 'Student’s t'];
 
 function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>) {
@@ -18,7 +18,7 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
             <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <strong className="text-base text-ink sm:text-lg">False positives</strong>
                 <span className="text-xs text-ink-2 tabular-nums">
-                    {count.toLocaleString('en-US')} {count === 1 ? 'trial' : 'trials'} · True difference = 0
+                    {count.toLocaleString('en-US')} {count === 1 ? 'experiment' : 'experiments'} · True difference = 0
                 </span>
             </div>
             <div className="relative isolate mt-4 pt-6">
@@ -49,7 +49,7 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
                             aria-label={
                                 count
                                     ? `${names[i]} false positives: ${rates[i].toFixed(2)}% against a 5% target`
-                                    : `${names[i]} false positives: no trials yet`
+                                    : `${names[i]} false positives: no experiments yet`
                             }
                         >
                             <div
@@ -79,47 +79,175 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
     );
 }
 
-export function TrialIntervals({ methods, span, count, df }: Props) {
+type Trial = ReturnType<typeof trialAt>;
+const decision = (rejects: boolean) => (rejects ? 'Reject H₀' : 'Do not reject H₀');
+const decimal = (value: number) => value.toFixed(3).replace('-', '−');
+
+function TrialDetails({ trial, close }: { trial: Trial; close: () => void }) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    useEffect(() => {
+        const element = dialog.current!;
+        element.showModal();
+        return () => element.close();
+    }, []);
+    return (
+        <dialog
+            ref={dialog}
+            aria-labelledby="trial-heading"
+            closedby="any"
+            onCancel={close}
+            onClose={close}
+            className="m-auto max-h-[90dvh] w-[min(30rem,94vw)] overflow-y-auto rounded-2xl border border-rule bg-card p-4 text-sm text-ink shadow-xl backdrop:bg-black/20 sm:p-5"
+        >
+            <div className="flex items-center justify-between">
+                <h3 id="trial-heading" className="text-lg font-bold">
+                    Trial #{trial.number.toLocaleString('en-US')}
+                </h3>
+                <button
+                    type="button"
+                    aria-label="Close"
+                    onClick={close}
+                    className="size-9 rounded-full text-2xl hover:bg-paper-2"
+                >
+                    ×
+                </button>
+            </div>
+            <div className="mb-3 text-ink-2">
+                {(trial.n / 2).toLocaleString('en-US')} students per group · True difference = 0
+            </div>
+            <table className="w-full text-right tabular-nums">
+                <thead>
+                    <tr className="border-b border-rule">
+                        <th scope="col" className="py-1 text-left">
+                            Curriculum
+                        </th>
+                        <th scope="col">Mean</th>
+                        <th scope="col">Sample SD</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row" className="pt-1 text-left font-normal">
+                            New
+                        </th>
+                        <td>{decimal(trial.newMean)}</td>
+                        <td>{decimal(trial.newSd)}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" className="text-left font-normal">
+                            Existing
+                        </th>
+                        <td>{decimal(trial.existingMean)}</td>
+                        <td>{decimal(trial.existingSd)}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <dl className="my-4 grid grid-cols-[1fr_auto] gap-1 rounded-xl bg-paper-2 p-3 tabular-nums">
+                <dt>Mean difference (new − existing)</dt>
+                <dd className="text-right font-semibold">{decimal(trial.mean)}</dd>
+                <dt>Standard error</dt>
+                <dd className="text-right">{decimal(trial.standardError)}</dd>
+                <dt>Test statistic</dt>
+                <dd className="text-right">{decimal(trial.statistic)}</dd>
+                <dt>Degrees of freedom</dt>
+                <dd className="text-right">{(trial.n - 2).toLocaleString('en-US')}</dd>
+            </dl>
+            {trial.intervals.map(({ cutoff, half, rejects }, i) => (
+                <div key={names[i]} className="mt-3 border-t border-rule pt-2">
+                    <div className="flex flex-wrap justify-between gap-x-2 font-semibold">
+                        <span>
+                            {names[i]} · ±{decimal(cutoff)} SE
+                        </span>
+                        <span className={rejects ? 'text-red' : ''}>{decision(rejects)}</span>
+                    </div>
+                    <div className="text-ink-2 tabular-nums">
+                        95% CI from {decimal(trial.mean - half)} to {decimal(trial.mean + half)}
+                    </div>
+                </div>
+            ))}
+        </dialog>
+    );
+}
+
+const rowHeight = 32;
+const visible = 4;
+const columns = 'grid grid-cols-[4rem_minmax(0,1fr)_6.25rem] items-center gap-x-1';
+
+export function TrialIntervals({ methods, span, count, df, values }: Props) {
     const [selected, setSelected] = useState<number>();
-    const rows = methods[0].intervals;
-    const active = rows.find((row) => row.number === selected) ?? rows[rows.length - 1];
-    const columns = 'grid grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-x-3';
-    const position = (value: number) => Math.max(0, Math.min(100, 50 + (50 * value) / span));
+    const [details, setDetails] = useState<Trial>();
+    const panels = useRef<(HTMLDivElement | null)[]>([]);
+    const [scroll, setScroll] = useState(0);
+    // Keep the scroll track within browser height limits at a million experiments.
+    const stride = count > 500_000 ? rowHeight / 2 : rowHeight;
+    const first = Math.min(Math.floor(scroll / stride), Math.max(0, count - visible));
+    const start = Math.max(0, first - 1);
+    const end = Math.min(count, first + visible + 2);
+    const rows = Array.from({ length: end - start }, (_, i) => trialAt(values, count - start - i, df + 2, methods));
+    const position = (value: number) => 50 + (50 * value) / span;
+    const active = rows.some((r) => r.number === selected) ? selected : count - first;
     return (
         <div className="@container min-w-0">
             <div className="grid gap-y-5 @xl:grid-cols-2 @xl:divide-x @xl:divide-rule">
-                {methods.map((method, index) => {
-                    const { cutoff, intervals } = method;
-                    return (
-                        <div key={index} className="min-w-0 @xl:first:pr-4 @xl:last:pl-4">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                                <strong className="text-base text-ink sm:text-lg">{names[index]}</strong>
-                                <span className="font-mono text-xs text-ink-2">±{cutoff.toFixed(3)} SE</span>
-                            </div>
-                            <div className="mb-3 flex justify-between text-xs text-ink-2">
-                                <span>{index === 0 ? 'z cutoff' : `t cutoff · ${df} df`}</span>
-                                <span>True difference = 0</span>
-                            </div>
-                            <div className="relative" style={{ height: `${VISIBLE_TRIALS * 1.75}rem` }}>
+                {methods.map((method, index) => (
+                    <div key={names[index]} className="min-w-0 @xl:first:pr-4 @xl:last:pl-4">
+                        <div className="flex flex-wrap items-baseline justify-between gap-1">
+                            <strong className="text-base text-ink sm:text-lg">{names[index]}</strong>
+                            <span className="font-mono text-xs text-ink-2">±{method.cutoff.toFixed(3)} SE</span>
+                        </div>
+                        <div className="mb-3 flex justify-between text-xs text-ink-2">
+                            <span>{index === 0 ? 'z cutoff' : `t cutoff · ${df} df`}</span>
+                            <span>True difference = 0</span>
+                        </div>
+                        <div className={`${columns} mb-1 text-xs font-semibold text-ink-2`}>
+                            <span>Trial #</span>
+                            <span className="text-center">95% CI</span>
+                            <span className="text-right">Decision</span>
+                        </div>
+                        <div
+                            ref={(element) => {
+                                panels.current[index] = element;
+                            }}
+                            role="region"
+                            aria-label={`${names[index]} trial history`}
+                            tabIndex={0}
+                            className="relative overflow-y-auto [overflow-anchor:none] [scrollbar-width:thin]"
+                            style={{ height: visible * rowHeight }}
+                            onScroll={(event) => {
+                                const top = Math.max(0, event.currentTarget.scrollTop);
+                                const other = panels.current[1 - index];
+                                if (other && other.scrollTop !== top) other.scrollTop = top;
+                                setScroll(top);
+                            }}
+                        >
+                            <div
+                                className="relative overflow-clip"
+                                style={{ height: visible * rowHeight + Math.max(0, count - visible) * stride }}
+                            >
                                 <div aria-hidden="true" className={`${columns} pointer-events-none absolute inset-0`}>
-                                    <span className="ml-[50%] h-full border-l-2 border-dashed border-ink-3" />
+                                    <span className="col-start-2 ml-[50%] h-full border-l-2 border-dashed border-ink-3" />
                                 </div>
-                                {intervals
-                                    .slice()
-                                    .reverse()
-                                    .map(({ number, mean, half, rejects }, i) => (
+                                {rows.map((trial, i) => {
+                                    const { number, mean } = trial;
+                                    const { half, rejects } = trial.intervals[index];
+                                    return (
                                         <button
                                             type="button"
                                             key={number}
-                                            title={`Trial ${number} · 95% CI ${fixed(mean - half)} to ${fixed(mean + half)}`}
-                                            aria-label={`Trial ${number}, ${names[index]}, 95% CI ${fixed(mean - half)} to ${fixed(mean + half)} points, ${rejects ? 'Reject H₀' : 'Do not reject H₀'}`}
-                                            aria-pressed={number === active.number}
+                                            aria-label={`Trial ${number}, ${names[index]}, 95% CI ${decimal(mean - half)} to ${decimal(mean + half)} points, ${decision(rejects)}`}
+                                            aria-haspopup="dialog"
                                             onPointerEnter={() => setSelected(number)}
                                             onFocus={() => setSelected(number)}
-                                            onClick={() => setSelected(number)}
-                                            style={{ transform: `translateY(${i * 100}%)` }}
-                                            className={`${columns} absolute inset-x-0 top-0 h-7 w-full cursor-pointer rounded-sm motion-safe:transition-transform motion-safe:duration-150 aria-pressed:bg-ink/10 ${rejects ? 'text-red' : 'text-series-1'}`}
+                                            onClick={() => setDetails(trial)}
+                                            style={{
+                                                top: first * stride + (start + i - first) * rowHeight,
+                                                height: rowHeight,
+                                            }}
+                                            className={`${columns} absolute inset-x-0 w-full cursor-pointer rounded-sm text-xs focus-visible:-outline-offset-2 ${number === active ? 'bg-ink/10' : ''} ${rejects ? 'text-red' : 'text-series-1'}`}
                                         >
+                                            <span className="text-left text-ink-2 tabular-nums">
+                                                {number.toLocaleString('en-US')}
+                                            </span>
                                             <span className="relative mx-1 h-full">
                                                 <span
                                                     className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-current"
@@ -128,40 +256,36 @@ export function TrialIntervals({ methods, span, count, df }: Props) {
                                                         right: `${100 - position(mean + half)}%`,
                                                     }}
                                                 />
-                                                {mean - half < -span && (
-                                                    <span className="absolute left-0 top-1/2 size-2 -translate-y-1/2 rotate-45 border-b-2 border-l-2" />
-                                                )}
-                                                {mean + half > span && (
-                                                    <span className="absolute right-0 top-1/2 size-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2" />
-                                                )}
                                                 <span
                                                     className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"
                                                     style={{ left: `${position(mean)}%` }}
                                                 />
                                             </span>
                                             <span
-                                                className={`text-right text-xs whitespace-nowrap ${rejects ? 'font-semibold' : 'text-ink'}`}
+                                                className={`text-right whitespace-nowrap ${rejects ? 'font-semibold' : 'text-ink'}`}
                                             >
-                                                {rejects ? 'Reject H₀' : 'Do not reject H₀'}
+                                                {decision(rejects)}
                                             </span>
                                         </button>
-                                    ))}
+                                    );
+                                })}
                             </div>
-                            <div className={columns}>
-                                <div className="mx-1 text-center text-xs text-ink-2">
-                                    <div className="relative flex justify-between pt-1 font-mono">
-                                        <span>−{fixed(span)}</span>
-                                        <span className="absolute left-1/2 -translate-x-1/2 font-bold text-ink">0</span>
-                                        <span>+{fixed(span)}</span>
-                                    </div>
-                                    <div className="mt-1">Mean difference (points)</div>
+                        </div>
+                        <div className={columns}>
+                            <div className="col-start-2 mx-1 text-center text-xs text-ink-2">
+                                <div className="flex justify-between pt-1 font-mono">
+                                    <span>−{fixed(span)}</span>
+                                    <span>0</span>
+                                    <span>+{fixed(span)}</span>
                                 </div>
                             </div>
                         </div>
-                    );
-                })}
+                        <div className="mt-1 text-center text-xs text-ink-2">Mean difference (points)</div>
+                    </div>
+                ))}
             </div>
             <FalsePositiveRates methods={methods} count={count} />
+            {details && <TrialDetails trial={details} close={() => setDetails(undefined)} />}
         </div>
     );
 }
