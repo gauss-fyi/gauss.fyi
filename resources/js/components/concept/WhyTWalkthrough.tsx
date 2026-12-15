@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Derivation } from '@/components/math/Derivation';
@@ -29,7 +29,7 @@ const row = 'flex flex-wrap items-center justify-center gap-3';
 const pct = (fraction: number) => (100 * fraction).toFixed(1) + '%';
 const fixed = (v: number) => v.toFixed(3);
 
-function SamplingControls({ state, update }: StudentProps) {
+function SamplingControls({ state, update, onReset }: StudentProps & { onReset?: () => void }) {
     const { step } = state;
     const trial = step === 0;
     const limit = trial ? MAX_TRIALS : MAX_SAMPLES;
@@ -64,7 +64,7 @@ function SamplingControls({ state, update }: StudentProps) {
                     disabled={count === limit}
                     onClick={() => (reduced ? change(limit) : setPlaying(!playing))}
                 >
-                    {reduced ? 'Show all' : playing ? 'Pause' : 'Play'}
+                    {reduced ? (trial ? 'Run 1,000,000 trials' : 'Show all') : playing ? 'Pause' : 'Play'}
                 </button>
             )}
             {(single ? [1] : trial ? [1, 10, 100, 1000, 10000, 100000] : [1, 100, 1000, 10000]).map((amount) => (
@@ -78,7 +78,14 @@ function SamplingControls({ state, update }: StudentProps) {
                     {single ? 'Next sample' : amount === 1 ? `Add 1 ${unit}` : `Add ${amount.toLocaleString('en-US')}`}
                 </button>
             ))}
-            <button type="button" className="btn btn-sm" onClick={() => change(trial ? studentDefaults.trials : 1)}>
+            <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                    change(trial ? studentDefaults.trials : 1);
+                    onReset?.();
+                }}
+            >
                 Reset
             </button>
             <span className="font-mono text-sm">
@@ -88,16 +95,43 @@ function SamplingControls({ state, update }: StudentProps) {
     );
 }
 
-const trialSizes = [4, 10, 20, 50, 100, 500, 1000, 10000];
+const trialPresets = [4, 6, 8, 10, 20, 30, 50, 100];
+const trialSizes = [...trialPresets, 500, 1000, 10000];
 
-const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { stats: Stats; students: number }) {
+const TrialErrorRates = memo(function TrialErrorRates({
+    stats,
+    students,
+    active,
+    revealed,
+    update,
+    showAll,
+}: {
+    stats: Stats;
+    students: number;
+    active: boolean;
+    revealed: ReadonlySet<number>;
+    update: StudentProps['update'];
+    showAll: () => void;
+}) {
     return (
-        <table className="mt-2 w-full max-w-2xl text-right text-xs tabular-nums sm:text-sm">
+        <table className="mt-2 w-full max-w-2xl text-right text-[11px] tabular-nums min-[375px]:text-xs sm:text-sm">
             <caption className="pb-3 text-left">
-                <strong className="block text-base text-ink">Difference of means, equal groups</strong>
-                Theoretical Type I error rates for a two-sided test at α = 0.05. We assume independent, normally
-                distributed scores with the same mean and variance in both groups. Both methods estimate the standard
-                error from the sample.
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <LessonText name="trial-rates-title" as="h3" className="text-base font-bold text-ink">
+                        How often we make mistakes for different sample sizes
+                    </LessonText>
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={trialSizes.every((n) => revealed.has(n))}
+                        onClick={showAll}
+                    >
+                        Show all
+                    </button>
+                </div>
+                <LessonText name="trial-rates-intro" className="text-sm">
+                    The below table quantifies precisely how often we would make a mistake in the above experiment.
+                </LessonText>
             </caption>
             <thead className="text-ink">
                 <tr>
@@ -109,6 +143,9 @@ const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { sta
                     </th>
                     <th colSpan={2} scope="colgroup" className="border-b border-rule py-1 text-center">
                         Make wrong inference
+                    </th>
+                    <th rowSpan={2} scope="col" className="text-center">
+                        Trial
                     </th>
                 </tr>
                 <tr>
@@ -124,7 +161,9 @@ const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { sta
                 {trialSizes.map((n) => {
                     const df = n - 2;
                     // Under the null the statistic follows t for both cutoffs because both use the pooled sample SD.
-                    const rates = cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1]);
+                    const rates = revealed.has(n)
+                        ? cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1])
+                        : null;
                     return (
                         <tr
                             key={n}
@@ -134,8 +173,22 @@ const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { sta
                                 {n.toLocaleString('en-US')}
                             </th>
                             <td className="px-1">{(n / 2).toLocaleString('en-US')}</td>
-                            <td className="px-1 text-center">{(100 * rates[0]).toFixed(3)}%</td>
-                            <td className="pl-1 text-center">{(100 * rates[1]).toFixed(3)}%</td>
+                            {[0, 1].map((i) => (
+                                <td key={i} className="w-[23%] text-center">
+                                    {rates ? (100 * rates[i]).toFixed(3) + '%' : '—'}
+                                </td>
+                            ))}
+                            <td className="py-1 text-center">
+                                <button
+                                    type="button"
+                                    className="rounded-full border-2 border-rule bg-card px-2 py-1 font-semibold text-ink hover:border-ink-3 disabled:opacity-50"
+                                    disabled={students === n && active}
+                                    aria-label={`Run trial with ${n.toLocaleString('en-US')} students`}
+                                    onClick={() => update({ students: n, trials: 1 })}
+                                >
+                                    Run
+                                </button>
+                            </td>
                         </tr>
                     );
                 })}
@@ -144,9 +197,19 @@ const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { sta
     );
 });
 
-function TrialResults({ state, stats }: { state: StudentProps['state']; stats: Stats }) {
+function TrialResults({
+    state,
+    stats,
+    onResult,
+}: {
+    state: StudentProps['state'];
+    stats: Stats;
+    onResult: (n: number) => void;
+}) {
     const { students: n, seed, trials } = state;
-    const target = trials === 0 ? 0 : Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
+    // Avoid precomputing millions of scores for a single large experiment.
+    const target =
+        trials === 0 || n > 100 ? trials : Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
     const { values, received, error } = useDraws({ kind: 'score-stats', sampleSize: n / 2 }, 2 * target, seed);
     const df = n - 2;
     const limits = useMemo(() => cutoffs(stats, df), [stats, df]);
@@ -155,6 +218,10 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     useEffect(() => {
         setResults((previous) => (shown ? compareTrials(values, shown, n, limits, previous) : undefined));
     }, [values, shown, n, limits]);
+    const hasResult = shown > 0 && !!results && !error;
+    useEffect(() => {
+        if (hasResult) onResult(n);
+    }, [hasResult, n, onResult]);
     if (error) return <div role="alert">{error}</div>;
     if (!shown || !results) {
         return <TrialIntervals {...compareTrials(values, 0, n, limits)} df={df} />;
@@ -178,7 +245,7 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
     );
 }
 
-function TrialControls({ state, update }: StudentProps) {
+function TrialControls({ state, update, onReset }: StudentProps & { onReset: () => void }) {
     const { students } = state;
     return (
         <div className="flex min-w-0 flex-col gap-5">
@@ -186,32 +253,45 @@ function TrialControls({ state, update }: StudentProps) {
                 <NumberControl
                     label="Students per experiment"
                     {...TRIAL_SIZE}
+                    log
                     value={students}
                     onChange={(value) => {
                         if (value !== students) update({ students: value, trials: studentDefaults.trials });
                     }}
-                    presets={[4, 6, 8, 10, 20, 30, 50, 100]}
+                    presets={trialPresets}
                 />
             </div>
-            <SamplingControls key={students} state={state} update={update} />
+            <SamplingControls key={students} state={state} update={update} onReset={onReset} />
         </div>
     );
 }
 
 function SchoolTrial({ text, ...props }: StudentProps & { text: string }) {
     const stats = useStats();
-    const { students, seed } = props.state;
+    const { students, seed, trials } = props.state;
+    const [revealed, setRevealed] = useState<ReadonlySet<number>>(() => new Set());
+    const reveal = useCallback((n: number) => {
+        setRevealed((previous) => (previous.has(n) ? previous : new Set(previous).add(n)));
+    }, []);
+    const showAll = useCallback(() => setRevealed(new Set(trialSizes)), []);
     return (
         <Prose
             text={text}
             wide
             slots={{
                 studentsPerGroup: students / 2,
-                trialControls: <TrialControls {...props} />,
+                trialControls: <TrialControls {...props} onReset={() => setRevealed(new Set())} />,
                 trialResults: stats && (
                     <>
-                        <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} />
-                        <TrialErrorRates stats={stats} students={students} />
+                        <TrialResults key={`${students}:${seed}`} stats={stats} state={props.state} onResult={reveal} />
+                        <TrialErrorRates
+                            stats={stats}
+                            students={students}
+                            active={trials > 0}
+                            revealed={revealed}
+                            update={props.update}
+                            showAll={showAll}
+                        />
                     </>
                 ),
                 degreesOfFreedom: `${students} − 2 = ${students - 2}`,

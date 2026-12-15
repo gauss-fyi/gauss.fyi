@@ -3,7 +3,7 @@ import { snap } from './normalCurve';
 export const DF = { min: 1, max: 200, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
-export const TRIAL_SIZE = { ...SAMPLE_SIZE, min: 4, step: 2 };
+export const TRIAL_SIZE = { min: 4, max: 10_000, step: 2 };
 export const MAX_SAMPLES = 50_000;
 export const MAX_TRIALS = 1_000_000;
 

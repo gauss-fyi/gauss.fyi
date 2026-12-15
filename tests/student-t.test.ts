@@ -42,6 +42,9 @@ test('shared trials keep their parameters and old links still open sampling erro
     const state = { ...studentDefaults, trials: 101 };
     expect(parseStudentState({ ...state, trialSd: 3.5, reduction: 8 }, true)).toEqual(state);
     expect(parseStudentState({ students: 2 }, true)).toMatchObject({ students: 4 });
+    for (const students of [500, 1000, 10_000]) {
+        expect(parseStudentState({ students, trials: 1 }, true)).toMatchObject({ students, trials: 1 });
+    }
     expect(parseStudentState({ step: 0 }, true).step).toBe(1);
     expect(parseStudentState(undefined, true).step).toBe(0);
 });

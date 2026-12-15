@@ -385,6 +385,16 @@
     "t-distribution/formula": [],
     "why-t/sampling-error": [
         {
+            "key": "inline-trial-rates-title",
+            "kind": "Heading",
+            "body": "How often we make mistakes for different sample sizes"
+        },
+        {
+            "key": "inline-trial-rates-intro",
+            "kind": "Text",
+            "body": "The below table quantifies precisely how often we would make a mistake in the above experiment."
+        },
+        {
             "key": "inline-trial-equal-counts",
             "kind": "Text",
             "body": "Both cutoffs produced the same number of false positives."

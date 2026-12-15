@@ -26,8 +26,11 @@ export function NumberControl(props: Props) {
     const id = useId();
 
     const toPosition = (v: number) => (log ? Math.round((LOG_STOPS * Math.log10(v / min)) / Math.log10(max / min)) : v);
-    const fromPosition = (position: number) =>
-        log ? clamp(Math.round(roundTwo(min * (max / min) ** (position / LOG_STOPS))), min, max) : position;
+    const fromPosition = (position: number) => {
+        if (!log) return position;
+        const raw = roundTwo(min * (max / min) ** (position / LOG_STOPS));
+        return min + Math.round((raw - min) / step) * step;
+    };
     const set = (v: number) => onChange(clamp(v, min, max));
     const iconButton =
         'grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card font-mono text-base leading-none text-ink disabled:cursor-not-allowed disabled:opacity-40';
@@ -49,6 +52,18 @@ export function NumberControl(props: Props) {
                     value={toPosition(value)}
                     aria-valuetext={format(value)}
                     onChange={(event) => set(fromPosition(Number(event.target.value)))}
+                    onKeyDown={(event) => {
+                        // Adjacent log positions may round to the same count. Step in actual units instead.
+                        if (!log || props.step === undefined) return;
+                        const { key } = event;
+                        if (key === 'ArrowRight' || key === 'ArrowUp') {
+                            event.preventDefault();
+                            set(value + step);
+                        } else if (key === 'ArrowLeft' || key === 'ArrowDown') {
+                            event.preventDefault();
+                            set(value - step);
+                        }
+                    }}
                     className={`w-24 min-w-12 shrink max-lg:h-7 sm:w-32 ${stepper ? 'max-[30rem]:col-span-full max-[30rem]:row-start-2 max-[30rem]:w-full' : ''}`}
                 />
                 {stepper && (
