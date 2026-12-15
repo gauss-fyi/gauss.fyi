@@ -175,13 +175,14 @@ const TrialErrorRates = memo(function TrialErrorRates({
                         : null;
                     const observed = simulated.get(n);
                     const size = n.toLocaleString('en-US');
+                    const show = () => setRevealed(new Set(revealed).add(n));
                     const showButton = (
                         <button
                             type="button"
                             className={tableAction}
                             disabled={revealed.has(n)}
                             aria-label={`Show theoretical results for ${size} students`}
-                            onClick={() => setRevealed(new Set(revealed).add(n))}
+                            onClick={show}
                         >
                             Show
                         </button>
@@ -192,7 +193,10 @@ const TrialErrorRates = memo(function TrialErrorRates({
                             className={tableAction}
                             disabled={pending}
                             aria-label={`Run 10,000 experiments with ${size} students`}
-                            onClick={() => run(n)}
+                            onClick={() => {
+                                show();
+                                run(n);
+                            }}
                         >
                             {pending && students === n ? '…' : 'Run'}
                         </button>
