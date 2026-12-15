@@ -224,8 +224,12 @@ export function TrialIntervals({ methods, span, count, df, values }: Props) {
                                 className="relative overflow-clip"
                                 style={{ height: visible * rowHeight + Math.max(0, count - visible) * stride }}
                             >
-                                <div aria-hidden="true" className={`${columns} pointer-events-none absolute inset-0`}>
-                                    <span className="col-start-2 ml-[50%] h-full border-l-2 border-dashed border-ink-3" />
+                                <div
+                                    aria-hidden="true"
+                                    className={`${columns} pointer-events-none sticky top-0`}
+                                    style={{ height: visible * rowHeight }}
+                                >
+                                    <span className="col-start-2 h-full justify-self-center border-l-2 border-dotted border-ink-2" />
                                 </div>
                                 {rows.map((trial, i) => {
                                     const { number, mean } = trial;
@@ -273,9 +277,9 @@ export function TrialIntervals({ methods, span, count, df, values }: Props) {
                         </div>
                         <div className={columns}>
                             <div className="col-start-2 mx-1 text-center text-xs text-ink-2">
-                                <div className="flex justify-between pt-1 font-mono">
+                                <div className="relative flex justify-between pt-1 font-mono text-[10px] @xs:text-xs">
                                     <span>−{fixed(span)}</span>
-                                    <span>0</span>
+                                    <span className="absolute left-1/2 -translate-x-1/2">0</span>
                                     <span>+{fixed(span)}</span>
                                 </div>
                             </div>
