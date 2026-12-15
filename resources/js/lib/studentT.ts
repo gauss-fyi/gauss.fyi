@@ -31,7 +31,7 @@ export interface StudentProps {
 
 export function parseStudentState(saved: unknown, inference: boolean, draft = false): StudentState {
     const state = { ...studentDefaults };
-    if (draft) state.statistic = 0;
+    if (draft) state.statistic = 2;
     if (!saved || typeof saved !== 'object') return state;
     const toggle = { min: 0, max: 1, step: 1 };
     const bounds = {
@@ -75,7 +75,10 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
         absError = 0,
         known = 0,
         plugIn = 0,
-        corrected = 0;
+        corrected = 0,
+        zAbove = 0,
+        tAboveNormal = 0,
+        tAboveCritical = 0;
     for (let i = 0; i < count; i++) {
         const v = rows[2 * i + 1];
         variance[i] = v;
@@ -86,6 +89,9 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
         if (Math.abs(z[i]) <= normalCut) known++;
         if (Math.abs(t[i]) <= normalCut) plugIn++;
         if (Math.abs(t[i]) <= tCut) corrected++;
+        if (z[i] > normalCut) zAbove++;
+        if (t[i] > normalCut) tAboveNormal++;
+        if (t[i] > tCut) tAboveCritical++;
     }
     return {
         variance,
@@ -96,24 +102,27 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
         known,
         plugIn,
         corrected,
+        zAbove,
+        tAboveNormal,
+        tAboveCritical,
     };
 }
 
-export const HEIGHT_MEAN = 173;
-export const HEIGHT_SD = 10;
+export const WHISKER_MEAN = 7;
+export const WHISKER_SD = 1;
 
-export function heightIntervals(
+export function whiskerIntervals(
     samples: ReturnType<typeof summarizeSamples>,
     n: number,
     cutoff: number,
     disagreements?: [number, number],
 ) {
-    const se = HEIGHT_SD / Math.sqrt(n);
+    const se = WHISKER_SD / Math.sqrt(n);
     const intervals = [];
     for (let i = samples.z.length - 1; i >= 0 && intervals.length < 8; i--) {
         const score = Math.abs(samples.t[i]);
         if (disagreements && (score <= disagreements[0] || score > disagreements[1])) continue;
-        const center = HEIGHT_MEAN + se * samples.z[i];
+        const center = WHISKER_MEAN + se * samples.z[i];
         const half = cutoff * se * Math.sqrt(samples.variance[i]);
         intervals.push({ number: i + 1, center, half, misses: score > cutoff });
     }

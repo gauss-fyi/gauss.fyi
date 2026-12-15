@@ -963,11 +963,11 @@ async fn the_step_pencil_and_page_editor_edit_one_document(app: Application) -> 
 }
 
 #[laravel::test(app = cms_app)]
-async fn height_lesson_keeps_each_simulation_in_its_editable_step(app: Application) {
+async fn whisker_lesson_keeps_each_simulation_in_its_editable_step(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     for (step, slots) in [
-        (1, json!(["sampleSize", "intervals"])),
-        (2, json!(["sampleSize", "trueSE", "scores"])),
+        (1, json!(["cat", "sampleSize", "scores"])),
+        (2, json!(["sampleSize", "trueSE", "intervals"])),
         (3, json!(["tails", "comparison"])),
     ] {
         let block: Value = app
@@ -978,7 +978,8 @@ async fn height_lesson_keeps_each_simulation_in_its_editable_step(app: Applicati
             .json();
         assert_eq!(block["slots"], slots);
         let body = block["body"].as_str().unwrap();
-        assert!(body.contains("173"));
+        assert!(body.contains("7 cm"));
+        assert!(!body.contains("173"));
         assert!(!body.contains("mean score"));
     }
 }

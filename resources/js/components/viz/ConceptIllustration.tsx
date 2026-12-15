@@ -1,3 +1,4 @@
+import { WhiskerCat } from './WhiskerCat';
 import { Critter } from './Critters';
 import { Sketch, sketch } from './rough';
 
@@ -598,7 +599,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'normal-curve': NormalCurve,
     't-distribution': StudentT,
     'why-t': WhyT,
-    'why-t-draft': WhyT,
+    'why-t-draft': WhiskerCat,
     'normal-distributions-in-nature': Bell,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,

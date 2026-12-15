@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react';
+import { WhiskerCat } from '@/components/viz/WhiskerCat';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
-import { SampleHistogram, CriticalAreas, HeightIntervals } from '@/components/viz/SamplingPlots';
+import { SampleHistogram, CriticalAreas, WhiskerIntervals } from '@/components/viz/SamplingPlots';
 import { useDraws } from '@/hooks/useSimulation';
 import { useStats } from '@/hooks/useStats';
 import { type Stats } from '@/lib/stats';
 import {
     SAMPLE_SIZE,
     MAX_SAMPLES,
-    HEIGHT_MEAN,
-    HEIGHT_SD,
+    WHISKER_MEAN,
+    WHISKER_SD,
     summarizeSamples,
-    heightIntervals,
+    whiskerIntervals,
     type StudentProps,
 } from '@/lib/studentT';
 import { SamplingControls, RandomizedTrial } from './WhyTWalkthrough';
@@ -37,24 +38,27 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
     const [filter, setFilter] = useState(false);
     const disagreements = summary.corrected - summary.plugIn;
     const limits: [number, number] | undefined = filter && disagreements > 0 ? [normalCut, tCut] : undefined;
-    const normal = heightIntervals(summary, n, normalCut, limits);
-    const student = step === 2 ? heightIntervals(summary, n, tCut, limits) : [];
-    const span = Math.ceil(
-        Math.max(
-            ((step === 2 ? 2 + 1.6 * tCut : 5.5) * HEIGHT_SD) / Math.sqrt(n),
-            ...[...normal, ...student].map((v) => Math.abs(v.center - HEIGHT_MEAN) + v.half),
-        ),
-    );
+    const normal = whiskerIntervals(summary, n, normalCut, limits);
+    const student = step === 2 ? whiskerIntervals(summary, n, tCut, limits) : [];
+    const span =
+        Math.ceil(
+            10 *
+                Math.max(
+                    ((step === 2 ? 2 + 1.6 * tCut : 5.5) * WHISKER_SD) / Math.sqrt(n),
+                    ...[...normal, ...student].map((v) => Math.abs(v.center - WHISKER_MEAN) + v.half),
+                ),
+        ) / 10;
     const series = estimated ? summary.t : summary.z;
     const inside = estimated ? summary.plugIn : summary.known;
+    const longer = estimated ? summary.tAboveNormal : summary.zAbove;
     const last = limits ? normal[0].number - 1 : shown - 1;
-    const mean = shown ? HEIGHT_MEAN + HEIGHT_SD * values[last * 2] : null;
-    const sd = estimated && shown ? HEIGHT_SD * Math.sqrt(summary.variance[last]) : HEIGHT_SD;
+    const mean = shown ? WHISKER_MEAN + WHISKER_SD * values[last * 2] : null;
+    const sd = estimated && shown ? WHISKER_SD * Math.sqrt(summary.variance[last]) : WHISKER_SD;
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <div className={row}>
                 <NumberControl
-                    label="Sample size (n)"
+                    label="Cats per sample"
                     {...SAMPLE_SIZE}
                     value={n}
                     presets={[2, 3, 5, 10, 25, 50, 100]}
@@ -64,7 +68,7 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                 />
             </div>
             <SamplingControls key={n} state={state} update={update} onReset={() => setFilter(false)} />
-            {step === 1 && (
+            {step === 0 && (
                 <Choices
                     label="What to plot"
                     options={[
@@ -78,7 +82,7 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
             )}
             {error ? (
                 <div role="alert">{error}</div>
-            ) : step !== 1 ? (
+            ) : step !== 0 ? (
                 <>
                     {step === 2 && (
                         <div className={row + ' text-sm'}>
@@ -99,22 +103,24 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                     )}
                     <div className="@container">
                         <div className={step === 2 ? 'grid gap-6 @xl:grid-cols-2' : undefined}>
-                            <HeightIntervals
+                            <WhiskerIntervals
                                 intervals={normal}
                                 span={span}
                                 cutoff={normalCut}
                                 method="Normal"
                                 count={shown}
                                 misses={shown - summary.plugIn}
+                                longer={summary.tAboveNormal}
                             />
                             {step === 2 && (
-                                <HeightIntervals
+                                <WhiskerIntervals
                                     intervals={student}
                                     span={span}
                                     cutoff={tCut}
                                     method="Student’s t"
                                     count={shown}
                                     misses={shown - summary.corrected}
+                                    longer={summary.tAboveCritical}
                                 />
                             )}
                         </div>
@@ -125,12 +131,18 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                             {mean === null ? '—' : number(mean) + ' cm'}
                         </span>
                         <span>
-                            Sample SD {shown ? number(HEIGHT_SD * Math.sqrt(summary.variance[last])) + ' cm' : '—'}
+                            Sample SD {shown ? number(WHISKER_SD * Math.sqrt(summary.variance[last])) + ' cm' : '—'}
                         </span>
                         <span>
                             Estimated SE{' '}
-                            {shown ? number(HEIGHT_SD * Math.sqrt(summary.variance[last] / n)) + ' cm' : '—'}
+                            {shown ? number(WHISKER_SD * Math.sqrt(summary.variance[last] / n)) + ' cm' : '—'}
                         </span>
+                        {step === 1 && (
+                            <>
+                                <span>z = {shown ? number(summary.z[last]) : '—'}</span>
+                                <span>t = {shown ? number(summary.t[last]) : '—'}</span>
+                            </>
+                        )}
                     </div>
                 </>
             ) : (
@@ -143,6 +155,16 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                         <span>
                             Outside <strong className="text-bias">{shown ? percent(1 - inside / shown) : '—'}</strong>
                         </span>
+                    </div>
+                    <div className="text-center text-sm tabular-nums">
+                        Falsely concluded “longer”{' '}
+                        <strong className="text-bias">{shown ? percent(longer / shown) : '—'}</strong>
+                        {shown > 0 && (
+                            <span className="text-ink-2">
+                                {' '}
+                                ({longer.toLocaleString('en-US')} of {shown.toLocaleString('en-US')})
+                            </span>
+                        )}
                     </div>
                     <SampleHistogram
                         scores={series}
@@ -225,15 +247,32 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
         {
             anchor: 'sample-means',
             label: 'Why use t?',
-            title: 'Why isn’t the normal distribution good enough?',
-            slots: { sampleSize: props.state.n, intervals: samples },
+            title: 'Are cats’ whiskers getting longer?',
+            slots: {
+                cat: (
+                    <svg
+                        role="img"
+                        aria-label="A cat with a whisker measuring 7 cm"
+                        viewBox="0 0 220 120"
+                        className="mx-auto mb-2 block w-44 sm:float-right sm:ml-5 sm:w-52"
+                    >
+                        <WhiskerCat />
+                    </svg>
+                ),
+                sampleSize: props.state.n,
+                scores: samples,
+            },
             figure: null,
         },
         {
             anchor: 'estimating-the-standard-error',
             label: 'The standard error',
-            title: 'How far is our sample mean from 173 cm?',
-            slots: { sampleSize: props.state.n, trueSE: number(HEIGHT_SD / Math.sqrt(props.state.n)), scores: samples },
+            title: 'How far is our sample mean from 7 cm?',
+            slots: {
+                sampleSize: props.state.n,
+                trueSE: number(WHISKER_SD / Math.sqrt(props.state.n)),
+                intervals: samples,
+            },
             figure: null,
         },
         {

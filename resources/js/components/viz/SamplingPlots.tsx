@@ -1,6 +1,6 @@
 import { area, line } from 'd3-shape';
 import { DistKind, type Stats } from '@/lib/stats';
-import { HEIGHT_MEAN, HEIGHT_SD, scoreBins, type heightIntervals } from '@/lib/studentT';
+import { WHISKER_MEAN, WHISKER_SD, scoreBins, type whiskerIntervals } from '@/lib/studentT';
 import { Axes, type Frame, frame, grid } from './chart';
 import { useWidth } from './useWidth';
 
@@ -41,12 +41,12 @@ interface HistogramProps {
 export function SampleHistogram({ scores, comparison, cutoff, n, means, estimated }: HistogramProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 260 : 308;
-    const se = HEIGHT_SD / Math.sqrt(n);
-    const divisions = means ? Math.max(4, Math.round((cutoff * se) / 2)) : 8;
+    const se = WHISKER_SD / Math.sqrt(n);
+    const divisions = means ? Math.max(4, Math.round((cutoff * se) / 0.2)) : 8;
     // Keep the score axis fixed when switching SD. Leave room on the mean axis
     // for the two lines to visibly converge as the sample size increases.
     const halfBins = means
-        ? Math.min(4 * divisions, Math.max(2 * divisions, Math.round((18 * divisions) / (cutoff * se))))
+        ? Math.min(4 * divisions, Math.max(2 * divisions, Math.round((1.8 * divisions) / (cutoff * se))))
         : 2 * divisions;
     const { bins, width: binWidth } = scoreBins(scores, cutoff, divisions, halfBins);
     const edge = halfBins * binWidth;
@@ -57,8 +57,8 @@ export function SampleHistogram({ scores, comparison, cutoff, n, means, estimate
     const top = Math.ceil(20 * Math.max(binWidth * 0.41, peak)) / 20;
     const f = frame(width, height, [-edge, edge], [0, top], { top: 30, left: 54, right: 20 });
     const tight = f.x(cutoff) - f.x(0) < 37;
-    const label = means ? 'Mean height (cm)' : estimated ? 't-score' : 'z-score';
-    const tick = (z: number) => String(+(means ? HEIGHT_MEAN + z * se : z).toFixed(means ? 1 : 2));
+    const label = means ? 'Mean whisker length (cm)' : estimated ? 't-score' : 'z-score';
+    const tick = (z: number) => String(+(means ? WHISKER_MEAN + z * se : z).toFixed(2));
     const normal = line<number>()
         .x((z) => f.x(z))
         .y((z) => f.y((binWidth * Math.exp((-z * z) / 2)) / Math.sqrt(2 * Math.PI)));
@@ -188,19 +188,20 @@ export function CriticalAreas({ stats, df, normalCut, tCut, corrected }: Critica
     );
 }
 
-interface HeightPlotProps {
-    intervals: ReturnType<typeof heightIntervals>;
+interface WhiskerPlotProps {
+    intervals: ReturnType<typeof whiskerIntervals>;
     span: number;
     cutoff: number;
     method: string;
     count: number;
     misses: number;
+    longer: number;
 }
 
-export function HeightIntervals({ intervals, span, cutoff, method, count, misses }: HeightPlotProps) {
+export function WhiskerIntervals({ intervals, span, cutoff, method, count, misses, longer }: WhiskerPlotProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = 258;
-    const f = frame(width, height, [HEIGHT_MEAN - span, HEIGHT_MEAN + span], [0, 8], {
+    const f = frame(width, height, [WHISKER_MEAN - span, WHISKER_MEAN + span], [0, 8], {
         left: 49,
         right: 22,
         top: 25,
@@ -218,7 +219,12 @@ export function HeightIntervals({ intervals, span, cutoff, method, count, misses
                 <svg
                     role="img"
                     aria-label={
-                        method + ' confidence intervals for mean height. ' + misses + ' of ' + count + ' miss 173 cm.'
+                        method +
+                        ' confidence intervals for mean whisker length. ' +
+                        misses +
+                        ' of ' +
+                        count +
+                        ' miss 7 cm.'
                     }
                     width={width}
                     height={height}
@@ -227,8 +233,8 @@ export function HeightIntervals({ intervals, span, cutoff, method, count, misses
                     <text x={f.left - 10} y={15} textAnchor="end" className="fill-ink-2 font-mono text-xs">
                         #
                     </text>
-                    <text x={f.x(HEIGHT_MEAN)} y={15} textAnchor="middle" className="fill-ink font-mono text-xs">
-                        173 cm
+                    <text x={f.x(WHISKER_MEAN)} y={15} textAnchor="middle" className="fill-ink font-mono text-xs">
+                        7 cm
                     </text>
                     {Array.from({ length: 8 }, (_, i) => (
                         <line
@@ -241,8 +247,8 @@ export function HeightIntervals({ intervals, span, cutoff, method, count, misses
                         />
                     ))}
                     <line
-                        x1={f.x(HEIGHT_MEAN)}
-                        x2={f.x(HEIGHT_MEAN)}
+                        x1={f.x(WHISKER_MEAN)}
+                        x2={f.x(WHISKER_MEAN)}
                         y1={f.top}
                         y2={f.bottom}
                         className="stroke-ink"
@@ -281,12 +287,12 @@ export function HeightIntervals({ intervals, span, cutoff, method, count, misses
                     {[-span, 0, span].map((x) => (
                         <text
                             key={x}
-                            x={f.x(HEIGHT_MEAN + x)}
+                            x={f.x(WHISKER_MEAN + x)}
                             y={height - 7}
                             textAnchor="middle"
                             className="fill-ink-2 font-mono text-xs"
                         >
-                            {HEIGHT_MEAN + x}
+                            {+(WHISKER_MEAN + x).toFixed(1)}
                         </text>
                     ))}
                 </svg>
@@ -297,6 +303,10 @@ export function HeightIntervals({ intervals, span, cutoff, method, count, misses
                     {misses.toLocaleString('en-US')} of {count.toLocaleString('en-US')}{' '}
                     <strong className="ml-1 text-bias">{rate}</strong>
                 </span>
+            </div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-sm tabular-nums">
+                <span>Falsely concluded “longer”</span>
+                <strong>{count ? ((100 * longer) / count).toFixed(2) + '%' : '—'}</strong>
             </div>
             <div className="text-center text-xs tabular-nums">
                 {latest ? 'Sample #' + latest.number + ' · ' : ''}95% CI{' '}
