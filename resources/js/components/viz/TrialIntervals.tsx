@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { VISIBLE_TRIALS, type compareTrials } from '@/lib/studentT';
+import { SCORE_MEAN, VISIBLE_TRIALS, type compareTrials } from '@/lib/studentT';
 
 const fixed = (value: number) =>
     (Math.abs(value) < 0.05 && value !== 0 ? value.toPrecision(2) : value.toFixed(1)).replace('-', '−');
@@ -18,7 +18,7 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
             <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <strong className="text-base text-ink sm:text-lg">False positives</strong>
                 <span className="text-xs text-ink-2 tabular-nums">
-                    {count.toLocaleString('en-US')} {count === 1 ? 'trial' : 'trials'} · Equal population means
+                    {count.toLocaleString('en-US')} {count === 1 ? 'trial' : 'trials'} · True mean difference = 0
                 </span>
             </div>
             <div className="relative isolate mt-4 pt-6">
@@ -83,104 +83,83 @@ export function TrialIntervals({ methods, span, count, df }: Props) {
     const [selected, setSelected] = useState<number>();
     const rows = methods[0].intervals;
     const active = rows.find((row) => row.number === selected) ?? rows[rows.length - 1];
+    const columns = 'grid grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-x-3';
     const position = (value: number) => Math.max(0, Math.min(100, 50 + (50 * value) / span));
     return (
-        <div className="min-w-0">
-            <div className="grid grid-cols-2 divide-x divide-rule">
+        <div className="@container min-w-0">
+            <div className="grid gap-y-5 @xl:grid-cols-2 @xl:divide-x @xl:divide-rule">
                 {methods.map((method, index) => {
                     const { cutoff, intervals } = method;
                     return (
-                        <div
-                            key={index}
-                            className="row-span-3 grid min-w-0 grid-rows-subgrid first:pr-2 last:pl-2 sm:first:pr-5 sm:last:pl-5"
-                        >
+                        <div key={index} className="min-w-0 @xl:first:pr-4 @xl:last:pl-4">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                                 <strong className="text-base text-ink sm:text-lg">{names[index]}</strong>
                                 <span className="font-mono text-xs text-ink-2">±{cutoff.toFixed(3)} SE</span>
                             </div>
-                            <div className="mb-2 text-xs text-ink-2">
-                                {index === 0 ? 'z cutoff' : `t cutoff · ${df} df`}
+                            <div className="mb-3 flex justify-between text-xs text-ink-2">
+                                <span>{index === 0 ? 'z cutoff' : `t cutoff · ${df} df`}</span>
+                                <span>True mean = {SCORE_MEAN}</span>
                             </div>
-                            <div className="mx-1 mt-4">
-                                <div className="relative">
-                                    <div className="pointer-events-none absolute inset-y-0 left-1/2 border-l-2 border-dashed border-ink-3" />
-                                    <div className="relative" style={{ height: `${VISIBLE_TRIALS * 1.5}rem` }}>
-                                        {intervals
-                                            .slice()
-                                            .reverse()
-                                            .map(({ number, mean, half, rejects }, i) => (
-                                                <button
-                                                    type="button"
-                                                    key={number}
-                                                    aria-label={`Trial ${number}, ${names[index]}, ${fixed(mean - half)} to ${fixed(mean + half)} points, ${rejects ? 'incorrect' : 'correct'} decision`}
-                                                    aria-pressed={number === active.number}
-                                                    onPointerEnter={() => setSelected(number)}
-                                                    onFocus={() => setSelected(number)}
-                                                    onClick={() => setSelected(number)}
-                                                    style={{ transform: `translateY(${i * 100}%)` }}
-                                                    className={`absolute inset-x-0 top-0 h-6 w-full cursor-pointer rounded-sm motion-safe:transition-transform motion-safe:duration-150 aria-pressed:bg-ink/10 ${rejects ? 'text-red' : 'text-series-1'}`}
-                                                >
-                                                    <span
-                                                        className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-current"
-                                                        style={{
-                                                            left: `${position(mean - half)}%`,
-                                                            right: `${100 - position(mean + half)}%`,
-                                                        }}
-                                                    />
-                                                    {mean - half < -span && (
-                                                        <span className="absolute left-0 top-1/2 size-2 -translate-y-1/2 rotate-45 border-b-2 border-l-2" />
-                                                    )}
-                                                    {mean + half > span && (
-                                                        <span className="absolute right-0 top-1/2 size-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2" />
-                                                    )}
-                                                    <span
-                                                        className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"
-                                                        style={{ left: `${position(mean)}%` }}
-                                                    />
-                                                </button>
-                                            ))}
+                            <div className="relative" style={{ height: `${VISIBLE_TRIALS * 1.75}rem` }}>
+                                <div aria-hidden="true" className={`${columns} pointer-events-none absolute inset-0`}>
+                                    <span className="ml-[50%] h-full border-l-2 border-dashed border-ink-3" />
+                                </div>
+                                {intervals
+                                    .slice()
+                                    .reverse()
+                                    .map(({ number, mean, half, rejects }, i) => (
+                                        <button
+                                            type="button"
+                                            key={number}
+                                            title={`Trial ${number} · 95% CI ${fixed(mean - half)} to ${fixed(mean + half)}`}
+                                            aria-label={`Trial ${number}, ${names[index]}, 95% CI ${fixed(mean - half)} to ${fixed(mean + half)} points, ${rejects ? 'Reject H₀' : 'Do not reject H₀'}`}
+                                            aria-pressed={number === active.number}
+                                            onPointerEnter={() => setSelected(number)}
+                                            onFocus={() => setSelected(number)}
+                                            onClick={() => setSelected(number)}
+                                            style={{ transform: `translateY(${i * 100}%)` }}
+                                            className={`${columns} absolute inset-x-0 top-0 h-7 w-full cursor-pointer rounded-sm motion-safe:transition-transform motion-safe:duration-150 aria-pressed:bg-ink/10 ${rejects ? 'text-red' : 'text-series-1'}`}
+                                        >
+                                            <span className="relative mx-1 h-full">
+                                                <span
+                                                    className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-current"
+                                                    style={{
+                                                        left: `${position(mean - half)}%`,
+                                                        right: `${100 - position(mean + half)}%`,
+                                                    }}
+                                                />
+                                                {mean - half < -span && (
+                                                    <span className="absolute left-0 top-1/2 size-2 -translate-y-1/2 rotate-45 border-b-2 border-l-2" />
+                                                )}
+                                                {mean + half > span && (
+                                                    <span className="absolute right-0 top-1/2 size-2 -translate-y-1/2 rotate-45 border-t-2 border-r-2" />
+                                                )}
+                                                <span
+                                                    className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"
+                                                    style={{ left: `${position(mean)}%` }}
+                                                />
+                                            </span>
+                                            <span
+                                                className={`text-right text-xs whitespace-nowrap ${rejects ? 'font-semibold' : 'text-ink'}`}
+                                            >
+                                                {rejects ? 'Reject H₀' : 'Do not reject H₀'}
+                                            </span>
+                                        </button>
+                                    ))}
+                            </div>
+                            <div className={columns}>
+                                <div className="mx-1 text-center text-xs text-ink-2">
+                                    <div className="relative flex justify-between pt-1 font-mono">
+                                        <span>−{fixed(span)}</span>
+                                        <span className="absolute left-1/2 -translate-x-1/2 font-bold text-ink">0</span>
+                                        <span>+{fixed(span)}</span>
                                     </div>
+                                    <div className="mt-1">Mean difference (points)</div>
                                 </div>
-                                <div className="flex justify-between pt-1 font-mono text-xs text-ink-2">
-                                    <span>−{fixed(span)}</span>
-                                    <span className="font-bold text-ink">0</span>
-                                    <span>+{fixed(span)}</span>
-                                </div>
-                                <div className="mt-1 text-center text-xs text-ink-2">Mean difference (points)</div>
                             </div>
                         </div>
                     );
                 })}
-            </div>
-            <div className="mt-4 rounded-xl bg-paper-2 p-3 text-center text-sm tabular-nums">
-                <div className="font-semibold text-ink">
-                    Trial {active?.number.toLocaleString('en-US') ?? '—'} · New curriculum{' '}
-                    {active?.newMean.toFixed(3) ?? '—'} · Existing curriculum {active?.existingMean.toFixed(3) ?? '—'}
-                </div>
-                <div className="mt-1 text-ink-2">
-                    Mean difference {active?.mean.toFixed(3) ?? '—'} points · Test statistic{' '}
-                    {active?.statistic.toFixed(3) ?? '—'}
-                </div>
-                <div className="mt-2 grid grid-cols-2 divide-x divide-rule">
-                    {methods.map(({ intervals }, i) => {
-                        const interval = active && intervals[active.number - rows[0].number];
-                        return (
-                            <div key={i} className="px-1">
-                                <div>{names[i]} 95% CI</div>
-                                <div className="font-mono text-xs sm:text-sm">
-                                    {interval
-                                        ? `${fixed(interval.mean - interval.half)} to ${fixed(interval.mean + interval.half)}`
-                                        : '—'}
-                                </div>
-                                <div
-                                    className={interval?.rejects ? 'font-semibold text-red' : 'font-semibold text-ink'}
-                                >
-                                    {!interval ? '—' : interval.rejects ? 'Reject H₀' : 'Do not reject H₀'}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
             </div>
             <FalsePositiveRates methods={methods} count={count} />
         </div>

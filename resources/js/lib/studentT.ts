@@ -100,7 +100,7 @@ export interface TrialInterval {
 
 export const VISIBLE_TRIALS = 4;
 
-const SCORE_MEAN = 85;
+export const SCORE_MEAN = 85;
 const SCORE_SD = 5;
 
 type TrialCounts = { count: number; methods: { cutoff: number; errors: number }[] };
