@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Derivation } from '@/components/math/Derivation';
@@ -88,6 +88,70 @@ function SamplingControls({ state, update }: StudentProps) {
     );
 }
 
+const trialSizes = [2, 4, 10, 20, 50, 100, 500, 1000, 10000];
+
+const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { stats: Stats; students: number }) {
+    return (
+        <table className="mt-2 w-full max-w-2xl text-right text-xs tabular-nums sm:text-sm">
+            <caption className="pb-3 text-left">
+                <strong className="block text-base text-ink">Difference of means, equal groups</strong>
+                Theoretical Type I error rates for a two-sided test at α = 0.05. We assume independent, normally
+                distributed scores with the same mean and variance in both groups. Both methods estimate the standard
+                error from the sample.
+            </caption>
+            <thead className="text-ink">
+                <tr>
+                    <th rowSpan={2} scope="col" className="text-left">
+                        Total N
+                    </th>
+                    <th rowSpan={2} scope="col" className="px-1">
+                        Per group
+                    </th>
+                    <th colSpan={2} scope="colgroup" className="border-b border-rule py-1 text-center">
+                        Make wrong inference
+                    </th>
+                </tr>
+                <tr>
+                    <th scope="col" className="px-1 py-2 text-center">
+                        Normal
+                    </th>
+                    <th scope="col" className="pl-1 text-center">
+                        Student’s t
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {trialSizes.map((n) => {
+                    const df = n - 2;
+                    // Under the null the statistic follows t for both cutoffs because both use the pooled sample SD.
+                    const rates = df > 0 ? cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1]) : [];
+                    return (
+                        <tr
+                            key={n}
+                            className={`border-t border-rule ${students === n ? 'bg-paper-2 font-semibold text-ink' : ''}`}
+                        >
+                            <th scope="row" className="py-2 text-left font-medium">
+                                {n.toLocaleString('en-US')}
+                            </th>
+                            <td className="px-1">{(n / 2).toLocaleString('en-US')}</td>
+                            {df === 0 ? (
+                                <td colSpan={2} className="pl-2 text-center text-xs">
+                                    No estimate of the standard error
+                                </td>
+                            ) : (
+                                <>
+                                    <td className="px-1 text-center">{(100 * rates[0]).toFixed(3)}%</td>
+                                    <td className="pl-1 text-center">{(100 * rates[1]).toFixed(3)}%</td>
+                                </>
+                            )}
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+});
+
 function TrialResults({ state, stats }: { state: StudentProps['state']; stats: Stats }) {
     const { students: n, seed, trials } = state;
     const target = trials === 0 ? 0 : Math.min(MAX_TRIALS, Math.max(2048, 2 ** Math.ceil(Math.log2(trials))));
@@ -118,6 +182,7 @@ function TrialResults({ state, stats }: { state: StudentProps['state']; stats: S
                     the t cutoff.
                 </LessonText>
             )}
+            <TrialErrorRates stats={stats} students={n} />
         </>
     );
 }
