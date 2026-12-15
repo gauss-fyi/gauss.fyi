@@ -971,10 +971,11 @@ async fn school_trial_prose_and_simulation_share_one_step(app: Application) -> l
         .assert_ok()
         .json();
     let body = step["body"].as_str().unwrap();
-    assert!(body.contains("### Simulating Sampling Uncertainty"));
+    assert!(body.starts_with("Imagine a randomized trial"));
     assert_eq!(body.matches("Imagine a randomized trial").count(), 1);
     assert!(body.contains("We assign {{studentsPerGroup}} students"));
-    assert!(body.contains("### Why do the tests disagree?"));
+    assert!(body.ends_with("Why does this happen?"));
+    assert!(!body.contains("wider intervals"));
     assert_eq!(body.matches("The true standard deviation is 5.").count(), 1);
     assert!(!body.contains("Try changing the score SD"));
     assert!(body.contains("{{trialControls}}\n\nEach line represents one trial."));
@@ -985,6 +986,11 @@ async fn school_trial_prose_and_simulation_share_one_step(app: Application) -> l
     );
     let editor = app::cms::load_editable_page("why-t", "sampling-error").await?.unwrap();
     assert_eq!(editor.blocks[0].body, body);
+    assert!(
+        editor.blocks[5]
+            .body
+            .contains("Why did the tests disagree in our experiment?")
+    );
     assert!(!editor.blocks.iter().any(|b| b.block_key == "inline-trial-significance"));
     Ok(())
 }

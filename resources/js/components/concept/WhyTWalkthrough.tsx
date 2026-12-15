@@ -403,8 +403,8 @@ export function WhyTWalkthrough(props: StudentProps) {
         {
             blockKey: 'clinical-trial',
             anchor: 'clinical-trial',
-            label: 'A small randomized trial',
-            title: 'Student’s t-distribution can make statistical inference more accurate',
+            label: 'A small experiment',
+            title: 'Demonstrating uncertainty in small samples with an experiment',
             renderBody: (text) => <SchoolTrial {...props} text={text} />,
             figure: null,
         },

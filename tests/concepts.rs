@@ -112,7 +112,7 @@ async fn normal_log_likelihood_uses_live_values_from_the_three_observations(_app
 async fn both_student_t_lessons_have_their_own_editable_steps(app: Application) {
     for (slug, page, key, first) in [
         ("t-distribution", "formula", "step-1", "Two curves"),
-        ("why-t", "sampling-error", "clinical-trial", "A small randomized trial"),
+        ("why-t", "sampling-error", "clinical-trial", "A small experiment"),
     ] {
         app.get(format!("/concepts/{slug}/{page}"))
             .await
