@@ -88,7 +88,7 @@ function SamplingControls({ state, update }: StudentProps) {
     );
 }
 
-const trialSizes = [2, 4, 10, 20, 50, 100, 500, 1000, 10000];
+const trialSizes = [4, 10, 20, 50, 100, 500, 1000, 10000];
 
 const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { stats: Stats; students: number }) {
     return (
@@ -124,7 +124,7 @@ const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { sta
                 {trialSizes.map((n) => {
                     const df = n - 2;
                     // Under the null the statistic follows t for both cutoffs because both use the pooled sample SD.
-                    const rates = df > 0 ? cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1]) : [];
+                    const rates = cutoffs(stats, df).map((limit) => tailAreas(stats, df, limit)[1]);
                     return (
                         <tr
                             key={n}
@@ -134,16 +134,8 @@ const TrialErrorRates = memo(function TrialErrorRates({ stats, students }: { sta
                                 {n.toLocaleString('en-US')}
                             </th>
                             <td className="px-1">{(n / 2).toLocaleString('en-US')}</td>
-                            {df === 0 ? (
-                                <td colSpan={2} className="pl-2 text-center text-xs">
-                                    No estimate of the standard error
-                                </td>
-                            ) : (
-                                <>
-                                    <td className="px-1 text-center">{(100 * rates[0]).toFixed(3)}%</td>
-                                    <td className="pl-1 text-center">{(100 * rates[1]).toFixed(3)}%</td>
-                                </>
-                            )}
+                            <td className="px-1 text-center">{(100 * rates[0]).toFixed(3)}%</td>
+                            <td className="pl-1 text-center">{(100 * rates[1]).toFixed(3)}%</td>
                         </tr>
                     );
                 })}
