@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SCORE_MEAN, VISIBLE_TRIALS, type compareTrials } from '@/lib/studentT';
+import { VISIBLE_TRIALS, type compareTrials } from '@/lib/studentT';
 
 const fixed = (value: number) =>
     (Math.abs(value) < 0.05 && value !== 0 ? value.toPrecision(2) : value.toFixed(1)).replace('-', '−');
@@ -18,7 +18,7 @@ function FalsePositiveRates({ methods, count }: Pick<Props, 'methods' | 'count'>
             <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <strong className="text-base text-ink sm:text-lg">False positives</strong>
                 <span className="text-xs text-ink-2 tabular-nums">
-                    {count.toLocaleString('en-US')} {count === 1 ? 'trial' : 'trials'} · True mean difference = 0
+                    {count.toLocaleString('en-US')} {count === 1 ? 'trial' : 'trials'} · True difference = 0
                 </span>
             </div>
             <div className="relative isolate mt-4 pt-6">
@@ -98,7 +98,7 @@ export function TrialIntervals({ methods, span, count, df }: Props) {
                             </div>
                             <div className="mb-3 flex justify-between text-xs text-ink-2">
                                 <span>{index === 0 ? 'z cutoff' : `t cutoff · ${df} df`}</span>
-                                <span>True mean = {SCORE_MEAN}</span>
+                                <span>True difference = 0</span>
                             </div>
                             <div className="relative" style={{ height: `${VISIBLE_TRIALS * 1.75}rem` }}>
                                 <div aria-hidden="true" className={`${columns} pointer-events-none absolute inset-0`}>
