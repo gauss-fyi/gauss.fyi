@@ -75,21 +75,27 @@ function SamplingControls({ state, update, onReset }: StudentProps & { onReset?:
                     disabled={count === limit}
                     onClick={() => change(count + amount)}
                 >
-                    {single ? 'Next sample' : amount === 1 ? `Add 1 ${unit}` : `Add ${amount.toLocaleString('en-US')}`}
+                    {single && count > 0
+                        ? 'Next sample'
+                        : amount === 1
+                          ? `Add 1 ${unit}`
+                          : `Add ${amount.toLocaleString('en-US')}`}
                 </button>
             ))}
             <button
                 type="button"
                 className="btn btn-sm"
                 onClick={() => {
-                    change(trial ? studentDefaults.trials : 1);
+                    change(studentDefaults[key]);
                     onReset?.();
                 }}
             >
                 Reset
             </button>
             <span className="font-mono text-sm">
-                {single ? `Sample ${count}` : `${count.toLocaleString('en-US')} ${unit}${count === 1 ? '' : 's'}`}
+                {single && count > 0
+                    ? `Sample ${count}`
+                    : `${count.toLocaleString('en-US')} ${unit}${count === 1 ? '' : 's'}`}
             </span>
         </div>
     );
@@ -380,20 +386,18 @@ function Samples({ stats, state, update }: StudentProps & { stats: Stats }) {
     const { n, seed, count, step, statistic } = state;
     const dark = usePrefersDark();
     const [normalCut, tCut] = useMemo(() => cutoffs(stats, n - 1), [stats, n]);
-    const target = Math.min(MAX_SAMPLES, Math.max(2048, 2 ** Math.ceil(Math.log2(count * 2))));
+    const target = count === 0 ? 0 : Math.min(MAX_SAMPLES, Math.max(2048, 2 ** Math.ceil(Math.log2(count * 2))));
     const { values, received, error } = useDraws({ kind: 'normal-stats', sampleSize: n }, target, seed);
     const shown = Math.min(count, received);
     const summary = useMemo(
-        () => (shown ? summarizeSamples(values, shown, n, normalCut, tCut) : null),
+        () => summarizeSamples(values, shown, n, normalCut, tCut),
         [values, shown, n, normalCut, tCut],
     );
     if (error) return <div role="alert">{error}</div>;
-    if (!summary || shown < count) return <div role="status">Drawing samples…</div>;
+    if (shown < count) return <div role="status">Drawing samples…</div>;
     const { variance, z, t, average, absolute, known, plugIn, corrected } = summary;
     const i = count - 1;
-    const lastMean = values[i * 2];
-    const sd = Math.sqrt(variance[i]);
-    const se = sd / Math.sqrt(n);
+    const latest = count ? { mean: values[i * 2], sd: Math.sqrt(variance[i]), se: Math.sqrt(variance[i] / n) } : null;
     const intervals = (cut: number) =>
         Array.from({ length: Math.min(32, count) }, (_, j) => {
             const index = i - Math.min(32, count) + 1 + j;
@@ -406,15 +410,14 @@ function Samples({ stats, state, update }: StudentProps & { stats: Stats }) {
     const span = Math.max(4 / Math.sqrt(n), ...intervals(tCut).map((bar) => Math.abs(bar.center) + bar.half));
     return (
         <>
-            <SamplingControls key={step} state={state} update={update} />
             {step === 1 && (
                 <>
                     <div className={row}>
                         <Readout
                             items={[
                                 ['True variance', 1],
-                                ['Average variance', fixed(average)],
-                                ['Average absolute error', fixed(absolute)],
+                                ['Average variance', average === null ? '—' : fixed(average)],
+                                ['Average absolute error', absolute === null ? '—' : fixed(absolute)],
                             ]}
                         />
                     </div>
@@ -433,9 +436,15 @@ function Samples({ stats, state, update }: StudentProps & { stats: Stats }) {
                         redrawKey={String(dark)}
                         markers={[
                             { value: 1, label: 'Population 1', tone: 'gold' },
-                            { value: average, label: `Average ${format(average)}`, tone: 'ink' },
+                            ...(average === null
+                                ? []
+                                : [{ value: average, label: `Average ${format(average)}`, tone: 'ink' as const }]),
                         ]}
-                        description={`Sample variances for ${count} samples of ${n}. Average absolute error ${fixed(absolute)}.`}
+                        description={
+                            absolute === null
+                                ? `No samples of ${n} yet.`
+                                : `Sample variances for ${count} samples of ${n}. Average absolute error ${fixed(absolute)}.`
+                        }
                     />
                     <LessonText name="t-variance-error" className="text-sm">
                         For each sample we measure how far the variance is from 1, regardless of direction. The average
@@ -443,36 +452,38 @@ function Samples({ stats, state, update }: StudentProps & { stats: Stats }) {
                     </LessonText>
                 </>
             )}
-            {step === 2 && (
+            {step === 2 && latest && (
                 <>
                     <div className={row}>
                         <Readout
                             items={[
-                                ['Sample mean', fixed(lastMean)],
+                                ['Sample mean', fixed(latest.mean)],
                                 ['Sample variance', fixed(variance[i])],
-                                ['Sample SD', fixed(sd)],
+                                ['Sample SD', fixed(latest.sd)],
                             ]}
                         />
                     </div>
                     <Derivation
                         lines={[
                             String.raw`\text{True SE}&=\frac{1}{\sqrt{${n}}}\approx ${fixed(1 / Math.sqrt(n))}`,
-                            String.raw`\text{Estimated SE}&\approx\frac{${fixed(sd)}}{\sqrt{${n}}}\approx ${fixed(se)}`,
+                            String.raw`\text{Estimated SE}&\approx\frac{${fixed(latest.sd)}}{\sqrt{${n}}}\approx ${fixed(latest.se)}`,
                         ]}
                     />
                     <div className={row}>
-                        <Readout items={[['Estimated SE ÷ true SE', pct(sd)]]} />
+                        <Readout items={[['Estimated SE ÷ true SE', pct(latest.sd)]]} />
                     </div>
                 </>
             )}
             {step === 3 && (
                 <>
-                    <Derivation
-                        lines={[
-                            String.raw`z&\approx\frac{${fixed(lastMean)}-0}{${fixed(1 / Math.sqrt(n))}}\approx ${fixed(z[i])}`,
-                            String.raw`t&\approx\frac{${fixed(lastMean)}-0}{${fixed(se)}}\approx ${fixed(t[i])}`,
-                        ]}
-                    />
+                    {latest && (
+                        <Derivation
+                            lines={[
+                                String.raw`z&\approx\frac{${fixed(latest.mean)}-0}{${fixed(1 / Math.sqrt(n))}}\approx ${fixed(z[i])}`,
+                                String.raw`t&\approx\frac{${fixed(latest.mean)}-0}{${fixed(latest.se)}}\approx ${fixed(t[i])}`,
+                            ]}
+                        />
+                    )}
                     <Choices
                         label="Histogram of the simulated statistics"
                         options={[
@@ -486,8 +497,8 @@ function Samples({ stats, state, update }: StudentProps & { stats: Stats }) {
                     <div className={row}>
                         <Readout
                             items={[
-                                ['|z| > 1.96', pct(1 - known / count)],
-                                ['|t| > 1.96', pct(1 - plugIn / count)],
+                                ['|z| > 1.96', count ? pct(1 - known / count) : '—'],
+                                ['|t| > 1.96', count ? pct(1 - plugIn / count) : '—'],
                             ]}
                         />
                     </div>
@@ -522,7 +533,7 @@ function Samples({ stats, state, update }: StudentProps & { stats: Stats }) {
                                         className={state.corrected === index ? 'font-semibold text-ink' : ''}
                                     >
                                         <th className="py-2 text-left font-medium">{name}</th>
-                                        <td>{pct(Number(hits) / count)}</td>
+                                        <td>{count ? pct(Number(hits) / count) : '—'}</td>
                                         <td>{pct(Number(expected))}</td>
                                     </tr>
                                 ))}
@@ -566,7 +577,9 @@ function Experiment({ state, update }: StudentProps) {
                     {...SAMPLE_SIZE}
                     value={n}
                     presets={[2, 3, 5, 10, 25, 50, 100]}
-                    onChange={(n) => update({ n, count: studentDefaults.count })}
+                    onChange={(value) => {
+                        if (value !== n) update({ n: value, count: studentDefaults.count });
+                    }}
                 />
                 <span className="font-mono text-sm">df = {n - 1}</span>
             </div>
@@ -574,7 +587,10 @@ function Experiment({ state, update }: StudentProps) {
                 (step === 4 ? (
                     <Multiplier stats={stats} state={state} update={update} />
                 ) : (
-                    <Samples key={n} stats={stats} state={state} update={update} />
+                    <>
+                        <SamplingControls key={`${step}:${n}`} state={state} update={update} />
+                        <Samples key={n} stats={stats} state={state} update={update} />
+                    </>
                 ))}
         </div>
     );

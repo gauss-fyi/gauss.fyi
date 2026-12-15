@@ -16,7 +16,7 @@ export const studentDefaults = {
     cutoff: 1.96,
     location: 2,
     n: 5,
-    count: 100,
+    count: 0,
     students: 10,
     trials: 0,
     seed: 42,
@@ -42,7 +42,7 @@ export function parseStudentState(saved: unknown, inference: boolean): StudentSt
         cutoff: { min: 0, max: 4, step: 0.01 },
         location: { ...POINT, min: -3, max: 3 },
         n: SAMPLE_SIZE,
-        count: { min: 1, max: MAX_SAMPLES, step: 1 },
+        count: { min: 0, max: MAX_SAMPLES, step: 1 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
@@ -85,7 +85,16 @@ export function summarizeSamples(rows: Float64Array, count: number, n: number, n
         if (Math.abs(t[i]) <= normalCut) plugIn++;
         if (Math.abs(t[i]) <= tCut) corrected++;
     }
-    return { variance, z, t, average: sum / count, absolute: absError / count, known, plugIn, corrected };
+    return {
+        variance,
+        z,
+        t,
+        average: count ? sum / count : null,
+        absolute: count ? absError / count : null,
+        known,
+        plugIn,
+        corrected,
+    };
 }
 
 const SCORE_MEAN = 85;

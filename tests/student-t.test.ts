@@ -28,6 +28,12 @@ test('the same sample means give different scores and coverage when we estimate 
     expect(summary).toMatchObject({ average: 2.125, absolute: 1.875, known: 1, plugIn: 1, corrected: 2 });
 });
 
+test('sampling starts and resets without drawing samples or reporting an average', () => {
+    expect(studentDefaults.count).toBe(0);
+    expect(parseStudentState({ step: 1, n: 50, count: 0, trials: 0 }, true)).toMatchObject({ n: 50, count: 0 });
+    expect(summarizeSamples(new Float64Array(), 0, 50, 1.96, 2.01)).toMatchObject({ average: null, absolute: null });
+});
+
 test('the school trial opens empty and an empty shared trial stays empty', () => {
     expect(parseStudentState(undefined, true).trials).toBe(0);
     expect(parseStudentState({ trials: 0, step: 0 }, true)).toMatchObject({ trials: 0, step: 0 });
