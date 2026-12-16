@@ -99,12 +99,17 @@ test('only page three collapses the population, below the draw controls', () => 
     }
 });
 
-test('the median plot distinguishes the population from the latest sample without averaging medians', () => {
-    expect(renderDraws(0, 2, 'median')).not.toContain('Latest sample median');
-    expect(renderDraws(1, 2, 'median')).toContain('Latest sample median = 0.3107');
-    const html = renderDraws(10, 2, 'median');
+test('the median plot and summary compare the median of all sample medians with the population', () => {
+    expect(renderDraws(0, 2, 'median')).not.toContain('Median of sample medians =');
+    // The first three medians are 0.5, 1.5 and 2.25 km. Their median is 1.5 km.
+    const html = renderDraws(3, 2, 'median');
     expect(html).toContain('Population median = 0');
-    expect(html).toContain('Latest sample median = 0</text>');
+    expect(html).toContain('Median of sample medians = 0.9321');
+    expect(html).toContain('>0.9321 mi</dd>');
+    expect(html).toContain('>+0.9321 mi</dd>');
+    expect(html).not.toContain('Average of sample medians');
+    expect(renderDraws(100, 2, 'median')).toContain('Median of sample medians = 0.1553</text>');
+    expect(renderDraws(10_000, 2, 'median')).toContain('Median of sample medians = 0</text>');
     expect(html).not.toContain('Avg =');
     expect(html.lastIndexOf('<circle')).toBeGreaterThan(html.indexOf('Population median = 0'));
     for (const statistic of ['mean', 'variance', 'sd'] as const) {

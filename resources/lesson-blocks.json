@@ -534,6 +534,11 @@
             "body": "Average of sample means"
         },
         {
+            "key": "inline-cat-median-of-medians",
+            "kind": "Text",
+            "body": "Median of sample medians"
+        },
+        {
             "key": "inline-cat-average-statistic",
             "kind": "Text",
             "body": "Average of sample {{value1}}"

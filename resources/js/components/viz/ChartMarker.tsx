@@ -27,6 +27,16 @@ export function placeMarkers(markers: MarkerSpec[], width: number): PlacedMarker
         return side === 'left' ? marker.at - span >= 0 : marker.at + span <= width;
     };
 
+    // Long labels on small screens may need the space on both sides of their line.
+    if (markers.some((marker) => !fits(marker, 'left') && !fits(marker, 'right'))) {
+        return markers.map((marker, row) => ({
+            ...marker,
+            row,
+            side: fits(marker, 'right') ? 'right' : 'left',
+            belowLabels: true,
+        }));
+    }
+
     if (markers.length < 2) {
         return markers.map((marker) => ({ ...marker, row: 0, side: fits(marker, 'right') ? 'right' : 'left' }));
     }
@@ -74,7 +84,7 @@ export function ChartMarker({
     return (
         <g>
             <Sketch
-                drawable={sketch.line(at, belowLabels ? 32 : 4 + row * 14, at, base + 3, {
+                drawable={sketch.line(at, belowLabels ? 34 : 4 + row * 18, at, base + 3, {
                     strokeWidth: 2,
                     disableMultiStroke: dashed,
                 })}
@@ -83,7 +93,7 @@ export function ChartMarker({
             />
             <text
                 x={start}
-                y={12 + row * 14}
+                y={12 + row * 18}
                 className={`${tone === 'gold' ? 'fill-gold' : 'fill-ink'} font-mono text-[12px]`}
             >
                 {label}

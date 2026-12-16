@@ -57,6 +57,34 @@ export function parseCatState(raw: unknown) {
     };
 }
 
+function medianFromCounts(counts: ArrayLike<number>, total: number, step: number) {
+    let middle = 0;
+    let cumulative = counts[0];
+    while (cumulative < total / 2) cumulative += counts[++middle];
+    const lower = middle;
+    while (cumulative <= total / 2) cumulative += counts[++middle];
+    return ((lower + middle) * step) / 2;
+}
+
+// Even-sized samples can have medians halfway between two distance ticks.
+// Count those exact values so playback never has to sort millions of draws.
+export class RunningCatMedian {
+    private counts = new Uint32Array(2 * CAT_WEIGHTS.length - 1);
+    private values?: Float64Array;
+    private n = 0;
+
+    of(values: Float64Array, shown: number) {
+        if (values !== this.values || shown < this.n) {
+            this.values = values;
+            this.counts.fill(0);
+            this.n = 0;
+        }
+        const step = KM / 2;
+        for (; this.n < shown; this.n++) this.counts[values[this.n] / step]++;
+        return shown ? medianFromCounts(this.counts, shown, step) : undefined;
+    }
+}
+
 export function catPopulation(weights: number[]) {
     const total = weights.reduce((a, b) => a + b, 0);
     const average = (fn: (value: number) => number) => weights.reduce((s, w, i) => s + w * fn(i * KM), 0) / total;
@@ -64,12 +92,7 @@ export function catPopulation(weights: number[]) {
     const mean = weights[first] === total ? first * KM : average((x) => x);
     const sd = Math.sqrt(average((x) => (x - mean) ** 2));
     const moments: Moments = { mean, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
-    let middle = 0;
-    let cumulative = weights[0];
-    while (cumulative < total / 2) cumulative += weights[++middle];
-    const lower = middle;
-    while (cumulative <= total / 2) cumulative += weights[++middle];
-    const median = ((lower + middle) * KM) / 2;
+    const median = medianFromCounts(weights, total, KM);
     return { moments, zero: weights[0] / total, median };
 }
 
@@ -166,12 +189,7 @@ export function catStatistics(
             values[i] = statistic === 'sd' ? Math.sqrt(variance) : variance;
         }
         if (statistic === 'median') {
-            let mid = 0;
-            let seen = frequencies[0];
-            while (seen < size / 2) seen += frequencies[++mid];
-            const lower = mid;
-            while (seen <= size / 2) seen += frequencies[++mid];
-            values[i] = ((lower + mid) * KM) / 2;
+            values[i] = medianFromCounts(frequencies, size, KM);
             frequencies.fill(0);
         }
     }

@@ -3,6 +3,7 @@ import {
     CAT_WEIGHTS,
     DRAWS,
     FIVE,
+    RunningCatMedian,
     catDrawHistory,
     catPopulation,
     nextCatDraw,
@@ -12,6 +13,17 @@ import {
     parseCatState,
     sampleCats,
 } from '../resources/js/lib/catSampling';
+
+test('running cat median tracks the displayed draws across increments, resets and new runs', () => {
+    const running = new RunningCatMedian();
+    const values = new Float64Array([0, 0.125, 1, 0, 0]);
+    expect(running.of(values, 0)).toBeUndefined();
+    expect(running.of(values, 2)).toBe(0.0625);
+    expect(running.of(values, 3)).toBe(0.125);
+    expect(running.of(values, 5)).toBe(0);
+    expect(running.of(values, 2)).toBe(0.0625);
+    expect(running.of(new Float64Array([6, 6]), 2)).toBe(6);
+});
 
 test('indoor cats are a point mass at zero and extending a run keeps the initial five cats', () => {
     const first = sampleCats(CAT_WEIGHTS, 20260101, FIVE, 1);

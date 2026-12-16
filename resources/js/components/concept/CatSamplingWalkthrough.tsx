@@ -17,6 +17,7 @@ import {
     KM,
     MAX_KM,
     MAX_CATS,
+    RunningCatMedian,
     STATISTICS,
     catPopulation,
     catStatistics,
@@ -27,7 +28,7 @@ import {
     type parseCatState,
     type Statistic,
 } from '@/lib/catSampling';
-import { RunningMoments, type SampleMoments } from '@/lib/examples';
+import { RunningMoments } from '@/lib/examples';
 import { SHAPES, shapeHeights } from '@/lib/populations';
 import { LessonText } from './LessonText';
 import { type Step, Walkthrough } from './Walkthrough';
@@ -381,11 +382,13 @@ function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps)
 function StatisticSummary({
     statistic,
     reference,
-    summary,
+    estimate,
+    sd,
 }: {
     statistic: Exclude<Statistic, 'maximum'>;
     reference: number;
-    summary?: SampleMoments;
+    estimate?: number;
+    sd?: number;
 }) {
     const distance = measurement(useUnits(), statistic === 'variance' ? 'km²' : 'km');
     const format = (value?: number) =>
@@ -410,12 +413,14 @@ function StatisticSummary({
                 </dt>
                 <dd>{format(reference)}</dd>
                 <dt className="flex items-center gap-1.5">
-                    {statistic !== 'median' && (
-                        <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-ink" />
-                    )}
+                    <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-ink" />
                     {mean ? (
                         <LessonText as="span" name="cat-average-mean">
                             Average of sample means
+                        </LessonText>
+                    ) : statistic === 'median' ? (
+                        <LessonText as="span" name="cat-median-of-medians">
+                            Median of sample medians
                         </LessonText>
                     ) : (
                         <LessonText as="span" name="cat-average-statistic">
@@ -423,7 +428,7 @@ function StatisticSummary({
                         </LessonText>
                     )}
                 </dt>
-                <dd>{format(summary?.mean)}</dd>
+                <dd>{format(estimate)}</dd>
                 <dt className="@min-[40rem]:col-start-3 @min-[40rem]:row-start-1">
                     {mean ? (
                         <LessonText as="span" name="cat-average-error">
@@ -436,7 +441,9 @@ function StatisticSummary({
                     )}
                 </dt>
                 <dd className="@min-[40rem]:col-start-4 @min-[40rem]:row-start-1">
-                    {summary ? signedError(distance.value(summary.mean - reference), 4) + ' ' + distance.symbol : '—'}
+                    {estimate !== undefined
+                        ? signedError(distance.value(estimate - reference), 4) + ' ' + distance.symbol
+                        : '—'}
                 </dd>
                 <dt>
                     {mean ? (
@@ -449,7 +456,7 @@ function StatisticSummary({
                         </LessonText>
                     )}
                 </dt>
-                <dd>{format(summary?.sd)}</dd>
+                <dd>{format(sd)}</dd>
             </dl>
         </div>
     );
@@ -488,6 +495,8 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
         () => (statistic !== 'maximum' ? running.current.of(values, shown) : undefined),
         [statistic, values, shown],
     );
+    const medians = useMemo(() => (statistic === 'median' ? new RunningCatMedian() : undefined), [statistic]);
+    const estimate = medians ? medians.of(values, shown) : summary?.mean;
     const sample = useMemo(() => {
         if (comparison || latest < 0) return undefined;
         const draw = sampleCats(shape, seed, n, 1, latest);
@@ -535,10 +544,10 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     if (reference !== undefined && statistic !== 'maximum') {
         const symbol = { mean: 'μ', median: 'Population median', variance: 'σ²', sd: 'σ' }[statistic];
         markers.push({ value: reference, label: symbol + ' = ' + result.number(reference, 4), tone: 'gold' });
-        if (summary && statistic !== 'median') {
+        if (estimate !== undefined) {
             markers.push({
-                value: summary.mean,
-                label: 'Avg = ' + result.number(summary.mean, 4),
+                value: estimate,
+                label: (statistic === 'median' ? 'Median of sample medians = ' : 'Avg = ') + result.number(estimate, 4),
                 tone: 'ink',
                 dashed: true,
             });
@@ -552,7 +561,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
         </span>
     );
     const readout = reference !== undefined && statistic !== 'maximum' && (
-        <StatisticSummary statistic={statistic} reference={reference} summary={summary} />
+        <StatisticSummary statistic={statistic} reference={reference} estimate={estimate} sd={summary?.sd} />
     );
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -674,11 +683,6 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                         : 'Histogram of sample ' + statisticLabel + ' values in ' + unit
                 }
                 markers={markers}
-                latestLabel={
-                    statistic === 'median' && latest >= 0
-                        ? 'Latest sample median = ' + result.number(values[latest], 4)
-                        : undefined
-                }
             />
             {!comparison && readout}
             {comparison && !curve && (
