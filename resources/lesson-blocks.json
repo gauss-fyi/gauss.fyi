@@ -514,6 +514,26 @@
             "body": "Drag across the graph to reshape the population."
         },
         {
+            "key": "inline-cat-reference-mean",
+            "kind": "Text",
+            "body": "Population mean"
+        },
+        {
+            "key": "inline-cat-average-mean",
+            "kind": "Text",
+            "body": "Average of sample means"
+        },
+        {
+            "key": "inline-cat-average-error",
+            "kind": "Text",
+            "body": "Sampling error"
+        },
+        {
+            "key": "inline-cat-sd-mean",
+            "kind": "Text",
+            "body": "SD of sample means"
+        },
+        {
             "key": "inline-cat-distribution",
             "kind": "Heading",
             "body": "Sampling distribution"

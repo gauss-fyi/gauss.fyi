@@ -5,7 +5,7 @@ import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CatTrail } from '@/components/viz/CatTrail';
-import { DotPile } from '@/components/viz/DotPile';
+import { DotPile, type Marker } from '@/components/viz/DotPile';
 import { PopulationChart } from '@/components/viz/PopulationChart';
 import type { Playback } from '@/hooks/usePlayback';
 import { usePrefersDark } from '@/hooks/useMediaQuery';
@@ -24,6 +24,7 @@ import {
     sampleCats,
     type parseCatState,
 } from '@/lib/catSampling';
+import { RunningMoments, type SampleMoments } from '@/lib/examples';
 import { SHAPES, shapeHeights } from '@/lib/populations';
 import { LessonText } from './LessonText';
 import { type Step, Walkthrough } from './Walkthrough';
@@ -125,6 +126,12 @@ function PopulationDetails({ children }: { children: ReactNode }) {
     );
 }
 
+function signedError(value: number, digits: number) {
+    const magnitude = Math.abs(value).toFixed(digits);
+    if (Number(magnitude) === 0) return magnitude;
+    return (value < 0 ? '−' : '+') + magnitude;
+}
+
 function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
     const { weights, sampleSize, sampleSeed, drawSizes } = state;
     const ledger = useRef<HTMLDivElement>(null);
@@ -135,11 +142,7 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
     const distance = measurement(useUnits(), 'km');
     const sample = drawSizes[0] === sampleSize ? draws[0] : undefined;
     const number = (value: number) => distance.value(value).toFixed(2);
-    const signed = (value: number) => {
-        const magnitude = number(Math.abs(value));
-        if (magnitude === '0.00') return magnitude;
-        return (value < 0 ? '−' : '+') + magnitude;
-    };
+    const signed = (value: number) => signedError(distance.value(value), 2);
     const format = (value: number) => number(value) + ' ' + distance.symbol;
 
     return (
@@ -364,6 +367,44 @@ function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps)
     );
 }
 
+function MeanSummary({ populationMean, means }: { populationMean: number; means?: SampleMoments }) {
+    const distance = measurement(useUnits(), 'km');
+    const format = (value?: number) =>
+        value === undefined ? '—' : distance.value(value).toFixed(4) + ' ' + distance.symbol;
+    return (
+        <dl className="grid grid-cols-[1fr_5.75rem] items-center gap-x-2 gap-y-2 rounded-xl bg-paper-2 px-3 py-2 text-sm text-ink-2 tabular-nums sm:grid-cols-[1.2fr_5.75rem_1fr_5.75rem] sm:gap-x-4 [&_dd]:text-right [&_dd]:font-mono [&_dd]:text-ink">
+            <dt className="flex items-center gap-2">
+                <span aria-hidden="true" className="w-4 shrink-0 border-t-2 border-gold" />
+                <LessonText as="span" name="cat-reference-mean">
+                    Population mean
+                </LessonText>
+            </dt>
+            <dd>{format(populationMean)}</dd>
+            <dt className="flex items-center gap-2">
+                <span aria-hidden="true" className="w-4 shrink-0 border-t-2 border-dashed border-ink" />
+                <LessonText as="span" name="cat-average-mean">
+                    Average of sample means
+                </LessonText>
+            </dt>
+            <dd>{format(means?.mean)}</dd>
+            <dt className="sm:col-start-3 sm:row-start-1">
+                <LessonText as="span" name="cat-average-error">
+                    Sampling error
+                </LessonText>
+            </dt>
+            <dd className="sm:col-start-4 sm:row-start-1">
+                {means ? signedError(distance.value(means.mean - populationMean), 4) + ' ' + distance.symbol : '—'}
+            </dd>
+            <dt>
+                <LessonText as="span" name="cat-sd-mean">
+                    SD of sample means
+                </LessonText>
+            </dt>
+            <dd>{format(means?.sd)}</dd>
+        </dl>
+    );
+}
+
 function Experiment({ state, update, seed, redraw, playback, onChange }: Props & Pick<PopulationProps, 'onChange'>) {
     const { step, weights } = state;
     const comparison = step === 3;
@@ -376,6 +417,11 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const population = useMemo(() => catPopulation(shape), [shape]);
     const samples = useMemo(() => sampleCats(shape, seed, n, capacity), [shape, seed, n, capacity]);
     const values = useMemo(() => catStatistics(samples, statistic), [samples, statistic]);
+    const running = useRef(new RunningMoments());
+    const means = useMemo(
+        () => (statistic === 'mean' ? running.current.of(values, shown) : undefined),
+        [statistic, values, shown],
+    );
     const sample =
         !comparison && shown
             ? {
@@ -404,6 +450,19 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const unit = result.symbol;
     const display = (value: number, digits = 2) => axis.format(result.value(value), digits) + ' ' + unit;
     const dark = usePrefersDark();
+    const markers: Marker[] = [];
+    if (statistic === 'mean') {
+        const { mean } = population.moments;
+        markers.push({ value: mean, label: 'μ = ' + distance.number(mean, 4), tone: 'gold' });
+        if (means) {
+            markers.push({
+                value: means.mean,
+                label: 'Avg = ' + distance.number(means.mean, 4),
+                tone: 'ink',
+                dashed: true,
+            });
+        }
+    }
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
             <PopulationDetails key={step}>
@@ -495,6 +554,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     {shown.toLocaleString('en-US')} {shown === 1 ? 'sample' : 'samples'} of {n}
                 </span>
             </div>
+            {statistic === 'mean' && <MeanSummary populationMean={population.moments.mean} means={means} />}
             <DotPile
                 values={values}
                 shown={shown}
@@ -510,17 +570,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 item={{ one: 'sample ' + statistic, many: 'samples' }}
                 redrawKey={String(dark)}
                 description={'Sampling distribution of the sample ' + statistic + ' in ' + unit}
-                markers={
-                    statistic === 'mean'
-                        ? [
-                              {
-                                  value: population.moments.mean,
-                                  label: 'μ = ' + distance.number(population.moments.mean),
-                                  tone: 'gold',
-                              },
-                          ]
-                        : []
-                }
+                markers={markers}
             />
             {comparison && !curve && (
                 <LessonText name="cat-constant">

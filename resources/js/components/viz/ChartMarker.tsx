@@ -4,6 +4,7 @@ interface MarkerSpec {
     at: number;
     tone: 'gold' | 'ink';
     label: string;
+    dashed?: boolean;
 }
 
 interface PlacedMarker extends MarkerSpec {
@@ -56,7 +57,16 @@ export function placeMarkers(markers: MarkerSpec[], width: number): PlacedMarker
     return markers.map((marker) => placed.find((p) => p.tone === marker.tone) ?? placed[0]);
 }
 
-export function ChartMarker({ at, row, side, tone, label, belowLabels, base }: PlacedMarker & { base: number }) {
+export function ChartMarker({
+    at,
+    row,
+    side,
+    tone,
+    label,
+    dashed,
+    belowLabels,
+    base,
+}: PlacedMarker & { base: number }) {
     const span = label.length * LABEL_CHAR;
     // A label wider than the space beside its line is pulled back inside the chart.
     const start = side === 'right' ? at + LABEL_GAP : Math.max(0, at - LABEL_GAP - span);
@@ -66,8 +76,9 @@ export function ChartMarker({ at, row, side, tone, label, belowLabels, base }: P
             <Sketch
                 drawable={sketch.line(at, belowLabels ? 32 : 4 + row * 14, at, base + 3, {
                     strokeWidth: 2,
-                    strokeLineDash: [6, 5],
+                    disableMultiStroke: dashed,
                 })}
+                dashed={dashed}
                 stroke={tone}
             />
             <text

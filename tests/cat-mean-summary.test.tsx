@@ -1,0 +1,49 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, test, vi } from 'vite-plus/test';
+import { CatSamplingWalkthrough } from '../resources/js/components/concept/CatSamplingWalkthrough';
+import { parseCatState } from '../resources/js/lib/catSampling';
+
+vi.mock('@inertiajs/react', () => ({
+    usePage: () => ({
+        props: {
+            simulation: 'sample-means',
+            content: {
+                'sample-means': { blocks: { 'step-many-samples': { title: 'Many samples', body: '{{samples}}' } } },
+            },
+        },
+    }),
+}));
+
+function renderDraws(revealed: number) {
+    const noop = () => {};
+    const playback = { playing: false, revealed, play: noop, pause: noop, reset: noop, add: noop, showAll: noop };
+    return renderToStaticMarkup(
+        <CatSamplingWalkthrough
+            state={parseCatState({ step: 2 })}
+            seed={20260101}
+            playback={playback}
+            update={noop}
+            redraw={noop}
+        />,
+    );
+}
+
+test('the running average, signed error and SD use only the sample means shown', () => {
+    const empty = renderDraws(0);
+    expect(empty).not.toContain('Avg =');
+    expect(empty.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(3);
+    const first = renderDraws(1);
+    expect(first).toContain('Avg = 0.5592');
+    expect(first.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(1);
+    const second = renderDraws(2);
+    expect(second).toContain('SD of sample means');
+    expect(second).toContain('Avg = 0.8389');
+    expect(second).not.toContain('standard error');
+    // The first two draws average 0.9 and 1.8 km, so their SD is 0.9 / √2 km.
+    expect([...second.matchAll(/<dd[^>]*>([^<]+)<\/dd>/g)].map((m) => m[1])).toEqual([
+        '0.4469 mi',
+        '0.8389 mi',
+        '+0.3920 mi',
+        '0.3954 mi',
+    ]);
+});

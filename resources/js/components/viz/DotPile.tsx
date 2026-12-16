@@ -42,6 +42,7 @@ export interface Marker {
     value: number;
     label: string;
     tone: 'ink' | 'gold';
+    dashed?: boolean;
 }
 
 const HEIGHT = 300;
@@ -148,7 +149,7 @@ export function DotPile(props: Props) {
               ? `${value.toFixed(places)}″`
               : `${value.toFixed(places)} ${unit}`;
     const placedMarkers = placeMarkers(
-        markers.map(({ value, tone, label }) => ({ at: x(value), tone, label })),
+        markers.map(({ value, ...marker }) => ({ at: x(value), ...marker })),
         width,
     );
     const allTicks = tickValues(domain);
