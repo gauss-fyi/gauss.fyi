@@ -410,7 +410,9 @@ function StatisticSummary({
                 </dt>
                 <dd>{format(reference)}</dd>
                 <dt className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-ink" />
+                    {statistic !== 'median' && (
+                        <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-ink" />
+                    )}
                     {mean ? (
                         <LessonText as="span" name="cat-average-mean">
                             Average of sample means
@@ -533,7 +535,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     if (reference !== undefined && statistic !== 'maximum') {
         const symbol = { mean: 'μ', median: 'Median', variance: 'σ²', sd: 'σ' }[statistic];
         markers.push({ value: reference, label: symbol + ' = ' + result.number(reference, 4), tone: 'gold' });
-        if (summary) {
+        if (summary && statistic !== 'median') {
             markers.push({
                 value: summary.mean,
                 label: 'Avg = ' + result.number(summary.mean, 4),

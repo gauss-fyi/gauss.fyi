@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vite-plus/test';
 import { CatSamplingWalkthrough } from '../resources/js/components/concept/CatSamplingWalkthrough';
-import { parseCatState } from '../resources/js/lib/catSampling';
+import { parseCatState, type Statistic } from '../resources/js/lib/catSampling';
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
@@ -21,7 +21,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
-function renderDraws(revealed: number, step = 2) {
+function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean') {
     const noop = () => {};
     const playback = {
         playing: false,
@@ -35,7 +35,7 @@ function renderDraws(revealed: number, step = 2) {
     };
     return renderToStaticMarkup(
         <CatSamplingWalkthrough
-            state={parseCatState({ step })}
+            state={parseCatState({ step, statistic })}
             seed={20260101}
             playback={playback}
             update={noop}
@@ -96,5 +96,14 @@ test('only page three collapses the population, below the draw controls', () => 
         const page = renderDraws(1, step);
         expect(page).toContain('Daily distance outdoors');
         expect(page).not.toContain('<details');
+    }
+});
+
+test('the median plot marks only the population median', () => {
+    const html = renderDraws(100, 2, 'median');
+    expect(html).toContain('Median = 0');
+    expect(html).not.toContain('Avg =');
+    for (const statistic of ['mean', 'variance', 'sd'] as const) {
+        expect(renderDraws(100, 2, statistic)).toContain('Avg =');
     }
 });
