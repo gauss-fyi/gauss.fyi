@@ -1,0 +1,90 @@
+import { seeded } from './spread';
+import type { Moments } from './examples';
+
+// Each entry is a weight at an exact distance, including a point mass at zero.
+export const KM = 0.25;
+export const CAT_WEIGHTS = [
+    0.9, 0.16, 0.12, 0.092, 0.075, 0.061, 0.052, 0.044, 0.037, 0.03, 0.026, 0.022, 0.019, 0.017, 0.015, 0.013, 0.011,
+    0.01, 0.009, 0.008, 0.007, 0.006, 0.005, 0.004, 0.003,
+];
+export const MAX_KM = (CAT_WEIGHTS.length - 1) * KM;
+export const DRAWS = 10_000;
+export const FIVE = 5;
+export const STATISTICS = [
+    { key: 'mean', label: 'Mean' },
+    { key: 'median', label: 'Median' },
+    { key: 'variance', label: 'Variance' },
+    { key: 'maximum', label: 'Maximum' },
+] as const;
+export type Statistic = (typeof STATISTICS)[number]['key'];
+
+export function parseCatState(raw: unknown) {
+    const data = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const integer = (value: unknown, min: number, max: number, fallback: number) =>
+        typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+    const weights = data.weights;
+    return {
+        weights:
+            Array.isArray(weights) &&
+            weights.length === CAT_WEIGHTS.length &&
+            weights.every((v) => typeof v === 'number' && (v === 0 || v >= 0.001) && v <= 1) &&
+            weights.some((v) => v >= 0.001)
+                ? (weights as number[])
+                : CAT_WEIGHTS,
+        step: integer(data.step, 0, 2, 0),
+        n: integer(data.n, 1, 200, 1),
+        count: integer(data.count, 0, DRAWS, 1),
+        statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
+    };
+}
+
+export function catPopulation(weights: number[]) {
+    const total = weights.reduce((a, b) => a + b, 0);
+    const average = (fn: (value: number) => number) => weights.reduce((s, w, i) => s + w * fn(i * KM), 0) / total;
+    const first = weights.findIndex((weight) => weight > 0);
+    const mean = weights[first] === total ? first * KM : average((x) => x);
+    const sd = Math.sqrt(average((x) => (x - mean) ** 2));
+    const moments: Moments = { mean, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
+    return { moments, zero: weights[0] / total };
+}
+
+export function sampleCats(weights: number[], seed: number, n: number, count: number) {
+    const random = seeded(seed);
+    let total = 0;
+    const cumulative = weights.map((w) => (total += w));
+    const values = new Float64Array(n * count);
+    const means = new Float64Array(count);
+    for (let i = 0; i < count; i++) {
+        let sum = 0;
+        for (let j = 0; j < n; j++) {
+            const point = random() * total;
+            let bin = 0;
+            while (bin < cumulative.length - 1 && point >= cumulative[bin]) bin++;
+            values[i * n + j] = bin * KM;
+            sum += bin * KM;
+        }
+        means[i] = sum / n;
+    }
+    return { values, means };
+}
+
+// The four-way comparison uses the same samples of five in every view.
+export function fiveCatStatistics(samples: ReturnType<typeof sampleCats>, statistic: Statistic) {
+    if (statistic === 'mean') return samples.means;
+    return samples.means.map((mean, index) => {
+        const row = samples.values.subarray(index * FIVE, (index + 1) * FIVE);
+        if (statistic === 'maximum') return Math.max(...row);
+        if (statistic === 'median') return row.slice().sort()[2];
+        return row.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (FIVE - 1);
+    });
+}
+
+export function meanCurve({ mean, sd }: Moments, n: number, means: Float64Array) {
+    const spread = sd / Math.sqrt(n);
+    if (!spread) return undefined;
+    const lo = Math.min(mean - 4 * spread, Math.min(...means));
+    const hi = Math.max(mean + 4 * spread, Math.max(...means));
+    const xs = Float64Array.from({ length: 201 }, (_, i) => lo + ((hi - lo) * i) / 200);
+    const density = xs.map((x) => Math.exp(-0.5 * ((x - mean) / spread) ** 2) / (spread * Math.sqrt(2 * Math.PI)));
+    return { mean, sd: spread, xs, density };
+}

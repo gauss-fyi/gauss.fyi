@@ -467,7 +467,33 @@
         }
     ],
     "normal-distributions-in-nature/diffusion": [],
-    "sampling-distribution/sample-means": [],
+    "sampling-distribution/sample-means": [
+        {
+            "key": "inline-cat-population",
+            "kind": "Heading",
+            "body": "Population · km per day"
+        },
+        {
+            "key": "inline-cat-draw",
+            "kind": "Text",
+            "body": "Drag across the graph to reshape the population."
+        },
+        {
+            "key": "inline-cat-average",
+            "kind": "Heading",
+            "body": "Mean distance for five cats"
+        },
+        {
+            "key": "inline-cat-distribution",
+            "kind": "Heading",
+            "body": "Sampling distribution"
+        },
+        {
+            "key": "inline-cat-constant",
+            "kind": "Text",
+            "body": "Every cat travels the same distance, so every sample has the same mean."
+        }
+    ],
     "standard-error/mean": [],
     "central-limit-theorem/sample-means": [],
     "confidence-intervals/mean": [],

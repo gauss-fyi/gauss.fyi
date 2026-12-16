@@ -9,7 +9,9 @@ import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
 interface Props {
-    population: Population;
+    population: Pick<Population, 'lo' | 'hi' | 'digits' | 'format'>;
+    // For rounded observations the bin represents its midpoint, not a uniform range.
+    discrete?: boolean;
     // Bar heights from 0 to 1, one per bin.
     heights: number[];
     // Marks the population's mean μ and lists μ, σ, and the skewness.
@@ -18,8 +20,8 @@ interface Props {
     stats?: boolean;
     // Makes the chart drawable: a drag or the arrow keys change the bar heights.
     onChange?: (heights: number[]) => void;
-    // One sample's values, drawn as dots, with its average marked.
-    sample?: { values: ArrayLike<number>; average: number };
+    // One sample's values, drawn as dots, optionally marking its average.
+    sample?: { values: ArrayLike<number>; average?: number };
     // Leave the population out, as when only a sample is known. The axis and the sample stay.
     hidden?: boolean;
     // A range marked with a bar and end caps above the sample, such as x̄ ± one standard error.
@@ -38,7 +40,7 @@ const PAGE_STEP = 0.25;
 const MAX_SKETCHED_DOTS = 60;
 
 // A plain left-to-right scale over the population's range, shared with figures stacked under the chart.
-export function populationScale(population: Population, width: number) {
+export function populationScale(population: Pick<Population, 'lo' | 'hi'>, width: number) {
     const span = width - MARGIN.left - MARGIN.right;
 
     return (value: number) => MARGIN.left + ((value - population.lo) / (population.hi - population.lo)) * span;
@@ -77,7 +79,9 @@ export function PopulationChart(props: Props) {
     const total = heights.reduce((sum, h) => sum + h, 0);
     const share = (bin: number) => (total > 0 ? (100 * heights[bin]) / total : 0);
     const rangeOf = (bin: number) =>
-        `${format(lo + bin * binWidth, population.digits)} to ${format(lo + (bin + 1) * binWidth, population.digits)}`;
+        props.discrete
+            ? format(lo + (bin + 0.5) * binWidth, population.digits)
+            : `${format(lo + bin * binWidth, population.digits)} to ${format(lo + (bin + 1) * binWidth, population.digits)}`;
 
     // Never leaves the population empty: the bin being changed keeps a sliver.
     const commit = (next: number[], bin: number) => {
@@ -157,7 +161,7 @@ export function PopulationChart(props: Props) {
                       },
                   ]
                 : []),
-            ...(sample
+            ...(sample?.average !== undefined
                 ? [
                       {
                           at: x(sample.average),

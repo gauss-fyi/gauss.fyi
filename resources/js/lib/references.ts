@@ -25,6 +25,17 @@ export interface Reference {
 }
 
 export const REFERENCES = {
+    catHorizon2013: {
+        authors: 'University of Bristol',
+        year: 2013,
+        title: 'Vet School academic to feature on BBC Two’s Horizon',
+        venue: 'University of Bristol News',
+        url: 'https://www.bristol.ac.uk/news/2013/9457.html',
+        verify: { text: 'Fifty cats in the Surrey village of Shamley Green' },
+        supports: [
+            'The Secret Life of the Cat tracked 50 cats in Shamley Green using GPS collars (paragraph beginning “Fifty cats”).',
+        ],
+    },
     hanck2026: {
         authors: 'Hanck et al.',
         year: 2026,

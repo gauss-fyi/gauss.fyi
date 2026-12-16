@@ -1,3 +1,4 @@
+import { CatTrail } from './CatTrail';
 import { WhiskerCat } from './WhiskerCat';
 import { Critter } from './Critters';
 import { Sketch, sketch } from './rough';
@@ -601,6 +602,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'why-t': WhyT,
     'why-t-draft': WhiskerCat,
     'normal-distributions-in-nature': Bell,
+    'sampling-distribution': CatTrail,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,
     'interaction-effects': Interaction,

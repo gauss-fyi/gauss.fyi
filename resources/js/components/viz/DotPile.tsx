@@ -17,6 +17,8 @@ interface Props {
     domain: [number, number];
     // Keep the bins and tick positions fixed during playback, grouping tails in the end bins.
     fixedAxis?: boolean;
+    // Group whole steps of a discrete statistic so adjacent bars cover equal numbers of possible values.
+    resolution?: number;
     // The normal curve's density at `curve.xs` (absolute units).
     curve?: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
     // Used only to size the bins when the distribution has no normal overlay.
@@ -58,7 +60,7 @@ export function DotPile(props: Props) {
 
     const sd = curve?.sd ?? props.spread ?? (domain[1] - domain[0]) / 6;
     const base = HEIGHT - MARGIN.bottom;
-    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd, fixedAxis);
+    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd, fixedAxis, props.resolution);
 
     const counts = useMemo(() => {
         return binCounts(values, shown, domain, binWidth, center, fixedAxis);
@@ -157,6 +159,10 @@ export function DotPile(props: Props) {
           : 0;
     const tickLabel = (value: number) => format(value, tickDigits);
     const ticks = fitTicks(allTicks, tickLabel, plotWidth);
+    const tickPosition = (tick: number) => {
+        const half = (tickLabel(tick).length * TICK_CHAR) / 2;
+        return Math.max(half, Math.min(width - half, x(tick)));
+    };
 
     const binLabel = (bin: number) => {
         if (fixedAxis && bin === 0) return `< ${format(domain[0] + binWidth / 2)}`;
@@ -200,7 +206,7 @@ export function DotPile(props: Props) {
                                 drawable={sketch.line(x(tick), base + 3, x(tick), base + 9, { strokeWidth: 1.2 })}
                             />
                             <text
-                                x={x(tick)}
+                                x={tickPosition(tick)}
                                 y={base + 25}
                                 textAnchor="middle"
                                 className="fill-ink-2 font-mono text-[11px]"
@@ -339,13 +345,21 @@ function SummaryPanel({ summary, format, count, item }: SummaryProps) {
 
 // The pile's horizontal layout for a chart `width` pixels wide. A figure drawn
 // above or below the pile uses the same `x` to line up with it.
-export function pileScale(domain: [number, number], width: number, total: number, sd: number, fixedAxis = false) {
+export function pileScale(
+    domain: [number, number],
+    width: number,
+    total: number,
+    sd: number,
+    fixedAxis = false,
+    resolution?: number,
+) {
     const plotWidth = width - MARGIN.left - MARGIN.right;
     const span = domain[1] - domain[0];
     // Roughly 10 px per column even when the sample count jumps by thousands.
-    const binWidth = fixedAxis
+    const targetWidth = fixedAxis
         ? span / Math.max(1, Math.round(plotWidth / 10) - 1)
         : fitBinWidth(span, plotWidth, HEIGHT - MARGIN.bottom - MARGIN.top, total, sd);
+    const binWidth = resolution ? resolution * Math.max(1, Math.round(targetWidth / resolution)) : targetWidth;
     const bins = Math.round((domain[1] - domain[0]) / binWidth) + 1;
     const binPx = plotWidth / bins;
     // Bin b is centered on domain[0] + b·width.

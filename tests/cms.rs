@@ -1109,7 +1109,6 @@ async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
 async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     for path in [
-        "sampling-distribution/sample-means",
         "standard-error/mean",
         "central-limit-theorem/sample-means",
         "confidence-intervals/mean",
@@ -1139,4 +1138,24 @@ async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Ap
             .assert_inertia()
             .equals(&format!("content.{page}.blocks.step-1.body"), "First paragraph");
     }
+}
+
+#[laravel::test(app = cms_app)]
+async fn cat_sampling_keeps_its_three_editable_steps_and_simulations(app: Application) -> laravel::Result<()> {
+    app.get("/concepts/sampling-distribution/sample-means")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/CatSampling")
+        .equals("content.sample-means.blocks.step-1.label", "One sample");
+    for (index, slots) in [vec!["cat", "sample"], vec!["samples"], vec!["shape"]]
+        .iter()
+        .enumerate()
+    {
+        let block =
+            app::cms::editable_step("sampling-distribution", "sample-means", &format!("step-{}", index + 1)).await?;
+        assert_eq!(&block.slots.0, slots);
+        assert_eq!(block.slots.0, app::cms::extract_slots(&block.body));
+    }
+    Ok(())
 }

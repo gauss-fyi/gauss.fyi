@@ -13,8 +13,14 @@ export interface Playback {
 // Decides how many computed draws are shown. The worker computes ahead, so
 // adding draws never waits on it, and changing a control keeps the count shown.
 // With autoplay, draws drop in slowly at first and then faster.
-export function usePlayback(available: number, total: number, autoplay: boolean, speed = 1): Playback {
-    const [revealed, setRevealed] = useState(autoplay ? 0 : total);
+export function usePlayback(
+    available: number,
+    total: number,
+    autoplay: boolean,
+    speed = 1,
+    initial = autoplay ? 0 : total,
+): Playback {
+    const [revealed, setRevealed] = useState(initial);
     const [playing, setPlaying] = useState(autoplay);
     const availableRef = useRef(available);
     const speedRef = useRef(speed);
