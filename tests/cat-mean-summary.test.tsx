@@ -13,7 +13,8 @@ vi.mock('@inertiajs/react', () => ({
                         'step-1': { title: 'Population', body: '{{population}}' },
                         'step-2': { title: 'Taking a sample', body: '{{samples}}' },
                         'step-many-samples': { title: 'Many samples', body: '{{samples}}' },
-                        'step-3': { title: 'Shape', body: '{{shape}}' },
+                        'step-3': { title: 'Distribution', body: '{{shape}}' },
+                        'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
                     },
                 },
             },
@@ -21,7 +22,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
-function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean') {
+function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', n = 1) {
     const noop = () => {};
     const playback = {
         playing: false,
@@ -35,7 +36,7 @@ function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean') 
     };
     return renderToStaticMarkup(
         <CatSamplingWalkthrough
-            state={parseCatState({ step, statistic })}
+            state={parseCatState({ step, statistic, n })}
             seed={20260101}
             playback={playback}
             update={noop}
@@ -78,25 +79,59 @@ test('manual additions run from one sample to ten thousand', () => {
 
 test('many samples keeps the count above the histogram and the summary below it', () => {
     const html = renderDraws(111);
-    expect(html).not.toContain('Sampling distribution');
+    expect(html).not.toMatch(/<h3[^>]*>Sampling distribution/);
     expect(html).toContain('111 samples of 5');
     expect(html.indexOf('111 samples of 5')).toBeLessThan(html.indexOf('<canvas'));
     expect(html.lastIndexOf('</figure>')).toBeGreaterThan(html.indexOf('<canvas'));
     expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.lastIndexOf('</figure>'));
 });
 
-test('only page three collapses the population, below the draw controls', () => {
+test('the population collapses below the controls from page three onward', () => {
     const html = renderDraws(1);
     expect(html).toContain('<details');
     expect(html).not.toContain('<details open');
     expect(html.indexOf('Add 10K')).toBeLessThan(html.indexOf('<details'));
     expect(html.slice(html.indexOf('<details'), html.indexOf('</details>'))).toContain('Population shape presets');
     expect(html.indexOf('</details>')).toBeLessThan(html.indexOf('→ mean'));
-    for (const step of [0, 1, 3]) {
+    for (const step of [0, 1]) {
         const page = renderDraws(1, step);
         expect(page).toContain('Daily distance outdoors');
         expect(page).not.toContain('<details');
     }
+});
+
+test('the distribution waits for a draw and only the last page overlays the normal curve', () => {
+    const distribution = renderDraws(111, 3);
+    expect(distribution).toContain('Draw samples');
+    expect(distribution).toContain('0 samples of 5');
+    expect(distribution).not.toContain('Add 1 sample');
+    expect(distribution).not.toContain('>Variance</button>');
+    expect(distribution).not.toContain('>normal curve<');
+    const normal = renderDraws(111, 4);
+    expect(normal).toContain('normal curve');
+    expect(normal).not.toContain('Draw samples');
+    expect(normal).not.toContain('aria-label="Statistic"');
+    for (const page of [distribution, normal]) {
+        expect(page).toContain('<details');
+        expect(page).toContain('>20</button>');
+        expect(page).not.toContain('>200</button>');
+        expect(page.indexOf('Average of sample means')).toBeGreaterThan(page.lastIndexOf('</figure>'));
+    }
+});
+
+test('maximum compares only the maxima of draws already shown with the population maximum', () => {
+    const first = renderDraws(1, 2, 'maximum');
+    expect(first).toContain('Population maximum = 3.7282');
+    expect(first).toContain('Max of sample maxima = 1.3981');
+    expect(first).toContain('Maximum of sample maxima');
+    expect(first).toContain('>1.3981 mi</dd>');
+    expect(renderDraws(0, 2, 'maximum')).not.toContain('Max of sample maxima =');
+});
+
+test('large samples still show several distinct distances under the normal approximation', () => {
+    const plot = renderDraws(1, 4, 'mean', 1000).split('<canvas').at(-1)!;
+    const ticks = [...plot.matchAll(/>([0-9.]+) mi<\/text>/g)].map((match) => match[1]);
+    expect(new Set(ticks).size).toBeGreaterThanOrEqual(3);
 });
 
 test('the median plot and summary compare the median of all sample medians with the population', () => {

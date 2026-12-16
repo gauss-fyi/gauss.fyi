@@ -504,7 +504,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
-        ("sampling-distribution", "sample-means", 4),
+        ("sampling-distribution", "sample-means", 5),
         ("standard-error", "mean", 3),
         ("central-limit-theorem", "sample-means", 3),
         ("confidence-intervals", "mean", 3),
@@ -1159,6 +1159,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         ("step-2", vec!["samples"]),
         ("step-many-samples", vec!["samples"]),
         ("step-3", vec!["shape"]),
+        ("step-normal-approximation", vec!["shape"]),
     ] {
         let block = app::cms::editable_step("sampling-distribution", "sample-means", key).await?;
         if key == "step-2" {
@@ -1168,6 +1169,14 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         }
         if key == "step-many-samples" {
             assert!(block.body.contains("sampling distribution of the mean"));
+        }
+        if key == "step-3" {
+            assert!(block.body.contains("10 million samples"));
+            assert!(!block.body.contains("normal curve"));
+        }
+        if key == "step-normal-approximation" {
+            assert!(block.body.contains("10,000 samples"));
+            assert!(block.body.contains("normal curve"));
         }
         if key == "step-1" {
             assert!(

@@ -142,4 +142,6 @@ test('the population median accounts for cats at home and gaps between equally w
     expect(catPopulation(CAT_WEIGHTS).median).toBe(0);
     expect(catPopulation([1, 0, 0, 1]).median).toBe(0.375);
     expect(catPopulation([0, 0, 1]).median).toBe(0.5);
+    expect(catPopulation([1, 0, 1, 0, 0]).maximum).toBe(0.5);
+    expect(catPopulation([1, 0, 0]).maximum).toBe(0);
 });

@@ -539,6 +539,11 @@
             "body": "Median of sample medians"
         },
         {
+            "key": "inline-cat-maximum-of-maxima",
+            "kind": "Text",
+            "body": "Maximum of sample maxima"
+        },
+        {
             "key": "inline-cat-average-statistic",
             "kind": "Text",
             "body": "Average of sample {{value1}}"
@@ -562,11 +567,6 @@
             "key": "inline-cat-statistic-spread",
             "kind": "Text",
             "body": "SD of sample {{value1}}"
-        },
-        {
-            "key": "inline-cat-distribution",
-            "kind": "Heading",
-            "body": "Sampling distribution"
         },
         {
             "key": "inline-cat-constant",

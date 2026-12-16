@@ -158,12 +158,19 @@ export function DotPile(props: Props) {
         markers.map(({ value, ...marker }) => ({ at: x(value), ...marker })),
         width,
     );
-    const allTicks = tickValues(domain);
-    const tickDigits = allTicks.some((tick) => !Number.isInteger(tick * 10))
-        ? 2
-        : allTicks.some((tick) => !Number.isInteger(tick))
-          ? 1
-          : 0;
+    // A distribution of means can narrow to a fraction of a unit as sample size grows.
+    const span = domain[1] - domain[0];
+    const extraDigits = span > 0 && span < 1 ? Math.min(8, -Math.floor(Math.log10(span))) : 0;
+    const scale = 10 ** extraDigits;
+    const scaledTicks = tickValues([domain[0] * scale, domain[1] * scale]);
+    const allTicks = scaledTicks.map((tick) => tick / scale);
+    const tickDigits =
+        extraDigits +
+        (scaledTicks.some((tick) => !Number.isInteger(tick * 10))
+            ? 2
+            : scaledTicks.some((tick) => !Number.isInteger(tick))
+              ? 1
+              : 0);
     const tickLabel = (value: number) => format(value, tickDigits);
     const ticks = fitTicks(allTicks, tickLabel, plotWidth);
     const tickPosition = (tick: number) => {

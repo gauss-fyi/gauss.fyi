@@ -13,6 +13,7 @@ import { usePrefersDark } from '@/hooks/useMediaQuery';
 import {
     CAT_WEIGHTS,
     DRAWS,
+    DISTRIBUTION_STATS,
     COMPARISON_DRAWS,
     KM,
     MAX_KM,
@@ -49,7 +50,7 @@ const axis = {
 };
 const row = 'flex flex-wrap items-center justify-center gap-2';
 const options = [...STATISTICS];
-const sizes = [2, 5, 10, 25, 50, 100, 500, MAX_CATS];
+const sizes = [2, 5, 10, 20, 25, 50, 100, 500, MAX_CATS];
 const previewCats = 10;
 const presets = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length) }));
 
@@ -57,10 +58,10 @@ export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
     const changePopulation = (weights: number[]) => {
         playback.reset();
-        update({ weights, sampleSeed: -1, drawSizes: [] });
+        update({ weights, sampleSeed: -1, drawSizes: [], distributionSeed: -1 });
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
-    const experiment = <Experiment {...props} onChange={changePopulation} />;
+    const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
     const steps: Step[] = [
         {
             anchor: 'step-1',
@@ -101,7 +102,15 @@ export function CatSamplingWalkthrough(props: Props) {
         {
             anchor: 'step-3',
             blockKey: 'step-3',
-            label: 'The shape of the distribution',
+            label: 'Sampling distribution',
+            title: 'What is a sampling distribution and how do we use it?',
+            figure: null,
+            slots: { shape: experiment },
+        },
+        {
+            anchor: 'normal-approximation',
+            blockKey: 'step-normal-approximation',
+            label: 'The normal approximation',
             title: 'What happens as we increase the sample size?',
             figure: null,
             slots: { shape: experiment },
@@ -385,7 +394,7 @@ function StatisticSummary({
     estimate,
     sd,
 }: {
-    statistic: Exclude<Statistic, 'maximum'>;
+    statistic: Statistic;
     reference: number;
     estimate?: number;
     sd?: number;
@@ -394,7 +403,7 @@ function StatisticSummary({
     const format = (value?: number) =>
         value === undefined ? '—' : distance.value(value).toFixed(4) + ' ' + distance.symbol;
     const name = statistic === 'sd' ? 'SD' : statistic;
-    const plural = name + 's';
+    const plural = statistic === 'maximum' ? 'maxima' : name + 's';
     const mean = statistic === 'mean';
     return (
         <div className="@container">
@@ -421,6 +430,10 @@ function StatisticSummary({
                     ) : statistic === 'median' ? (
                         <LessonText as="span" name="cat-median-of-medians">
                             Median of sample medians
+                        </LessonText>
+                    ) : statistic === 'maximum' ? (
+                        <LessonText as="span" name="cat-maximum-of-maxima">
+                            Maximum of sample maxima
                         </LessonText>
                     ) : (
                         <LessonText as="span" name="cat-average-statistic">
@@ -462,18 +475,33 @@ function StatisticSummary({
     );
 }
 
-function Experiment({ state, update, seed, redraw, playback, onChange }: Props & Pick<PopulationProps, 'onChange'>) {
+function Experiment({
+    state,
+    update,
+    seed: pageSeed,
+    redraw,
+    playback,
+    onChange,
+}: Props & Pick<PopulationProps, 'onChange'>) {
     const { step, weights } = state;
-    const comparison = step === 3;
-    const statistic = comparison ? 'mean' : state.statistic;
-    const target = comparison ? COMPARISON_DRAWS : Math.min(playback.revealed, DRAWS);
+    const distribution = step === 3;
+    const comparison = step === 4;
+    const statistic = comparison ? 'mean' : distribution ? state.distributionStatistic : state.statistic;
+    const seed = distribution && state.distributionSeed >= 0 ? state.distributionSeed : pageSeed;
+    const target = comparison
+        ? COMPARISON_DRAWS
+        : distribution
+          ? state.distributionSeed < 0
+              ? 0
+              : DRAWS
+          : Math.min(playback.revealed, DRAWS);
     const comparisonSize = useDeferredValue(state.n);
-    const n = comparison ? comparisonSize : state.manySize;
+    const n = comparison ? comparisonSize : distribution ? state.distributionSize : state.manySize;
     const shape = useDeferredValue(weights);
     const population = useMemo(() => catPopulation(shape), [shape]);
     // Small draws render immediately, including on the server. The worker
     // reproduces that prefix and extends it without keeping the raw samples.
-    const warmup = Math.min(COMPARISON_DRAWS, Math.floor(100_000 / n));
+    const warmup = distribution ? 0 : Math.min(COMPARISON_DRAWS, Math.floor(100_000 / n));
     const initial = useMemo(
         () => catStatistics(shape, seed, n, statistic, 0, warmup),
         [shape, seed, n, statistic, warmup],
@@ -491,12 +519,8 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const active = playback.playing || (shown < target && !run.error);
     const statisticLabel = statistic === 'sd' ? 'SD' : statistic;
     const running = useRef(new RunningMoments());
-    const summary = useMemo(
-        () => (statistic !== 'maximum' ? running.current.of(values, shown) : undefined),
-        [statistic, values, shown],
-    );
+    const summary = useMemo(() => running.current.of(values, shown), [values, shown]);
     const medians = useMemo(() => (statistic === 'median' ? new RunningCatMedian() : undefined), [statistic]);
-    const estimate = medians ? medians.of(values, shown) : summary?.mean;
     const sample = useMemo(() => {
         if (comparison || latest < 0) return undefined;
         const draw = sampleCats(shape, seed, n, 1, latest);
@@ -511,20 +535,22 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
         median: population.median,
         variance: population.moments.sd ** 2,
         sd: population.moments.sd,
-        maximum: undefined,
+        maximum: population.maximum,
     }[statistic];
-    const range = useRef({ values, end: 0, max: 1 });
-    const high = useMemo(() => {
-        if (range.current.values !== values) range.current = { values, end: 0, max: 1 };
+    const range = useRef({ values, end: 0, max: 0 });
+    const max = useMemo(() => {
+        const end = statistic === 'maximum' ? shown : values === initial ? warmup : run.received;
+        if (range.current.values !== values || end < range.current.end) range.current = { values, end: 0, max: 0 };
         const r = range.current;
-        const end = values === initial ? warmup : run.received;
         while (r.end < end) r.max = Math.max(r.max, values[r.end++]);
-        return Math.ceil(r.max);
-    }, [initial, values, warmup, run.received]);
+        return r.max;
+    }, [initial, values, warmup, run.received, shown, statistic]);
+    const estimate =
+        statistic === 'maximum' ? (shown ? max : undefined) : medians ? medians.of(values, shown) : summary?.mean;
+    const high = Math.max(1, Math.ceil(max), Math.ceil(reference));
     const domain = useMemo(
-        (): [number, number] =>
-            curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, Math.max(high, Math.ceil(reference ?? 0))],
-        [curve, high, reference],
+        (): [number, number] => (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, high]),
+        [curve, high],
     );
     const units = useUnits();
     const distance = measurement(units, 'km');
@@ -540,18 +566,23 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const unit = result.symbol;
     const display = (value: number, digits = 2) => axis.format(result.value(value), digits) + ' ' + unit;
     const dark = usePrefersDark();
-    const markers: Marker[] = [];
-    if (reference !== undefined && statistic !== 'maximum') {
-        const symbol = { mean: 'μ', median: 'Population median', variance: 'σ²', sd: 'σ' }[statistic];
-        markers.push({ value: reference, label: symbol + ' = ' + result.number(reference, 4), tone: 'gold' });
-        if (estimate !== undefined) {
-            markers.push({
-                value: estimate,
-                label: (statistic === 'median' ? 'Median of sample medians = ' : 'Avg = ') + result.number(estimate, 4),
-                tone: 'ink',
-                dashed: true,
-            });
-        }
+    const symbol = { mean: 'μ', median: 'Population median', variance: 'σ²', sd: 'σ', maximum: 'Population maximum' }[
+        statistic
+    ];
+    const markers: Marker[] = [{ value: reference, label: symbol + ' = ' + result.number(reference, 4), tone: 'gold' }];
+    if (estimate !== undefined) {
+        const label =
+            statistic === 'median'
+                ? 'Median of sample medians'
+                : statistic === 'maximum'
+                  ? 'Max of sample maxima'
+                  : 'Avg';
+        markers.push({
+            value: estimate,
+            label: label + ' = ' + result.number(estimate, 4),
+            tone: 'ink',
+            dashed: true,
+        });
     }
     const sampleCount = (
         <span className="font-mono text-xs text-ink-2">
@@ -559,9 +590,6 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
             {shown < target && ' / ' + target.toLocaleString('en-US')} {target === 1 ? 'sample' : 'samples'} of{' '}
             {compact(n)}
         </span>
-    );
-    const readout = reference !== undefined && statistic !== 'maximum' && (
-        <StatisticSummary statistic={statistic} reference={reference} estimate={estimate} sd={summary?.sd} />
     );
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -573,95 +601,107 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     format={compact}
                     step={1}
                     log
-                    value={comparison ? state.n : state.manySize}
-                    presets={comparison ? [1, 5, 10, 30, 100, 200, 500, MAX_CATS] : sizes}
+                    value={comparison ? state.n : n}
+                    presets={comparison ? [1, 5, 10, 20, 30, 100, 500, MAX_CATS] : sizes}
                     onChange={(size) => {
                         if (comparison) update({ n: size });
-                        else if (size !== state.manySize) {
+                        else if (distribution) {
+                            if (size !== n) update({ distributionSize: size, distributionSeed: -1 });
+                        } else if (size !== state.manySize) {
                             playback.reset();
                             update({ manySize: size });
                         }
                     }}
                 />
             </div>
-            {comparison ? (
-                <PopulationEditor weights={weights} onChange={onChange} />
-            ) : (
-                <>
-                    <div className={row}>
-                        <Choices
-                            label="Statistic"
-                            selected={statistic}
-                            options={options}
-                            onSelect={(key) => update({ statistic: options.find((o) => o.key === key)!.key })}
-                        />
-                    </div>
-                    <div className={row}>
-                        <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            disabled={shown === DRAWS}
-                            onClick={active ? () => playback.pauseAt(shown) : playback.play}
-                        >
-                            {active ? 'Pause' : 'Play'}
-                        </button>
-                        {[1, 10, 100, 1000, 10_000].map((k) => (
-                            <button
-                                type="button"
-                                className="btn btn-sm"
-                                key={k}
-                                disabled={target === DRAWS}
-                                onClick={() => playback.add(Math.min(DRAWS - target, k))}
-                            >
-                                {k === 1 ? 'Add 1 sample' : 'Add ' + compact(k)}
-                            </button>
-                        ))}
+            {!comparison && (
+                <div className={row}>
+                    <Choices
+                        label="Statistic"
+                        selected={statistic}
+                        options={distribution ? DISTRIBUTION_STATS : options}
+                        onSelect={(key) => {
+                            if (key === statistic) return;
+                            if (distribution) {
+                                update({
+                                    distributionStatistic: DISTRIBUTION_STATS.find((o) => o.key === key)!.key,
+                                    distributionSeed: -1,
+                                });
+                            } else update({ statistic: options.find((o) => o.key === key)!.key });
+                        }}
+                    />
+                </div>
+            )}
+            {distribution && (
+                <div className={row}>
+                    <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => update({ distributionSeed: active ? -1 : (seed + 1) >>> 0 })}
+                    >
+                        {active ? 'Cancel' : 'Draw samples'}
+                    </button>
+                </div>
+            )}
+            {step === 2 && (
+                <div className={row}>
+                    <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={shown === DRAWS}
+                        onClick={active ? () => playback.pauseAt(shown) : playback.play}
+                    >
+                        {active ? 'Pause' : 'Play'}
+                    </button>
+                    {[1, 10, 100, 1000, 10_000].map((k) => (
                         <button
                             type="button"
                             className="btn btn-sm"
-                            onClick={() => {
-                                playback.reset();
-                                redraw();
-                            }}
+                            key={k}
+                            disabled={target === DRAWS}
+                            onClick={() => playback.add(Math.min(DRAWS - target, k))}
                         >
-                            Reset
+                            {k === 1 ? 'Add 1 sample' : 'Add ' + compact(k)}
                         </button>
-                    </div>
-                    <PopulationDetails>
-                        <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
-                    </PopulationDetails>
-                    <div className={row + ' rounded-xl bg-paper-2 p-2 font-mono text-xs'}>
-                        {sample ? (
-                            <>
-                                <span className="flex min-w-0 items-center gap-1">
-                                    <span className="truncate">
-                                        {Array.from(sample.values.subarray(0, previewCats), (x) =>
-                                            distance.number(x),
-                                        ).join(', ')}
-                                        {sample.values.length > previewCats ? ', …' : ''}
-                                    </span>{' '}
-                                    {distance.symbol}
-                                </span>
-                                <strong>
-                                    → {statisticLabel} {display(values[latest], 4)}
-                                </strong>
-                            </>
-                        ) : (
-                            <span>—</span>
-                        )}
-                    </div>
-                </>
+                    ))}
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                            playback.reset();
+                            redraw();
+                        }}
+                    >
+                        Reset
+                    </button>
+                </div>
             )}
-            {comparison && (
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <LessonText name="cat-distribution" as="h3" className="font-bold">
-                        Sampling distribution
-                    </LessonText>
-                    {sampleCount}
+            <PopulationDetails>
+                <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
+            </PopulationDetails>
+            {!comparison && (
+                <div className={row + ' rounded-xl bg-paper-2 p-2 font-mono text-xs'}>
+                    {sample ? (
+                        <>
+                            <span className="flex min-w-0 items-center gap-1">
+                                <span className="truncate">
+                                    {Array.from(sample.values.subarray(0, previewCats), (x) => distance.number(x)).join(
+                                        ', ',
+                                    )}
+                                    {sample.values.length > previewCats ? ', …' : ''}
+                                </span>{' '}
+                                {distance.symbol}
+                            </span>
+                            <strong>
+                                → {statisticLabel} {display(values[latest], 4)}
+                            </strong>
+                        </>
+                    ) : (
+                        <span>—</span>
+                    )}
                 </div>
             )}
             {run.error && <div role="alert">{run.error}</div>}
-            {comparison && readout}
             <DotPile
                 values={values}
                 shown={shown}
@@ -676,7 +716,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 digits={2}
                 item={{ one: 'sample ' + statisticLabel, many: 'samples' }}
                 redrawKey={String(dark)}
-                legendNote={!comparison && sampleCount}
+                legendNote={sampleCount}
                 description={
                     comparison
                         ? 'Sampling distribution of the sample mean in ' + unit
@@ -684,7 +724,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 }
                 markers={markers}
             />
-            {!comparison && readout}
+            <StatisticSummary statistic={statistic} reference={reference} estimate={estimate} sd={summary?.sd} />
             {comparison && !curve && (
                 <LessonText name="cat-constant">
                     Every cat travels the same distance, so every sample has the same mean.

@@ -20,6 +20,7 @@ export const STATISTICS = [
     { key: 'maximum', label: 'Maximum' },
 ] as const;
 export type Statistic = (typeof STATISTICS)[number]['key'];
+export const DISTRIBUTION_STATS = STATISTICS.filter(({ key }) => key !== 'variance');
 
 export function parseCatState(raw: unknown) {
     const data = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -36,7 +37,7 @@ export function parseCatState(raw: unknown) {
               ? sizes
               : [sampleSize];
     // Older shared links predate the single-sample step.
-    const step = integer(data.step, 0, 3, 0);
+    const step = integer(data.step, 0, 4, 0);
     const legacy = data.sampleSize === undefined && data.count !== undefined;
     return {
         weights:
@@ -51,6 +52,9 @@ export function parseCatState(raw: unknown) {
         sampleSeed,
         drawSizes,
         manySize: integer(data.manySize, 2, MAX_CATS, FIVE),
+        distributionSize: integer(data.distributionSize, 2, MAX_CATS, FIVE),
+        distributionStatistic: DISTRIBUTION_STATS.find(({ key }) => key === data.distributionStatistic)?.key ?? 'mean',
+        distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
         n: integer(data.n, 1, MAX_CATS, 1),
         count: integer(data.count, 0, DRAWS, 1),
         statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
@@ -93,7 +97,8 @@ export function catPopulation(weights: number[]) {
     const sd = Math.sqrt(average((x) => (x - mean) ** 2));
     const moments: Moments = { mean, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
     const median = medianFromCounts(weights, total, KM);
-    return { moments, zero: weights[0] / total, median };
+    const maximum = weights.findLastIndex((weight) => weight > 0) * KM;
+    return { moments, zero: weights[0] / total, median, maximum };
 }
 
 export function sampleCats(weights: number[], seed: number, n: number, count: number, start = 0) {
