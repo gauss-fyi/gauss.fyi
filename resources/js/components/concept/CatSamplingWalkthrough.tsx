@@ -49,8 +49,9 @@ const axis = {
     format: (value: number, places = 2) => String(+value.toFixed(places)),
 };
 const row = 'flex flex-wrap items-center justify-center gap-2';
+const sizeRow = row + ' max-[25rem]:[&_[role=group]_button]:px-2 max-[23rem]:[&_[role=group]_button]:px-1';
 const options = [...STATISTICS];
-const sizes = [2, 5, 10, 20, 25, 50, 100, 500, MAX_CATS];
+const sizes = [2, 5, 10, 20, 25, 50, 100, MAX_CATS];
 const previewCats = 10;
 const presets = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length) }));
 
@@ -130,7 +131,7 @@ export function CatSamplingWalkthrough(props: Props) {
 
 function PopulationDetails({ children }: { children: ReactNode }) {
     return (
-        <details className="min-w-0 rounded-2xl border border-dashed border-ink-3">
+        <details open className="min-w-0 rounded-2xl border border-dashed border-ink-3">
             <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-ink sm:px-4 sm:text-base">
                 <LessonText as="span" name="cat-population-distribution">
                     Population distribution
@@ -162,7 +163,7 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
-            <div className={row}>
+            <div className={sizeRow}>
                 <NumberControl
                     label="Cats per sample"
                     value={sampleSize}
@@ -593,7 +594,7 @@ function Experiment({
     );
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
-            <div className={row}>
+            <div className={sizeRow}>
                 <NumberControl
                     label="Cats per sample"
                     min={comparison ? 1 : 2}
@@ -602,7 +603,7 @@ function Experiment({
                     step={1}
                     log
                     value={comparison ? state.n : n}
-                    presets={comparison ? [1, 5, 10, 20, 30, 100, 500, MAX_CATS] : sizes}
+                    presets={comparison ? [1, 5, 10, 20, 30, 100, MAX_CATS] : sizes}
                     onChange={(size) => {
                         if (comparison) update({ n: size });
                         else if (distribution) {
@@ -676,9 +677,6 @@ function Experiment({
                     </button>
                 </div>
             )}
-            <PopulationDetails>
-                <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
-            </PopulationDetails>
             {!comparison && (
                 <div className={row + ' rounded-xl bg-paper-2 p-2 font-mono text-xs'}>
                     {sample ? (
@@ -725,6 +723,9 @@ function Experiment({
                 markers={markers}
             />
             <StatisticSummary statistic={statistic} reference={reference} estimate={estimate} sd={summary?.sd} />
+            <PopulationDetails>
+                <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
+            </PopulationDetails>
             {comparison && !curve && (
                 <LessonText name="cat-constant">
                     Every cat travels the same distance, so every sample has the same mean.

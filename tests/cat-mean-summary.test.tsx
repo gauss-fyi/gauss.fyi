@@ -82,17 +82,18 @@ test('many samples keeps the count above the histogram and the summary below it'
     expect(html).not.toMatch(/<h3[^>]*>Sampling distribution/);
     expect(html).toContain('111 samples of 5');
     expect(html.indexOf('111 samples of 5')).toBeLessThan(html.indexOf('<canvas'));
-    expect(html.lastIndexOf('</figure>')).toBeGreaterThan(html.indexOf('<canvas'));
-    expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.lastIndexOf('</figure>'));
+    expect(html.indexOf('</figure>')).toBeGreaterThan(html.indexOf('<canvas'));
+    expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.indexOf('</figure>'));
 });
 
-test('the population collapses below the controls from page three onward', () => {
-    const html = renderDraws(1);
-    expect(html).toContain('<details');
-    expect(html).not.toContain('<details open');
-    expect(html.indexOf('Add 10K')).toBeLessThan(html.indexOf('<details'));
-    expect(html.slice(html.indexOf('<details'), html.indexOf('</details>'))).toContain('Population shape presets');
-    expect(html.indexOf('</details>')).toBeLessThan(html.indexOf('→ mean'));
+test('the population starts open and can collapse below the summary from page three onward', () => {
+    for (const step of [2, 3, 4]) {
+        const html = renderDraws(1, step);
+        expect(html).toMatch(/<details[^>]* open/);
+        expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.indexOf('</figure>'));
+        expect(html.indexOf('<details')).toBeGreaterThan(html.indexOf('Average of sample means'));
+        expect(html.slice(html.indexOf('<details'), html.indexOf('</details>'))).toContain('Population shape presets');
+    }
     for (const step of [0, 1]) {
         const page = renderDraws(1, step);
         expect(page).toContain('Daily distance outdoors');
@@ -111,11 +112,11 @@ test('the distribution waits for a draw and only the last page overlays the norm
     expect(normal).toContain('normal curve');
     expect(normal).not.toContain('Draw samples');
     expect(normal).not.toContain('aria-label="Statistic"');
-    for (const page of [distribution, normal]) {
-        expect(page).toContain('<details');
+    for (const page of [renderDraws(1, 1), renderDraws(1, 2), distribution, normal]) {
         expect(page).toContain('>20</button>');
         expect(page).not.toContain('>200</button>');
-        expect(page.indexOf('Average of sample means')).toBeGreaterThan(page.lastIndexOf('</figure>'));
+        expect(page).not.toContain('>500</button>');
+        expect(page).toContain('>1K</button>');
     }
 });
 
@@ -146,7 +147,9 @@ test('the median plot and summary compare the median of all sample medians with 
     expect(renderDraws(100, 2, 'median')).toContain('Median of sample medians = 0.1553</text>');
     expect(renderDraws(10_000, 2, 'median')).toContain('Median of sample medians = 0</text>');
     expect(html).not.toContain('Avg =');
-    expect(html.lastIndexOf('<circle')).toBeGreaterThan(html.indexOf('Population median = 0'));
+    expect(html.slice(0, html.indexOf('</figure>')).lastIndexOf('<circle')).toBeGreaterThan(
+        html.indexOf('Population median = 0'),
+    );
     for (const statistic of ['mean', 'variance', 'sd'] as const) {
         expect(renderDraws(100, 2, statistic)).toContain('Avg =');
     }

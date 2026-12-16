@@ -12,7 +12,7 @@ import type { ConceptPageProps } from '@/types/concept';
 export default function CatSampling({ concept, content, exploration, previewingDraft }: ConceptPageProps) {
     const [state, setState] = useState(() => parseCatState(exploration?.state));
     const [seed, setSeed] = useState(() => parseSeed(exploration?.seed));
-    const playback = usePlayback(DRAWS, DRAWS, false, 1, state.count);
+    const playback = usePlayback(DRAWS, DRAWS, false, 4, state.count);
     const page = concept.simulations[0];
     // A draw size can now take five bytes including its separator. Keep
     // the existing history limit whenever it fits in the 8 KiB share.
