@@ -25,7 +25,8 @@ export default function CatSampling({ concept, content, exploration, previewingD
                 actions={
                     <ShareButton
                         conceptSlug={concept.slug}
-                        state={{ ...state, count: playback.revealed }}
+                        // Keep shared explorations within the 8 KiB saved-state limit.
+                        state={{ ...state, drawSizes: state.drawSizes.slice(0, 2000), count: playback.revealed }}
                         seed={seed}
                     />
                 }

@@ -3,7 +3,9 @@ import {
     CAT_WEIGHTS,
     DRAWS,
     FIVE,
+    catDrawHistory,
     catPopulation,
+    nextCatDraw,
     fiveCatStatistics,
     meanCurve,
     oneCatSample,
@@ -68,9 +70,34 @@ test('one sample uses the drawn population and the n minus one sample SD', () =>
 });
 
 test('the one-sample step can be shared without changing the destination of old links', () => {
-    const state = { ...parseCatState(null), step: 1, sampleSize: 12, sampleSeed: 35 };
+    const state = { ...parseCatState(null), step: 1, sampleSize: 12, sampleSeed: 35, drawSizes: [12, 5] };
     expect(parseCatState(state)).toEqual(state);
     expect(parseCatState({ step: 1, count: 10 }).step).toBe(2);
     expect(parseCatState({ step: 2, count: 1 }).step).toBe(3);
     expect(parseCatState({ sampleSize: 1 }).sampleSize).toBe(5);
+});
+
+test('a draw reports signed sampling errors relative to the population drawn on page one', () => {
+    const weights = [1, 1];
+    const { moments, draws } = catDrawHistory(weights, 20260101, [5, 2]);
+    expect(moments.mean).toBe(0.125);
+    expect(moments.sd).toBe(0.125);
+    for (const draw of draws) {
+        expect(draw.meanError).toBeCloseTo(draw.average - 0.125);
+        expect(draw.sdError).toBeCloseTo(draw.sd - 0.125);
+    }
+    expect(catDrawHistory([0, 1], 10, [5]).draws[0]).toMatchObject({ meanError: 0, sdError: 0 });
+});
+
+test('changing sample size keeps earlier draws and a new draw goes first even when the seed wraps', () => {
+    const state = parseCatState({ sampleSize: 5, sampleSeed: 0xffff_ffff });
+    const first = catDrawHistory(state.weights, state.sampleSeed, state.drawSizes).draws[0];
+    const next = nextCatDraw({ ...state, sampleSize: 25 });
+    const { draws } = catDrawHistory(state.weights, next.sampleSeed, next.drawSizes);
+    expect(draws[0].number).toBe(2);
+    expect(draws[0].values.length).toBe(25);
+    expect(draws[1]).toEqual(first);
+    expect(parseCatState({ ...state, ...next }).drawSizes).toEqual([25, 5]);
+    expect(parseCatState({ sampleSeed: -1, drawSizes: [25, 5] }).drawSizes).toEqual([]);
+    expect(parseCatState({ sampleSeed: 42, drawSizes: [1, 20000000] }).drawSizes).toEqual([5]);
 });

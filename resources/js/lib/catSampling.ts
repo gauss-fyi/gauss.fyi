@@ -23,6 +23,15 @@ export function parseCatState(raw: unknown) {
     const integer = (value: unknown, min: number, max: number, fallback: number) =>
         typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
     const weights = data.weights;
+    const sampleSize = integer(data.sampleSize, 2, 50, FIVE);
+    const sampleSeed = integer(data.sampleSeed, 0, 0xffff_ffff, -1);
+    const sizes = data.drawSizes;
+    const drawSizes: number[] =
+        sampleSeed < 0
+            ? []
+            : Array.isArray(sizes) && sizes.length && sizes.every((n) => Number.isInteger(n) && n >= 2 && n <= 50)
+              ? sizes
+              : [sampleSize];
     // Older shared links predate the single-sample step.
     const step = integer(data.step, 0, 3, 0);
     const legacy = data.sampleSize === undefined && data.count !== undefined;
@@ -35,8 +44,9 @@ export function parseCatState(raw: unknown) {
                 ? (weights as number[])
                 : CAT_WEIGHTS,
         step: legacy && (step === 1 || step === 2) ? step + 1 : step,
-        sampleSize: integer(data.sampleSize, 2, 50, FIVE),
-        sampleSeed: integer(data.sampleSeed, 0, 0xffff_ffff, -1),
+        sampleSize,
+        sampleSeed,
+        drawSizes,
         n: integer(data.n, 1, 200, 1),
         count: integer(data.count, 0, DRAWS, 1),
         statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
@@ -78,6 +88,30 @@ export function oneCatSample(weights: number[], seed: number, size: number) {
     const average = means[0];
     const ss = values.reduce((sum, value) => sum + (value - average) ** 2, 0);
     return { values, average, sd: Math.sqrt(ss / (size - 1)) };
+}
+
+type CatState = ReturnType<typeof parseCatState>;
+
+// Only the most recent seed and the sample sizes are needed to replay the draws.
+export function nextCatDraw({ sampleSeed, sampleSize, drawSizes }: CatState) {
+    return {
+        sampleSeed: sampleSeed < 0 ? Math.floor(Math.random() * 2 ** 32) : (sampleSeed + 1) >>> 0,
+        drawSizes: [sampleSize, ...drawSizes],
+    };
+}
+
+export function catDrawHistory(weights: number[], sampleSeed: number, drawSizes: number[]) {
+    const { moments } = catPopulation(weights);
+    const draws = drawSizes.map((size, i) => {
+        const sample = oneCatSample(weights, (sampleSeed - i) >>> 0, size);
+        return {
+            ...sample,
+            number: drawSizes.length - i,
+            meanError: sample.average - moments.mean,
+            sdError: sample.sd - moments.sd,
+        };
+    });
+    return { moments, draws };
 }
 
 // The four-way comparison uses the same samples of five in every view.

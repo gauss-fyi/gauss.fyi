@@ -489,6 +489,16 @@
             "body": "Sample SD"
         },
         {
+            "key": "inline-cat-draw-history",
+            "kind": "Heading",
+            "body": "Draw history ({{value1}}/day)"
+        },
+        {
+            "key": "inline-cat-sampling-error",
+            "kind": "Text",
+            "body": "Sampling error is the sample value minus the population value. The population mean is {{value1}} and the population SD is {{value2}}."
+        },
+        {
             "key": "inline-cat-population",
             "kind": "Heading",
             "body": "Population · {{value1}} per day"

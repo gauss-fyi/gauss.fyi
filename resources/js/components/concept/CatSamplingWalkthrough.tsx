@@ -1,6 +1,6 @@
 import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
-import { useDeferredValue, useMemo } from 'react';
+import { useDeferredValue, useMemo, useRef } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { CritterIcon } from '@/components/viz/Critters';
@@ -19,7 +19,8 @@ import {
     catPopulation,
     fiveCatStatistics,
     meanCurve,
-    oneCatSample,
+    catDrawHistory,
+    nextCatDraw,
     sampleCats,
     type parseCatState,
 } from '@/lib/catSampling';
@@ -49,7 +50,7 @@ export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
     const changePopulation = (weights: number[]) => {
         playback.reset();
-        update({ weights, sampleSeed: -1 });
+        update({ weights, sampleSeed: -1, drawSizes: [] });
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment {...props} onChange={changePopulation} />;
@@ -112,10 +113,21 @@ export function CatSamplingWalkthrough(props: Props) {
 }
 
 function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
-    const { weights, sampleSize, sampleSeed } = state;
+    const { weights, sampleSize, sampleSeed, drawSizes } = state;
+    const ledger = useRef<HTMLDivElement>(null);
+    const { moments, draws } = useMemo(
+        () => catDrawHistory(weights, sampleSeed, drawSizes),
+        [weights, sampleSeed, drawSizes],
+    );
     const distance = measurement(useUnits(), 'km');
-    const sample = sampleSeed < 0 ? undefined : oneCatSample(weights, sampleSeed, sampleSize);
-    const format = (value: number) => distance.value(value).toFixed(2) + ' ' + distance.symbol;
+    const sample = drawSizes[0] === sampleSize ? draws[0] : undefined;
+    const number = (value: number) => distance.value(value).toFixed(2);
+    const signed = (value: number) => {
+        const magnitude = number(Math.abs(value));
+        if (magnitude === '0.00') return magnitude;
+        return (value < 0 ? '−' : '+') + magnitude;
+    };
+    const format = (value: number) => number(value) + ' ' + distance.symbol;
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -127,13 +139,16 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
                     max={50}
                     presets={[2, 5, 10, 25, 50]}
                     onChange={(size) => {
-                        if (size !== sampleSize) update({ sampleSize: size, sampleSeed: -1 });
+                        if (size !== sampleSize) update({ sampleSize: size });
                     }}
                 />
                 <button
                     type="button"
                     className="btn btn-primary btn-sm"
-                    onClick={() => update({ sampleSeed: Math.floor(Math.random() * 2 ** 32) })}
+                    onClick={() => {
+                        update(nextCatDraw(state));
+                        if (ledger.current) ledger.current.scrollTop = 0;
+                    }}
                 >
                     {sample ? 'Draw another sample' : 'Draw a sample'}
                 </button>
@@ -142,6 +157,7 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
                 population={{ ...axis, format: distance.number }}
                 discrete
                 heights={weights}
+                moments={moments}
                 sample={sample}
                 height={240}
                 description={`Daily distance outdoors in ${distance.symbol}. ${sample ? 'Each orange dot represents one sampled cat.' : ''}`}
@@ -189,6 +205,66 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
                         </li>
                     ))}
                 </ol>
+            )}
+            {draws.length > 0 && (
+                <div className="flex min-w-0 flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <LessonText name="cat-draw-history" as="h3" className="font-bold">
+                            Draw history (<>{distance.symbol}</>/day)
+                        </LessonText>
+                        <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => update({ sampleSeed: -1, drawSizes: [] })}
+                        >
+                            Clear history
+                        </button>
+                    </div>
+                    <LessonText name="cat-sampling-error" className="text-sm text-ink-2">
+                        Sampling error is the sample value minus the population value. The population mean is{' '}
+                        <>{format(moments.mean)}</> and the population SD is <>{format(moments.sd)}</>.
+                    </LessonText>
+                    <div ref={ledger} className="max-h-56 overflow-auto rounded-xl border border-rule">
+                        <table
+                            aria-label="Draw history"
+                            className="w-full text-right text-xs tabular-nums sm:text-sm [&_th]:px-1 [&_td]:px-1 [&_th]:py-2 [&_td]:py-2 sm:[&_th]:px-3 sm:[&_td]:px-3"
+                        >
+                            <thead className="sticky top-0 bg-paper-2 text-ink-2">
+                                <tr>
+                                    <th scope="col" className="text-left">
+                                        Draw
+                                    </th>
+                                    <th scope="col">Cats</th>
+                                    <th scope="col" className="border-l border-rule">
+                                        Mean
+                                    </th>
+                                    <th scope="col">Mean error</th>
+                                    <th scope="col" className="border-l border-rule">
+                                        SD
+                                    </th>
+                                    <th scope="col">SD error</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {draws.map((draw) => (
+                                    <tr
+                                        key={draw.number}
+                                        className="border-t border-rule first:bg-series-1/5 first:font-semibold"
+                                    >
+                                        <th scope="row" className="text-left font-normal text-ink-2">
+                                            {draw.number}
+                                        </th>
+                                        <td>{draw.values.length}</td>
+                                        <td className="border-l border-rule">{number(draw.average)}</td>
+                                        <td>{signed(draw.meanError)}</td>
+                                        <td className="border-l border-rule">{number(draw.sd)}</td>
+                                        <td>{signed(draw.sdError)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             )}
         </div>
     );
