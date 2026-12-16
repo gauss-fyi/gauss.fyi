@@ -554,11 +554,6 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     );
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
-            {comparison && (
-                <PopulationDetails>
-                    <PopulationEditor weights={weights} onChange={onChange} />
-                </PopulationDetails>
-            )}
             <div className={row}>
                 <NumberControl
                     label="Cats per sample"
@@ -578,7 +573,9 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     }}
                 />
             </div>
-            {!comparison && (
+            {comparison ? (
+                <PopulationEditor weights={weights} onChange={onChange} />
+            ) : (
                 <>
                     <div className={row}>
                         <Choices
@@ -619,7 +616,9 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                             Reset
                         </button>
                     </div>
-                    <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
+                    <PopulationDetails>
+                        <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
+                    </PopulationDetails>
                     <div className={row + ' rounded-xl bg-paper-2 p-2 font-mono text-xs'}>
                         {sample ? (
                             <>

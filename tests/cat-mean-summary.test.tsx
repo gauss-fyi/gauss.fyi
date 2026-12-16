@@ -8,13 +8,20 @@ vi.mock('@inertiajs/react', () => ({
         props: {
             simulation: 'sample-means',
             content: {
-                'sample-means': { blocks: { 'step-many-samples': { title: 'Many samples', body: '{{samples}}' } } },
+                'sample-means': {
+                    blocks: {
+                        'step-1': { title: 'Population', body: '{{population}}' },
+                        'step-2': { title: 'Taking a sample', body: '{{samples}}' },
+                        'step-many-samples': { title: 'Many samples', body: '{{samples}}' },
+                        'step-3': { title: 'Shape', body: '{{shape}}' },
+                    },
+                },
             },
         },
     }),
 }));
 
-function renderDraws(revealed: number) {
+function renderDraws(revealed: number, step = 2) {
     const noop = () => {};
     const playback = {
         playing: false,
@@ -28,7 +35,7 @@ function renderDraws(revealed: number) {
     };
     return renderToStaticMarkup(
         <CatSamplingWalkthrough
-            state={parseCatState({ step: 2 })}
+            state={parseCatState({ step })}
             seed={20260101}
             playback={playback}
             update={noop}
@@ -39,8 +46,6 @@ function renderDraws(revealed: number) {
 
 test('the running average, signed error and SD use only the sample means shown', () => {
     const empty = renderDraws(0);
-    expect(empty).not.toContain('<details');
-    expect(empty.indexOf('Add 10K')).toBeLessThan(empty.indexOf('Population shape presets'));
     expect(empty).not.toContain('Avg =');
     expect(empty.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(3);
     const first = renderDraws(1);
@@ -78,4 +83,18 @@ test('many samples keeps the count above the histogram and the summary below it'
     expect(html.indexOf('111 samples of 5')).toBeLessThan(html.indexOf('<canvas'));
     expect(html.lastIndexOf('</figure>')).toBeGreaterThan(html.indexOf('<canvas'));
     expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.lastIndexOf('</figure>'));
+});
+
+test('only page three collapses the population, below the draw controls', () => {
+    const html = renderDraws(1);
+    expect(html).toContain('<details');
+    expect(html).not.toContain('<details open');
+    expect(html.indexOf('Add 10K')).toBeLessThan(html.indexOf('<details'));
+    expect(html.slice(html.indexOf('<details'), html.indexOf('</details>'))).toContain('Population shape presets');
+    expect(html.indexOf('</details>')).toBeLessThan(html.indexOf('→ mean'));
+    for (const step of [0, 1, 3]) {
+        const page = renderDraws(1, step);
+        expect(page).toContain('Daily distance outdoors');
+        expect(page).not.toContain('<details');
+    }
 });
