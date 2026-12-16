@@ -1,4 +1,4 @@
-import { type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { type Moments, type SampleMoments, binCounts, binOf } from '@/lib/examples';
 
@@ -36,6 +36,7 @@ interface Props {
     summary?: { sample: SampleMoments | undefined; curve: Moments };
     // Hide the legend, e.g. when the surrounding text already explains the figure.
     plain?: boolean;
+    legendNote?: ReactNode;
 }
 
 export interface Marker {
@@ -195,7 +196,15 @@ export function DotPile(props: Props) {
     return (
         <figure className="flex flex-col gap-3">
             {!plain && (
-                <Legend item={item} shown={shown} latest={latest !== undefined} showCurve={!!curve && shown >= 20} />
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <Legend
+                        item={item}
+                        shown={shown}
+                        latest={latest !== undefined}
+                        showCurve={!!curve && shown >= 20}
+                    />
+                    {props.legendNote}
+                </div>
             )}
             <div className="relative" ref={ref} style={{ height: HEIGHT }}>
                 <canvas

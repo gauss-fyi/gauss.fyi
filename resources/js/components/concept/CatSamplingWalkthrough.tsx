@@ -542,6 +542,16 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
             });
         }
     }
+    const sampleCount = (
+        <span className="font-mono text-xs text-ink-2">
+            {shown.toLocaleString('en-US')}
+            {shown < target && ' / ' + target.toLocaleString('en-US')} {target === 1 ? 'sample' : 'samples'} of{' '}
+            {compact(n)}
+        </span>
+    );
+    const readout = reference !== undefined && statistic !== 'maximum' && (
+        <StatisticSummary statistic={statistic} reference={reference} summary={summary} />
+    );
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
             {comparison && (
@@ -632,20 +642,16 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     </div>
                 </>
             )}
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <LessonText name="cat-distribution" as="h3" className="font-bold">
-                    Sampling distribution
-                </LessonText>
-                <span className="font-mono text-xs text-ink-2">
-                    {shown.toLocaleString('en-US')}
-                    {shown < target && ' / ' + target.toLocaleString('en-US')} {target === 1 ? 'sample' : 'samples'} of{' '}
-                    {compact(n)}
-                </span>
-            </div>
-            {run.error && <div role="alert">{run.error}</div>}
-            {reference !== undefined && statistic !== 'maximum' && (
-                <StatisticSummary statistic={statistic} reference={reference} summary={summary} />
+            {comparison && (
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <LessonText name="cat-distribution" as="h3" className="font-bold">
+                        Sampling distribution
+                    </LessonText>
+                    {sampleCount}
+                </div>
             )}
+            {run.error && <div role="alert">{run.error}</div>}
+            {comparison && readout}
             <DotPile
                 values={values}
                 shown={shown}
@@ -660,9 +666,15 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 digits={2}
                 item={{ one: 'sample ' + statisticLabel, many: 'samples' }}
                 redrawKey={String(dark)}
-                description={'Sampling distribution of the sample ' + statisticLabel + ' in ' + unit}
+                legendNote={!comparison && sampleCount}
+                description={
+                    comparison
+                        ? 'Sampling distribution of the sample mean in ' + unit
+                        : 'Histogram of sample ' + statisticLabel + ' values in ' + unit
+                }
                 markers={markers}
             />
+            {!comparison && readout}
             {comparison && !curve && (
                 <LessonText name="cat-constant">
                     Every cat travels the same distance, so every sample has the same mean.

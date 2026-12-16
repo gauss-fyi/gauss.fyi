@@ -70,3 +70,12 @@ test('manual additions run from one sample to ten thousand', () => {
     ]);
     expect(html).not.toContain('Show 100,000');
 });
+
+test('many samples keeps the count above the histogram and the summary below it', () => {
+    const html = renderDraws(111);
+    expect(html).not.toContain('Sampling distribution');
+    expect(html).toContain('111 samples of 5');
+    expect(html.indexOf('111 samples of 5')).toBeLessThan(html.indexOf('<canvas'));
+    expect(html.lastIndexOf('</figure>')).toBeGreaterThan(html.indexOf('<canvas'));
+    expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.lastIndexOf('</figure>'));
+});
