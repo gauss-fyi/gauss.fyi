@@ -1,7 +1,6 @@
 import { useDeferredValue, useMemo } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
-import { Tex } from '@/components/math/Tex';
 import { CatTrail } from '@/components/viz/CatTrail';
 import { DotPile } from '@/components/viz/DotPile';
 import { PopulationChart } from '@/components/viz/PopulationChart';
@@ -40,15 +39,21 @@ const axis = {
 };
 const row = 'flex flex-wrap items-center justify-center gap-2';
 const options = [...STATISTICS];
+const presets = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length) }));
 
 export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
-    const experiment = <Experiment {...props} />;
+    const changePopulation = (weights: number[]) => {
+        playback.reset();
+        update({ weights });
+    };
+    const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
+    const experiment = <Experiment {...props} onChange={changePopulation} />;
     const steps: Step[] = [
         {
             anchor: 'step-1',
-            label: 'One sample',
-            title: 'How far do cats travel in a day?',
+            label: 'Identify population',
+            title: 'How far on average do a population of cats travel each day?',
             figure: null,
             slots: {
                 cat: (
@@ -61,7 +66,9 @@ export function CatSamplingWalkthrough(props: Props) {
                         <CatTrail />
                     </svg>
                 ),
-                sample: experiment,
+                population,
+                // Older saved revisions use the original slot name.
+                sample: population,
             },
         },
         {
@@ -91,21 +98,99 @@ export function CatSamplingWalkthrough(props: Props) {
     );
 }
 
-function Experiment({ state, update, seed, redraw, playback }: Props) {
+interface PopulationProps {
+    weights: number[];
+    onChange: (weights: number[]) => void;
+    intro?: boolean;
+    sample?: { values: ArrayLike<number>; average?: number };
+}
+
+function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps) {
+    const { moments, zero } = catPopulation(weights);
+    const matches = (shape: number[]) => shape.every((height, i) => height === weights[i]);
+    return (
+        <div className="flex min-w-0 flex-col gap-3 text-ink">
+            <div>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                    <LessonText as="h3" name="cat-population" className="font-bold">
+                        Population · km per day
+                    </LessonText>
+                    <span className="font-mono text-xs text-ink-2">{(100 * zero).toFixed(1)}% at 0 km</span>
+                </div>
+                <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
+                    Drag across the graph to reshape the population.
+                </LessonText>
+            </div>
+            <div role="group" aria-label="Population shape presets" className="flex flex-wrap items-center gap-1.5">
+                {presets.map(({ label, weights: shape }) => (
+                    <button
+                        className="rounded-full border-2 border-rule bg-card px-3 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
+                        type="button"
+                        key={label}
+                        aria-pressed={matches(shape)}
+                        onClick={() => onChange(shape)}
+                    >
+                        {label}
+                    </button>
+                ))}
+                <button
+                    className="btn btn-sm"
+                    type="button"
+                    disabled={matches(CAT_WEIGHTS)}
+                    onClick={() => onChange(CAT_WEIGHTS)}
+                >
+                    Restore population
+                </button>
+            </div>
+            <PopulationChart
+                population={axis}
+                discrete
+                heights={weights}
+                onChange={onChange}
+                moments={moments}
+                sample={sample}
+                height={intro ? 280 : 175}
+                description={
+                    sample
+                        ? 'Daily distance outdoors per cat in kilometers. Each orange dot represents one sampled cat.'
+                        : 'Daily distance outdoors per cat in kilometers.'
+                }
+            />
+            {intro && (
+                <div className={row}>
+                    <dl className="flex flex-wrap justify-center gap-x-5 gap-y-1 rounded-xl border-2 border-ink bg-card px-3 py-1.5 font-mono text-sm text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
+                        <div className="flex gap-2">
+                            <dt>Mean μ</dt>
+                            <dd className="text-ink">{moments.mean.toFixed(2)} km</dd>
+                        </div>
+                        <div className="flex gap-2">
+                            <dt>SD σ</dt>
+                            <dd className="text-ink">{moments.sd.toFixed(2)} km</dd>
+                        </div>
+                    </dl>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function Experiment({ state, update, seed, redraw, playback, onChange }: Props & Pick<PopulationProps, 'onChange'>) {
     const { step, weights } = state;
     const comparison = step === 2;
     const statistic = step === 1 ? state.statistic : 'mean';
-    const shown = step === 0 ? 1 : comparison ? DRAWS : Math.min(playback.revealed, DRAWS);
-    const population = useMemo(() => catPopulation(weights), [weights]);
+    const shown = comparison ? DRAWS : Math.min(playback.revealed, DRAWS);
     const latest = shown - 1;
-    const batch = step === 0 ? 1 : DRAWS;
     const n = useDeferredValue(comparison ? state.n : FIVE);
     const shape = useDeferredValue(weights);
-    const samples = useMemo(() => sampleCats(shape, seed, n, batch), [shape, seed, n, batch]);
+    const population = useMemo(() => catPopulation(shape), [shape]);
+    const samples = useMemo(() => sampleCats(shape, seed, n, DRAWS), [shape, seed, n]);
     const values = useMemo(() => fiveCatStatistics(samples, statistic), [samples, statistic]);
     const sample =
         !comparison && shown
-            ? { values: samples.values.subarray(latest * FIVE, shown * FIVE), average: samples.means[latest] }
+            ? {
+                  values: samples.values.subarray(latest * FIVE, shown * FIVE),
+                  average: statistic === 'mean' ? samples.means[latest] : undefined,
+              }
             : undefined;
     const curve = useMemo(
         () => (comparison ? meanCurve(population.moments, n, values) : undefined),
@@ -117,78 +202,9 @@ function Experiment({ state, update, seed, redraw, playback }: Props) {
     }, [curve, values]);
     const unit = statistic === 'variance' ? 'km²' : 'km';
     const dark = usePrefersDark();
-    const changePopulation = (next: number[]) => {
-        playback.reset();
-        if (step === 0) playback.add(1);
-        update({ weights: next });
-    };
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
-            <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <LessonText as="h3" name="cat-population" className="font-bold">
-                        Population · km per day
-                    </LessonText>
-                    <span className="font-mono text-xs text-ink-2">{(100 * population.zero).toFixed(1)}% at 0 km</span>
-                </div>
-                <PopulationChart
-                    population={axis}
-                    discrete
-                    heights={weights}
-                    onChange={changePopulation}
-                    moments={population.moments}
-                    sample={sample && statistic !== 'mean' ? { values: sample.values } : sample}
-                    height={step === 0 ? 220 : 175}
-                    description="Daily distance outdoors per cat in kilometers. Each orange dot represents one sampled cat."
-                />
-            </div>
-            <div className={row + ' text-sm text-ink-2'}>
-                {comparison ? (
-                    SHAPES.map(({ id, label }) => (
-                        <button
-                            className="btn btn-sm"
-                            type="button"
-                            key={id}
-                            onClick={() => changePopulation(shapeHeights(id, weights.length))}
-                        >
-                            {label}
-                        </button>
-                    ))
-                ) : (
-                    <LessonText as="span" name="cat-draw">
-                        Drag across the graph to reshape the population.
-                    </LessonText>
-                )}
-                <button className="btn btn-sm" type="button" onClick={() => changePopulation(CAT_WEIGHTS)}>
-                    Restore population
-                </button>
-            </div>
-            {step === 0 && sample && (
-                <>
-                    <div className="@container rounded-2xl bg-paper-2 px-2 py-3 text-center">
-                        <LessonText as="h3" name="cat-average" className="text-sm font-bold">
-                            Mean distance for five cats
-                        </LessonText>
-                        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-[min(1.1rem,4.8cqw)]">
-                            <Tex>{String.raw`\displaystyle\bar{x}=\frac{${Array.from(sample.values).join('+')}}{5}`}</Tex>
-                            <Tex>{String.raw`=${axis.format(sample.average)}\text{ km}`}</Tex>
-                        </div>
-                    </div>
-                    <div className={row}>
-                        <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={() => {
-                                redraw();
-                                playback.reset();
-                                playback.add(1);
-                            }}
-                        >
-                            Draw another sample
-                        </button>
-                    </div>
-                </>
-            )}
+            <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
             {step === 1 && (
                 <>
                     <div className={row}>
@@ -261,49 +277,44 @@ function Experiment({ state, update, seed, redraw, playback }: Props) {
                     />
                 </div>
             )}
-            {step !== 0 && (
-                <>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <LessonText name="cat-distribution" as="h3" className="font-bold">
-                            Sampling distribution
-                        </LessonText>
-                        <span className="font-mono text-xs text-ink-2">
-                            {shown.toLocaleString('en-US')} {shown === 1 ? 'sample' : 'samples'} of{' '}
-                            {comparison ? n : FIVE}
-                        </span>
-                    </div>
-                    <DotPile
-                        values={values}
-                        shown={shown}
-                        received={shown}
-                        total={Math.max(1, shown)}
-                        domain={domain}
-                        center={0}
-                        curve={curve}
-                        resolution={statistic === 'mean' ? KM / n : statistic === 'variance' ? undefined : KM}
-                        unit={unit}
-                        digits={2}
-                        item={{ one: 'sample ' + statistic, many: 'samples' }}
-                        redrawKey={String(dark)}
-                        description={'Sampling distribution of the sample ' + statistic + ' in ' + unit}
-                        markers={
-                            comparison
-                                ? [
-                                      {
-                                          value: population.moments.mean,
-                                          label: 'μ = ' + axis.format(population.moments.mean),
-                                          tone: 'gold',
-                                      },
-                                  ]
-                                : []
-                        }
-                    />
-                    {comparison && !curve && (
-                        <LessonText name="cat-constant">
-                            Every cat travels the same distance, so every sample has the same mean.
-                        </LessonText>
-                    )}
-                </>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <LessonText name="cat-distribution" as="h3" className="font-bold">
+                    Sampling distribution
+                </LessonText>
+                <span className="font-mono text-xs text-ink-2">
+                    {shown.toLocaleString('en-US')} {shown === 1 ? 'sample' : 'samples'} of {comparison ? n : FIVE}
+                </span>
+            </div>
+            <DotPile
+                values={values}
+                shown={shown}
+                received={shown}
+                total={Math.max(1, shown)}
+                domain={domain}
+                center={0}
+                curve={curve}
+                resolution={statistic === 'mean' ? KM / n : statistic === 'variance' ? undefined : KM}
+                unit={unit}
+                digits={2}
+                item={{ one: 'sample ' + statistic, many: 'samples' }}
+                redrawKey={String(dark)}
+                description={'Sampling distribution of the sample ' + statistic + ' in ' + unit}
+                markers={
+                    comparison
+                        ? [
+                              {
+                                  value: population.moments.mean,
+                                  label: 'μ = ' + axis.format(population.moments.mean),
+                                  tone: 'gold',
+                              },
+                          ]
+                        : []
+                }
+            />
+            {comparison && !curve && (
+                <LessonText name="cat-constant">
+                    Every cat travels the same distance, so every sample has the same mean.
+                </LessonText>
             )}
         </div>
     );

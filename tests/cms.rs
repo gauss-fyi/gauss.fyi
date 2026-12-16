@@ -1147,13 +1147,25 @@ async fn cat_sampling_keeps_its_three_editable_steps_and_simulations(app: Applic
         .assert_ok()
         .assert_inertia()
         .component("Concepts/CatSampling")
-        .equals("content.sample-means.blocks.step-1.label", "One sample");
-    for (index, slots) in [vec!["cat", "sample"], vec!["samples"], vec!["shape"]]
+        .equals("content.sample-means.blocks.step-1.label", "Identify population")
+        .equals(
+            "content.sample-means.blocks.step-1.title",
+            "How far on average do a population of cats travel each day?",
+        );
+    for (index, slots) in [vec!["cat", "population"], vec!["samples"], vec!["shape"]]
         .iter()
         .enumerate()
     {
         let block =
             app::cms::editable_step("sampling-distribution", "sample-means", &format!("step-{}", index + 1)).await?;
+        if index == 0 {
+            assert!(
+                block
+                    .body
+                    .contains("{{population}}\n\nThe above is our **population** of cats.")
+            );
+            assert!(!block.body.contains("pick five cats"));
+        }
         assert_eq!(&block.slots.0, slots);
         assert_eq!(block.slots.0, app::cms::extract_slots(&block.body));
     }

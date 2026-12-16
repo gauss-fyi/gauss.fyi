@@ -178,6 +178,16 @@ export function PopulationChart(props: Props) {
         <figure className="flex flex-col gap-3">
             <div ref={ref} className="relative" style={{ height }}>
                 <svg width={width} height={height} className="absolute inset-0" role="img" aria-label={description}>
+                    {onChange && (
+                        <rect
+                            x={left}
+                            y={MARGIN.top}
+                            width={Math.max(0, right - left)}
+                            height={plotHeight}
+                            rx={10}
+                            className="fill-paper-2"
+                        />
+                    )}
                     {hidden ? (
                         <text
                             x={(left + right) / 2}
