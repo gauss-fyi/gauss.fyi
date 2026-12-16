@@ -446,7 +446,7 @@
         {
             "key": "inline-genetics-environment-effect",
             "kind": "Text",
-            "body": "Environment adds normal variation with a standard deviation of {{value1}} cm."
+            "body": "Environment adds normal variation with a standard deviation of {{value1}}."
         }
     ],
     "normal-distributions-in-nature/measurement": [
@@ -471,7 +471,7 @@
         {
             "key": "inline-cat-population",
             "kind": "Heading",
-            "body": "Population · km per day"
+            "body": "Population · {{value1}} per day"
         },
         {
             "key": "inline-cat-draw",

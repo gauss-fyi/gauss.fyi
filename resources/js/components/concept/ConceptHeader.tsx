@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { UnitSwitch } from '@/components/controls/UnitSwitch';
 import { EditText } from './EditText';
 import { formatSlugLabel } from '@/components/site/ConceptCard';
 import type { Concept, ResolvedPage } from '@/types/concept';
@@ -29,6 +30,18 @@ export function ConceptHeader({
 }: ConceptHeaderProps) {
     const { isEditor = false } = usePage().props as SharedProps;
     const activeSimulation = simulation ?? concept.simulations[0] ?? null;
+    const hasUnits =
+        [
+            'standard-deviation',
+            'covariance',
+            'degrees-of-freedom',
+            'sampling-distribution',
+            'why-t-draft',
+            'linear-regression',
+            'logit',
+            'p-values',
+        ].includes(concept.slug) ||
+        (concept.slug === 'normal-distributions-in-nature' && activeSimulation !== 'measurement');
     const title = pageContent?.title || concept.title;
     const editUrl = activeSimulation ? `/admin/concepts/${concept.slug}/${activeSimulation}` : '/admin';
     const liveUrl = activeSimulation ? `/concepts/${concept.slug}/${activeSimulation}` : `/concepts/${concept.slug}`;
@@ -65,8 +78,8 @@ export function ConceptHeader({
                 )}
             </div>
             {children}
-            {(concept.tags.length > 0 || actions) && (
-                <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+            {(concept.tags.length > 0 || actions || hasUnits) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     {concept.tags.length > 0 ? (
                         <ul className="flex flex-wrap gap-2" aria-label="Tags">
                             {concept.tags.map((tag) => (
@@ -83,7 +96,10 @@ export function ConceptHeader({
                     ) : (
                         <span />
                     )}
-                    {actions}
+                    <div className="flex flex-wrap items-center gap-3">
+                        {hasUnits && <UnitSwitch />}
+                        {actions}
+                    </div>
                 </div>
             )}
         </div>

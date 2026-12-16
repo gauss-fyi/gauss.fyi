@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { area, line } from 'd3-shape';
 import { DistKind, type Stats } from '@/lib/stats';
 import { WHISKER_MEAN, WHISKER_SD, scoreBins, type whiskerIntervals } from '@/lib/studentT';
@@ -41,6 +43,7 @@ interface HistogramProps {
 export function SampleHistogram({ scores, comparison, cutoff, n, means, estimated }: HistogramProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 260 : 308;
+    const length = measurement(useUnits(), 'cm');
     const se = WHISKER_SD / Math.sqrt(n);
     const divisions = means ? Math.max(4, Math.round((cutoff * se) / 0.2)) : 8;
     // Keep the score axis fixed when switching SD. Leave room on the mean axis
@@ -57,8 +60,8 @@ export function SampleHistogram({ scores, comparison, cutoff, n, means, estimate
     const top = Math.ceil(20 * Math.max(binWidth * 0.41, peak)) / 20;
     const f = frame(width, height, [-edge, edge], [0, top], { top: 30, left: 54, right: 20 });
     const tight = f.x(cutoff) - f.x(0) < 37;
-    const label = means ? 'Mean whisker length (cm)' : estimated ? 't-score' : 'z-score';
-    const tick = (z: number) => String(+(means ? WHISKER_MEAN + z * se : z).toFixed(2));
+    const label = means ? `Mean whisker length (${length.symbol})` : estimated ? 't-score' : 'z-score';
+    const tick = (z: number) => String(+(means ? length.value(WHISKER_MEAN + z * se) : z).toFixed(2));
     const normal = line<number>()
         .x((z) => f.x(z))
         .y((z) => f.y((binWidth * Math.exp((-z * z) / 2)) / Math.sqrt(2 * Math.PI)));
@@ -201,6 +204,7 @@ interface WhiskerPlotProps {
 export function WhiskerIntervals({ intervals, span, cutoff, method, count, misses, longer }: WhiskerPlotProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = 258;
+    const length = measurement(useUnits(), 'cm');
     const f = frame(width, height, [WHISKER_MEAN - span, WHISKER_MEAN + span], [0, 8], {
         left: 49,
         right: 22,
@@ -224,7 +228,7 @@ export function WhiskerIntervals({ intervals, span, cutoff, method, count, misse
                         misses +
                         ' of ' +
                         count +
-                        ' miss 7 cm.'
+                        ` miss ${length.format(WHISKER_MEAN)}.`
                     }
                     width={width}
                     height={height}
@@ -234,7 +238,7 @@ export function WhiskerIntervals({ intervals, span, cutoff, method, count, misse
                         #
                     </text>
                     <text x={f.x(WHISKER_MEAN)} y={15} textAnchor="middle" className="fill-ink font-mono text-xs">
-                        7 cm
+                        {length.format(WHISKER_MEAN)}
                     </text>
                     {Array.from({ length: 8 }, (_, i) => (
                         <line
@@ -260,8 +264,8 @@ export function WhiskerIntervals({ intervals, span, cutoff, method, count, misse
                         return (
                             <g key={number} className={misses ? 'text-red' : 'text-series-1'}>
                                 <title>
-                                    Sample {number}, mean {center.toFixed(2)} cm, 95% CI {(center - half).toFixed(2)} to{' '}
-                                    {(center + half).toFixed(2)} cm
+                                    Sample {number}, mean {length.format(center)}, 95% CI {length.number(center - half)}{' '}
+                                    to {length.format(center + half)}
                                 </title>
                                 <text
                                     x={f.left - 10}
@@ -292,7 +296,7 @@ export function WhiskerIntervals({ intervals, span, cutoff, method, count, misse
                             textAnchor="middle"
                             className="fill-ink-2 font-mono text-xs"
                         >
-                            {+(WHISKER_MEAN + x).toFixed(1)}
+                            {length.number(WHISKER_MEAN + x, 1)}
                         </text>
                     ))}
                 </svg>
@@ -311,10 +315,7 @@ export function WhiskerIntervals({ intervals, span, cutoff, method, count, misse
             <div className="text-center text-xs tabular-nums">
                 {latest ? 'Sample #' + latest.number + ' · ' : ''}95% CI{' '}
                 {latest
-                    ? (latest.center - latest.half).toFixed(2) +
-                      ' to ' +
-                      (latest.center + latest.half).toFixed(2) +
-                      ' cm'
+                    ? length.number(latest.center - latest.half) + ' to ' + length.format(latest.center + latest.half)
                     : '—'}
             </div>
         </figure>

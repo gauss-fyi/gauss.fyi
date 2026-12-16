@@ -74,11 +74,11 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     When water molecules bump into an ink particle, the ink particle moves a short distance. In this
-                    simulation each bump moves an ink particle up to 1 mm left or right, with each distance in that
-                    range being equally likely. Bumps come from every direction, so ink particles do not steadily go in
-                    one direction. Instead, they go back and forth. After {bumps} {bumps === 1 ? 'bump' : 'bumps'} this
-                    particle is {signedMm(position(bumps))} from where it started. Click “Bump once” below to move it
-                    one bump at a time.
+                    simulation each bump moves an ink particle up to {run.format(1)} left or right, with each distance
+                    in that range being equally likely. Bumps come from every direction, so ink particles do not
+                    steadily go in one direction. Instead, they go back and forth. After {bumps}{' '}
+                    {bumps === 1 ? 'bump' : 'bumps'} this particle is {signedMm(position(bumps))} from where it started.
+                    Click “Bump once” below to move it one bump at a time.
                 </p>
             ),
             figure: <WalkTrace steps={moves} upTo={bumps} format={signedMm} />,
@@ -214,9 +214,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Each fourfold increase in time doubles the cloud's width. We can measure that width in standard
-                    deviation units. For example, after 25 steps the standard deviation (SD) is about 2.9 mm, after 100
-                    steps about 5.8 mm, and after 400 steps about 11.5 mm. Click the 25, 100, and 400 presets under
-                    “Time steps” below and compare the SD in the corner of the chart.
+                    deviation units. For example, after 25 steps the standard deviation (SD) is about {run.format(2.9)},
+                    after 100 steps about {run.format(5.8)}, and after 400 steps about {run.format(11.5)}. Click the 25,
+                    100, and 400 presets under “Time steps” below and compare the SD in the corner of the chart.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,

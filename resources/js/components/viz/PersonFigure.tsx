@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { Sketch, sketch } from './rough';
 
 interface Props {
@@ -8,13 +10,14 @@ interface Props {
 }
 
 const HEIGHT = 240;
-const WIDTH = 190;
+const WIDTH = 204;
 const TOP = 14;
 const BOTTOM = HEIGHT - 16;
 
 // A sketched person beside a height ruler, with the average marked. The ruler
 // starts above the floor, so the figure's legs run off the bottom of the scale.
 export function PersonFigure({ height, average, range = [140, 190] }: Props) {
+    const length = measurement(useUnits(), 'cm');
     const [lo, hi] = range;
     const y = (cm: number) => BOTTOM - ((cm - lo) / (hi - lo)) * (BOTTOM - TOP);
     const head = Math.max(TOP + 2, y(height));
@@ -26,14 +29,14 @@ export function PersonFigure({ height, average, range = [140, 190] }: Props) {
             width={WIDTH}
             height={HEIGHT}
             role="img"
-            aria-label={`A person is ${height.toFixed(0)} cm tall. The average is ${average} cm.`}
+            aria-label={`A person is ${length.format(height, 0)} tall. The average is ${length.format(average)}.`}
         >
             <Sketch drawable={sketch.line(40, TOP, 40, BOTTOM, { strokeWidth: 1.6 })} />
             {ticks.map((tick) => (
                 <g key={tick}>
                     <Sketch drawable={sketch.line(40, y(tick), 47, y(tick), { strokeWidth: 1.2 })} />
                     <text x={34} y={y(tick) + 4} textAnchor="end" className="fill-ink-2 font-mono text-[10px]">
-                        {tick}
+                        {+length.value(tick).toFixed(1)}
                     </text>
                 </g>
             ))}
@@ -58,7 +61,7 @@ export function PersonFigure({ height, average, range = [140, 190] }: Props) {
                 stroke="series-2"
             />
             <text x={x + 16} y={head + 4} className="fill-series-2 font-mono text-[12px]">
-                {height.toFixed(0)} cm
+                {length.format(height, 0)}
             </text>
         </svg>
     );

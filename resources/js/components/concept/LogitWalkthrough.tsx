@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { temperature } from '@/lib/units';
 import { Link } from '@inertiajs/react';
 import { type ReactNode, useMemo, useState } from 'react';
 
@@ -51,7 +53,6 @@ interface Props {
 // the axis, so x + 1 stays on the chart.
 const X_POINT = { min: X.min, max: X.max - 1, step: X.step };
 const X_DOMAIN: [number, number] = [X.min, X.max];
-const TEMPERATURE_DOMAIN: [number, number] = [TEMPERATURE.min, TEMPERATURE.max];
 
 // A number for TeX, where a plain hyphen is typeset as a minus sign.
 const tex = (value: number, places: number) => {
@@ -68,7 +69,12 @@ const signedChange = (value: number, places: number) => `${value < 0 ? '−' : '
 // meaning of its slope, the latent-variable view, the probit, a maximum
 // likelihood fit to simulated data, and a fit to the shuttle O-ring data.
 export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props) {
-    const { p, eta, intercept, slope, x, scale, n, temperature } = state;
+    const { p, eta, intercept, slope, x, scale, n } = state;
+    const units = useUnits();
+    const temp = useMemo(() => temperature(units), [units]);
+    const flights = useMemo(() => ({ ...O_RINGS, x: O_RINGS.x.map(temp.value) }), [temp]);
+    const forecast = temp.value(CHALLENGER_FORECAST);
+    const launch = temp.value(state.temperature);
     const line: Line = useMemo(() => ({ intercept, slope }), [intercept, slope]);
     // The iteration of the fit on show, or null for the last one.
     const [shown, setShown] = useState<number | null>(null);
@@ -87,10 +93,10 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
     const iterate = fitted?.path[iteration];
 
     const oRings = useMemo(() => {
-        const result = stats && fitLine(stats, O_RINGS);
+        const result = stats && fitLine(stats, flights);
 
         return result && !('error' in result) ? result : undefined;
-    }, [stats]);
+    }, [stats, flights]);
 
     // A change to the data starts the fit's display over at its last iteration.
     const changeData = (change: Partial<LogitState>) => {
@@ -665,10 +671,11 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                 oRingFitSummary: oRings ? (
                     <>
                         The fitted line is {fixed(oRings.intercept, 2)} {oRings.slope < 0 ? '−' : '+'}{' '}
-                        {Math.abs(oRings.slope).toFixed(3)} × temperature on the log-odds scale. Each additional degree
-                        Fahrenheit multiplies the odds of thermal distress by {Math.exp(oRings.slope).toFixed(3)}. The
-                        fitted probability is 0.5 at {(-oRings.intercept / oRings.slope).toFixed(1)} °F. The estimates
-                        are uncertain with 23 flights. The standard error of the slope is {oRings.seSlope.toFixed(3)}.
+                        {Math.abs(oRings.slope).toFixed(3)} × temperature on the log-odds scale. Each additional degree{' '}
+                        {units === 'us' ? 'Fahrenheit' : 'Celsius'} multiplies the odds of thermal distress by{' '}
+                        {Math.exp(oRings.slope).toFixed(3)}. The fitted probability is 0.5 at{' '}
+                        {(-oRings.intercept / oRings.slope).toFixed(1)} {temp.symbol}. The estimates are uncertain with
+                        23 flights. The standard error of the slope is {oRings.seSlope.toFixed(3)}.
                     </>
                 ) : (
                     'The fitted line is being computed.'
@@ -676,9 +683,9 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                 challengerForecast: CHALLENGER_FORECAST,
                 coldestFlight: COLDEST_FLIGHT,
                 challengerProbSentence: oRings
-                    ? `The fitted probability of thermal distress at ${CHALLENGER_FORECAST} °F is ${probabilityAt(oRings, CHALLENGER_FORECAST).toFixed(4)}.`
+                    ? `The fitted probability of thermal distress at ${temp.format(CHALLENGER_FORECAST)} is ${probabilityAt(oRings, forecast).toFixed(4)}.`
                     : '',
-                extrapolationGap: COLDEST_FLIGHT - CHALLENGER_FORECAST,
+                extrapolationGap: <>{temp.difference(COLDEST_FLIGHT - CHALLENGER_FORECAST)}</>,
             },
             body: (
                 <>
@@ -695,23 +702,24 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                             <>
                                 The fitted line is {fixed(oRings.intercept, 2)} {oRings.slope < 0 ? '−' : '+'}{' '}
                                 {Math.abs(oRings.slope).toFixed(3)} × temperature on the log-odds scale. Each additional
-                                degree Fahrenheit multiplies the odds of thermal distress by{' '}
-                                {Math.exp(oRings.slope).toFixed(3)}. The fitted probability is 0.5 at{' '}
-                                {(-oRings.intercept / oRings.slope).toFixed(1)} °F. The estimates are uncertain with 23
-                                flights. The standard error of the slope is {oRings.seSlope.toFixed(3)}.
+                                degree {units === 'us' ? 'Fahrenheit' : 'Celsius'} multiplies the odds of thermal
+                                distress by {Math.exp(oRings.slope).toFixed(3)}. The fitted probability is 0.5 at{' '}
+                                {(-oRings.intercept / oRings.slope).toFixed(1)} {temp.symbol}. The estimates are
+                                uncertain with 23 flights. The standard error of the slope is{' '}
+                                {oRings.seSlope.toFixed(3)}.
                             </>
                         ) : (
                             'The fitted line is being computed.'
                         )}
                     </p>
                     <p>
-                        The temperature at the Challenger launch was forecast to be {CHALLENGER_FORECAST} °F. No earlier
-                        launch was below {COLDEST_FLIGHT} °F <Cite id="draper1993" />.{' '}
+                        The temperature at the Challenger launch was forecast to be {temp.format(CHALLENGER_FORECAST)}.
+                        No earlier launch was below {temp.format(COLDEST_FLIGHT)} <Cite id="draper1993" />.{' '}
                         {oRings &&
-                            `The fitted probability of thermal distress at ${CHALLENGER_FORECAST} °F is ${probabilityAt(oRings, CHALLENGER_FORECAST).toFixed(4)}. `}
-                        That value extrapolates {COLDEST_FLIGHT - CHALLENGER_FORECAST} °F below the coldest earlier
-                        launch. It assumes that the log-odds stay on the same line there. The curve is dashed where it
-                        extrapolates.
+                            `The fitted probability of thermal distress at ${temp.format(CHALLENGER_FORECAST)} is ${probabilityAt(oRings, forecast).toFixed(4)}. `}
+                        That value extrapolates {temp.difference(COLDEST_FLIGHT - CHALLENGER_FORECAST)} {temp.symbol}{' '}
+                        below the coldest earlier launch. It assumes that the log-odds stay on the same line there. The
+                        curve is dashed where it extrapolates.
                     </p>
                     <p>
                         Drag the point on either chart below to see the fitted log-odds, odds, and probability at each
@@ -723,19 +731,19 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
             figure: (
                 <div className="flex flex-col gap-4">
                     <FitFigure
-                        data={O_RINGS}
-                        domain={TEMPERATURE_DOMAIN}
-                        xTicks={[30, 40, 50, 60, 70, 80]}
-                        xLabel="launch temperature (°F)"
+                        data={flights}
+                        domain={[temp.value(TEMPERATURE.min), temp.value(TEMPERATURE.max)]}
+                        xTicks={units === 'metric' ? [0, 5, 10, 15, 20, 25] : [30, 40, 50, 60, 70, 80]}
+                        xLabel={`launch temperature (${temp.symbol})`}
                         logOddsDomain={[-6, 9]}
                         logOddsTicks={[-6, -3, 0, 3, 6, 9]}
-                        bins={{ lo: 50, hi: 85, count: 7 }}
+                        bins={{ lo: temp.value(50), hi: temp.value(85), count: 7 }}
                         fit={oRings}
-                        observedFrom={COLDEST_FLIGHT}
+                        observedFrom={temp.value(COLDEST_FLIGHT)}
                         marker={{
-                            x: temperature,
-                            onChange: (value) => update({ temperature: value }),
-                            limits: TEMPERATURE,
+                            x: launch,
+                            onChange: (value) => update({ temperature: temp.source(value) }),
+                            limits: { min: temp.value(TEMPERATURE.min), max: temp.value(TEMPERATURE.max), step: 1 },
                             name: 'temperature',
                         }}
                         unit="flight"
@@ -744,16 +752,16 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                         <>
                             <Readout
                                 items={[
-                                    ['temperature', `${temperature} °F`],
-                                    ['log-odds', fixed(logOddsAt(oRings, temperature), 3)],
-                                    ['odds', formatOdds(Math.exp(logOddsAt(oRings, temperature)))],
-                                    ['probability', probabilityAt(oRings, temperature).toFixed(4)],
+                                    ['temperature', temp.format(state.temperature)],
+                                    ['log-odds', fixed(logOddsAt(oRings, launch), 3)],
+                                    ['odds', formatOdds(Math.exp(logOddsAt(oRings, launch)))],
+                                    ['probability', probabilityAt(oRings, launch).toFixed(4)],
                                 ]}
                             />
                             <EstimateTable
                                 rows={[
                                     ['Intercept', null, oRings.intercept, oRings.seIntercept],
-                                    ['Slope (per °F)', null, oRings.slope, oRings.seSlope],
+                                    [`Slope (per ${temp.symbol})`, null, oRings.slope, oRings.seSlope],
                                 ]}
                                 final
                             />

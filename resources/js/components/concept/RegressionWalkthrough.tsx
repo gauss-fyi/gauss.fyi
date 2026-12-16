@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { Link } from '@inertiajs/react';
 import { type ReactNode, useMemo } from 'react';
 
@@ -32,8 +34,6 @@ import {
     type Slice,
     X_DOMAIN,
     Y_DOMAIN,
-    cm,
-    kg,
     meanAt,
     nextSlice,
     sdAt,
@@ -51,8 +51,20 @@ interface Props {
     run: RegressionRun;
 }
 
-const X_AXIS = { domain: X_DOMAIN, label: 'Weight (kg)' };
-const Y_AXIS = { domain: Y_DOMAIN, label: 'Height (cm)' };
+function useRegressionUnits() {
+    const system = useUnits();
+    const height = measurement(system, 'cm');
+    const weight = measurement(system, 'kg');
+    const slope = (value: number) => (value * height.factor) / weight.factor;
+    const coefficients = (model: ModelParams) => ({
+        intercept: height.value(model.intercept),
+        slope: slope(model.slope),
+        man: height.value(model.man),
+        sigma: height.value(model.sigma),
+    });
+    return { height, weight, cm: height.format, kg: weight.format, slope, coefficients };
+}
+
 const ADULT_POINTS: ChartPoints = { x: ADULTS.weight, y: ADULTS.height };
 const GROUPED_POINTS: ChartPoints = { x: ADULTS.weight, y: ADULTS.height, group: ADULTS.man };
 // Where the handles sit, and where the three slices of the last step sit.
@@ -69,6 +81,25 @@ const clamp = (value: number, range: { min: number; max: number }) => Math.min(r
 // around a line, a second predictor, the linear predictor, a least squares
 // fit, its variation between samples, residuals, and the equal-spread assumption.
 export function RegressionWalkthrough({ state, update, run }: Props) {
+    const { height, weight, cm, kg, slope: displaySlope } = useRegressionUnits();
+    const X_AXIS = {
+        domain: X_DOMAIN,
+        label: `Weight (${weight.symbol})`,
+        format: (x: number) => String(+weight.value(x).toFixed(1)),
+    };
+    const Y_AXIS = {
+        domain: Y_DOMAIN,
+        label: `Height (${height.symbol})`,
+        format: (y: number) => String(+height.value(y).toFixed(1)),
+    };
+    function modelTextOf(model: ModelParams): string {
+        return `The line for the adults in Howell's records has an intercept of ${signed(height.value(model.intercept), 2)} and a slope of ${displaySlope(model.slope).toFixed(3)}. The SD of the heights around the line is ${cm(model.sigma, 2)}.`;
+    }
+
+    function mensLineText(model: ModelParams): string {
+        return `The men's line is ${cm(Math.abs(model.man))} ${model.man < 0 ? 'below' : 'above'} the women's line.`;
+    }
+
     const { groups, estimates, model, bell, sample, fit } = run;
     const { step, slices } = state;
     const edited = state.params !== null;
@@ -107,7 +138,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                       mean,
                       sd: of.sigma,
                       tone: 'red',
-                      caption: [`mean ${mean.toFixed(1)}`, `SD ${of.sigma.toFixed(1)}`],
+                      caption: [`mean ${height.value(mean).toFixed(1)}`, `SD ${height.value(of.sigma).toFixed(1)}`],
                       name: `Weight of slice ${i + 1} for ${who}`,
                       valueText: `Weight ${kg(slice.x)}. The heights of ${who} have a mean of ${cm(mean)} and an SD of ${cm(of.sigma)}.`,
                       bars: options.bars ? bandOf(slice.x).bars : undefined,
@@ -131,7 +162,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                   x: LEVEL_HANDLE_X,
                   y: meanAt(model, LEVEL_HANDLE_X, false),
                   name: `Height of the ${lineName} at a weight of ${kg(LEVEL_HANDLE_X, 0)}`,
-                  valueText: `${cm(meanAt(model, LEVEL_HANDLE_X, false))}. The intercept is ${signed(model.intercept, 1)}.`,
+                  valueText: `${cm(meanAt(model, LEVEL_HANDLE_X, false))}. The intercept is ${signed(height.value(model.intercept), 1)}.`,
                   step: 0.2,
                   onMove: (y) => setModel({ intercept: round(y - model.slope * LEVEL_HANDLE_X, 0.01) }),
               },
@@ -140,7 +171,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                   x: SLOPE_HANDLE_X,
                   y: meanAt(model, SLOPE_HANDLE_X, false),
                   name: 'Slope of the line',
-                  valueText: `The slope is ${model.slope.toFixed(2)}.`,
+                  valueText: `The slope is ${displaySlope(model.slope).toFixed(2)}.`,
                   step: 0.01 * (SLOPE_HANDLE_X - WEIGHT.mean),
                   onMove: (y) => {
                       const level = meanAt(model, WEIGHT.mean, false);
@@ -230,7 +261,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                 min={SLOPE.min}
                 max={SLOPE.max}
                 step={SLOPE.step}
-                format={(value) => value.toFixed(2)}
+                format={(value) => displaySlope(value).toFixed(3)}
                 onChange={(slope) => setModel(withSlope(model, slope))}
             />
             <NumberControl
@@ -239,7 +270,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                 min={INTERCEPT.min}
                 max={INTERCEPT.max}
                 step={INTERCEPT.step}
-                format={(value) => signed(value, 1)}
+                format={(value) => signed(height.value(value), 1)}
                 onChange={(intercept) => setModel({ intercept })}
             />
             {groups && (
@@ -249,7 +280,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                     min={MAN.min}
                     max={MAN.max}
                     step={MAN.step}
-                    format={(value) => signed(value, 1)}
+                    format={(value) => signed(height.value(value), 1)}
                     onChange={(man) => setModel({ man })}
                 />
             )}
@@ -259,7 +290,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                 min={SIGMA.min}
                 max={SIGMA.max}
                 step={SIGMA.step}
-                format={(value) => value.toFixed(1)}
+                format={(value) => height.value(value).toFixed(1)}
                 onChange={(sigma) => setModel({ sigma })}
             />
             <div className="flex flex-wrap items-center gap-2.5">
@@ -292,7 +323,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
         <div className="h-[440px] animate-pulse rounded-2xl bg-paper-2" aria-label="Loading the simulation" />
     );
     const modelText = model
-        ? `The ${lineName} has an intercept of ${signed(model.intercept, 2)} and a slope of ${model.slope.toFixed(3)}. The SD around it is ${cm(model.sigma, 2)}.`
+        ? `The ${lineName} has an intercept of ${signed(height.value(model.intercept), 2)} and a slope of ${displaySlope(model.slope).toFixed(3)}. The SD around it is ${cm(model.sigma, 2)}.`
         : '';
 
     // The linear predictor of each point and slice, for the step that puts it on the horizontal axis.
@@ -327,7 +358,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
     }, [run.slopes, model?.slope]);
 
     const pickBand = (x: number) => update({ band: clamp(round(x, BAND.step), BAND) });
-    const bandSlice = bandBars(state.band, band, run.bandDensity);
+    const bandSlice = bandBars(state.band, band, run.bandDensity, height.value);
     const bandLegend: LegendItem[] = [
         { label: 'adults in the band by height', tone: 'ink-3', mark: 'line' },
         ...(run.bandDensity
@@ -361,16 +392,18 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         These data come from Nancy Howell's demographic records of the !Kung San people of the Kalahari{' '}
                         <Cite id="howell1979" />. The records include {PEOPLE_COUNT} people. We use the{' '}
                         {ADULTS.height.length} adults aged {ADULT_AGE} or older ({WOMEN.height.length} women and{' '}
-                        {MEN.height.length} men). Heights are in centimeters (cm) and weights are in kilograms (kg).
-                        Richard McElreath uses these same records to introduce linear regression in his Statistical
-                        Rethinking lectures <Cite id="mcelreath2026Geocentric" />.
+                        {MEN.height.length} men). Heights are in{' '}
+                        {height.symbol === 'in' ? 'inches (in)' : 'centimeters (cm)'} and weights are in{' '}
+                        {weight.symbol === 'lb' ? 'pounds (lb)' : 'kilograms (kg)'}. Richard McElreath uses these same
+                        records to introduce linear regression in his Statistical Rethinking lectures{' '}
+                        <Cite id="mcelreath2026Geocentric" />.
                     </p>
                     <p>
                         Each dot below is one adult. The shaded band includes the {band.count} adults whose weight is
                         within {kg(BAND.half)} of {kg(state.band, 0)}.{' '}
                         {band.count > 1 &&
                             `Their heights range from ${cm(band.min)} to ${cm(band.max)}. The mean is ${cm(band.mean)} and the standard deviation (SD) is ${cm(band.sd)}. `}{' '}
-                        The bars beside the band group those heights into {BAND.bin} cm bins. The curve over them is a
+                        The bars beside the band group those heights into {cm(BAND.bin)} bins. The curve over them is a
                         kernel density estimate (a smooth estimate of the distribution built from the sample). Click or
                         drag on the chart to slide the band to another weight. “Weight” below sets the same value.
                     </p>
@@ -413,7 +446,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         heights at that weight). Its average is the conditional mean.
                     </p>
                     <p>
-                        Each gold dot below marks the mean height of the adults in a band {2 * BAND.half} kg wide. The
+                        Each gold dot below marks the mean height of the adults in a band {kg(2 * BAND.half)} wide. The
                         conditional means lie close to a straight line as weight increases. The spread stays steady from
                         band to band. Bands with at least 20 adults have an SD between {cm(Math.min(...bandSds))} and{' '}
                         {cm(Math.max(...bandSds))}. Click or drag on the chart or use “Weight” below to compare the bars
@@ -440,7 +473,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                             { label: 'mean height of the adults in a band', tone: 'gold', mark: 'dot' },
                             ...bandLegend,
                         ]}
-                        description={`Height against weight with the mean height of the adults in each band ${2 * BAND.half} kg wide. ${bandMeans.map((b) => `The mean at ${kg(b.center, 0)} is ${cm(b.mean)}.`).join(' ')}`}
+                        description={`Height against weight with the mean height of the adults in each band ${kg(2 * BAND.half)} wide. ${bandMeans.map((b) => `The mean at ${kg(b.center, 0)} is ${cm(b.mean)}.`).join(' ')}`}
                     />
                     <BandTable center={state.band} band={band} />
                 </div>
@@ -450,6 +483,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
             label: 'The model',
             title: 'The model puts a normal distribution around a line',
             slots: {
+                weightUnit: weight.symbol,
                 weightModelText: estimates ? modelTextOf(estimates.weight) : '',
                 bandHalf: kg(BAND.half),
             },
@@ -466,7 +500,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         The line below is the least squares line. Least squares chooses the intercept and slope that
                         minimize the sum of squared vertical distances between the observed points and the line.{' '}
                         {estimates && modelTextOf(estimates.weight)} The slope is the difference in mean height between
-                        adults whose weights differ by 1 kg.
+                        adults whose weights differ by 1 {weight.symbol}.
                     </p>
                     <p>
                         Each sideways curve is the model's normal distribution at one weight. We call each sideways
@@ -522,11 +556,11 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                     <p>
                         Drag the square handles on the line or use the controls below. “Slope” rotates the line around
                         the mean weight and shifts the intercept. “Intercept” moves the whole line up or down. The
-                        intercept is the line's height at a weight of 0 kg. Small changes in slope shift the intercept
-                        substantially because that point lies far to the left of the chart. “SD” widens or narrows every
-                        slice. The slices and the points change together because those three numbers define the
-                        distribution at every weight. Click “Restore the estimates” below to return to the least squares
-                        estimates.
+                        intercept is the line's height at a weight of {kg(0)}. Small changes in slope shift the
+                        intercept substantially because that point lies far to the left of the chart. “SD” widens or
+                        narrows every slice. The slices and the points change together because those three numbers
+                        define the distribution at every weight. Click “Restore the estimates” below to return to the
+                        least squares estimates.
                     </p>
                 </>
             ),
@@ -563,31 +597,32 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         <LessonText name="regression-the-least-squares-estimates-with">
                             The least squares estimates with both predictors are{' '}
                             <>
-                                <Tex>{String.raw`\beta_0 = ${signed(estimates.both.intercept, 2)}`}</Tex>
+                                <Tex>{String.raw`\beta_0 = ${signed(height.value(estimates.both.intercept), 2)}`}</Tex>
                             </>
                             ,{' '}
                             <>
-                                <Tex>{String.raw`\beta_1 = ${estimates.both.slope.toFixed(3)}`}</Tex>
+                                <Tex>{String.raw`\beta_1 = ${displaySlope(estimates.both.slope).toFixed(3)}`}</Tex>
                             </>
                             ,{' '}
                             <>
-                                <Tex>{String.raw`\beta_2 = ${signed(estimates.both.man, 2)}`}</Tex>
+                                <Tex>{String.raw`\beta_2 = ${signed(height.value(estimates.both.man), 2)}`}</Tex>
                             </>
                             , and{' '}
                             <>
-                                <Tex>{String.raw`\sigma = ${estimates.both.sigma.toFixed(2)}`}</Tex>
+                                <Tex>{String.raw`\sigma = ${height.value(estimates.both.sigma).toFixed(2)}`}</Tex>
                             </>
                             . Men are on average <>{cm(Math.abs(estimates.both.man))}</>{' '}
                             <>{estimates.both.man < 0 ? 'shorter' : 'taller'}</> than women of the same weight. The
                             model gives both groups the same slope. Their lines are parallel.
                         </LessonText>
                         <LessonText name="regression-with-weight-alone-the-slope">
-                            With weight alone the slope was larger at <>{estimates.weight.slope.toFixed(3)}</>. In these
-                            records men are on average both heavier and taller than women. Men have a mean weight of{' '}
-                            <>{kg(meanOf(MEN.weight))}</> and a mean height of <>{cm(meanOf(MEN.height))}</>. Women have
-                            a mean weight of <>{kg(meanOf(WOMEN.weight))}</> and a mean height of{' '}
-                            <>{cm(meanOf(WOMEN.height))}</>. When weight is the only predictor its slope absorbs part of
-                            that height difference between men and women.
+                            With weight alone the slope was larger at{' '}
+                            <>{displaySlope(estimates.weight.slope).toFixed(3)}</>. In these records men are on average
+                            both heavier and taller than women. Men have a mean weight of <>{kg(meanOf(MEN.weight))}</>{' '}
+                            and a mean height of <>{cm(meanOf(MEN.height))}</>. Women have a mean weight of{' '}
+                            <>{kg(meanOf(WOMEN.weight))}</> and a mean height of <>{cm(meanOf(WOMEN.height))}</>. When
+                            weight is the only predictor its slope absorbs part of that height difference between men
+                            and women.
                         </LessonText>
                     </>
                 ) : null,
@@ -606,21 +641,22 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         <>
                             <p>
                                 The least squares estimates with both predictors are{' '}
-                                <Tex>{String.raw`\beta_0 = ${signed(estimates.both.intercept, 2)}`}</Tex>,{' '}
-                                <Tex>{String.raw`\beta_1 = ${estimates.both.slope.toFixed(3)}`}</Tex>,{' '}
-                                <Tex>{String.raw`\beta_2 = ${signed(estimates.both.man, 2)}`}</Tex>, and{' '}
-                                <Tex>{String.raw`\sigma = ${estimates.both.sigma.toFixed(2)}`}</Tex>. Men are on average{' '}
-                                {cm(Math.abs(estimates.both.man))} {estimates.both.man < 0 ? 'shorter' : 'taller'} than
-                                women of the same weight. The model gives both groups the same slope. Their lines are
-                                parallel.
+                                <Tex>{String.raw`\beta_0 = ${signed(height.value(estimates.both.intercept), 2)}`}</Tex>,{' '}
+                                <Tex>{String.raw`\beta_1 = ${displaySlope(estimates.both.slope).toFixed(3)}`}</Tex>,{' '}
+                                <Tex>{String.raw`\beta_2 = ${signed(height.value(estimates.both.man), 2)}`}</Tex>, and{' '}
+                                <Tex>{String.raw`\sigma = ${height.value(estimates.both.sigma).toFixed(2)}`}</Tex>. Men
+                                are on average {cm(Math.abs(estimates.both.man))}{' '}
+                                {estimates.both.man < 0 ? 'shorter' : 'taller'} than women of the same weight. The model
+                                gives both groups the same slope. Their lines are parallel.
                             </p>
                             <p>
-                                With weight alone the slope was larger at {estimates.weight.slope.toFixed(3)}. In these
-                                records men are on average both heavier and taller than women. Men have a mean weight of{' '}
-                                {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}. Women have a
-                                mean weight of {kg(meanOf(WOMEN.weight))} and a mean height of{' '}
-                                {cm(meanOf(WOMEN.height))}. When weight is the only predictor its slope absorbs part of
-                                that height difference between men and women.
+                                With weight alone the slope was larger at{' '}
+                                {displaySlope(estimates.weight.slope).toFixed(3)}. In these records men are on average
+                                both heavier and taller than women. Men have a mean weight of {kg(meanOf(MEN.weight))}{' '}
+                                and a mean height of {cm(meanOf(MEN.height))}. Women have a mean weight of{' '}
+                                {kg(meanOf(WOMEN.weight))} and a mean height of {cm(meanOf(WOMEN.height))}. When weight
+                                is the only predictor its slope absorbs part of that height difference between men and
+                                women.
                             </p>
                         </>
                     )}
@@ -693,7 +729,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                 model && eta ? (
                     <div className="flex flex-col gap-4">
                         <RegressionChart
-                            x={{ domain: eta.domain, label: 'Linear predictor η (cm)' }}
+                            x={{ ...Y_AXIS, domain: eta.domain, label: `Linear predictor η (${height.symbol})` }}
                             y={Y_AXIS}
                             points={eta.points}
                             lines={[{ key: 'identity', intercept: 0, slope: 1, tone: 'ink' }]}
@@ -707,7 +743,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                                     mean,
                                     sd: model.sigma,
                                     tone: 'red',
-                                    caption: [`${who}, ${kg(slice.x)}`, `η ${mean.toFixed(1)}`],
+                                    caption: [`${who}, ${kg(slice.x)}`, `η ${height.value(mean).toFixed(1)}`],
                                     name: `Slice ${i + 1}`,
                                     valueText: `A ${who} with a weight of ${kg(slice.x)} has a linear predictor of ${cm(mean)}.`,
                                 };
@@ -763,7 +799,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                                 { label: 'true conditional mean', tone: 'ink', mark: 'line' },
                                 { label: 'least squares fit', tone: 'red', mark: 'dashed' },
                             ]}
-                            description={`A simulated sample of ${state.n} adults with the true lines and the least squares lines.${fit ? ` The fitted slope is ${fit.slope.toFixed(3)} and the true slope is ${model.slope.toFixed(3)}.` : ''}`}
+                            description={`A simulated sample of ${state.n} adults with the true lines and the least squares lines.${fit ? ` The fitted slope is ${displaySlope(fit.slope).toFixed(3)} and the true slope is ${displaySlope(model.slope).toFixed(3)}.` : ''}`}
                         />
                         {fit && <EstimateTable model={model} fit={fit} sample={state.sample + 1} />}
                     </div>
@@ -837,10 +873,10 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                             bins={36}
                             curve={{ mean: model.slope, sd: run.slopeSd }}
                             bell={bell}
-                            marker={{ value: model.slope, label: `true slope ${model.slope.toFixed(3)}` }}
+                            marker={{ value: model.slope, label: `true slope ${displaySlope(model.slope).toFixed(3)}` }}
                             label="Slope estimate"
-                            format={(tick) => tick.toFixed(2)}
-                            description={`Slope estimates from ${slopeValues.length.toLocaleString()} samples of ${state.n} adults. The normal curve has a mean of ${model.slope.toFixed(3)} and an SD of ${run.slopeSd.toFixed(3)}.`}
+                            format={(tick) => displaySlope(tick).toFixed(3)}
+                            description={`Slope estimates from ${slopeValues.length.toLocaleString()} samples of ${state.n} adults. The normal curve has a mean of ${displaySlope(model.slope).toFixed(3)} and an SD of ${displaySlope(run.slopeSd).toFixed(3)}.`}
                         />
                         <StandardErrorCard
                             model={model}
@@ -908,8 +944,8 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                             bins={32}
                             curve={{ mean: 0, sd: model.sigma }}
                             bell={bell}
-                            label="Residual (cm)"
-                            format={(tick) => signed(tick, 0)}
+                            label={`Residual (${height.symbol})`}
+                            format={(tick) => signed(height.value(tick), 1)}
                             description={`A histogram of the ${state.n} residuals. The normal curve has a mean of 0 and an SD of ${cm(model.sigma, 2)}. The SD of the residuals is ${cm(fit.sigma, 2)}.`}
                         />
                     </div>
@@ -995,7 +1031,10 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                                     mean: fitted,
                                     sd: fit.sigma,
                                     tone: 'red' as const,
-                                    caption: [`fitted SD ${fit.sigma.toFixed(1)}`, `simulated SD ${trueSd.toFixed(1)}`],
+                                    caption: [
+                                        `fitted SD ${height.value(fit.sigma).toFixed(1)}`,
+                                        `simulated SD ${height.value(trueSd).toFixed(1)}`,
+                                    ],
                                     name: `Fitted distribution of women's heights at ${kg(x, 0)}`,
                                     valueText: `SD ${cm(fit.sigma)}`,
                                 },
@@ -1066,7 +1105,12 @@ function bandOf(center: number): BandStats {
 }
 
 // The band's adults counted by height, drawn at the band's right edge, under a kernel density estimate.
-function bandBars(center: number, band: BandStats, estimate: ChartSlice['estimate']): ChartSlice {
+function bandBars(
+    center: number,
+    band: BandStats,
+    estimate: ChartSlice['estimate'],
+    display: (value: number) => number,
+): ChartSlice {
     return {
         key: 'band',
         x: center + BAND.half,
@@ -1076,7 +1120,8 @@ function bandBars(center: number, band: BandStats, estimate: ChartSlice['estimat
         bars: band.bars,
         barsOnly: !estimate,
         estimate,
-        caption: band.count > 1 ? [`mean ${band.mean.toFixed(1)}`, `SD ${band.sd.toFixed(1)}`] : undefined,
+        caption:
+            band.count > 1 ? [`mean ${display(band.mean).toFixed(1)}`, `SD ${display(band.sd).toFixed(1)}`] : undefined,
         name: 'Adults in the band',
         valueText: `${band.count} adults`,
     };
@@ -1084,6 +1129,7 @@ function bandBars(center: number, band: BandStats, estimate: ChartSlice['estimat
 
 // The selected band's adults in numbers.
 function BandTable({ center, band }: { center: number; band: BandStats }) {
+    const { cm, kg } = useRegressionUnits();
     const several = band.count > 1;
     const rows: [string, string][] = [
         ['Weight', `${kg(center - BAND.half)} to ${kg(center + BAND.half)}`],
@@ -1113,15 +1159,8 @@ function BandTable({ center, band }: { center: number; band: BandStats }) {
     );
 }
 
-function modelTextOf(model: ModelParams): string {
-    return `The line for the adults in Howell's records has an intercept of ${signed(model.intercept, 2)} and a slope of ${model.slope.toFixed(3)}. The SD of the heights around the line is ${cm(model.sigma, 2)}.`;
-}
-
-function mensLineText(model: ModelParams): string {
-    return `The men's line is ${cm(Math.abs(model.man))} ${model.man < 0 ? 'below' : 'above'} the women's line.`;
-}
-
 function BandControl({ state, update }: Pick<Props, 'state' | 'update'>) {
+    const { kg } = useRegressionUnits();
     return (
         <NumberControl
             label={BAND.label}
@@ -1149,7 +1188,8 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 }
 
 // The model as a formula with its current numbers.
-function ModelCard({ model, groups, edited }: { model: ModelParams; groups: boolean; edited: boolean }) {
+function ModelCard({ model: raw, groups, edited }: { model: ModelParams; groups: boolean; edited: boolean }) {
+    const model = useRegressionUnits().coefficients(raw);
     const shift = `${model.man < 0 ? '-' : '+'} ${Math.abs(model.man).toFixed(2)}\\,x_2`;
     const mean = groups
         ? `${model.intercept.toFixed(2)} + ${model.slope.toFixed(3)}\\,x_1 ${shift}`
@@ -1182,6 +1222,8 @@ interface SliceEditorProps {
 
 // One row per slice: its two predictor values and the linear combination they give.
 function SliceEditor({ model, slices, setSlice, removeSlice }: SliceEditorProps) {
+    const { weight, kg, height, coefficients } = useRegressionUnits();
+    const params = coefficients(model);
     if (slices.length === 0) return null;
 
     return (
@@ -1196,7 +1238,7 @@ function SliceEditor({ model, slices, setSlice, removeSlice }: SliceEditorProps)
             <ol className="flex flex-col gap-2">
                 {slices.map((slice, i) => {
                     const mean = meanAt(model, slice.x, slice.man);
-                    const shift = `${model.man < 0 ? '-' : '+'} ${Math.abs(model.man).toFixed(2)} \\times ${slice.man ? 1 : 0}`;
+                    const shift = `${model.man < 0 ? '-' : '+'} ${Math.abs(params.man).toFixed(2)} \\times ${slice.man ? 1 : 0}`;
 
                     return (
                         <li key={i} className="flex flex-col gap-2 rounded-2xl bg-paper-2 px-3 py-2.5">
@@ -1224,7 +1266,7 @@ function SliceEditor({ model, slices, setSlice, removeSlice }: SliceEditorProps)
                             </div>
                             <div className="overflow-x-auto text-[15px] text-ink">
                                 <Tex>
-                                    {String.raw`\eta = ${model.intercept.toFixed(2)} + ${model.slope.toFixed(3)} \times ${slice.x.toFixed(1)} ${shift} = ${mean.toFixed(1)}`}
+                                    {String.raw`\eta = ${params.intercept.toFixed(2)} + ${params.slope.toFixed(3)} \times ${weight.value(slice.x).toFixed(2)} ${shift} = ${height.value(mean).toFixed(1)}`}
                                 </Tex>
                             </div>
                         </li>
@@ -1236,7 +1278,18 @@ function SliceEditor({ model, slices, setSlice, removeSlice }: SliceEditorProps)
 }
 
 // True values beside the least squares estimates from one sample.
-function EstimateTable({ model, fit, sample }: { model: ModelParams; fit: ModelParams; sample: number }) {
+function EstimateTable({
+    model: truthModel,
+    fit: fittedModel,
+    sample,
+}: {
+    model: ModelParams;
+    fit: ModelParams;
+    sample: number;
+}) {
+    const { coefficients } = useRegressionUnits();
+    const model = coefficients(truthModel);
+    const fit = coefficients(fittedModel);
     const rows: [string, string, number, number, number][] = [
         ['Intercept', String.raw`\beta_0`, model.intercept, fit.intercept, 2],
         ['Slope', String.raw`\beta_1`, model.slope, fit.slope, 3],
@@ -1284,19 +1337,20 @@ interface StandardErrorProps {
 
 // The standard error of the slope with this model's numbers, against the SD of the estimates shown.
 function StandardErrorCard({ model, n, expected, observed, samples }: StandardErrorProps) {
+    const { height, weight, slope } = useRegressionUnits();
     const approximate = model.sigma / (WEIGHT.sd * Math.sqrt(n));
 
     return (
         <div className="flex flex-col gap-2 overflow-x-auto rounded-2xl bg-paper-2 px-4 py-3 text-[15px] text-ink-2">
             <Tex className="text-[17px] leading-relaxed text-ink">
-                {String.raw`\text{standard error of the slope} \approx \frac{\sigma}{s_x \sqrt{n}} = \frac{${model.sigma.toFixed(2)}}{${WEIGHT.sd.toFixed(2)} \times \sqrt{${n}}} = ${approximate.toFixed(3)}`}
+                {String.raw`\text{standard error of the slope} \approx \frac{\sigma}{s_x \sqrt{n}} = \frac{${height.value(model.sigma).toFixed(2)}}{${weight.value(WEIGHT.sd).toFixed(2)} \times \sqrt{${n}}} = ${slope(approximate).toFixed(3)}`}
             </Tex>
             <LessonText name="regression-the-approximation-improves-as-the">
-                The approximation improves as the sample size increases. The exact value is <>{expected.toFixed(3)}</>{' '}
-                when weights are drawn from a normal distribution.{' '}
+                The approximation improves as the sample size increases. The exact value is{' '}
+                <>{slope(expected).toFixed(3)}</> when weights are drawn from a normal distribution.{' '}
                 <>
                     {observed !== undefined &&
-                        `The SD of the ${samples.toLocaleString()} slope estimates shown is ${observed.toFixed(3)}.`}
+                        `The SD of the ${samples.toLocaleString()} slope estimates shown is ${slope(observed).toFixed(3)}.`}
                 </>
             </LessonText>
         </div>

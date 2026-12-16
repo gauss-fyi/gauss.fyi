@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { Fragment, type ReactNode } from 'react';
 
+import { useUnits } from '@/hooks/useUnits';
+import { unitText, unitSlot } from '@/lib/units';
 import { Cite } from '@/components/cite/Cite';
 import { Tex } from '@/components/math/Tex';
 import { REFERENCES, type ReferenceId } from '@/lib/references';
@@ -50,6 +52,8 @@ export function extractReferenceIds(text: string): ReferenceId[] {
 
 // Renders a single inline Markdown string with KaTeX math, citations, links, emphasis, and live {{slots}}.
 export function InlineProse({ text, slots, previewSlots = false }: InlineProps) {
+    const units = useUnits();
+    const renderText = (part: string) => (previewSlots ? part : unitText(part, units));
     const nodes: ReactNode[] = [];
     let cursor = 0;
     let key = 0;
@@ -57,14 +61,22 @@ export function InlineProse({ text, slots, previewSlots = false }: InlineProps) 
     for (const match of text.matchAll(INLINE_TOKEN)) {
         const index = match.index ?? 0;
         if (index > cursor) {
-            nodes.push(text.slice(cursor, index));
+            nodes.push(renderText(text.slice(cursor, index)));
         }
 
         const [full, slotName, citeId, math, linkText, linkHref, bold, italic, code] = match;
 
         if (slotName !== undefined) {
             if (slots && Object.prototype.hasOwnProperty.call(slots, slotName)) {
-                nodes.push(<Fragment key={key++}>{slots[slotName]}</Fragment>);
+                const value = slots[slotName];
+                const suffix = text.slice(index + full.length);
+                nodes.push(
+                    <Fragment key={key++}>
+                        {!previewSlots && (typeof value === 'number' || typeof value === 'string')
+                            ? unitSlot(value, suffix, units)
+                            : value}
+                    </Fragment>,
+                );
             } else if (previewSlots) {
                 nodes.push(
                     <span
@@ -149,7 +161,7 @@ export function InlineProse({ text, slots, previewSlots = false }: InlineProps) 
     }
 
     if (cursor < text.length) {
-        nodes.push(text.slice(cursor));
+        nodes.push(renderText(text.slice(cursor)));
     }
 
     return <>{nodes}</>;

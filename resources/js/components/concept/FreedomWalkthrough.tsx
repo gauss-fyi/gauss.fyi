@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { displayAxis, measurement, unitName } from '@/lib/units';
 import { Choices } from '@/components/controls/Choices';
 import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
@@ -47,8 +49,13 @@ interface Props {
 
 // What degrees of freedom are, starting from a mean that pins one value down.
 export function FreedomWalkthrough({ state, update }: Props) {
-    const critter = measureOf(state.critter);
-    const { values, n, locked } = state;
+    const units = useUnits();
+    const original = measureOf(state.critter);
+    const critter = displayAxis(units, original);
+    const display = measurement(units, original.unit);
+    const saved = (values: number[]) => values.map((value) => snap(original, display.source(value)));
+    const { n, locked } = state;
+    const values = state.values.map(display.value);
     const places = meanPlaces(critter, n);
     const k = locked + 1;
 
@@ -67,13 +74,17 @@ export function FreedomWalkthrough({ state, update }: Props) {
     const lockPoint = (index: number) => update({ locked: index });
 
     // The pairs on the line step, as dragged.
-    const [xAxis, yAxis] = axesOf(state.critter);
+    const [xAxis, yAxis] = axesOf(state.critter).map((axis) => displayAxis(units, axis));
+    const [horizontal, vertical] = axesOf(state.critter).map((axis) => measurement(units, axis.unit));
     const { lineFixed } = state;
-    const pairs = state.heights.map((y, i) => ({ x: state.across[i], y }));
+    const originalPairs = state.heights.map((y, i) => ({ x: state.across[i], y }));
+    const pairs = originalPairs.map((pair) => ({ x: horizontal.value(pair.x), y: vertical.value(pair.y) }));
     const movePair = (index: number, point: { x: number; y: number }) => {
         const next = lineFixed
-            ? moveOnLine(state.critter, pairs, index, point.y)
-            : pairs.map((pair, i) => (i === index ? point : pair));
+            ? moveOnLine(state.critter, originalPairs, index, vertical.source(point.y))
+            : originalPairs.map((pair, i) =>
+                  i === index ? { x: horizontal.source(point.x), y: vertical.source(point.y) } : pair,
+              );
         update({ across: next.map((pair) => pair.x), heights: next.map((pair) => pair.y) });
     };
     const pinned = lockedPair(pairs);
@@ -81,7 +92,8 @@ export function FreedomWalkthrough({ state, update }: Props) {
 
     // The sample of ten on the sample standard deviation step, its mean, and the
     // point whose deviation is worked out from the others.
-    const { sample, sampleLocked, sampleMeanFixed } = state;
+    const { sampleLocked, sampleMeanFixed } = state;
+    const sample = state.sample.map(display.value);
     const sampleMean = mean(sample);
     const samplePlaces = meanPlaces(critter, SAMPLE_OF);
 
@@ -128,7 +140,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                 onClick={() => {
                     update({
                         sampleSeed: state.sampleSeed + 1,
-                        sample: drawSample(critter, state.sampleSeed + 1),
+                        sample: drawSample(original, state.sampleSeed + 1),
                     });
                 }}
             >
@@ -144,7 +156,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
             meanFixed={sampleMeanFixed}
             onChange={({ values: next, locked: lock, meanFixed: fixes }) =>
                 update({
-                    ...(next && { sample: next }),
+                    ...(next && { sample: saved(next) }),
                     ...(lock !== undefined && { sampleLocked: lock }),
                     ...(fixes !== undefined && { sampleMeanFixed: fixes }),
                 })
@@ -166,7 +178,9 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             values={values}
                             locked={locked}
                             meanFixed={meanFixed}
-                            onChange={(change) => update(change)}
+                            onChange={(change) =>
+                                update(change.values ? { ...change, values: saved(change.values) } : change)
+                            }
                         >
                             {controls}
                         </FreeValues>
@@ -234,7 +248,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                 unit: critter.unit,
                 sampleData: (
                     <DataFrame
-                        caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${critter.unit}`}
+                        caption={`A random sample of ${SAMPLE_OF} ${critter.many} by ${critter.measure} in ${unitName(critter.unit)}`}
                         rows={sample}
                         columns={[
                             {
@@ -638,8 +652,8 @@ function FreeValues({ critter, values, locked, meanFixed, onChange, children, de
                 )}
                 description={
                     meanFixed
-                        ? `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit} with their mean fixed at ${fixed(center, places)} ${critter.unit}. Point ${k} is locked. The others can be moved with the arrow keys.`
-                        : `${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit} with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
+                        ? `${n} ${critter.many} on a number line of ${critter.measure} in ${unitName(critter.unit)} with their mean fixed at ${fixed(center, places)} ${critter.unit}. Point ${k} is locked. The others can be moved with the arrow keys.`
+                        : `${n} ${critter.many} on a number line of ${critter.measure} in ${unitName(critter.unit)} with a free mean of ${fixed(center, places)} ${critter.unit}. Each can be moved with the arrow keys.`
                 }
             />
             <p role="status" className="min-h-5 text-center text-sm text-red">

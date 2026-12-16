@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 // The pile steps every walkthrough shares: a pile of draws, adding draws by
 // hand, and watching thousands accumulate at a chosen speed.
 import { useEffect, useRef } from 'react';
@@ -43,6 +45,7 @@ interface PileProps {
 }
 
 export function PileFigure({ example, run, state, total, markers, plain, description }: PileProps) {
+    const display = measurement(useUnits(), example.unit);
     if (!run.curve) {
         return <div className="h-[300px] animate-pulse rounded-2xl bg-paper-2" aria-label="Loading the simulation" />;
     }
@@ -58,7 +61,7 @@ export function PileFigure({ example, run, state, total, markers, plain, descrip
             curve={run.curve}
             unit={example.unit}
             digits={example.digits}
-            format={example.format}
+            format={example.format ?? (display.factor === 1 ? undefined : display.format)}
             item={example.item}
             redrawKey={run.redrawKey}
             plain={plain}

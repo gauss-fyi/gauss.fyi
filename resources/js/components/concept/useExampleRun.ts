@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { useMemo, useRef } from 'react';
 
 import { usePrefersDark } from '@/hooks/useMediaQuery';
@@ -82,8 +84,9 @@ export function useExampleRun(
     const partsOf = (draw: number) =>
         stats ? stats.draw_parts(kind, shocks, scale, example.noiseSd, draw, seed) : undefined;
 
+    const display = measurement(useUnits(), example.unit);
     const format = (value: number, digits = example.digits) =>
-        example.unit === '″' ? `${value.toFixed(digits)}″` : `${value.toFixed(digits)} ${example.unit}`;
+        example.unit === '″' ? `${value.toFixed(digits)}″` : display.format(value, digits);
 
     return {
         stats,

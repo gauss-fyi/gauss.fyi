@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { Sketch, sketch } from './rough';
 
 const outline = { strokeWidth: 2.5, roughness: 0.85, fill: 'x', fillStyle: 'solid' };
@@ -5,6 +7,7 @@ const hair = { strokeWidth: 1.7, roughness: 0.55, disableMultiStroke: true };
 
 // A close-up of the gold cat from Critters, with one whisker marked for measurement.
 export function WhiskerCat() {
+    const length = measurement(useUnits(), 'cm');
     return (
         <g strokeLinecap="round" strokeLinejoin="round">
             <Sketch
@@ -153,7 +156,7 @@ export function WhiskerCat() {
                 />
             </g>
             <text x="177" y="26" textAnchor="middle" className="fill-series-1 font-mono text-[17px] font-bold">
-                7 cm
+                {length.format(7)}
             </text>
         </g>
     );

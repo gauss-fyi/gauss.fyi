@@ -1,4 +1,7 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { useMemo, useState } from 'react';
+import { Tex } from '@/components/math/Tex';
 import { WhiskerCat } from '@/components/viz/WhiskerCat';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
@@ -24,6 +27,7 @@ const percent = (v: number) => (100 * v).toFixed(2) + '%';
 const number = (v: number) => v.toFixed(2);
 
 function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats }) {
+    const length = measurement(useUnits(), 'cm');
     const { n, count, seed, statistic, step } = state;
     const means = statistic === 0;
     const estimated = statistic === 2;
@@ -128,14 +132,14 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                     <div className={row + ' text-xs tabular-nums'}>
                         <span>
                             {limits ? 'Sample #' + (last + 1) + ' mean' : 'Latest mean'}{' '}
-                            {mean === null ? '—' : number(mean) + ' cm'}
+                            {mean === null ? '—' : length.format(mean)}
                         </span>
                         <span>
-                            Sample SD {shown ? number(WHISKER_SD * Math.sqrt(summary.variance[last])) + ' cm' : '—'}
+                            Sample SD {shown ? length.format(WHISKER_SD * Math.sqrt(summary.variance[last])) : '—'}
                         </span>
                         <span>
                             Estimated SE{' '}
-                            {shown ? number(WHISKER_SD * Math.sqrt(summary.variance[last] / n)) + ' cm' : '—'}
+                            {shown ? length.format(WHISKER_SD * Math.sqrt(summary.variance[last] / n)) : '—'}
                         </span>
                         {step === 1 && (
                             <>
@@ -175,11 +179,11 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                         estimated={estimated}
                     />
                     <div className={row + ' rounded-xl bg-paper-2 px-3 py-2 font-mono text-xs tabular-nums'}>
-                        <span>Latest mean {mean !== null ? number(mean) + ' cm' : '—'}</span>
+                        <span>Latest mean {mean !== null ? length.format(mean) : '—'}</span>
                         <span>
-                            {estimated ? 'Sample SD' : 'Population SD'} {estimated && !shown ? '—' : number(sd) + ' cm'}
+                            {estimated ? 'Sample SD' : 'Population SD'} {estimated && !shown ? '—' : length.format(sd)}
                         </span>
-                        <span>SE {estimated && !shown ? '—' : number(sd / Math.sqrt(n)) + ' cm'}</span>
+                        <span>SE {estimated && !shown ? '—' : length.format(sd / Math.sqrt(n))}</span>
                         {!means && (
                             <span>
                                 {estimated ? 't' : 'z'} = {shown ? number(series[last]) : '—'}
@@ -241,7 +245,10 @@ function TailExplorer({ state, update, stats }: StudentProps & { stats: Stats })
 }
 
 export function WhyTDraftWalkthrough(props: StudentProps) {
+    const length = measurement(useUnits(), 'cm');
     const stats = useStats();
+    const center = length.number(WHISKER_MEAN);
+    const sd = length.number(WHISKER_SD);
     const samples = stats && <SampleExplorer key={props.state.step + '-' + props.state.n} {...props} stats={stats} />;
     const steps: Step[] = [
         {
@@ -252,7 +259,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
                 cat: (
                     <svg
                         role="img"
-                        aria-label="A cat with a whisker measuring 7 cm"
+                        aria-label={`A cat with a whisker measuring ${length.format(WHISKER_MEAN)}`}
                         viewBox="0 0 220 120"
                         className="mx-auto mb-2 block w-44 sm:float-right sm:ml-5 sm:w-52"
                     >
@@ -267,10 +274,15 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
         {
             anchor: 'estimating-the-standard-error',
             label: 'The standard error',
-            title: 'How far is our sample mean from 7 cm?',
+            title: `How far is our sample mean from ${length.format(WHISKER_MEAN)}?`,
             slots: {
                 sampleSize: props.state.n,
-                trueSE: number(WHISKER_SD / Math.sqrt(props.state.n)),
+                trueSE: WHISKER_SD / Math.sqrt(props.state.n),
+                scoreEquation: (
+                    <Tex display className="overflow-x-auto">
+                        {String.raw`z=\frac{\bar{x}-${center}}{${sd}/\sqrt n}\qquad t=\frac{\bar{x}-${center}}{s/\sqrt n}`}
+                    </Tex>
+                ),
                 intervals: samples,
             },
             figure: null,

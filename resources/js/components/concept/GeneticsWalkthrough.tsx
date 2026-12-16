@@ -1,10 +1,12 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement, unitName } from '@/lib/units';
 import { useState } from 'react';
 
 import { Cite } from '@/components/cite/Cite';
 import { Tex } from '@/components/math/Tex';
 import { Bean, GenePairs } from '@/components/viz/GenePairs';
 import { PersonFigure } from '@/components/viz/PersonFigure';
-import { HEIGHT, formatEffect, perCopyEffect } from '@/lib/examples';
+import { HEIGHT, formatEffect as metricEffect, perCopyEffect } from '@/lib/examples';
 
 import { LessonText } from './LessonText';
 import { MathCard } from './MathCard';
@@ -33,7 +35,10 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
     const genetic = (taller - shorter) * perCopy;
     const height = HEIGHT.mean + genetic + environment;
 
-    const cm = (value: number, digits = 1) => `${value.toFixed(digits)} cm`;
+    const units = useUnits();
+    const length = measurement(units, 'cm');
+    const cm = length.format;
+    const formatEffect = (value: number) => (units === 'metric' ? metricEffect(value) : length.format(value, 4));
     const signedCm = (value: number) => `${value >= 0 ? '+' : '−'}${cm(Math.abs(value))}`;
     const signedEffect = (value: number) =>
         value === 0 ? '0' : `${value > 0 ? '+' : '−'}${formatEffect(Math.abs(value))}`;
@@ -116,7 +121,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                 geneticEffect: signedCm(genetic),
                 environmentEffect: signedCm(environment),
                 height: cm(height, 0),
-                formula: <Tex className="text-[17px] text-ink">{example.formula(variants)}</Tex>,
+                formula: (
+                    <Tex className="text-[17px] text-ink">{example.formula(variants, +length.number(HEIGHT.mean))}</Tex>
+                ),
             },
             body: (
                 <>
@@ -129,7 +136,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         that makes {cm(height, 0)}. Click “Show another person” below to see someone with a different
                         mix of variants.
                     </p>
-                    <Tex className="text-[17px] text-ink">{example.formula(variants)}</Tex>
+                    <Tex className="text-[17px] text-ink">{example.formula(variants, +length.number(HEIGHT.mean))}</Tex>
                 </>
             ),
             figure: (
@@ -209,7 +216,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         </LessonText>
                         <LessonText name="genetics-environment-effect">
                             Environment adds normal variation with a standard deviation of{' '}
-                            <>{HEIGHT.environmentSd.toFixed(1)}</> cm.
+                            <>{cm(HEIGHT.environmentSd, 1)}</>.
                         </LessonText>
                     </MathCard>
                 </div>
@@ -251,15 +258,16 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                     </p>
                     <p>
                         Average height also depends on living conditions. Over the century studied, women in South Korea
-                        became on average about 20 cm taller. Height changed little in some other countries{' '}
+                        became on average about {cm(20)} taller. Height changed little in some other countries{' '}
                         <Cite id="ncdrisc2016" />.
                     </p>
                     <p>
-                        This model covers one sex. In the twin study, women averaged 163 cm in Italy and 171 cm in the
-                        Netherlands. Men averaged 177 cm and 184 cm <Cite id="silventoinen2003" />. A population of men
-                        and women together is a blend of two overlapping normal curves. Here the mean is {HEIGHT.mean}{' '}
-                        cm, as for women in Italy. The standard deviation of {HEIGHT.sd} cm comes from a study of twin
-                        cohorts <Cite id="jelenkovic2016" />. It differs by population.
+                        This model covers one sex. In the twin study, women averaged {length.number(163)}{' '}
+                        {unitName(length.symbol)} in Italy and {length.number(171)} {unitName(length.symbol)} in the
+                        Netherlands. Men averaged {cm(177)} and {cm(184)} <Cite id="silventoinen2003" />. A population
+                        of men and women together is a blend of two overlapping normal curves. Here the mean is{' '}
+                        {cm(HEIGHT.mean)}, as for women in Italy. The standard deviation of {cm(HEIGHT.sd)} comes from a
+                        study of twin cohorts <Cite id="jelenkovic2016" />. It differs by population.
                     </p>
                     <HeightByRegion />
                 </>
@@ -281,13 +289,14 @@ const HEIGHT_BY_REGION = [
 ];
 
 function HeightByRegion() {
+    const length = measurement(useUnits(), 'cm');
     const cell = 'px-3 py-1.5 text-right font-mono tabular-nums';
 
     return (
         <div className="overflow-x-auto">
             <table className="text-[14px] text-ink-2">
                 <caption className="pb-2 text-left text-ink-2">
-                    Adult height of twins born 1980–1994, in cm <Cite id="jelenkovic2016" />
+                    Adult height of twins born 1980–1994, in {unitName(length.symbol)} <Cite id="jelenkovic2016" />
                 </caption>
                 <thead className="border-b border-rule text-ink">
                     <tr>
@@ -304,10 +313,10 @@ function HeightByRegion() {
                             <th scope="row" className="py-1.5 pr-3 text-left font-normal">
                                 {region}
                             </th>
-                            <td className={cell}>{women.mean.toFixed(1)}</td>
-                            <td className={cell}>{women.sd.toFixed(2)}</td>
-                            <td className={cell}>{men.mean.toFixed(1)}</td>
-                            <td className={cell}>{men.sd.toFixed(2)}</td>
+                            <td className={cell}>{length.value(women.mean).toFixed(1)}</td>
+                            <td className={cell}>{length.value(women.sd).toFixed(2)}</td>
+                            <td className={cell}>{length.value(men.mean).toFixed(1)}</td>
+                            <td className={cell}>{length.value(men.sd).toFixed(2)}</td>
                         </tr>
                     ))}
                 </tbody>

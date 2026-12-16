@@ -12,7 +12,7 @@ interface Props {
 }
 
 const HEIGHT = 200;
-const MARGIN = { top: 12, right: 16, bottom: 30, left: 52 };
+const MARGIN = { top: 12, right: 16, bottom: 30, left: 65 };
 
 // One particle's random walk: time runs left to right, position up and down.
 export function WalkTrace({ steps, upTo = steps.length, halfRange = 6, format }: Props) {
@@ -52,7 +52,7 @@ export function WalkTrace({ steps, upTo = steps.length, halfRange = 6, format }:
                         textAnchor="end"
                         className="fill-ink-2 font-mono text-[10px]"
                     >
-                        {mm > 0 ? `+${mm}` : mm} mm
+                        {format(mm)}
                     </text>
                 ))}
                 <text

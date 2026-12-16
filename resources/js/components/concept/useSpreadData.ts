@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { displayAxis, measurement } from '@/lib/units';
 import {
     type Critter,
     type SpreadState,
@@ -10,12 +12,15 @@ import {
     normalShape,
     randomValues,
     subjectById,
+    snap,
 } from '@/lib/spread';
 
 // The standard deviation page's data set and every way to change it, shared
 // by the data maker on the first step and the strip on later steps.
 export function useSpreadData(state: SpreadState, update: (change: Partial<SpreadState>) => void) {
     const critter = critterOf(state.critter, state.measure);
+    const units = useUnits();
+    const display = measurement(units, critter.unit);
     const subject = subjectById(state.critter);
     const { shape, values, even } = state;
     const n = values.length;
@@ -31,10 +36,13 @@ export function useSpreadData(state: SpreadState, update: (change: Partial<Sprea
         update({ values: next, even: false, source, shape: histogramShape(critter, next) });
 
     return {
-        critter,
-        subject,
+        critter: displayAxis(units, critter),
+        subject: {
+            ...subject,
+            measures: subject.measures.map((option) => ({ ...option, unit: measurement(units, option.unit).symbol })),
+        },
         shape,
-        values,
+        values: values.map(display.value),
         even,
         n,
         uniform,
@@ -53,7 +61,8 @@ export function useSpreadData(state: SpreadState, update: (change: Partial<Sprea
             if (even) return update({ values: evenValues(critter, shape, size) });
             scatter(size > n ? [...values, ...randomValues(critter, source, size - n)] : values.slice(0, size));
         },
-        move: (index: number, value: number) => {
+        move: (index: number, position: number) => {
+            const value = snap(critter, display.source(position));
             if (value === values[index]) return;
             scatter(values.map((current, i) => (i === index ? value : current)));
         },

@@ -39,7 +39,7 @@ export interface Example {
     n: Range;
     item: { one: string; many: string };
     part: { one: string; many: string };
-    formula: (k: number) => string;
+    formula: (k: number, center?: number) => string;
 }
 
 // Height for adult women: a mean of 163 cm (women in Italy, silventoinen2003),
@@ -117,8 +117,8 @@ export const EXAMPLES: Example[] = [
         },
         item: { one: 'person', many: 'people' },
         part: { one: 'variant', many: 'variants' },
-        formula: (k) =>
-            String.raw`\text{height} = ${HEIGHT.mean} + \text{variant}_1 + \cdots + \text{variant}_{${k.toLocaleString()}} + \text{environment}`,
+        formula: (k, center = HEIGHT.mean) =>
+            String.raw`\text{height} = ${center} + \text{variant}_1 + \cdots + \text{variant}_{${k.toLocaleString()}} + \text{environment}`,
     },
     {
         id: 'measurement',

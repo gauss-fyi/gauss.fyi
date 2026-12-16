@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { unitName } from '@/lib/units';
 
 import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
@@ -36,7 +37,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
     // The variance and standard deviation, dividing by n.
     const variance = values.reduce((sum, x) => sum + (x - center) ** 2, 0) / n;
     const sd = Math.sqrt(variance);
-    const lineDescription = `${n} ${name} on a number line of ${critter.measure} in ${critter.unit}`;
+    const lineDescription = `${n} ${name} on a number line of ${critter.measure} in ${unitName(critter.unit)}`;
 
     const maker = (
         <div className="flex flex-col gap-5">
@@ -115,7 +116,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             </div>
             <Field editKey="your-data" heading="Your data">
                 <DataFrame
-                    caption={`${n} ${name} by ${critter.measure} in ${critter.unit}`}
+                    caption={`${n} ${name} by ${critter.measure} in ${unitName(critter.unit)}`}
                     rows={values}
                     columns={[
                         {

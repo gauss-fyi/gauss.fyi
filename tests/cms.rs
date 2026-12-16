@@ -972,7 +972,7 @@ async fn whisker_lesson_keeps_each_simulation_in_its_editable_step(app: Applicat
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     for (step, slots) in [
         (1, json!(["cat", "sampleSize", "scores"])),
-        (2, json!(["sampleSize", "trueSE", "intervals"])),
+        (2, json!(["sampleSize", "trueSE", "scoreEquation", "intervals"])),
         (3, json!(["tails", "comparison"])),
     ] {
         let block: Value = app

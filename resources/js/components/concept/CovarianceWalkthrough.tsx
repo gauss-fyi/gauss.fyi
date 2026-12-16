@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { displayAxis, measurement } from '@/lib/units';
 import { useMemo, useState } from 'react';
 
 import { Choices } from '@/components/controls/Choices';
@@ -27,8 +29,12 @@ type Pair = { x: number; y: number };
 // deviations agree, their product, the average of the products, and the
 // covariance of a measure with itself, which is its variance.
 export function CovarianceWalkthrough({ state, update }: Props) {
-    const [xAxis, yAxis] = axesOf(state.critter);
-    const pairs = useMemo(() => pairsOf(state), [state]);
+    const units = useUnits();
+    const [xAxis, yAxis] = axesOf(state.critter).map((axis) => displayAxis(units, axis));
+    const pairs = useMemo(() => {
+        const [x, y] = axesOf(state.critter).map((axis) => measurement(units, axis.unit));
+        return pairsOf(state).map((pair) => ({ x: x.value(pair.x), y: y.value(pair.y) }));
+    }, [state, units]);
     const n = pairs.length;
     const mx = meanOf(pairs.map((pair) => pair.x));
     const my = meanOf(pairs.map((pair) => pair.y));

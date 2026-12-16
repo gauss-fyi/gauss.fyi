@@ -7,6 +7,7 @@ import { useWidth } from './useWidth';
 export type Tone = 'ink' | 'ink-3' | 'series-1' | 'series-2' | 'series-3' | 'gold' | 'red';
 
 interface Axis {
+    format?: (value: number) => string;
     domain: [number, number];
     label: string;
 }
@@ -363,7 +364,7 @@ const Axes = memo(function Axes({ geometry, x, y }: { geometry: Geometry; x: Axi
                         textAnchor="middle"
                         className="fill-ink-2 font-mono text-[11px]"
                     >
-                        {tick}
+                        {x.format?.(tick) ?? tick}
                     </text>
                 </g>
             ))}
@@ -378,7 +379,7 @@ const Axes = memo(function Axes({ geometry, x, y }: { geometry: Geometry; x: Axi
                         textAnchor="end"
                         className="fill-ink-2 font-mono text-[11px]"
                     >
-                        {tick}
+                        {y.format?.(tick) ?? tick}
                     </text>
                 </g>
             ))}

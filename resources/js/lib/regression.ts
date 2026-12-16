@@ -82,8 +82,6 @@ export const FIT_LINES = 40;
 export const SPREAD_DOUBLING = 13;
 export const SPREAD_GROWTH = Math.log(2) / SPREAD_DOUBLING;
 
-export const cm = (value: number, places = 1) => `${value.toFixed(places).replace('-', '−')} cm`;
-export const kg = (value: number, places = 1) => `${value.toFixed(places).replace('-', '−')} kg`;
 export const signed = (value: number, places: number) => value.toFixed(places).replace('-', '−');
 
 // The conditional mean at a combination of the predictors: the linear predictor.

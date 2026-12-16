@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { useDeferredValue, useMemo } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
@@ -106,6 +108,7 @@ interface PopulationProps {
 }
 
 function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps) {
+    const distance = measurement(useUnits(), 'km');
     const { moments, zero } = catPopulation(weights);
     const matches = (shape: number[]) => shape.every((height, i) => height === weights[i]);
     return (
@@ -113,9 +116,11 @@ function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps)
             <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                     <LessonText as="h3" name="cat-population" className="font-bold">
-                        Population · km per day
+                        Population · <>{distance.symbol}</> per day
                     </LessonText>
-                    <span className="font-mono text-xs text-ink-2">{(100 * zero).toFixed(1)}% at 0 km</span>
+                    <span className="font-mono text-xs text-ink-2">
+                        {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
+                    </span>
                 </div>
                 <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
                     Drag across the graph to reshape the population.
@@ -143,29 +148,29 @@ function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps)
                 </button>
             </div>
             <PopulationChart
-                population={axis}
+                population={{ ...axis, format: distance.number }}
                 discrete
                 heights={weights}
                 onChange={onChange}
                 moments={moments}
                 sample={sample}
                 height={intro ? 280 : 175}
-                description={
-                    sample
-                        ? 'Daily distance outdoors per cat in kilometers. Each orange dot represents one sampled cat.'
-                        : 'Daily distance outdoors per cat in kilometers.'
-                }
+                description={`Daily distance outdoors per cat in ${distance.symbol}.${sample ? ' Each orange dot represents one sampled cat.' : ''}`}
             />
             {intro && (
                 <div className={row}>
                     <dl className="flex flex-wrap justify-center gap-x-5 gap-y-1 rounded-xl border-2 border-ink bg-card px-3 py-1.5 font-mono text-sm text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
                         <div className="flex gap-2">
                             <dt>Mean μ</dt>
-                            <dd className="text-ink">{moments.mean.toFixed(2)} km</dd>
+                            <dd className="text-ink">
+                                {distance.value(moments.mean).toFixed(2)} {distance.symbol}
+                            </dd>
                         </div>
                         <div className="flex gap-2">
                             <dt>SD σ</dt>
-                            <dd className="text-ink">{moments.sd.toFixed(2)} km</dd>
+                            <dd className="text-ink">
+                                {distance.value(moments.sd).toFixed(2)} {distance.symbol}
+                            </dd>
                         </div>
                     </dl>
                 </div>
@@ -200,7 +205,12 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
         if (curve) return [curve.xs[0], curve.xs[curve.xs.length - 1]];
         return [0, Math.max(1, Math.ceil(Math.max(...values)))];
     }, [curve, values]);
-    const unit = statistic === 'variance' ? 'km²' : 'km';
+    const units = useUnits();
+    const distance = measurement(units, 'km');
+    const variance = statistic === 'variance';
+    const result = measurement(units, variance ? 'km²' : 'km');
+    const unit = result.symbol;
+    const display = (value: number, digits = 2) => axis.format(result.value(value), digits) + ' ' + unit;
     const dark = usePrefersDark();
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -253,9 +263,11 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     <div className={row + ' rounded-xl bg-paper-2 p-2 font-mono text-xs'}>
                         {sample ? (
                             <>
-                                <span>{Array.from(sample.values).join(', ')} km</span>
+                                <span>
+                                    {Array.from(sample.values, (x) => distance.number(x)).join(', ')} {distance.symbol}
+                                </span>
                                 <strong>
-                                    → {statistic} {axis.format(values[latest], 4)} {unit}
+                                    → {statistic} {display(values[latest], 4)}
                                 </strong>
                             </>
                         ) : (
@@ -295,6 +307,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 curve={curve}
                 resolution={statistic === 'mean' ? KM / n : statistic === 'variance' ? undefined : KM}
                 unit={unit}
+                format={(x, places) => display(x, Math.max(places, distance.factor === 1 ? 0 : 2))}
                 digits={2}
                 item={{ one: 'sample ' + statistic, many: 'samples' }}
                 redrawKey={String(dark)}
@@ -304,7 +317,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                         ? [
                               {
                                   value: population.moments.mean,
-                                  label: 'μ = ' + axis.format(population.moments.mean),
+                                  label: 'μ = ' + distance.number(population.moments.mean),
                                   tone: 'gold',
                               },
                           ]

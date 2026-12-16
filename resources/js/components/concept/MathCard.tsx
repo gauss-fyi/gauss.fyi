@@ -1,3 +1,5 @@
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import type { ReactNode } from 'react';
 import { Tex } from '@/components/math/Tex';
 import type { Example, Moments, SampleMoments } from '@/lib/examples';
@@ -20,9 +22,12 @@ export function MathCard({ example, k, theory, sample, format, children }: Props
     ];
     const display = (key: keyof Moments, value: number) => (key === 'skewness' ? value.toFixed(2) : format(value));
 
+    const unit = measurement(useUnits(), example.unit);
     return (
         <div className="flex flex-col gap-2 rounded-2xl bg-paper-2 px-4 py-3 text-[15px] text-ink-2">
-            <Tex className="text-[17px] leading-relaxed text-ink">{example.formula(k)}</Tex>
+            <Tex className="text-[17px] leading-relaxed text-ink">
+                {example.formula(k, +unit.number(example.center))}
+            </Tex>
             {children}
             {theory && (
                 <table className="mt-1 w-full font-mono text-xs tabular-nums">
