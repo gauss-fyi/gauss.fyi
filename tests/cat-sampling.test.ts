@@ -6,7 +6,7 @@ import {
     catDrawHistory,
     catPopulation,
     nextCatDraw,
-    fiveCatStatistics,
+    catStatistics,
     meanCurve,
     oneCatSample,
     parseCatState,
@@ -25,11 +25,11 @@ test('indoor cats are a point mass at zero and extending a run keeps the initial
 });
 
 test('the same samples give four statistics without sorting the original draws', () => {
-    const samples = { values: Float64Array.of(2, 0, 2, 0, 0, 0, 0, 0, 0, 0), means: Float64Array.of(0.8, 0) };
-    expect([...fiveCatStatistics(samples, 'mean')]).toEqual([0.8, 0]);
-    expect([...fiveCatStatistics(samples, 'median')]).toEqual([0, 0]);
-    expect(fiveCatStatistics(samples, 'variance')[0]).toBeCloseTo(1.2);
-    expect([...fiveCatStatistics(samples, 'maximum')]).toEqual([2, 0]);
+    const samples = { size: 5, values: Float64Array.of(2, 0, 2, 0, 0, 0, 0, 0, 0, 0), means: Float64Array.of(0.8, 0) };
+    expect([...catStatistics(samples, 'mean')]).toEqual([0.8, 0]);
+    expect([...catStatistics(samples, 'median')]).toEqual([0, 0]);
+    expect(catStatistics(samples, 'variance')[0]).toBeCloseTo(1.2);
+    expect([...catStatistics(samples, 'maximum')]).toEqual([2, 0]);
     expect(samples.values[0]).toBe(2);
 });
 
@@ -100,4 +100,22 @@ test('changing sample size keeps earlier draws and a new draw goes first even wh
     expect(parseCatState({ ...state, ...next }).drawSizes).toEqual([25, 5]);
     expect(parseCatState({ sampleSeed: -1, drawSizes: [25, 5] }).drawSizes).toEqual([]);
     expect(parseCatState({ sampleSeed: 42, drawSizes: [1, 20000000] }).drawSizes).toEqual([5]);
+});
+
+test('even samples average the two middle cats and use the selected size for variance', () => {
+    const samples = { size: 4, values: Float64Array.of(2, 1, 4, 0, 2, 0, 0, 0), means: Float64Array.of(1.75, 0.5) };
+    expect([...catStatistics(samples, 'median')]).toEqual([1.5, 0]);
+    expect([...catStatistics(samples, 'maximum')]).toEqual([4, 2]);
+    expect(catStatistics(samples, 'variance')[1]).toBe(1);
+    expect([...samples.values]).toEqual([2, 1, 4, 0, 2, 0, 0, 0]);
+});
+
+test('larger runs preserve earlier draws and the chosen size in shared links', () => {
+    const state = parseCatState({ manySize: 10, count: 100_000 });
+    expect(state).toMatchObject({ manySize: 10, count: 100_000 });
+    expect(parseCatState({ manySize: 1 }).manySize).toBe(5);
+    const first = sampleCats(CAT_WEIGHTS, 123, state.manySize, 10_000);
+    const large = sampleCats(CAT_WEIGHTS, 123, state.manySize, state.count);
+    expect(large.means.slice(0, first.means.length)).toEqual(first.means);
+    expect(large.means.length).toBe(100_000);
 });

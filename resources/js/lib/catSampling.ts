@@ -8,7 +8,8 @@ export const CAT_WEIGHTS = [
     0.01, 0.009, 0.008, 0.007, 0.006, 0.005, 0.004, 0.003,
 ];
 export const MAX_KM = (CAT_WEIGHTS.length - 1) * KM;
-export const DRAWS = 10_000;
+export const DRAWS = 100_000;
+export const COMPARISON_DRAWS = 10_000;
 export const FIVE = 5;
 export const STATISTICS = [
     { key: 'mean', label: 'Mean' },
@@ -47,6 +48,7 @@ export function parseCatState(raw: unknown) {
         sampleSize,
         sampleSeed,
         drawSizes,
+        manySize: integer(data.manySize, 2, 50, FIVE),
         n: integer(data.n, 1, 200, 1),
         count: integer(data.count, 0, DRAWS, 1),
         statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
@@ -80,7 +82,7 @@ export function sampleCats(weights: number[], seed: number, n: number, count: nu
         }
         means[i] = sum / n;
     }
-    return { values, means };
+    return { values, means, size: n };
 }
 
 export function oneCatSample(weights: number[], seed: number, size: number) {
@@ -114,14 +116,18 @@ export function catDrawHistory(weights: number[], sampleSeed: number, drawSizes:
     return { moments, draws };
 }
 
-// The four-way comparison uses the same samples of five in every view.
-export function fiveCatStatistics(samples: ReturnType<typeof sampleCats>, statistic: Statistic) {
-    if (statistic === 'mean') return samples.means;
-    return samples.means.map((mean, index) => {
-        const row = samples.values.subarray(index * FIVE, (index + 1) * FIVE);
+// Switching statistics reuses the same draws.
+export function catStatistics({ values, means, size }: ReturnType<typeof sampleCats>, statistic: Statistic) {
+    if (statistic === 'mean') return means;
+    return means.map((mean, index) => {
+        const row = values.subarray(index * size, (index + 1) * size);
         if (statistic === 'maximum') return Math.max(...row);
-        if (statistic === 'median') return row.slice().sort()[2];
-        return row.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (FIVE - 1);
+        if (statistic === 'median') {
+            const sorted = row.slice().sort();
+            const mid = Math.floor(size / 2);
+            return size % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+        }
+        return row.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (size - 1);
     });
 }
 

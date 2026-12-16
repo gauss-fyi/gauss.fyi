@@ -1,6 +1,6 @@
 import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
-import { useDeferredValue, useMemo, useRef } from 'react';
+import { type ReactNode, useDeferredValue, useMemo, useRef } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { CritterIcon } from '@/components/viz/Critters';
@@ -12,12 +12,12 @@ import { usePrefersDark } from '@/hooks/useMediaQuery';
 import {
     CAT_WEIGHTS,
     DRAWS,
-    FIVE,
+    COMPARISON_DRAWS,
     KM,
     MAX_KM,
     STATISTICS,
     catPopulation,
-    fiveCatStatistics,
+    catStatistics,
     meanCurve,
     catDrawHistory,
     nextCatDraw,
@@ -112,6 +112,19 @@ export function CatSamplingWalkthrough(props: Props) {
     );
 }
 
+function PopulationDetails({ children }: { children: ReactNode }) {
+    return (
+        <details className="min-w-0 rounded-2xl border border-dashed border-ink-3">
+            <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-ink sm:px-4 sm:text-base">
+                <LessonText as="span" name="cat-population-distribution">
+                    Population distribution
+                </LessonText>
+            </summary>
+            <div className="flex min-w-0 flex-col gap-4 px-3 pb-4 sm:px-4">{children}</div>
+        </details>
+    );
+}
+
 function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
     const { weights, sampleSize, sampleSeed, drawSizes } = state;
     const ledger = useRef<HTMLDivElement>(null);
@@ -131,6 +144,30 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
+            <PopulationDetails>
+                <PopulationChart
+                    population={{ ...axis, format: distance.number }}
+                    discrete
+                    heights={weights}
+                    moments={moments}
+                    sample={sample}
+                    height={240}
+                    description={`Daily distance outdoors in ${distance.symbol}. ${sample ? 'Each orange dot represents one sampled cat.' : ''}`}
+                />
+                <div className={row + ' -mt-3 text-xs text-ink-2'}>
+                    <LessonText as="span" name="cat-sample-distance">
+                        Distance outdoors (<>{distance.symbol}</>/day)
+                    </LessonText>
+                    {sample && (
+                        <span className="inline-flex items-center gap-1.5">
+                            <span aria-hidden="true" className="size-2.5 rounded-full border border-ink bg-series-2" />
+                            <LessonText as="span" name="cat-sample-dot">
+                                One cat
+                            </LessonText>
+                        </span>
+                    )}
+                </div>
+            </PopulationDetails>
             <div className={row}>
                 <NumberControl
                     label="Cats per sample"
@@ -152,28 +189,6 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
                 >
                     {sample ? 'Draw another sample' : 'Draw a sample'}
                 </button>
-            </div>
-            <PopulationChart
-                population={{ ...axis, format: distance.number }}
-                discrete
-                heights={weights}
-                moments={moments}
-                sample={sample}
-                height={240}
-                description={`Daily distance outdoors in ${distance.symbol}. ${sample ? 'Each orange dot represents one sampled cat.' : ''}`}
-            />
-            <div className={row + ' -mt-3 text-xs text-ink-2'}>
-                <LessonText as="span" name="cat-sample-distance">
-                    Distance outdoors (<>{distance.symbol}</>/day)
-                </LessonText>
-                {sample && (
-                    <span className="inline-flex items-center gap-1.5">
-                        <span aria-hidden="true" className="size-2.5 rounded-full border border-ink bg-series-2" />
-                        <LessonText as="span" name="cat-sample-dot">
-                            One cat
-                        </LessonText>
-                    </span>
-                )}
             </div>
             <dl className="mx-auto flex flex-wrap justify-center gap-x-5 gap-y-2 rounded-xl border-2 border-ink bg-card px-3 py-2 font-mono text-sm tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
                 <div className="flex gap-2">
@@ -353,17 +368,18 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const { step, weights } = state;
     const comparison = step === 3;
     const statistic = comparison ? 'mean' : state.statistic;
-    const shown = comparison ? DRAWS : Math.min(playback.revealed, DRAWS);
+    const shown = comparison ? COMPARISON_DRAWS : Math.min(playback.revealed, DRAWS);
+    const capacity = shown <= COMPARISON_DRAWS ? COMPARISON_DRAWS : DRAWS;
     const latest = shown - 1;
-    const n = useDeferredValue(comparison ? state.n : FIVE);
+    const n = useDeferredValue(comparison ? state.n : state.manySize);
     const shape = useDeferredValue(weights);
     const population = useMemo(() => catPopulation(shape), [shape]);
-    const samples = useMemo(() => sampleCats(shape, seed, n, DRAWS), [shape, seed, n]);
-    const values = useMemo(() => fiveCatStatistics(samples, statistic), [samples, statistic]);
+    const samples = useMemo(() => sampleCats(shape, seed, n, capacity), [shape, seed, n, capacity]);
+    const values = useMemo(() => catStatistics(samples, statistic), [samples, statistic]);
     const sample =
         !comparison && shown
             ? {
-                  values: samples.values.subarray(latest * FIVE, shown * FIVE),
+                  values: samples.values.subarray(latest * n, shown * n),
                   average: statistic === 'mean' ? samples.means[latest] : undefined,
               }
             : undefined;
@@ -373,18 +389,43 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     );
     const domain = useMemo((): [number, number] => {
         if (curve) return [curve.xs[0], curve.xs[curve.xs.length - 1]];
-        return [0, Math.max(1, Math.ceil(Math.max(...values)))];
+        return [0, Math.max(1, Math.ceil(values.reduce((max, x) => Math.max(max, x), 0)))];
     }, [curve, values]);
     const units = useUnits();
     const distance = measurement(units, 'km');
     const variance = statistic === 'variance';
+    const resolution = {
+        mean: KM / n,
+        variance: undefined,
+        median: n % 2 === 0 ? KM / 2 : KM,
+        maximum: KM,
+    }[statistic];
     const result = measurement(units, variance ? 'km²' : 'km');
     const unit = result.symbol;
     const display = (value: number, digits = 2) => axis.format(result.value(value), digits) + ' ' + unit;
     const dark = usePrefersDark();
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
-            <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
+            <PopulationDetails key={step}>
+                <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
+            </PopulationDetails>
+            <div className={row}>
+                <NumberControl
+                    label="Cats per sample"
+                    min={comparison ? 1 : 2}
+                    max={comparison ? 200 : 50}
+                    log={comparison}
+                    value={comparison ? state.n : state.manySize}
+                    presets={comparison ? [1, 5, 10, 30, 100, 200] : [2, 5, 10, 25, 50]}
+                    onChange={(size) => {
+                        if (comparison) update({ n: size });
+                        else if (size !== state.manySize) {
+                            playback.reset();
+                            update({ manySize: size });
+                        }
+                    }}
+                />
+            </div>
             {!comparison && (
                 <>
                     <div className={row}>
@@ -404,7 +445,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                         >
                             {playback.playing ? 'Pause' : 'Play'}
                         </button>
-                        {[1, 100, 1000, 10000].map((k) => (
+                        {[1, 100, 1000, 10_000, DRAWS].map((k) => (
                             <button
                                 type="button"
                                 className="btn btn-sm"
@@ -415,7 +456,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                                 {k === 1
                                     ? 'Add 1 sample'
                                     : k === DRAWS
-                                      ? 'Show 10,000'
+                                      ? 'Show 100,000'
                                       : 'Add ' + k.toLocaleString('en-US')}
                             </button>
                         ))}
@@ -433,7 +474,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     <div className={row + ' rounded-xl bg-paper-2 p-2 font-mono text-xs'}>
                         {sample ? (
                             <>
-                                <span>
+                                <span className="max-h-20 overflow-y-auto">
                                     {Array.from(sample.values, (x) => distance.number(x)).join(', ')} {distance.symbol}
                                 </span>
                                 <strong>
@@ -446,25 +487,12 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     </div>
                 </>
             )}
-            {comparison && (
-                <div className={row}>
-                    <NumberControl
-                        label="Cats per sample"
-                        min={1}
-                        max={200}
-                        log
-                        value={state.n}
-                        presets={[1, 5, 10, 30, 100, 200]}
-                        onChange={(size) => update({ n: size })}
-                    />
-                </div>
-            )}
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <LessonText name="cat-distribution" as="h3" className="font-bold">
                     Sampling distribution
                 </LessonText>
                 <span className="font-mono text-xs text-ink-2">
-                    {shown.toLocaleString('en-US')} {shown === 1 ? 'sample' : 'samples'} of {comparison ? n : FIVE}
+                    {shown.toLocaleString('en-US')} {shown === 1 ? 'sample' : 'samples'} of {n}
                 </span>
             </div>
             <DotPile
@@ -475,7 +503,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 domain={domain}
                 center={0}
                 curve={curve}
-                resolution={statistic === 'mean' ? KM / n : statistic === 'variance' ? undefined : KM}
+                resolution={resolution}
                 unit={unit}
                 format={(x, places) => display(x, Math.max(places, distance.factor === 1 ? 0 : 2))}
                 digits={2}
@@ -483,7 +511,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 redrawKey={String(dark)}
                 description={'Sampling distribution of the sample ' + statistic + ' in ' + unit}
                 markers={
-                    comparison
+                    statistic === 'mean'
                         ? [
                               {
                                   value: population.moments.mean,

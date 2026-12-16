@@ -469,6 +469,11 @@
     "normal-distributions-in-nature/diffusion": [],
     "sampling-distribution/sample-means": [
         {
+            "key": "inline-cat-population-distribution",
+            "kind": "Text",
+            "body": "Population distribution"
+        },
+        {
             "key": "inline-cat-sample-distance",
             "kind": "Text",
             "body": "Distance outdoors ({{value1}}/day)"
