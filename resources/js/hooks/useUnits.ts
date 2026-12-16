@@ -1,12 +1,14 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { UnitSystem } from '@/lib/units';
 
-const key = 'gauss.units';
+export const UnitPage = createContext('');
+const prefix = 'gauss.units.';
 const listeners = new Set<() => void>();
-let session: UnitSystem | undefined;
+const session = new Map<string, UnitSystem>();
 
-function read(): UnitSystem {
-    if (session) return session;
+function read(key: string): UnitSystem {
+    const saved = session.get(key);
+    if (saved) return saved;
     try {
         return localStorage.getItem(key) === 'metric' ? 'metric' : 'us';
     } catch {
@@ -17,7 +19,7 @@ function notify() {
     for (const listener of listeners) listener();
 }
 function onStorage(event: StorageEvent) {
-    if (event.key === key || event.key === null) notify();
+    if (event.key === null || event.key.startsWith(prefix)) notify();
 }
 function subscribe(listener: () => void) {
     if (!listeners.size) window.addEventListener('storage', onStorage);
@@ -27,15 +29,24 @@ function subscribe(listener: () => void) {
         if (!listeners.size) window.removeEventListener('storage', onStorage);
     };
 }
-export function setUnits(units: UnitSystem) {
-    try {
-        localStorage.setItem(key, units);
-        session = undefined;
-    } catch {
-        session = units;
-    }
-    notify();
+export function useSetUnits() {
+    const key = prefix + useContext(UnitPage);
+    return (units: UnitSystem) => {
+        try {
+            localStorage.setItem(key, units);
+            session.delete(key);
+        } catch {
+            session.set(key, units);
+        }
+        notify();
+    };
 }
-export function useUnits(): UnitSystem {
-    return useSyncExternalStore(subscribe, read, () => 'us');
+export function useUnits(page?: string): UnitSystem {
+    const current = useContext(UnitPage);
+    const key = prefix + (page ?? current);
+    return useSyncExternalStore(
+        subscribe,
+        () => read(key),
+        () => 'us',
+    );
 }

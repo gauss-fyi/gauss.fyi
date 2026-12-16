@@ -14,6 +14,7 @@ interface ConceptHeaderProps {
     children?: ReactNode;
     // Shown at the right of the tag row, such as a Share button.
     actions?: ReactNode;
+    units?: string[];
 }
 
 interface SharedProps {
@@ -27,21 +28,10 @@ export function ConceptHeader({
     previewingDraft = false,
     children,
     actions,
+    units,
 }: ConceptHeaderProps) {
     const { isEditor = false } = usePage().props as SharedProps;
     const activeSimulation = simulation ?? concept.simulations[0] ?? null;
-    const hasUnits =
-        [
-            'standard-deviation',
-            'covariance',
-            'degrees-of-freedom',
-            'sampling-distribution',
-            'why-t-draft',
-            'linear-regression',
-            'logit',
-            'p-values',
-        ].includes(concept.slug) ||
-        (concept.slug === 'normal-distributions-in-nature' && activeSimulation !== 'measurement');
     const title = pageContent?.title || concept.title;
     const editUrl = activeSimulation ? `/admin/concepts/${concept.slug}/${activeSimulation}` : '/admin';
     const liveUrl = activeSimulation ? `/concepts/${concept.slug}/${activeSimulation}` : `/concepts/${concept.slug}`;
@@ -78,7 +68,7 @@ export function ConceptHeader({
                 )}
             </div>
             {children}
-            {(concept.tags.length > 0 || actions || hasUnits) && (
+            {(concept.tags.length > 0 || actions || units) && (
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     {concept.tags.length > 0 ? (
                         <ul className="flex flex-wrap gap-2" aria-label="Tags">
@@ -97,7 +87,7 @@ export function ConceptHeader({
                         <span />
                     )}
                     <div className="flex flex-wrap items-center gap-3">
-                        {hasUnits && <UnitSwitch />}
+                        {units && <UnitSwitch units={units} />}
                         {actions}
                     </div>
                 </div>

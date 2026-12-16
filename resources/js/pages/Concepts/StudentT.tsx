@@ -38,6 +38,7 @@ export default function StudentT({ concept, simulation, exploration, content, pr
     return (
         <SiteLayout>
             <ConceptHeader
+                units={draft ? ['cm'] : undefined}
                 concept={concept}
                 simulation={page}
                 pageContent={content?.[page]}

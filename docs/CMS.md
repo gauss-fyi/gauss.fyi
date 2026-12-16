@@ -39,7 +39,7 @@ When a block declares allowed `slots`, saving an unknown `{{slot}}` is rejected 
 
 Write measurements in the source units, such as `7 cm`, `several kilometers`, or `{{meanHeight}} cm`. Supply the unrounded number for a numeric slot. The reader’s US or metric preference changes the displayed text and leaves the editable Markdown intact. Supported source units include km, cm, mm, cm/min, kg, their squared forms, and °F for temperatures.
 
-For a chart or a live equation, use `const distance = measurement(useUnits(), 'km')`. Use `distance.format(x)` for text with a unit, `distance.value(x)` for the converted number, and `distance.source(x)` when writing an edited number back to simulation state. Use `measurement(system, 'km²')` for variance and `temperature(system).difference(delta)` for temperature differences. Put equations with measurements in live slots. Register the walkthrough in `ConceptHeader` to show the switch.
+For a chart or a live equation, use `const distance = measurement(useUnits(), 'km')`. Use `distance.format(x)` for text with a unit, `distance.value(x)` for the converted number, and `distance.source(x)` when writing an edited number back to simulation state. Use `measurement(system, 'km²')` for variance and `temperature(system).difference(delta)` for temperature differences. Put equations with measurements in live slots. Pass the source units to `ConceptHeader` with `units={['km']}` or `units={['kg', 'cm']}`. Readers choose units independently for each walkthrough.
 
 ## Authentication (`CMS_ADMIN_TOKEN`)
 

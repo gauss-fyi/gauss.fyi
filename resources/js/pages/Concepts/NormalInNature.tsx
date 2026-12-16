@@ -10,6 +10,7 @@ import { Stage } from '@/components/concept/Stage';
 import { useExampleRun } from '@/components/concept/useExampleRun';
 import type { WalkthroughProps } from '@/components/concept/walkthrough-props';
 import { ShareButton } from '@/components/controls/ShareButton';
+import { useUnits } from '@/hooks/useUnits';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import {
@@ -49,7 +50,8 @@ export default function NormalInNature({
     const Walkthrough = WALKTHROUGHS[example.id];
 
     // Draws start dropping in at each walkthrough's pile step, not on load.
-    const run = useExampleRun(example, state, seed, false, speed);
+    const units = useUnits(concept.slug + '/' + example.id);
+    const run = useExampleRun(example, state, seed, false, speed, units);
     const update = useCallback((change: Partial<PageState>) => setState((current) => ({ ...current, ...change })), []);
 
     // Each simulation has its own URL. Switching is a client-side visit, so
@@ -98,6 +100,7 @@ export default function NormalInNature({
     return (
         <SiteLayout>
             <ConceptHeader
+                units={[example.unit]}
                 concept={concept}
                 simulation={example.id}
                 pageContent={pageContent}

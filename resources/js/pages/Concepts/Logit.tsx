@@ -38,6 +38,7 @@ export default function Logit({ concept, simulation, exploration, content, previ
     return (
         <SiteLayout>
             <ConceptHeader
+                units={['°F']}
                 concept={concept}
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}

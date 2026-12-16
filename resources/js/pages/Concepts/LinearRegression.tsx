@@ -53,6 +53,7 @@ export default function LinearRegression({
     return (
         <SiteLayout>
             <ConceptHeader
+                units={['kg', 'cm']}
                 concept={concept}
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}

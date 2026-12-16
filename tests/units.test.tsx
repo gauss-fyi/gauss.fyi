@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vite-plus/test';
 
+import { UnitSwitch } from '../resources/js/components/controls/UnitSwitch';
 import { InlineProse } from '../resources/js/components/concept/Prose';
 import { critterOf } from '../resources/js/lib/spread';
 import { displayAxis, measurement, temperature, unitSlot, unitText } from '../resources/js/lib/units';
@@ -54,4 +55,18 @@ test('the reader sees the same units for live slots and prose while the editor r
     expect(html).toContain('2.76 in');
     expect(html).toContain('7 cm');
     expect(renderToStaticMarkup(<InlineProse {...props} previewSlots />)).toContain('Mean 2.54 cm');
+});
+
+test('the switch names only the measurements that change on the page', () => {
+    const labels = (units: string[]) =>
+        renderToStaticMarkup(<UnitSwitch units={units} />)
+            .replace(/<[^>]*>/g, ' ')
+            .trim()
+            .split(/ +/)
+            .join(' ');
+    expect(labels(['km'])).toBe('Miles Km');
+    expect(labels(['kg', 'hours'])).toBe('Pounds kg');
+    expect(labels(['cm', 'kg'])).toBe('in + lb cm + kg');
+    expect(labels(['°F'])).toBe('°F °C');
+    expect(labels(['hours'])).toBe('');
 });

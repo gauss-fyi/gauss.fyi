@@ -6,7 +6,14 @@ import { FreedomWalkthrough } from '@/components/concept/FreedomWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { SiteLayout } from '@/layouts/SiteLayout';
-import { type FreedomState, defaultFreedomState, parseFreedomState, serializeFreedomState } from '@/lib/freedom';
+import { axesOf } from '@/lib/covariance';
+import {
+    measureOf,
+    type FreedomState,
+    defaultFreedomState,
+    parseFreedomState,
+    serializeFreedomState,
+} from '@/lib/freedom';
 import type { ConceptPageProps } from '@/types/concept';
 
 // The page's one simulation, as named in its URL.
@@ -43,6 +50,9 @@ export default function DegreesOfFreedom({
     return (
         <SiteLayout>
             <ConceptHeader
+                units={
+                    state.step === 4 ? axesOf(state.critter).map((axis) => axis.unit) : [measureOf(state.critter).unit]
+                }
                 concept={concept}
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}

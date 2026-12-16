@@ -17,6 +17,7 @@ export default function CatSampling({ concept, content, exploration, previewingD
     return (
         <SiteLayout>
             <ConceptHeader
+                units={['km']}
                 concept={concept}
                 simulation={page}
                 pageContent={content?.[page]}

@@ -6,7 +6,7 @@ import { SpreadWalkthrough } from '@/components/concept/SpreadWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { SiteLayout } from '@/layouts/SiteLayout';
-import { type SpreadState, defaultSpreadState, parseSpreadState, serializeSpreadState } from '@/lib/spread';
+import { type SpreadState, critterOf, defaultSpreadState, parseSpreadState, serializeSpreadState } from '@/lib/spread';
 import type { ConceptPageProps } from '@/types/concept';
 
 // The page's one simulation, as named in its URL.
@@ -43,6 +43,7 @@ export default function StandardDeviation({
     return (
         <SiteLayout>
             <ConceptHeader
+                units={[critterOf(state.critter, state.measure).unit]}
                 concept={concept}
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}

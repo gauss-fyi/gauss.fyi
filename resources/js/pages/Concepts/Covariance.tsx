@@ -8,6 +8,7 @@ import { ShareButton } from '@/components/controls/ShareButton';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import {
     type CovarianceState,
+    axesOf,
     defaultCovarianceState,
     parseCovarianceState,
     serializeCovarianceState,
@@ -42,6 +43,7 @@ export default function Covariance({ concept, simulation, exploration, content, 
     return (
         <SiteLayout>
             <ConceptHeader
+                units={axesOf(state.critter).map((axis) => axis.unit)}
                 concept={concept}
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}

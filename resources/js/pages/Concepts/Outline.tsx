@@ -9,7 +9,13 @@ export default function Outline({ concept, simulation, content, previewingDraft 
     const page = content?.[slug];
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} simulation={slug} pageContent={page} previewingDraft={previewingDraft} />
+            <ConceptHeader
+                units={concept.slug === 'p-values' ? ['cm'] : undefined}
+                concept={concept}
+                simulation={slug}
+                pageContent={page}
+                previewingDraft={previewingDraft}
+            />
             <Stage label={concept.title}>{page && <OutlineWalkthrough key={concept.slug} page={page} />}</Stage>
         </SiteLayout>
     );

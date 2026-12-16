@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 
+import { UnitPage } from '@/hooks/useUnits';
 import type { ConceptPageProps } from '@/types/concept';
 
 import { Editing, type TextEdit } from './EditText';
@@ -24,7 +25,7 @@ export function InlineEditor({ children }: { children: ReactNode }) {
     const path = slug + '/' + name;
     return (
         <Editing.Provider value={{ page, open: enabled ? open : undefined }}>
-            {children}
+            <UnitPage.Provider value={path}>{children}</UnitPage.Provider>
             {enabled && editing && (
                 <Suspense fallback={<p role="status">Opening editor…</p>}>
                     {editing.field === 'step' ? (

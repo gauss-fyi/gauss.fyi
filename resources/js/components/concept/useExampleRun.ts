@@ -1,5 +1,4 @@
-import { useUnits } from '@/hooks/useUnits';
-import { measurement } from '@/lib/units';
+import { measurement, type UnitSystem } from '@/lib/units';
 import { useMemo, useRef } from 'react';
 
 import { usePrefersDark } from '@/hooks/useMediaQuery';
@@ -41,7 +40,8 @@ export function useExampleRun(
     state: PageState,
     seed: number,
     autoplay: boolean,
-    speed = 1,
+    speed: number,
+    units: UnitSystem,
 ): ExampleRun {
     const stats = useStats();
     const dark = usePrefersDark();
@@ -84,7 +84,7 @@ export function useExampleRun(
     const partsOf = (draw: number) =>
         stats ? stats.draw_parts(kind, shocks, scale, example.noiseSd, draw, seed) : undefined;
 
-    const display = measurement(useUnits(), example.unit);
+    const display = measurement(units, example.unit);
     const format = (value: number, digits = example.digits) =>
         example.unit === '″' ? `${value.toFixed(digits)}″` : display.format(value, digits);
 
