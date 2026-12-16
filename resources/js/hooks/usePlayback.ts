@@ -5,6 +5,7 @@ export interface Playback {
     playing: boolean;
     play: () => void;
     pause: () => void;
+    pauseAt: (count: number) => void;
     add: (count: number) => void;
     showAll: () => void;
     reset: () => void;
@@ -66,6 +67,10 @@ export function usePlayback(
         playing,
         play: () => setPlaying(true),
         pause: () => setPlaying(false),
+        pauseAt: (count) => {
+            setPlaying(false);
+            setRevealed(count);
+        },
         // Not capped by `total`: a caller that adds draws raises its total to match.
         add: (count) => {
             setPlaying(false);

@@ -16,7 +16,16 @@ vi.mock('@inertiajs/react', () => ({
 
 function renderDraws(revealed: number) {
     const noop = () => {};
-    const playback = { playing: false, revealed, play: noop, pause: noop, reset: noop, add: noop, showAll: noop };
+    const playback = {
+        playing: false,
+        revealed,
+        play: noop,
+        pause: noop,
+        pauseAt: noop,
+        reset: noop,
+        add: noop,
+        showAll: noop,
+    };
     return renderToStaticMarkup(
         <CatSamplingWalkthrough
             state={parseCatState({ step: 2 })}
@@ -30,6 +39,8 @@ function renderDraws(revealed: number) {
 
 test('the running average, signed error and SD use only the sample means shown', () => {
     const empty = renderDraws(0);
+    expect(empty).not.toContain('<details');
+    expect(empty.indexOf('Add 10K')).toBeLessThan(empty.indexOf('Population shape presets'));
     expect(empty).not.toContain('Avg =');
     expect(empty.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(3);
     const first = renderDraws(1);
@@ -46,4 +57,16 @@ test('the running average, signed error and SD use only the sample means shown',
         '+0.3920 mi',
         '0.3954 mi',
     ]);
+});
+
+test('manual additions run from one sample to ten thousand', () => {
+    const html = renderDraws(0);
+    expect([...html.matchAll(/>(Add [^<]+)<\/button>/g)].map((match) => match[1])).toEqual([
+        'Add 1 sample',
+        'Add 10',
+        'Add 100',
+        'Add 1K',
+        'Add 10K',
+    ]);
+    expect(html).not.toContain('Show 100,000');
 });

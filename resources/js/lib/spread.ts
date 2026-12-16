@@ -154,12 +154,23 @@ export function evenValues(critter: Critter, shape: number[], n: number): number
 }
 
 // A small seeded generator (mulberry32), for orders that look random but repeat.
-export function seeded(seed: number): () => number {
+export function seeded(seed: number, skip = 0): () => number {
     let state = seed * 2654435761;
+    // Match the first update before jumping ahead, including its rounding for large seeds.
+    if (skip > 0) state = (((state + 0x6d2b79f5) | 0) + Math.imul(skip - 1, 0x6d2b79f5)) | 0;
 
+    // A large simulation can cross the 32-bit period. Mix the high word
+    // into the next stream without changing any previously shared draws.
+    let remaining = 2 ** 32 - (skip >>> 0);
+    let stream = Math.floor(skip / 2 ** 32);
     return () => {
         state = (state + 0x6d2b79f5) | 0;
-        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        const word = state ^ Math.imul(stream, 0x9e3779b9);
+        if (--remaining === 0) {
+            remaining = 2 ** 32;
+            stream++;
+        }
+        let t = Math.imul(word ^ (word >>> 15), 1 | word);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
 
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;

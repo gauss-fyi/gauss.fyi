@@ -8,13 +8,15 @@ export const CAT_WEIGHTS = [
     0.01, 0.009, 0.008, 0.007, 0.006, 0.005, 0.004, 0.003,
 ];
 export const MAX_KM = (CAT_WEIGHTS.length - 1) * KM;
-export const DRAWS = 100_000;
+export const DRAWS = 10_000_000;
+export const MAX_CATS = 1000;
 export const COMPARISON_DRAWS = 10_000;
 export const FIVE = 5;
 export const STATISTICS = [
     { key: 'mean', label: 'Mean' },
     { key: 'median', label: 'Median' },
     { key: 'variance', label: 'Variance' },
+    { key: 'sd', label: 'SD' },
     { key: 'maximum', label: 'Maximum' },
 ] as const;
 export type Statistic = (typeof STATISTICS)[number]['key'];
@@ -24,13 +26,13 @@ export function parseCatState(raw: unknown) {
     const integer = (value: unknown, min: number, max: number, fallback: number) =>
         typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
     const weights = data.weights;
-    const sampleSize = integer(data.sampleSize, 2, 50, FIVE);
+    const sampleSize = integer(data.sampleSize, 2, MAX_CATS, FIVE);
     const sampleSeed = integer(data.sampleSeed, 0, 0xffff_ffff, -1);
     const sizes = data.drawSizes;
     const drawSizes: number[] =
         sampleSeed < 0
             ? []
-            : Array.isArray(sizes) && sizes.length && sizes.every((n) => Number.isInteger(n) && n >= 2 && n <= 50)
+            : Array.isArray(sizes) && sizes.length && sizes.every((n) => Number.isInteger(n) && n >= 2 && n <= MAX_CATS)
               ? sizes
               : [sampleSize];
     // Older shared links predate the single-sample step.
@@ -48,8 +50,8 @@ export function parseCatState(raw: unknown) {
         sampleSize,
         sampleSeed,
         drawSizes,
-        manySize: integer(data.manySize, 2, 50, FIVE),
-        n: integer(data.n, 1, 200, 1),
+        manySize: integer(data.manySize, 2, MAX_CATS, FIVE),
+        n: integer(data.n, 1, MAX_CATS, 1),
         count: integer(data.count, 0, DRAWS, 1),
         statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
     };
@@ -62,11 +64,17 @@ export function catPopulation(weights: number[]) {
     const mean = weights[first] === total ? first * KM : average((x) => x);
     const sd = Math.sqrt(average((x) => (x - mean) ** 2));
     const moments: Moments = { mean, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
-    return { moments, zero: weights[0] / total };
+    let middle = 0;
+    let cumulative = weights[0];
+    while (cumulative < total / 2) cumulative += weights[++middle];
+    const lower = middle;
+    while (cumulative <= total / 2) cumulative += weights[++middle];
+    const median = ((lower + middle) * KM) / 2;
+    return { moments, zero: weights[0] / total, median };
 }
 
-export function sampleCats(weights: number[], seed: number, n: number, count: number) {
-    const random = seeded(seed);
+export function sampleCats(weights: number[], seed: number, n: number, count: number, start = 0) {
+    const random = seeded(seed, start * n);
     let total = 0;
     const cumulative = weights.map((w) => (total += w));
     const values = new Float64Array(n * count);
@@ -116,19 +124,58 @@ export function catDrawHistory(weights: number[], sampleSeed: number, drawSizes:
     return { moments, draws };
 }
 
-// Switching statistics reuses the same draws.
-export function catStatistics({ values, means, size }: ReturnType<typeof sampleCats>, statistic: Statistic) {
-    if (statistic === 'mean') return means;
-    return means.map((mean, index) => {
-        const row = values.subarray(index * size, (index + 1) * size);
-        if (statistic === 'maximum') return Math.max(...row);
-        if (statistic === 'median') {
-            const sorted = row.slice().sort();
-            const mid = Math.floor(size / 2);
-            return size % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+// Each chunk can start at any draw. Reuse a single frequency table for medians
+// so even very large runs never allocate a matrix of individual measurements.
+export function catStatistics(
+    weights: number[],
+    seed: number,
+    size: number,
+    statistic: Statistic,
+    start: number,
+    count: number,
+) {
+    const random = seeded(seed, start * size);
+    let total = 0;
+    const cumulative = weights.map((w) => (total += w));
+    const lookup = new Uint8Array(256);
+    let first = 0;
+    for (let i = 0; i < lookup.length; i++) {
+        while (first < weights.length - 1 && (i / lookup.length) * total >= cumulative[first]) first++;
+        lookup[i] = first;
+    }
+    const spread = statistic === 'variance' || statistic === 'sd';
+    const frequencies = new Uint16Array(weights.length);
+    const values = new Float64Array(count);
+    for (let i = 0; i < count; i++) {
+        let sum = 0;
+        let squares = 0;
+        let max = 0;
+        for (let j = 0; j < size; j++) {
+            const u = random();
+            let bin = lookup[(u * lookup.length) | 0];
+            while (bin < weights.length - 1 && u * total >= cumulative[bin]) bin++;
+            sum += bin;
+            if (spread) squares += bin * bin;
+            if (statistic === 'maximum' && bin > max) max = bin;
+            if (statistic === 'median') frequencies[bin]++;
         }
-        return row.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (size - 1);
-    });
+        if (statistic === 'mean') values[i] = (sum * KM) / size;
+        if (statistic === 'maximum') values[i] = max * KM;
+        if (spread) {
+            const variance = ((size * squares - sum * sum) * KM ** 2) / (size * (size - 1));
+            values[i] = statistic === 'sd' ? Math.sqrt(variance) : variance;
+        }
+        if (statistic === 'median') {
+            let mid = 0;
+            let seen = frequencies[0];
+            while (seen < size / 2) seen += frequencies[++mid];
+            const lower = mid;
+            while (seen <= size / 2) seen += frequencies[++mid];
+            values[i] = ((lower + mid) * KM) / 2;
+            frequencies.fill(0);
+        }
+    }
+    return values;
 }
 
 export function meanCurve({ mean, sd }: Moments, n: number, means: Float64Array) {

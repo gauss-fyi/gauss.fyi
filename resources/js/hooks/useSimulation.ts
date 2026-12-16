@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { DRAWS } from '@/lib/catSampling';
 import { createModuleWorker } from '@/lib/worker';
 import type { DrawSource, FromWorker, ProcessParams, ToWorker } from '@/workers/protocol';
 import simulationWorkerUrl from '@/workers/simulation.worker?worker&url';
@@ -31,7 +32,8 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
     const worker = useRef<Worker>(undefined);
     const runId = useRef(0);
     const store = useRef({ key: '', values: new Float64Array(0), received: 0 });
-    const [simulation, setSimulation] = useState<Simulation>(() => ({
+    const [simulation, setSimulation] = useState<Simulation & { key: string }>(() => ({
+        key,
         values: new Float64Array(0),
         received: 0,
         done: false,
@@ -60,14 +62,15 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
             store.current = { key, values: new Float64Array(n * stride), received: 0 };
         } else if (current.values.length < n * stride) {
             // Grow by at least doubling, so adding a few draws at a time stays cheap.
-            const grown = new Float64Array(Math.max(n * stride, current.values.length * 2));
+            const capacity = Math.max(n * stride, current.values.length * 2);
+            const grown = new Float64Array(source.kind === 'cat-statistic' ? Math.min(DRAWS, capacity) : capacity);
             grown.set(current.values.subarray(0, current.received * stride));
             current.values = grown;
         }
 
         const state = store.current;
         const publish = (extra: Partial<Simulation> = {}) =>
-            setSimulation({ values: state.values, received: state.received, done: state.received >= n, ...extra });
+            setSimulation({ key, values: state.values, received: state.received, done: state.received >= n, ...extra });
 
         if (state.received >= n) {
             publish();
@@ -101,6 +104,10 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
         return () => send(instance, { type: 'cancel', runId: id });
     }, [key, n]);
 
+    // A sample readout and chart must never combine draws from different settings.
+    if (source.kind === 'cat-statistic' && simulation.key !== key) {
+        return { values: new Float64Array(0), received: 0, done: false };
+    }
     return simulation;
 }
 

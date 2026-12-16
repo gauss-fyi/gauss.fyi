@@ -135,7 +135,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 // 1000 → 1K, 2500000 → 2.5M, so preset chips stay short.
-function compact(value: number): string {
+export function compact(value: number): string {
     if (value >= 1_000_000) return `${value / 1_000_000}M`;
     if (value >= 1_000) return `${value / 1_000}K`;
     return String(value);

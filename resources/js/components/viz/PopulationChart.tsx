@@ -340,6 +340,17 @@ function IntervalBar({ from, to, y, label, width }: IntervalBarProps) {
 // Sits each dot on the axis, or on top of the dots it would overlap. The dots
 // shrink until the tallest stack fits the plot, so a sample of 400 stays legible.
 function stackDots(xs: number[], base: number, plotHeight: number): { x: number; y: number; r: number }[] {
+    if (xs.length > 100 && new Set(xs).size <= 25) {
+        // Large discrete samples can stack hundreds of cats at exactly zero.
+        const levels = new Map<number, number>();
+        const dots = xs.map((x) => {
+            const level = levels.get(x) ?? 0;
+            levels.set(x, level + 1);
+            return { x, level };
+        });
+        const step = Math.min(6, plotHeight / Math.max(...levels.values()));
+        return dots.map(({ x, level }) => ({ x, y: base - (level + 0.5) * step, r: Math.max(1.5, step / 2) }));
+    }
     const radii = [5, 4, 3, 2.5, 2, 1.5];
 
     for (const r of radii) {

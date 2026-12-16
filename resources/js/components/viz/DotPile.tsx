@@ -63,17 +63,32 @@ export function DotPile(props: Props) {
     const base = HEIGHT - MARGIN.bottom;
     const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd, fixedAxis, props.resolution);
 
-    const counts = useMemo(() => {
-        return binCounts(values, shown, domain, binWidth, center, fixedAxis);
-    }, [values, shown, center, domain, binWidth, fixedAxis]);
+    // Extend the pile as chunks arrive. Rebin from scratch if the scale changes.
+    const pile = useMemo(() => {
+        let counted = 0;
+        const counts = new Uint32Array(bins);
+        return (n: number) => {
+            if (counted > n) {
+                counts.fill(0);
+                counted = 0;
+            }
+            for (; counted < n; counted++) {
+                const bin = binOf(values[counted] + center, domain, binWidth, fixedAxis ? bins : undefined);
+                if (bin >= 0 && bin < bins) counts[bin]++;
+            }
+            return counts.slice();
+        };
+    }, [values, center, domain, binWidth, bins, fixedAxis]);
+    const counts = useMemo(() => pile(shown), [pile, shown]);
 
     // The y scale holds the tallest pile of the full run, so dots keep their size while they arrive.
     // Only the first `total` draws count, so a step that shows part of a run can size dots for that part.
     const sized = Math.min(received, total);
+    const reuseCounts = fixedAxis || sized === shown;
     const sizingCounts = useMemo(() => {
-        if (fixedAxis) return undefined;
+        if (reuseCounts) return undefined;
         return binCounts(values, sized, domain, binWidth, center);
-    }, [fixedAxis, values, sized, domain, binWidth, center]);
+    }, [reuseCounts, values, sized, domain, binWidth, center]);
     const expected = (total * binWidth) / (sd * Math.sqrt(2 * Math.PI));
     const maxCount = Math.max(Math.max(...(sizingCounts ?? counts)) * 1.05, expected * 1.2, 10);
 

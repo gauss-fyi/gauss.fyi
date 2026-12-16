@@ -14,6 +14,10 @@ export default function CatSampling({ concept, content, exploration, previewingD
     const [seed, setSeed] = useState(() => parseSeed(exploration?.seed));
     const playback = usePlayback(DRAWS, DRAWS, false, 1, state.count);
     const page = concept.simulations[0];
+    // A draw size can now take five bytes including its separator. Keep
+    // the existing history limit whenever it fits in the 8 KiB share.
+    const history = state.drawSizes.slice(0, 2000);
+    const drawSizes = history.length > 1400 && JSON.stringify(history).length > 7001 ? history.slice(0, 1400) : history;
     return (
         <SiteLayout>
             <ConceptHeader
@@ -25,8 +29,7 @@ export default function CatSampling({ concept, content, exploration, previewingD
                 actions={
                     <ShareButton
                         conceptSlug={concept.slug}
-                        // Keep shared explorations within the 8 KiB saved-state limit.
-                        state={{ ...state, drawSizes: state.drawSizes.slice(0, 2000), count: playback.revealed }}
+                        state={{ ...state, drawSizes, count: playback.revealed }}
                         seed={seed}
                     />
                 }

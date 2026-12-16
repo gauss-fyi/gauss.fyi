@@ -2,11 +2,12 @@ import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
 import { type ReactNode, useDeferredValue, useMemo, useRef } from 'react';
 import { Choices } from '@/components/controls/Choices';
-import { NumberControl } from '@/components/controls/NumberControl';
+import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CatTrail } from '@/components/viz/CatTrail';
 import { DotPile, type Marker } from '@/components/viz/DotPile';
 import { PopulationChart } from '@/components/viz/PopulationChart';
+import { useDraws } from '@/hooks/useSimulation';
 import type { Playback } from '@/hooks/usePlayback';
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import {
@@ -15,6 +16,7 @@ import {
     COMPARISON_DRAWS,
     KM,
     MAX_KM,
+    MAX_CATS,
     STATISTICS,
     catPopulation,
     catStatistics,
@@ -23,6 +25,7 @@ import {
     nextCatDraw,
     sampleCats,
     type parseCatState,
+    type Statistic,
 } from '@/lib/catSampling';
 import { RunningMoments, type SampleMoments } from '@/lib/examples';
 import { SHAPES, shapeHeights } from '@/lib/populations';
@@ -45,6 +48,8 @@ const axis = {
 };
 const row = 'flex flex-wrap items-center justify-center gap-2';
 const options = [...STATISTICS];
+const sizes = [2, 5, 10, 25, 50, 100, 500, MAX_CATS];
+const previewCats = 10;
 const presets = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length) }));
 
 export function CatSamplingWalkthrough(props: Props) {
@@ -147,37 +152,16 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
-            <PopulationDetails>
-                <PopulationChart
-                    population={{ ...axis, format: distance.number }}
-                    discrete
-                    heights={weights}
-                    moments={moments}
-                    sample={sample}
-                    height={240}
-                    description={`Daily distance outdoors in ${distance.symbol}. ${sample ? 'Each orange dot represents one sampled cat.' : ''}`}
-                />
-                <div className={row + ' -mt-3 text-xs text-ink-2'}>
-                    <LessonText as="span" name="cat-sample-distance">
-                        Distance outdoors (<>{distance.symbol}</>/day)
-                    </LessonText>
-                    {sample && (
-                        <span className="inline-flex items-center gap-1.5">
-                            <span aria-hidden="true" className="size-2.5 rounded-full border border-ink bg-series-2" />
-                            <LessonText as="span" name="cat-sample-dot">
-                                One cat
-                            </LessonText>
-                        </span>
-                    )}
-                </div>
-            </PopulationDetails>
             <div className={row}>
                 <NumberControl
                     label="Cats per sample"
                     value={sampleSize}
                     min={2}
-                    max={50}
-                    presets={[2, 5, 10, 25, 50]}
+                    max={MAX_CATS}
+                    format={compact}
+                    log
+                    step={1}
+                    presets={sizes}
                     onChange={(size) => {
                         if (size !== sampleSize) update({ sampleSize: size });
                     }}
@@ -192,6 +176,28 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
                 >
                     {sample ? 'Draw another sample' : 'Draw a sample'}
                 </button>
+            </div>
+            <PopulationChart
+                population={{ ...axis, format: distance.number }}
+                discrete
+                heights={weights}
+                moments={moments}
+                sample={sample}
+                height={240}
+                description={`Daily distance outdoors in ${distance.symbol}. ${sample ? 'Each orange dot represents one sampled cat.' : ''}`}
+            />
+            <div className={row + ' -mt-3 text-xs text-ink-2'}>
+                <LessonText as="span" name="cat-sample-distance">
+                    Distance outdoors (<>{distance.symbol}</>/day)
+                </LessonText>
+                {sample && (
+                    <span className="inline-flex items-center gap-1.5">
+                        <span aria-hidden="true" className="size-2.5 rounded-full border border-ink bg-series-2" />
+                        <LessonText as="span" name="cat-sample-dot">
+                            One cat
+                        </LessonText>
+                    </span>
+                )}
             </div>
             <dl className="mx-auto flex flex-wrap justify-center gap-x-5 gap-y-2 rounded-xl border-2 border-ink bg-card px-3 py-2 font-mono text-sm tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
                 <div className="flex gap-2">
@@ -213,7 +219,7 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
             </dl>
             {sample && (
                 <ol aria-label="Sampled cats" className="flex max-h-40 flex-wrap justify-center gap-2 overflow-y-auto">
-                    {Array.from(sample.values, (value, index) => (
+                    {Array.from(sample.values.subarray(0, 50), (value, index) => (
                         <li
                             key={index}
                             className="flex items-center gap-1 rounded-xl bg-paper-2 px-2 py-1.5 font-mono text-xs tabular-nums"
@@ -222,6 +228,11 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
                             {format(value)}
                         </li>
                     ))}
+                    {sample.values.length > 50 && (
+                        <LessonText name="cat-more-distances" as="li" className="self-center text-xs text-ink-2">
+                            … <>{sample.values.length - 50}</> more cats
+                        </LessonText>
+                    )}
                 </ol>
             )}
             {draws.length > 0 && (
@@ -272,7 +283,7 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
                                         <th scope="row" className="text-left font-normal text-ink-2">
                                             {draw.number}
                                         </th>
-                                        <td>{draw.values.length}</td>
+                                        <td>{compact(draw.values.length)}</td>
                                         <td className="border-l border-rule">{number(draw.average)}</td>
                                         <td>{signed(draw.meanError)}</td>
                                         <td className="border-l border-rule">{number(draw.sd)}</td>
@@ -367,41 +378,78 @@ function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps)
     );
 }
 
-function MeanSummary({ populationMean, means }: { populationMean: number; means?: SampleMoments }) {
-    const distance = measurement(useUnits(), 'km');
+function StatisticSummary({
+    statistic,
+    reference,
+    summary,
+}: {
+    statistic: Exclude<Statistic, 'maximum'>;
+    reference: number;
+    summary?: SampleMoments;
+}) {
+    const distance = measurement(useUnits(), statistic === 'variance' ? 'km²' : 'km');
     const format = (value?: number) =>
         value === undefined ? '—' : distance.value(value).toFixed(4) + ' ' + distance.symbol;
+    const name = statistic === 'sd' ? 'SD' : statistic;
+    const plural = name + 's';
+    const mean = statistic === 'mean';
     return (
-        <dl className="grid grid-cols-[1fr_5.75rem] items-center gap-x-2 gap-y-2 rounded-xl bg-paper-2 px-3 py-2 text-sm text-ink-2 tabular-nums sm:grid-cols-[1.2fr_5.75rem_1fr_5.75rem] sm:gap-x-4 [&_dd]:text-right [&_dd]:font-mono [&_dd]:text-ink">
-            <dt className="flex items-center gap-2">
-                <span aria-hidden="true" className="w-4 shrink-0 border-t-2 border-gold" />
-                <LessonText as="span" name="cat-reference-mean">
-                    Population mean
-                </LessonText>
-            </dt>
-            <dd>{format(populationMean)}</dd>
-            <dt className="flex items-center gap-2">
-                <span aria-hidden="true" className="w-4 shrink-0 border-t-2 border-dashed border-ink" />
-                <LessonText as="span" name="cat-average-mean">
-                    Average of sample means
-                </LessonText>
-            </dt>
-            <dd>{format(means?.mean)}</dd>
-            <dt className="sm:col-start-3 sm:row-start-1">
-                <LessonText as="span" name="cat-average-error">
-                    Sampling error
-                </LessonText>
-            </dt>
-            <dd className="sm:col-start-4 sm:row-start-1">
-                {means ? signedError(distance.value(means.mean - populationMean), 4) + ' ' + distance.symbol : '—'}
-            </dd>
-            <dt>
-                <LessonText as="span" name="cat-sd-mean">
-                    SD of sample means
-                </LessonText>
-            </dt>
-            <dd>{format(means?.sd)}</dd>
-        </dl>
+        <div className="@container">
+            <dl className="grid items-center gap-x-3 gap-y-1 rounded-xl bg-paper-2 px-2 py-2 text-[clamp(10px,4cqw,12px)] whitespace-nowrap text-ink-2 tabular-nums @min-[26rem]:grid-cols-[1fr_auto] @min-[40rem]:grid-cols-[1fr_auto_1fr_auto] @min-[40rem]:gap-x-4 @min-[40rem]:px-3 [&_dd]:font-mono [&_dd]:text-ink [&_dd]:max-[30rem]:mb-1 @min-[26rem]:[&_dd]:text-right">
+                <dt className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-gold" />
+                    {mean ? (
+                        <LessonText as="span" name="cat-reference-mean">
+                            Population mean
+                        </LessonText>
+                    ) : (
+                        <LessonText as="span" name="cat-reference-statistic">
+                            Population <>{name}</>
+                        </LessonText>
+                    )}
+                </dt>
+                <dd>{format(reference)}</dd>
+                <dt className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-ink" />
+                    {mean ? (
+                        <LessonText as="span" name="cat-average-mean">
+                            Average of sample means
+                        </LessonText>
+                    ) : (
+                        <LessonText as="span" name="cat-average-statistic">
+                            Average of sample <>{plural}</>
+                        </LessonText>
+                    )}
+                </dt>
+                <dd>{format(summary?.mean)}</dd>
+                <dt className="@min-[40rem]:col-start-3 @min-[40rem]:row-start-1">
+                    {mean ? (
+                        <LessonText as="span" name="cat-average-error">
+                            Sampling error
+                        </LessonText>
+                    ) : (
+                        <LessonText as="span" name="cat-statistic-difference">
+                            Difference
+                        </LessonText>
+                    )}
+                </dt>
+                <dd className="@min-[40rem]:col-start-4 @min-[40rem]:row-start-1">
+                    {summary ? signedError(distance.value(summary.mean - reference), 4) + ' ' + distance.symbol : '—'}
+                </dd>
+                <dt>
+                    {mean ? (
+                        <LessonText as="span" name="cat-sd-mean">
+                            SD of sample means
+                        </LessonText>
+                    ) : (
+                        <LessonText as="span" name="cat-statistic-spread">
+                            SD of sample <>{plural}</>
+                        </LessonText>
+                    )}
+                </dt>
+                <dd>{format(summary?.sd)}</dd>
+            </dl>
+        </div>
     );
 }
 
@@ -409,40 +457,71 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const { step, weights } = state;
     const comparison = step === 3;
     const statistic = comparison ? 'mean' : state.statistic;
-    const shown = comparison ? COMPARISON_DRAWS : Math.min(playback.revealed, DRAWS);
-    const capacity = shown <= COMPARISON_DRAWS ? COMPARISON_DRAWS : DRAWS;
-    const latest = shown - 1;
-    const n = useDeferredValue(comparison ? state.n : state.manySize);
+    const target = comparison ? COMPARISON_DRAWS : Math.min(playback.revealed, DRAWS);
+    const comparisonSize = useDeferredValue(state.n);
+    const n = comparison ? comparisonSize : state.manySize;
     const shape = useDeferredValue(weights);
     const population = useMemo(() => catPopulation(shape), [shape]);
-    const samples = useMemo(() => sampleCats(shape, seed, n, capacity), [shape, seed, n, capacity]);
-    const values = useMemo(() => catStatistics(samples, statistic), [samples, statistic]);
+    // Small draws render immediately, including on the server. The worker
+    // reproduces that prefix and extends it without keeping the raw samples.
+    const warmup = Math.min(COMPARISON_DRAWS, Math.floor(100_000 / n));
+    const initial = useMemo(
+        () => catStatistics(shape, seed, n, statistic, 0, warmup),
+        [shape, seed, n, statistic, warmup],
+    );
+    const requested =
+        target <= warmup
+            ? 0
+            : playback.playing && !comparison
+              ? Math.min(DRAWS, 2 ** Math.ceil(Math.log2(target)))
+              : target;
+    const run = useDraws({ kind: 'cat-statistic', weights: shape, sampleSize: n, statistic }, requested, seed);
+    const values = run.received > warmup ? run.values : initial;
+    const shown = Math.min(target, Math.max(warmup, run.received));
+    const latest = shown - 1;
+    const active = playback.playing || (shown < target && !run.error);
+    const statisticLabel = statistic === 'sd' ? 'SD' : statistic;
     const running = useRef(new RunningMoments());
-    const means = useMemo(
-        () => (statistic === 'mean' ? running.current.of(values, shown) : undefined),
+    const summary = useMemo(
+        () => (statistic !== 'maximum' ? running.current.of(values, shown) : undefined),
         [statistic, values, shown],
     );
-    const sample =
-        !comparison && shown
-            ? {
-                  values: samples.values.subarray(latest * n, shown * n),
-                  average: statistic === 'mean' ? samples.means[latest] : undefined,
-              }
-            : undefined;
+    const sample = useMemo(() => {
+        if (comparison || latest < 0) return undefined;
+        const draw = sampleCats(shape, seed, n, 1, latest);
+        return { values: draw.values, average: statistic === 'mean' ? draw.means[0] : undefined };
+    }, [comparison, latest, shape, seed, n, statistic]);
     const curve = useMemo(
-        () => (comparison ? meanCurve(population.moments, n, values) : undefined),
-        [comparison, population, n, values],
+        () => (comparison ? meanCurve(population.moments, n, values.subarray(0, shown)) : undefined),
+        [comparison, population, n, values, shown],
     );
-    const domain = useMemo((): [number, number] => {
-        if (curve) return [curve.xs[0], curve.xs[curve.xs.length - 1]];
-        return [0, Math.max(1, Math.ceil(values.reduce((max, x) => Math.max(max, x), 0)))];
-    }, [curve, values]);
+    const reference = {
+        mean: population.moments.mean,
+        median: population.median,
+        variance: population.moments.sd ** 2,
+        sd: population.moments.sd,
+        maximum: undefined,
+    }[statistic];
+    const range = useRef({ values, end: 0, max: 1 });
+    const high = useMemo(() => {
+        if (range.current.values !== values) range.current = { values, end: 0, max: 1 };
+        const r = range.current;
+        const end = values === initial ? warmup : run.received;
+        while (r.end < end) r.max = Math.max(r.max, values[r.end++]);
+        return Math.ceil(r.max);
+    }, [initial, values, warmup, run.received]);
+    const domain = useMemo(
+        (): [number, number] =>
+            curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, Math.max(high, Math.ceil(reference ?? 0))],
+        [curve, high, reference],
+    );
     const units = useUnits();
     const distance = measurement(units, 'km');
     const variance = statistic === 'variance';
     const resolution = {
         mean: KM / n,
         variance: undefined,
+        sd: undefined,
         median: n % 2 === 0 ? KM / 2 : KM,
         maximum: KM,
     }[statistic];
@@ -451,13 +530,13 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const display = (value: number, digits = 2) => axis.format(result.value(value), digits) + ' ' + unit;
     const dark = usePrefersDark();
     const markers: Marker[] = [];
-    if (statistic === 'mean') {
-        const { mean } = population.moments;
-        markers.push({ value: mean, label: 'μ = ' + distance.number(mean, 4), tone: 'gold' });
-        if (means) {
+    if (reference !== undefined && statistic !== 'maximum') {
+        const symbol = { mean: 'μ', median: 'Median', variance: 'σ²', sd: 'σ' }[statistic];
+        markers.push({ value: reference, label: symbol + ' = ' + result.number(reference, 4), tone: 'gold' });
+        if (summary) {
             markers.push({
-                value: means.mean,
-                label: 'Avg = ' + distance.number(means.mean, 4),
+                value: summary.mean,
+                label: 'Avg = ' + result.number(summary.mean, 4),
                 tone: 'ink',
                 dashed: true,
             });
@@ -465,17 +544,21 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     }
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
-            <PopulationDetails key={step}>
-                <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
-            </PopulationDetails>
+            {comparison && (
+                <PopulationDetails>
+                    <PopulationEditor weights={weights} onChange={onChange} />
+                </PopulationDetails>
+            )}
             <div className={row}>
                 <NumberControl
                     label="Cats per sample"
                     min={comparison ? 1 : 2}
-                    max={comparison ? 200 : 50}
-                    log={comparison}
+                    max={MAX_CATS}
+                    format={compact}
+                    step={1}
+                    log
                     value={comparison ? state.n : state.manySize}
-                    presets={comparison ? [1, 5, 10, 30, 100, 200] : [2, 5, 10, 25, 50]}
+                    presets={comparison ? [1, 5, 10, 30, 100, 200, 500, MAX_CATS] : sizes}
                     onChange={(size) => {
                         if (comparison) update({ n: size });
                         else if (size !== state.manySize) {
@@ -500,23 +583,19 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                             type="button"
                             className="btn btn-primary btn-sm"
                             disabled={shown === DRAWS}
-                            onClick={playback.playing ? playback.pause : playback.play}
+                            onClick={active ? () => playback.pauseAt(shown) : playback.play}
                         >
-                            {playback.playing ? 'Pause' : 'Play'}
+                            {active ? 'Pause' : 'Play'}
                         </button>
-                        {[1, 100, 1000, 10_000, DRAWS].map((k) => (
+                        {[1, 10, 100, 1000, 10_000].map((k) => (
                             <button
                                 type="button"
                                 className="btn btn-sm"
                                 key={k}
-                                disabled={shown === DRAWS}
-                                onClick={() => playback.add(Math.min(DRAWS - shown, k))}
+                                disabled={target === DRAWS}
+                                onClick={() => playback.add(Math.min(DRAWS - target, k))}
                             >
-                                {k === 1
-                                    ? 'Add 1 sample'
-                                    : k === DRAWS
-                                      ? 'Show 100,000'
-                                      : 'Add ' + k.toLocaleString('en-US')}
+                                {k === 1 ? 'Add 1 sample' : 'Add ' + compact(k)}
                             </button>
                         ))}
                         <button
@@ -530,14 +609,21 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                             Reset
                         </button>
                     </div>
+                    <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
                     <div className={row + ' rounded-xl bg-paper-2 p-2 font-mono text-xs'}>
                         {sample ? (
                             <>
-                                <span className="max-h-20 overflow-y-auto">
-                                    {Array.from(sample.values, (x) => distance.number(x)).join(', ')} {distance.symbol}
+                                <span className="flex min-w-0 items-center gap-1">
+                                    <span className="truncate">
+                                        {Array.from(sample.values.subarray(0, previewCats), (x) =>
+                                            distance.number(x),
+                                        ).join(', ')}
+                                        {sample.values.length > previewCats ? ', …' : ''}
+                                    </span>{' '}
+                                    {distance.symbol}
                                 </span>
                                 <strong>
-                                    → {statistic} {display(values[latest], 4)}
+                                    → {statisticLabel} {display(values[latest], 4)}
                                 </strong>
                             </>
                         ) : (
@@ -551,10 +637,15 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                     Sampling distribution
                 </LessonText>
                 <span className="font-mono text-xs text-ink-2">
-                    {shown.toLocaleString('en-US')} {shown === 1 ? 'sample' : 'samples'} of {n}
+                    {shown.toLocaleString('en-US')}
+                    {shown < target && ' / ' + target.toLocaleString('en-US')} {target === 1 ? 'sample' : 'samples'} of{' '}
+                    {compact(n)}
                 </span>
             </div>
-            {statistic === 'mean' && <MeanSummary populationMean={population.moments.mean} means={means} />}
+            {run.error && <div role="alert">{run.error}</div>}
+            {reference !== undefined && statistic !== 'maximum' && (
+                <StatisticSummary statistic={statistic} reference={reference} summary={summary} />
+            )}
             <DotPile
                 values={values}
                 shown={shown}
@@ -567,9 +658,9 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                 unit={unit}
                 format={(x, places) => display(x, Math.max(places, distance.factor === 1 ? 0 : 2))}
                 digits={2}
-                item={{ one: 'sample ' + statistic, many: 'samples' }}
+                item={{ one: 'sample ' + statisticLabel, many: 'samples' }}
                 redrawKey={String(dark)}
-                description={'Sampling distribution of the sample ' + statistic + ' in ' + unit}
+                description={'Sampling distribution of the sample ' + statisticLabel + ' in ' + unit}
                 markers={markers}
             />
             {comparison && !curve && (

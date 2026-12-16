@@ -5,6 +5,7 @@
 // Each draw depends only on its parameters, its index, and the seed, so chunks
 // can be any size and arrive in order without changing the result. A new run, or a
 // cancel, stops the previous run at its next chunk boundary.
+import { catStatistics } from '@/lib/catSampling';
 import { loadStats, type Stats } from '@/lib/stats';
 import { toShockKind } from '@/lib/shock-kind';
 import type { FromWorker, RunRequest, ToWorker } from './protocol';
@@ -24,14 +25,17 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
 };
 
 async function run(request: RunRequest): Promise<void> {
-    const stats = await loadStats();
-
     try {
+        const source = request.source;
+        const stats = source.kind === 'cat-statistic' ? undefined : await loadStats();
         for (let start = request.start; start < request.n; start += request.chunkSize) {
             if (request.runId !== activeRunId) return;
 
             const count = Math.min(request.chunkSize, request.n - start);
-            const values = simulate(stats, request, start, count);
+            const values =
+                source.kind === 'cat-statistic'
+                    ? catStatistics(source.weights, request.seed, source.sampleSize, source.statistic, start, count)
+                    : simulate(stats!, source, request.seed, start, count);
             post({ type: 'chunk', runId: request.runId, start, values }, [values.buffer]);
 
             await yieldToMessages();
@@ -43,9 +47,13 @@ async function run(request: RunRequest): Promise<void> {
     }
 }
 
-function simulate(wasm: Stats, request: RunRequest, start: number, count: number): Float64Array {
-    const { source, seed } = request;
-
+function simulate(
+    wasm: Stats,
+    source: Exclude<RunRequest['source'], { kind: 'cat-statistic' }>,
+    seed: number,
+    start: number,
+    count: number,
+): Float64Array {
     if (source.kind === 'score-stats') return wasm.score_sample_stats(source.sampleSize, start, count, seed);
     if (source.kind === 'normal-stats') return wasm.normal_sample_stats(source.sampleSize, start, count, seed);
 

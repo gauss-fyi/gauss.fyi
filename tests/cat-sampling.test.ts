@@ -15,7 +15,7 @@ import {
 
 test('indoor cats are a point mass at zero and extending a run keeps the initial five cats', () => {
     const first = sampleCats(CAT_WEIGHTS, 20260101, FIVE, 1);
-    const run = sampleCats(CAT_WEIGHTS, 20260101, FIVE, DRAWS);
+    const run = sampleCats(CAT_WEIGHTS, 20260101, FIVE, 10_000);
     expect([...first.values]).toEqual([1.75, 2.25, 0, 0, 0.5]);
     expect(run.values.slice(0, FIVE)).toEqual(first.values);
     expect(run.means[0]).toBe(0.9);
@@ -24,20 +24,32 @@ test('indoor cats are a point mass at zero and extending a run keeps the initial
     expect(run.values.filter((v) => v === 0).length / run.values.length).toBeCloseTo(zero, 1);
 });
 
-test('the same samples give four statistics without sorting the original draws', () => {
-    const samples = { size: 5, values: Float64Array.of(2, 0, 2, 0, 0, 0, 0, 0, 0, 0), means: Float64Array.of(0.8, 0) };
-    expect([...catStatistics(samples, 'mean')]).toEqual([0.8, 0]);
-    expect([...catStatistics(samples, 'median')]).toEqual([0, 0]);
-    expect(catStatistics(samples, 'variance')[0]).toBeCloseTo(1.2);
-    expect([...catStatistics(samples, 'maximum')]).toEqual([2, 0]);
-    expect(samples.values[0]).toBe(2);
+test.each([2, 5, 50, 100, 1000])('worker chunks reproduce all five statistics for samples of %i', (size) => {
+    const seed = 20260101;
+    const samples = sampleCats(CAT_WEIGHTS, seed, size, 15);
+    for (const stat of ['mean', 'variance', 'sd', 'maximum', 'median'] as const) {
+        const chunk = catStatistics(CAT_WEIGHTS, seed, size, stat, 5, 10);
+        for (let i = 5; i < 15; i++) {
+            const row = samples.values.slice(i * size, (i + 1) * size).sort();
+            const mean = samples.means[i];
+            const variance = row.reduce((s, x) => s + (x - mean) ** 2, 0) / (size - 1);
+            const expected = {
+                mean,
+                variance,
+                sd: Math.sqrt(variance),
+                maximum: row[size - 1],
+                median: (row[Math.floor(size / 2)] + row[Math.floor((size - 1) / 2)]) / 2,
+            };
+            expect(chunk[i - 5]).toBeCloseTo(expected[stat], 10);
+        }
+    }
 });
 
 test('one cat reproduces the population and the reference curve uses the sampling SD', () => {
     const run = sampleCats(CAT_WEIGHTS, 136, 1, 500);
     expect(run.means).toEqual(run.values);
     const { moments } = catPopulation(CAT_WEIGHTS);
-    const means = sampleCats(CAT_WEIGHTS, 136, 25, DRAWS).means;
+    const means = sampleCats(CAT_WEIGHTS, 136, 25, 10_000).means;
     const curve = meanCurve(moments, 25, means)!;
     expect(curve.sd).toBeCloseTo(moments.sd / 5);
     expect(curve.mean).toBe(moments.mean);
@@ -102,20 +114,20 @@ test('changing sample size keeps earlier draws and a new draw goes first even wh
     expect(parseCatState({ sampleSeed: 42, drawSizes: [1, 20000000] }).drawSizes).toEqual([5]);
 });
 
-test('even samples average the two middle cats and use the selected size for variance', () => {
-    const samples = { size: 4, values: Float64Array.of(2, 1, 4, 0, 2, 0, 0, 0), means: Float64Array.of(1.75, 0.5) };
-    expect([...catStatistics(samples, 'median')]).toEqual([1.5, 0]);
-    expect([...catStatistics(samples, 'maximum')]).toEqual([4, 2]);
-    expect(catStatistics(samples, 'variance')[1]).toBe(1);
-    expect([...samples.values]).toEqual([2, 1, 4, 0, 2, 0, 0, 0]);
+test('a ten million draw share keeps its size and replays across the random generator period', () => {
+    const state = parseCatState({ manySize: 1000, sampleSize: 1000, n: 1000, count: 10_000_000 });
+    expect(state).toMatchObject({ manySize: 1000, sampleSize: 1000, n: 1000, count: 10_000_000 });
+    expect(DRAWS).toBe(10_000_000);
+    expect(parseCatState({ manySize: 1 }).manySize).toBe(5);
+    const start = Math.floor(2 ** 32 / 1000);
+    const run = catStatistics(CAT_WEIGHTS, 42, 1000, 'mean', start, 3);
+    expect(run.slice(1)).toEqual(catStatistics(CAT_WEIGHTS, 42, 1000, 'mean', start + 1, 2));
+    const last = sampleCats(CAT_WEIGHTS, 42, 1000, 1, DRAWS - 1);
+    expect(last.means).toEqual(catStatistics(CAT_WEIGHTS, 42, 1000, 'mean', DRAWS - 1, 1));
 });
 
-test('larger runs preserve earlier draws and the chosen size in shared links', () => {
-    const state = parseCatState({ manySize: 10, count: 100_000 });
-    expect(state).toMatchObject({ manySize: 10, count: 100_000 });
-    expect(parseCatState({ manySize: 1 }).manySize).toBe(5);
-    const first = sampleCats(CAT_WEIGHTS, 123, state.manySize, 10_000);
-    const large = sampleCats(CAT_WEIGHTS, 123, state.manySize, state.count);
-    expect(large.means.slice(0, first.means.length)).toEqual(first.means);
-    expect(large.means.length).toBe(100_000);
+test('the population median accounts for cats at home and gaps between equally weighted groups', () => {
+    expect(catPopulation(CAT_WEIGHTS).median).toBe(0);
+    expect(catPopulation([1, 0, 0, 1]).median).toBe(0.375);
+    expect(catPopulation([0, 0, 1]).median).toBe(0.5);
 });

@@ -494,6 +494,11 @@
             "body": "Sample SD"
         },
         {
+            "key": "inline-cat-more-distances",
+            "kind": "List item",
+            "body": "… {{value1}} more cats"
+        },
+        {
             "key": "inline-cat-draw-history",
             "kind": "Heading",
             "body": "Draw history ({{value1}}/day)"
@@ -519,9 +524,19 @@
             "body": "Population mean"
         },
         {
+            "key": "inline-cat-reference-statistic",
+            "kind": "Text",
+            "body": "Population {{value1}}"
+        },
+        {
             "key": "inline-cat-average-mean",
             "kind": "Text",
             "body": "Average of sample means"
+        },
+        {
+            "key": "inline-cat-average-statistic",
+            "kind": "Text",
+            "body": "Average of sample {{value1}}"
         },
         {
             "key": "inline-cat-average-error",
@@ -529,9 +544,19 @@
             "body": "Sampling error"
         },
         {
+            "key": "inline-cat-statistic-difference",
+            "kind": "Text",
+            "body": "Difference"
+        },
+        {
             "key": "inline-cat-sd-mean",
             "kind": "Text",
             "body": "SD of sample means"
+        },
+        {
+            "key": "inline-cat-statistic-spread",
+            "kind": "Text",
+            "body": "SD of sample {{value1}}"
         },
         {
             "key": "inline-cat-distribution",

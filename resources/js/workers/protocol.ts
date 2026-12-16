@@ -1,4 +1,5 @@
 // Messages between a concept page and its simulation worker.
+import type { Statistic } from '@/lib/catSampling';
 import type { Shock } from '@/lib/examples';
 
 // One draw: noise + scale·(X₁ − μ) + … + scale·(X_k − μ), with X from `shock`.
@@ -36,6 +37,7 @@ export interface SlopeParams {
 // t statistic, (x̄ − center) / (s / √n): an interval x̄ ± c·s/√n contains
 // `center` exactly when |t| ≤ c.
 export type DrawSource =
+    | { kind: 'cat-statistic'; weights: number[]; sampleSize: number; statistic: Statistic }
     | { kind: 'normal-stats'; sampleSize: number }
     | { kind: 'score-stats'; sampleSize: number }
     | ({ kind: 'process' } & ProcessParams)
