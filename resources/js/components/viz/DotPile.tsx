@@ -115,8 +115,6 @@ export function DotPile(props: Props) {
 
         const styles = getComputedStyle(element);
         const blue = styles.getPropertyValue('--color-series-1').trim();
-        const orange = styles.getPropertyValue('--color-series-2').trim();
-        const ink = styles.getPropertyValue('--color-ink').trim();
 
         context.fillStyle = blue;
         for (let bin = 0; bin < counts.length; bin++) {
@@ -131,17 +129,9 @@ export function DotPile(props: Props) {
             }
         }
 
-        if (latestBin !== undefined && latestBin >= 0 && latestBin < counts.length) {
-            const y = base - dotStep * (counts[latestBin] - 0.5);
-            context.fillStyle = orange;
-            context.strokeStyle = ink;
-            context.lineWidth = 1.5;
-            dot(context, binX(latestBin), y, Math.max(radius, 3.5));
-            context.stroke();
-        }
         // binX and pileTop depend only on the values listed here.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [counts, width, dotStep, radius, binPx, latestBin, redrawKey]);
+    }, [counts, width, dotStep, radius, binPx, shown, redrawKey]);
 
     // The normal curve in pile units: expected dots per bin = shown · width · density.
     const curvePoints = useMemo(
@@ -249,6 +239,16 @@ export function DotPile(props: Props) {
                     {placedMarkers.map((marker) => (
                         <ChartMarker key={marker.tone} {...marker} base={base} />
                     ))}
+                    {/* Keep the latest dot above any reference line at the same value. */}
+                    {latestBin !== undefined && latestBin >= 0 && latestBin < counts.length && (
+                        <circle
+                            cx={binX(latestBin)}
+                            cy={base - dotStep * (counts[latestBin] - 0.5)}
+                            r={Math.max(radius, 3.5)}
+                            className="fill-series-2 stroke-ink"
+                            strokeWidth={1.5}
+                        />
+                    )}
                     <rect
                         x={MARGIN.left}
                         y={MARGIN.top}

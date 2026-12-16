@@ -103,6 +103,7 @@ test('the median plot marks only the population median', () => {
     const html = renderDraws(100, 2, 'median');
     expect(html).toContain('Median = 0');
     expect(html).not.toContain('Avg =');
+    expect(html.lastIndexOf('<circle')).toBeGreaterThan(html.indexOf('Median = 0'));
     for (const statistic of ['mean', 'variance', 'sd'] as const) {
         expect(renderDraws(100, 2, statistic)).toContain('Avg =');
     }
