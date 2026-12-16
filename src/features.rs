@@ -44,6 +44,31 @@ pub fn topic_normal_distributions_in_nature(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("normal-distributions-in-nature")
 }
 
+#[flag(name = "topic:sampling-distribution")]
+pub fn topic_sampling_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("sampling-distribution")
+}
+
+#[flag(name = "topic:standard-error")]
+pub fn topic_standard_error(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("standard-error")
+}
+
+#[flag(name = "topic:central-limit-theorem")]
+pub fn topic_central_limit_theorem(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("central-limit-theorem")
+}
+
+#[flag(name = "topic:confidence-intervals")]
+pub fn topic_confidence_intervals(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("confidence-intervals")
+}
+
+#[flag(name = "topic:p-values")]
+pub fn topic_p_values(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("p-values")
+}
+
 #[flag(name = "topic:sampling-distributions")]
 pub fn topic_sampling_distributions(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("sampling-distributions")
@@ -93,6 +118,11 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "why-t" => feature::active(topic_why_t).await,
         "why-t-draft" => feature::active(topic_why_t_draft).await,
         "normal-distributions-in-nature" => feature::active(topic_normal_distributions_in_nature).await,
+        "sampling-distribution" => feature::active(topic_sampling_distribution).await,
+        "standard-error" => feature::active(topic_standard_error).await,
+        "central-limit-theorem" => feature::active(topic_central_limit_theorem).await,
+        "confidence-intervals" => feature::active(topic_confidence_intervals).await,
+        "p-values" => feature::active(topic_p_values).await,
         "sampling-distributions" => feature::active(topic_sampling_distributions).await,
         "linear-regression" => feature::active(topic_linear_regression).await,
         "interaction-effects" => feature::active(topic_interaction_effects).await,

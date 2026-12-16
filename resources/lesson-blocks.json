@@ -467,6 +467,11 @@
         }
     ],
     "normal-distributions-in-nature/diffusion": [],
+    "sampling-distribution/sample-means": [],
+    "standard-error/mean": [],
+    "central-limit-theorem/sample-means": [],
+    "confidence-intervals/mean": [],
+    "p-values/null-hypothesis": [],
     "sampling-distributions/averages": [
         {
             "key": "inline-averages-this-sample",

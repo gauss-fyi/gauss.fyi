@@ -144,7 +144,7 @@ async fn admin_routes_require_a_valid_token_session(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Admin/Index")
-        .has_count("series", 15);
+        .has_count("series", 20);
 
     app.get("/admin/concepts/normal-distributions-in-nature/genetics")
         .with_cookies_from(&signed_in)
@@ -504,6 +504,11 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
+        ("sampling-distribution", "sample-means", 3),
+        ("standard-error", "mean", 3),
+        ("central-limit-theorem", "sample-means", 3),
+        ("confidence-intervals", "mean", 3),
+        ("p-values", "null-hypothesis", 3),
         ("sampling-distributions", "averages", 13),
         ("linear-regression", "heights", 10),
         ("interaction-effects", "blood-pressure", 6),
@@ -1098,4 +1103,40 @@ async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
         .assert_inertia()
         .equals("content.free-values.title", "Pending title")
         .equals("content.free-values.blocks.step-1.title", "Pending heading");
+}
+
+#[laravel::test(app = cms_app)]
+async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Application) {
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    for path in [
+        "sampling-distribution/sample-means",
+        "standard-error/mean",
+        "central-limit-theorem/sample-means",
+        "confidence-intervals/mean",
+        "p-values/null-hypothesis",
+    ] {
+        let (_, page) = path.split_once('/').unwrap();
+        app.get(format!("/concepts/{path}"))
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("Concepts/Outline")
+            .has_count(&format!("content.{page}.blocks"), 3)
+            .equals(&format!("content.{page}.blocks.step-1.body"), "")
+            .equals(&format!("content.{page}.blocks.step-2.body"), "")
+            .equals(&format!("content.{page}.blocks.step-3.body"), "");
+        let url = format!("/admin/concepts/{path}/steps/step-1");
+        let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
+        let mut step = original.clone();
+        step["body"] = json!("First paragraph");
+        app.put(&url)
+            .with_cookies_from(&login)
+            .json(json!({"previous": original, "step": step}))
+            .await
+            .assert_ok();
+        app.get(format!("/concepts/{path}"))
+            .await
+            .assert_inertia()
+            .equals(&format!("content.{page}.blocks.step-1.body"), "First paragraph");
+    }
 }
