@@ -2,7 +2,7 @@ import { type ReactNode, type PointerEvent, useLayoutEffect, useMemo, useRef, us
 
 import { type Moments, type SampleMoments, binCounts, binOf } from '@/lib/examples';
 
-import { ChartMarker, placeMarkers } from './ChartMarker';
+import { ChartMarker, LABEL_CHAR, placeMarkers } from './ChartMarker';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
@@ -32,6 +32,7 @@ interface Props {
     description: string;
     // Vertical reference lines, such as a true value or an average.
     markers?: Marker[];
+    latestLabel?: string;
     // Mean and SD of the draws shown, set beside the normal curve's, in a corner panel.
     summary?: { sample: SampleMoments | undefined; curve: Moments };
     // Hide the legend, e.g. when the surrounding text already explains the figure.
@@ -237,8 +238,25 @@ export function DotPile(props: Props) {
                         />
                     )}
                     {placedMarkers.map((marker) => (
-                        <ChartMarker key={marker.tone} {...marker} base={base} />
+                        <ChartMarker
+                            key={marker.tone}
+                            {...marker}
+                            belowLabels={marker.belowLabels || !!props.latestLabel}
+                            base={base}
+                        />
                     ))}
+                    {props.latestLabel && latestBin !== undefined && (
+                        <text
+                            x={Math.max(
+                                0,
+                                Math.min(binX(latestBin) + 6, width - props.latestLabel.length * LABEL_CHAR),
+                            )}
+                            y={30}
+                            className="fill-series-2 font-mono text-[12px]"
+                        >
+                            {props.latestLabel}
+                        </text>
+                    )}
                     {/* Keep the latest dot above any reference line at the same value. */}
                     {latestBin !== undefined && latestBin >= 0 && latestBin < counts.length && (
                         <circle

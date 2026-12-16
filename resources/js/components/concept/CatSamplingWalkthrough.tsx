@@ -533,7 +533,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     const dark = usePrefersDark();
     const markers: Marker[] = [];
     if (reference !== undefined && statistic !== 'maximum') {
-        const symbol = { mean: 'μ', median: 'Median', variance: 'σ²', sd: 'σ' }[statistic];
+        const symbol = { mean: 'μ', median: 'Population median', variance: 'σ²', sd: 'σ' }[statistic];
         markers.push({ value: reference, label: symbol + ' = ' + result.number(reference, 4), tone: 'gold' });
         if (summary && statistic !== 'median') {
             markers.push({
@@ -674,6 +674,11 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
                         : 'Histogram of sample ' + statisticLabel + ' values in ' + unit
                 }
                 markers={markers}
+                latestLabel={
+                    statistic === 'median' && latest >= 0
+                        ? 'Latest sample median = ' + result.number(values[latest], 4)
+                        : undefined
+                }
             />
             {!comparison && readout}
             {comparison && !curve && (

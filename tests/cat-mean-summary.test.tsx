@@ -99,11 +99,14 @@ test('only page three collapses the population, below the draw controls', () => 
     }
 });
 
-test('the median plot marks only the population median', () => {
-    const html = renderDraws(100, 2, 'median');
-    expect(html).toContain('Median = 0');
+test('the median plot distinguishes the population from the latest sample without averaging medians', () => {
+    expect(renderDraws(0, 2, 'median')).not.toContain('Latest sample median');
+    expect(renderDraws(1, 2, 'median')).toContain('Latest sample median = 0.3107');
+    const html = renderDraws(10, 2, 'median');
+    expect(html).toContain('Population median = 0');
+    expect(html).toContain('Latest sample median = 0</text>');
     expect(html).not.toContain('Avg =');
-    expect(html.lastIndexOf('<circle')).toBeGreaterThan(html.indexOf('Median = 0'));
+    expect(html.lastIndexOf('<circle')).toBeGreaterThan(html.indexOf('Population median = 0'));
     for (const statistic of ['mean', 'variance', 'sd'] as const) {
         expect(renderDraws(100, 2, statistic)).toContain('Avg =');
     }
