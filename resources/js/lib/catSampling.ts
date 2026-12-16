@@ -23,6 +23,9 @@ export function parseCatState(raw: unknown) {
     const integer = (value: unknown, min: number, max: number, fallback: number) =>
         typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
     const weights = data.weights;
+    // Older shared links predate the single-sample step.
+    const step = integer(data.step, 0, 3, 0);
+    const legacy = data.sampleSize === undefined && data.count !== undefined;
     return {
         weights:
             Array.isArray(weights) &&
@@ -31,7 +34,9 @@ export function parseCatState(raw: unknown) {
             weights.some((v) => v >= 0.001)
                 ? (weights as number[])
                 : CAT_WEIGHTS,
-        step: integer(data.step, 0, 2, 0),
+        step: legacy && (step === 1 || step === 2) ? step + 1 : step,
+        sampleSize: integer(data.sampleSize, 2, 50, FIVE),
+        sampleSeed: integer(data.sampleSeed, 0, 0xffff_ffff, -1),
         n: integer(data.n, 1, 200, 1),
         count: integer(data.count, 0, DRAWS, 1),
         statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
@@ -66,6 +71,13 @@ export function sampleCats(weights: number[], seed: number, n: number, count: nu
         means[i] = sum / n;
     }
     return { values, means };
+}
+
+export function oneCatSample(weights: number[], seed: number, size: number) {
+    const { values, means } = sampleCats(weights, seed, size, 1);
+    const average = means[0];
+    const ss = values.reduce((sum, value) => sum + (value - average) ** 2, 0);
+    return { values, average, sd: Math.sqrt(ss / (size - 1)) };
 }
 
 // The four-way comparison uses the same samples of five in every view.

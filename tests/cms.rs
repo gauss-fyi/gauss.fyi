@@ -504,7 +504,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
-        ("sampling-distribution", "sample-means", 3),
+        ("sampling-distribution", "sample-means", 4),
         ("standard-error", "mean", 3),
         ("central-limit-theorem", "sample-means", 3),
         ("confidence-intervals", "mean", 3),
@@ -1141,7 +1141,9 @@ async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Ap
 }
 
 #[laravel::test(app = cms_app)]
-async fn cat_sampling_keeps_its_three_editable_steps_and_simulations(app: Application) -> laravel::Result<()> {
+async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps(
+    app: Application,
+) -> laravel::Result<()> {
     app.get("/concepts/sampling-distribution/sample-means")
         .await
         .assert_ok()
@@ -1152,13 +1154,22 @@ async fn cat_sampling_keeps_its_three_editable_steps_and_simulations(app: Applic
             "content.sample-means.blocks.step-1.title",
             "How far on average do a population of cats travel each day?",
         );
-    for (index, slots) in [vec!["cat", "population"], vec!["samples"], vec!["shape"]]
-        .iter()
-        .enumerate()
-    {
-        let block =
-            app::cms::editable_step("sampling-distribution", "sample-means", &format!("step-{}", index + 1)).await?;
-        if index == 0 {
+    for (key, slots) in [
+        ("step-1", vec!["cat", "population"]),
+        ("step-2", vec!["samples"]),
+        ("step-many-samples", vec!["samples"]),
+        ("step-3", vec!["shape"]),
+    ] {
+        let block = app::cms::editable_step("sampling-distribution", "sample-means", key).await?;
+        if key == "step-2" {
+            assert_eq!(block.title, "Taking a sample of cats");
+            assert!(block.body.contains("take a random sample of cats"));
+            assert!(!block.body.contains("sampling distribution"));
+        }
+        if key == "step-many-samples" {
+            assert!(block.body.contains("sampling distribution of the mean"));
+        }
+        if key == "step-1" {
             assert!(
                 block
                     .body
@@ -1166,7 +1177,7 @@ async fn cat_sampling_keeps_its_three_editable_steps_and_simulations(app: Applic
             );
             assert!(!block.body.contains("pick five cats"));
         }
-        assert_eq!(&block.slots.0, slots);
+        assert_eq!(block.slots.0, slots);
         assert_eq!(block.slots.0, app::cms::extract_slots(&block.body));
     }
     Ok(())

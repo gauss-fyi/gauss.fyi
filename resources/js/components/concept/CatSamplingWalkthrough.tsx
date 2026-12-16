@@ -3,6 +3,7 @@ import { measurement } from '@/lib/units';
 import { useDeferredValue, useMemo } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
+import { CritterIcon } from '@/components/viz/Critters';
 import { CatTrail } from '@/components/viz/CatTrail';
 import { DotPile } from '@/components/viz/DotPile';
 import { PopulationChart } from '@/components/viz/PopulationChart';
@@ -18,6 +19,7 @@ import {
     catPopulation,
     fiveCatStatistics,
     meanCurve,
+    oneCatSample,
     sampleCats,
     type parseCatState,
 } from '@/lib/catSampling';
@@ -47,7 +49,7 @@ export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
     const changePopulation = (weights: number[]) => {
         playback.reset();
-        update({ weights });
+        update({ weights, sampleSeed: -1 });
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment {...props} onChange={changePopulation} />;
@@ -75,6 +77,14 @@ export function CatSamplingWalkthrough(props: Props) {
         },
         {
             anchor: 'step-2',
+            label: 'Taking a sample',
+            title: 'Taking a sample of cats',
+            figure: null,
+            slots: { samples: <SingleSample state={state} update={update} /> },
+        },
+        {
+            anchor: 'many-samples',
+            blockKey: 'step-many-samples',
             label: 'Many samples',
             title: 'What is a sampling distribution?',
             figure: null,
@@ -82,6 +92,7 @@ export function CatSamplingWalkthrough(props: Props) {
         },
         {
             anchor: 'step-3',
+            blockKey: 'step-3',
             label: 'The shape of the distribution',
             title: 'What happens as we increase the sample size?',
             figure: null,
@@ -97,6 +108,89 @@ export function CatSamplingWalkthrough(props: Props) {
                 update({ step });
             }}
         />
+    );
+}
+
+function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
+    const { weights, sampleSize, sampleSeed } = state;
+    const distance = measurement(useUnits(), 'km');
+    const sample = sampleSeed < 0 ? undefined : oneCatSample(weights, sampleSeed, sampleSize);
+    const format = (value: number) => distance.value(value).toFixed(2) + ' ' + distance.symbol;
+
+    return (
+        <div className="flex min-w-0 flex-col gap-4 text-ink">
+            <div className={row}>
+                <NumberControl
+                    label="Cats per sample"
+                    value={sampleSize}
+                    min={2}
+                    max={50}
+                    presets={[2, 5, 10, 25, 50]}
+                    onChange={(size) => {
+                        if (size !== sampleSize) update({ sampleSize: size, sampleSeed: -1 });
+                    }}
+                />
+                <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => update({ sampleSeed: Math.floor(Math.random() * 2 ** 32) })}
+                >
+                    {sample ? 'Draw another sample' : 'Draw a sample'}
+                </button>
+            </div>
+            <PopulationChart
+                population={{ ...axis, format: distance.number }}
+                discrete
+                heights={weights}
+                sample={sample}
+                height={240}
+                description={`Daily distance outdoors in ${distance.symbol}. ${sample ? 'Each orange dot represents one sampled cat.' : ''}`}
+            />
+            <div className={row + ' -mt-3 text-xs text-ink-2'}>
+                <LessonText as="span" name="cat-sample-distance">
+                    Distance outdoors (<>{distance.symbol}</>/day)
+                </LessonText>
+                {sample && (
+                    <span className="inline-flex items-center gap-1.5">
+                        <span aria-hidden="true" className="size-2.5 rounded-full border border-ink bg-series-2" />
+                        <LessonText as="span" name="cat-sample-dot">
+                            One cat
+                        </LessonText>
+                    </span>
+                )}
+            </div>
+            <dl className="mx-auto flex flex-wrap justify-center gap-x-5 gap-y-2 rounded-xl border-2 border-ink bg-card px-3 py-2 font-mono text-sm tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
+                <div className="flex gap-2">
+                    <dt className="text-ink-2">
+                        <LessonText as="span" name="cat-sample-mean">
+                            Sample mean
+                        </LessonText>
+                    </dt>
+                    <dd>{sample ? format(sample.average) : '—'}</dd>
+                </div>
+                <div className="flex gap-2">
+                    <dt className="text-ink-2">
+                        <LessonText as="span" name="cat-sample-sd">
+                            Sample SD
+                        </LessonText>
+                    </dt>
+                    <dd>{sample ? format(sample.sd) : '—'}</dd>
+                </div>
+            </dl>
+            {sample && (
+                <ol aria-label="Sampled cats" className="flex max-h-40 flex-wrap justify-center gap-2 overflow-y-auto">
+                    {Array.from(sample.values, (value, index) => (
+                        <li
+                            key={index}
+                            className="flex items-center gap-1 rounded-xl bg-paper-2 px-2 py-1.5 font-mono text-xs tabular-nums"
+                        >
+                            <CritterIcon id="cats" />
+                            {format(value)}
+                        </li>
+                    ))}
+                </ol>
+            )}
+        </div>
     );
 }
 
@@ -181,8 +275,8 @@ function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps)
 
 function Experiment({ state, update, seed, redraw, playback, onChange }: Props & Pick<PopulationProps, 'onChange'>) {
     const { step, weights } = state;
-    const comparison = step === 2;
-    const statistic = step === 1 ? state.statistic : 'mean';
+    const comparison = step === 3;
+    const statistic = comparison ? 'mean' : state.statistic;
     const shown = comparison ? DRAWS : Math.min(playback.revealed, DRAWS);
     const latest = shown - 1;
     const n = useDeferredValue(comparison ? state.n : FIVE);
@@ -215,7 +309,7 @@ function Experiment({ state, update, seed, redraw, playback, onChange }: Props &
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
             <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
-            {step === 1 && (
+            {!comparison && (
                 <>
                     <div className={row}>
                         <Choices

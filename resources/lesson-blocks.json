@@ -469,6 +469,26 @@
     "normal-distributions-in-nature/diffusion": [],
     "sampling-distribution/sample-means": [
         {
+            "key": "inline-cat-sample-distance",
+            "kind": "Text",
+            "body": "Distance outdoors ({{value1}}/day)"
+        },
+        {
+            "key": "inline-cat-sample-dot",
+            "kind": "Text",
+            "body": "One cat"
+        },
+        {
+            "key": "inline-cat-sample-mean",
+            "kind": "Text",
+            "body": "Sample mean"
+        },
+        {
+            "key": "inline-cat-sample-sd",
+            "kind": "Text",
+            "body": "Sample SD"
+        },
+        {
             "key": "inline-cat-population",
             "kind": "Heading",
             "body": "Population · {{value1}} per day"

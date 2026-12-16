@@ -6,6 +6,7 @@ import {
     catPopulation,
     fiveCatStatistics,
     meanCurve,
+    oneCatSample,
     parseCatState,
     sampleCats,
 } from '../resources/js/lib/catSampling';
@@ -55,4 +56,21 @@ test('a single spike is constant and invalid shares fall back to the fictional p
         n: 30,
         statistic: 'median',
     });
+});
+
+test('one sample uses the drawn population and the n minus one sample SD', () => {
+    const sample = oneCatSample(CAT_WEIGHTS, 20260101, 5);
+    expect([...sample.values]).toEqual([1.75, 2.25, 0, 0, 0.5]);
+    expect(sample.average).toBe(0.9);
+    expect(sample.sd).toBeCloseTo(Math.sqrt(4.325 / 4));
+    const oneSpike = CAT_WEIGHTS.map((_, i) => Number(i === 8));
+    expect(oneCatSample(oneSpike, 7, 50)).toMatchObject({ average: 2, sd: 0 });
+});
+
+test('the one-sample step can be shared without changing the destination of old links', () => {
+    const state = { ...parseCatState(null), step: 1, sampleSize: 12, sampleSeed: 35 };
+    expect(parseCatState(state)).toEqual(state);
+    expect(parseCatState({ step: 1, count: 10 }).step).toBe(2);
+    expect(parseCatState({ step: 2, count: 1 }).step).toBe(3);
+    expect(parseCatState({ sampleSize: 1 }).sampleSize).toBe(5);
 });
