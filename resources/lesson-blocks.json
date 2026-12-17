@@ -494,6 +494,11 @@
             "body": "Normal curve"
         },
         {
+            "key": "inline-cat-coverage-difference",
+            "kind": "Text",
+            "body": "Difference = observed − normal, in percentage points (pp)."
+        },
+        {
             "key": "inline-cat-population-distribution",
             "kind": "Text",
             "body": "Population distribution"

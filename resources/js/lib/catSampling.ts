@@ -1,4 +1,5 @@
 import { SHAPES, shapeHeights } from './populations';
+import { measurement } from './units';
 import { seeded } from './spread';
 import { type Moments, randomSeed } from './examples';
 
@@ -246,11 +247,15 @@ export function catStatistics(
     return values;
 }
 
-// Reserve the full population and the widest normal bands, even when n changes.
-export function standardErrorScale(weights: number[], { mean, sd }: Moments, n: number) {
-    const lo = Math.min(weights.findIndex((w) => w > 0) - 1, Math.floor((mean - 3 * sd) / KM));
-    const hi = Math.max(weights.findLastIndex((w) => w > 0) + 1, Math.ceil((mean + 3 * sd) / KM));
-    const domain: [number, number] = [lo * KM, hi * KM];
+export const Z99 = 2.576;
+const miles = measurement('us', 'km');
+
+// Keep the same window across runs. Widen only when the outer band would be cut off.
+export function standardErrorScale({ mean, sd }: Moments, n: number) {
+    const radius = (Z99 * sd) / Math.sqrt(n);
+    const lo = Math.min(1, Math.floor(miles.value(mean - radius) * 2) / 2);
+    const hi = Math.max(3, Math.ceil(miles.value(mean + radius) * 2) / 2);
+    const domain: [number, number] = [miles.source(lo), miles.source(hi)];
     const step = KM / n;
     // Keep bins on the sample-mean grid, with several bars per standard error.
     const target = Math.max(sd / (5 * Math.sqrt(n)), sd / 80);

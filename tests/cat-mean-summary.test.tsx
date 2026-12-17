@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({
                         'step-3': { title: 'Distribution', body: '{{shape}}' },
                         'step-standard-error': {
                             title: 'Standard error',
-                            body: '{{standardDeviations}}\n\n{{samples}}',
+                            body: '{{standardDeviations}}\n\n{{samples}}\n\n{{coverage}}',
                         },
                         'step-quantifying-uncertainty': { title: 'Quantifying uncertainty', body: '{{samples}}' },
                         'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
@@ -192,6 +192,10 @@ test('standard error draws three normal ranges on one plot and uncertainty keeps
     expect(comparison.match(/<canvas/g)).toHaveLength(1);
     expect(comparison).toContain('SD of sample means');
     expect(comparison).toContain('SE = σ/√20');
+    expect(comparison).toContain('>1 mi</text>');
+    expect(comparison).toContain('>3 mi</text>');
+    expect(comparison).toContain('Means inside');
+    expect(comparison).toContain('Difference = observed');
     expect(comparison).toContain('>±1 SE (≈68%)</text>');
     expect(comparison).toContain('>±2 SE (≈95%)</text>');
     expect(comparison).toContain('>±2.576 SE (≈99%)</text>');

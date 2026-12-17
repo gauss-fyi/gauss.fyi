@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vite-plus/test';
 import { CatFigures } from '../resources/js/components/concept/CatFigures';
-import { catStatistics } from '../resources/js/lib/catSampling';
+import { CatCoverage, useCatPrecision } from '../resources/js/components/concept/CatPrecision';
+import { catPopulation, catStatistics, parseCatState } from '../resources/js/lib/catSampling';
 
 vi.mock('@/hooks/useSimulation', () => ({
     useDraws: ({ weights, sampleSize }: { weights: number[]; sampleSize: number }, count: number, seed: number) => ({
@@ -62,4 +63,22 @@ test('all four read-only presets have a normal curve, zooming in on the narrow s
     expect(Math.max(...ticks) - Math.min(...ticks)).toBeLessThan(0.3);
     expect(html.match(/stroke-series-2/g)).toHaveLength(4);
     expect(html).not.toMatch(/<button|role="slider"|<input/);
+});
+
+test('coverage counts the same 10,000 means as the plot, including draws outside the visible axis', () => {
+    function Coverage() {
+        const model = useCatPrecision(parseCatState({ step: 5, precisionSize: 10 }), 123);
+        return <CatCoverage model={model} />;
+    }
+    const html = renderToStaticMarkup(<Coverage />);
+    const { weights } = parseCatState({});
+    const draws = catStatistics(weights, 123, 10, 'mean', 0, 10_000);
+    expect(draws.some((v) => v > 3 * 1.609344)).toBe(true);
+    const rows = html.split('<tbody')[1].split('</tr>');
+    for (const [index, multiple] of [1, 2, 2.576].entries()) {
+        const { mean, sd } = catPopulation(weights).moments;
+        const count = draws.filter((v) => Math.abs(v - mean) <= (multiple * sd) / Math.sqrt(10)).length;
+        expect(rows[index]).toContain(count.toLocaleString('en-US'));
+        expect(rows[index]).toContain((count / 100).toFixed(2) + '%');
+    }
 });

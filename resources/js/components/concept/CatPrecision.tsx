@@ -10,6 +10,7 @@ import {
     KM,
     MAX_CATS,
     MAX_KM,
+    Z99,
     catPopulation,
     meanBand,
     meanCurve,
@@ -22,52 +23,58 @@ import { LessonText } from './LessonText';
 
 type State = ReturnType<typeof parseCatState>;
 interface Props {
-    state: State;
     update: (changes: Partial<State>) => void;
-    seed: number;
+    model: ReturnType<typeof useCatPrecision>;
     children: ReactNode;
 }
 
 const row = 'flex flex-wrap items-center justify-center gap-2';
 
-export function CatPrecision({ state, update, seed, children }: Props) {
+export function useCatPrecision(state: State, seed: number) {
     const standardError = state.step === 5;
     const size = standardError ? state.precisionSize : state.uncertaintySize;
     const n = useDeferredValue(size);
     const weights = useDeferredValue(state.weights);
     const { moments } = useMemo(() => catPopulation(weights), [weights]);
-    const distance = measurement(useUnits(), 'km');
-    const dark = usePrefersDark();
     const runSeed = state.precisionSeed < 0 ? seed : state.precisionSeed;
     const run = useDraws(
         { kind: 'cat-statistic', weights, sampleSize: n, statistic: 'mean' },
-        COMPARISON_DRAWS,
+        standardError || state.step === 6 ? COMPARISON_DRAWS : 0,
         runSeed,
     );
     const multiple = standardError ? 1 : state.seHundredths / 100;
+    const values = useMemo(() => run.values.subarray(0, run.received), [run.values, run.received]);
+    const ranges = useMemo(() => {
+        const multiples = standardError ? [1, 2, Z99] : [multiple];
+        return multiples.map((z) => ({ z, ...meanBand(moments, n, z, values) }));
+    }, [standardError, multiple, moments, n, values]);
+    return { n, size, moments, values, ranges, standardError, error: run.error };
+}
+
+export function CatPrecision({ update, model, children }: Props) {
+    const { n, size, moments, values, ranges, standardError, error } = model;
+    const distance = measurement(useUnits(), 'km');
+    const dark = usePrefersDark();
+    const band = ranges[0];
+    const multiple = band.z;
     const scale = useMemo(
-        () => (standardError && moments.sd > 0 ? standardErrorScale(weights, moments, n) : undefined),
-        [standardError, weights, moments, n],
+        () => (standardError && moments.sd > 0 ? standardErrorScale(moments, n) : undefined),
+        [standardError, moments, n],
     );
-    const { values, domain, curve, band, sd } = useMemo(() => {
-        const values = run.values.subarray(0, run.received);
-        const curve = scale
-            ? meanCurve(moments, n)
-            : meanCurve(moments, n, Math.min(moments.mean, ...values), Math.max(moments.mean, ...values));
-        const domain: [number, number] = curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, MAX_KM];
-        return {
-            values,
-            domain,
-            curve,
-            band: meanBand(moments, n, multiple, values),
-            sd: new RunningMoments().of(values, values.length)?.sd,
-        };
-    }, [run.received, run.values, moments, n, multiple, scale]);
-    const z99 = 2.576;
+    const curve = useMemo(
+        () =>
+            scale
+                ? meanCurve(moments, n)
+                : meanCurve(moments, n, Math.min(moments.mean, ...values), Math.max(moments.mean, ...values)),
+        [scale, moments, n, values],
+    );
+    const domain: [number, number] =
+        scale?.domain ?? (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, MAX_KM]);
+    const sd = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
     const bands = standardError
         ? curve && [
-              { lower: moments.mean - z99 * band.se, upper: moments.mean + z99 * band.se, label: `±${z99} SE (≈99%)` },
-              { lower: moments.mean - 2 * band.se, upper: moments.mean + 2 * band.se, label: '±2 SE (≈95%)' },
+              { ...ranges[2], label: `±${Z99} SE (≈99%)` },
+              { ...ranges[1], label: '±2 SE (≈95%)' },
               { ...band, label: '±1 SE (≈68%)', halfWidthLabel: '1 SE = ' + distance.format(band.se, 4) },
           ]
         : [band];
@@ -102,7 +109,7 @@ export function CatPrecision({ state, update, seed, children }: Props) {
                     />
                 </div>
             )}
-            {run.error && <div role="alert">{run.error}</div>}
+            {error && <div role="alert">{error}</div>}
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-1 font-mono text-sm">
                     <strong>n = {compact(n)}</strong>
@@ -117,7 +124,7 @@ export function CatPrecision({ state, update, seed, children }: Props) {
                     showLatest={!standardError}
                     showTooltip={!standardError}
                     center={0}
-                    domain={scale?.domain ?? domain}
+                    domain={domain}
                     densityScale={scale}
                     resolution={KM / n}
                     curve={curve}
@@ -225,5 +232,89 @@ function Percentages({
                 </tr>
             </tbody>
         </table>
+    );
+}
+
+export function CatCoverage({ model }: Pick<Props, 'model'>) {
+    const { values, ranges, n } = model;
+    const stats = useStats();
+    const count = values.length;
+    const rows = ranges.map(({ z, inside, se }) => {
+        const cdf = se > 0 && stats?.normal_cdf_grid(new Float64Array([-z, z]));
+        const expected = cdf ? 100 * (cdf[1] - cdf[0]) : undefined;
+        const observed = count ? (100 * inside) / count : undefined;
+        const gap = observed !== undefined && expected !== undefined ? +(observed - expected).toFixed(2) : undefined;
+        return { z, inside, expected, observed, gap };
+    });
+    const extent = Math.max(1, ...rows.map(({ gap }) => Math.ceil(Math.abs(gap ?? 0))));
+    const percent = (v?: number) => (v === undefined ? '—' : v.toFixed(2) + '%');
+    return (
+        <figure className="@container min-w-0 text-ink">
+            <figcaption className="mb-3 flex flex-wrap justify-between gap-1 font-mono text-xs text-ink-2">
+                <span>n = {compact(n)}</span>
+                <span>{count.toLocaleString('en-US')} samples</span>
+            </figcaption>
+            <table className="w-full text-right text-[11px] @min-[22rem]:text-sm">
+                <thead className="text-ink-2">
+                    <tr>
+                        <th scope="col" className="text-left">
+                            Range
+                        </th>
+                        <th scope="col" className="hidden @min-[29rem]:table-cell">
+                            Means inside
+                        </th>
+                        <th scope="col">Observed</th>
+                        <th scope="col">Normal</th>
+                        <th scope="col">Difference</th>
+                    </tr>
+                </thead>
+                <tbody className="font-mono tabular-nums">
+                    {rows.map(({ z, inside, observed, expected, gap }) => (
+                        <tr key={z} className="border-t border-rule">
+                            <th scope="row" className="py-3 text-left">
+                                ±{z} SE
+                            </th>
+                            <td className="hidden @min-[29rem]:table-cell">
+                                {count ? inside.toLocaleString('en-US') : '—'}
+                            </td>
+                            <td className="font-semibold text-series-1">
+                                {percent(observed)}
+                                <span className="block font-normal text-ink-2 @min-[29rem]:hidden">
+                                    {count ? inside.toLocaleString('en-US') : '—'}
+                                </span>
+                            </td>
+                            <td>{percent(expected)}</td>
+                            <td>
+                                <div className="flex items-center justify-end gap-2">
+                                    {gap !== undefined && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="relative hidden h-3 w-20 rounded-sm bg-paper-2 @min-[36rem]:block"
+                                        >
+                                            <span className="absolute inset-y-0 left-1/2 border-l border-ink-2" />
+                                            <span
+                                                className="absolute inset-y-0 bg-series-1"
+                                                style={{
+                                                    left: 50 + (50 * Math.min(0, gap)) / extent + '%',
+                                                    width: (50 * Math.abs(gap)) / extent + '%',
+                                                }}
+                                            />
+                                        </span>
+                                    )}
+                                    <span className="whitespace-nowrap @min-[36rem]:min-w-[9ch]">
+                                        {gap === undefined ? '—' : (gap > 0 ? '+' : '') + gap.toFixed(2) + ' pp'}
+                                    </span>
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            <div className="mt-1 text-right text-xs text-ink-2">
+                <LessonText as="span" name="cat-coverage-difference">
+                    Difference = observed − normal, in percentage points (pp).
+                </LessonText>
+            </div>
+        </figure>
     );
 }

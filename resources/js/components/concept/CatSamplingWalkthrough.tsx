@@ -34,7 +34,7 @@ import {
 import { RunningMoments, randomSeed } from '@/lib/examples';
 import { LessonText } from './LessonText';
 import { CatFigures } from './CatFigures';
-import { CatPrecision } from './CatPrecision';
+import { CatCoverage, CatPrecision, useCatPrecision } from './CatPrecision';
 import { type Step, Walkthrough } from './Walkthrough';
 
 type State = ReturnType<typeof parseCatState>;
@@ -65,8 +65,9 @@ export function CatSamplingWalkthrough(props: Props) {
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
+    const model = useCatPrecision(state, props.seed);
     const precision = (
-        <CatPrecision state={state} update={update} seed={props.seed}>
+        <CatPrecision model={model} update={update}>
             <PopulationDetails>
                 <PopulationEditor weights={state.weights} onChange={changePopulation} showPresets />
             </PopulationDetails>
@@ -140,6 +141,7 @@ export function CatSamplingWalkthrough(props: Props) {
             slots: {
                 standardDeviations: <CatFigures group="standardDeviations" seed={props.seed} />,
                 samples: precision,
+                coverage: <CatCoverage model={model} />,
             },
         },
         {

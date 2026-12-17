@@ -101,12 +101,14 @@ export function DotPile(props: Props) {
                 counted = 0;
             }
             for (; counted < n; counted++) {
-                const bin = binOf(values[counted] + center, domain, binWidth, fixedAxis ? bins : undefined);
+                const value = values[counted] + center;
+                if (densityScale && (value < domain[0] || value > domain[1])) continue;
+                const bin = binOf(value, domain, binWidth, fixedAxis ? bins : undefined);
                 if (bin >= 0 && bin < bins) counts[bin]++;
             }
             return counts.slice();
         };
-    }, [values, center, domain, binWidth, bins, fixedAxis]);
+    }, [values, center, domain, binWidth, bins, fixedAxis, densityScale]);
     const counts = useMemo(() => pile(shown), [pile, shown]);
 
     // The y scale holds the tallest pile of the full run, so dots keep their size while they arrive.
@@ -202,7 +204,9 @@ export function DotPile(props: Props) {
     const extraDigits = span > 0 && span < 1 ? Math.min(8, -Math.floor(Math.log10(span))) : 0;
     const scale = 10 ** extraDigits;
     const scaledTicks = tickValues([domain[0] * scale, domain[1] * scale]);
-    const allTicks = scaledTicks.map((tick) => tick / scale);
+    const allTicks = densityScale
+        ? Array.from({ length: 5 }, (_, i) => domain[0] + (span * i) / 4)
+        : scaledTicks.map((tick) => tick / scale);
     const tickDigits =
         extraDigits +
         (scaledTicks.some((tick) => !Number.isInteger(tick * 10))

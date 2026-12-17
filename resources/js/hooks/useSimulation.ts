@@ -39,7 +39,9 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
         done: false,
     }));
 
+    const active = n > 0;
     useEffect(() => {
+        if (!active) return;
         const instance = createModuleWorker(simulationWorkerUrl, 'simulation');
         worker.current = instance;
 
@@ -47,7 +49,7 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
             instance.terminate();
             worker.current = undefined;
         };
-    }, []);
+    }, [active]);
 
     useEffect(() => {
         const instance = worker.current;

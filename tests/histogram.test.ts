@@ -47,7 +47,7 @@ test('narrow bins far from zero keep their centers and nearby values', () => {
 test('standard error keeps each distance in place while the mean distribution narrows and grows taller', () => {
     const { moments } = catPopulation(CAT_WEIGHTS);
     const at = (n: number) => {
-        const { domain, binWidth, pixelsPerDensity } = standardErrorScale(CAT_WEIGHTS, moments, n);
+        const { domain, binWidth, pixelsPerDensity } = standardErrorScale(moments, n);
         const se = moments.sd / Math.sqrt(n);
         const { x } = pileScale(domain, 670, 10_000, se, true, KM / n, binWidth);
         expect(binWidth / (KM / n)).toBeCloseTo(Math.round(binWidth / (KM / n)), 10);
@@ -60,12 +60,17 @@ test('standard error keeps each distance in place while the mean distribution na
             peak: pixelsPerDensity / (se * Math.sqrt(2 * Math.PI)),
         };
     };
-    const initial = at(1);
-    for (const n of [5, 10, 20, 50, 100, 1000]) {
+    const initial = at(10);
+    expect(initial.domain).toEqual([1.609344, 3 * 1.609344]);
+    for (const small of [at(1), at(5)]) {
+        expect(small.domain[0]).toBeLessThan(initial.domain[0]);
+        expect(small.domain[1]).toBeGreaterThan(initial.domain[1]);
+    }
+    for (const n of [20, 50, 100, 1000]) {
         const current = at(n);
         expect(current.domain).toEqual(initial.domain);
         expect(current.mean).toBe(initial.mean);
-        expect(current.width).toBeCloseTo(initial.width / Math.sqrt(n));
-        expect(current.peak).toBeCloseTo(initial.peak * Math.sqrt(n));
+        expect(current.width).toBeCloseTo(initial.width / Math.sqrt(n / 10));
+        expect(current.peak).toBeCloseTo(initial.peak * Math.sqrt(n / 10));
     }
 });
