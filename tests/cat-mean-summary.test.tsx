@@ -94,12 +94,22 @@ test('the population starts open and can collapse below the summary from page th
         expect(html).toMatch(/<details[^>]* open/);
         expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.indexOf('</figure>'));
         expect(html.indexOf('<details')).toBeGreaterThan(html.indexOf('Average of sample means'));
-        expect(html.slice(html.indexOf('<details'), html.indexOf('</details>'))).toContain('Population shape presets');
+        expect(html.slice(html.indexOf('<details'), html.indexOf('</details>'))).toContain('Restore population');
     }
     for (const step of [0, 1]) {
         const page = renderDraws(1, step);
         expect(page).toContain('Daily distance outdoors');
         expect(page).not.toContain('<details');
+    }
+});
+
+test('shape presets first appear at the normal approximation', () => {
+    for (const step of [0, 1, 2, 3, 4, 5, 6]) {
+        const html = renderDraws(1, step);
+        for (const label of ['Flat', 'Two humps', 'One spike', 'LOL']) {
+            expect(html.includes('>' + label + '</button>')).toBe(step >= 4);
+        }
+        if (step !== 1) expect(html).toContain('Restore population');
     }
 });
 

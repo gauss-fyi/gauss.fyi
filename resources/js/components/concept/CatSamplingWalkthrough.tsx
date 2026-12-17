@@ -69,7 +69,7 @@ export function CatSamplingWalkthrough(props: Props) {
     const precision = (
         <CatPrecision state={state} update={update} seed={props.seed}>
             <PopulationDetails>
-                <PopulationEditor weights={state.weights} onChange={changePopulation} />
+                <PopulationEditor weights={state.weights} onChange={changePopulation} showPresets />
             </PopulationDetails>
         </CatPrecision>
     );
@@ -346,14 +346,20 @@ interface PopulationProps {
     weights: number[];
     onChange: (weights: number[]) => void;
     intro?: boolean;
+    showPresets?: boolean;
     original?: number[];
     sample?: { values: ArrayLike<number>; average?: number };
 }
 
-function PopulationEditor({ weights, onChange, intro, sample, original = CAT_WEIGHTS }: PopulationProps) {
+function PopulationEditor({ weights, onChange, intro, showPresets, sample, original = CAT_WEIGHTS }: PopulationProps) {
     const distance = measurement(useUnits(), 'km');
     const { moments, zero } = catPopulation(weights);
     const matches = (shape: number[]) => shape.every((height, i) => height === weights[i]);
+    const restore = (
+        <button className="btn btn-sm" type="button" disabled={matches(original)} onClick={() => onChange(original)}>
+            Restore population
+        </button>
+    );
     return (
         <div className="flex min-w-0 flex-col gap-3 text-ink">
             <div>
@@ -365,31 +371,29 @@ function PopulationEditor({ weights, onChange, intro, sample, original = CAT_WEI
                         {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
                     </span>
                 </div>
-                <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
-                    Drag across the graph to reshape the population.
-                </LessonText>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
+                        Drag across the graph to reshape the population.
+                    </LessonText>
+                    {!showPresets && restore}
+                </div>
             </div>
-            <div role="group" aria-label="Population shape presets" className="flex flex-wrap items-center gap-1.5">
-                {presets.map(({ label, weights: shape }) => (
-                    <button
-                        className="rounded-full border-2 border-rule bg-card px-3 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
-                        type="button"
-                        key={label}
-                        aria-pressed={matches(shape)}
-                        onClick={() => onChange(shape)}
-                    >
-                        {label}
-                    </button>
-                ))}
-                <button
-                    className="btn btn-sm"
-                    type="button"
-                    disabled={matches(original)}
-                    onClick={() => onChange(original)}
-                >
-                    Restore population
-                </button>
-            </div>
+            {showPresets && (
+                <div role="group" aria-label="Population shape presets" className="flex flex-wrap items-center gap-1.5">
+                    {presets.map(({ label, weights: shape }) => (
+                        <button
+                            className="rounded-full border-2 border-rule bg-card px-3 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
+                            type="button"
+                            key={label}
+                            aria-pressed={matches(shape)}
+                            onClick={() => onChange(shape)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                    {restore}
+                </div>
+            )}
             <PopulationChart
                 population={{ ...axis, format: distance.number }}
                 discrete
@@ -777,6 +781,7 @@ function Experiment({
             <PopulationDetails>
                 <PopulationEditor
                     weights={weights}
+                    showPresets={comparison}
                     original={includeIndoor ? mixed : CAT_WEIGHTS}
                     onChange={
                         includeIndoor
