@@ -24,7 +24,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
-function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', n = 1, includeIndoor = false) {
+function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', n?: number, includeIndoor = false) {
     const noop = () => {};
     const playback = {
         playing: false,
@@ -132,6 +132,11 @@ test('the distribution waits for a draw and only the next page overlays the norm
         expect(page).not.toContain('>500</button>');
         expect(page).toContain('>1K</button>');
     }
+});
+
+test('the normal approximation starts at 20 cats and respects a shared sample size of one', () => {
+    expect(renderDraws(0, 4)).toContain('10,000 samples of 20');
+    expect(renderDraws(0, 4, 'mean', 1)).toContain('10,000 samples of 1');
 });
 
 test('the indoor cat toggle is limited to the normal approximation step', () => {

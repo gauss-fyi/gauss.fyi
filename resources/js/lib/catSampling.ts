@@ -71,7 +71,7 @@ export function parseCatState(raw: unknown) {
         distributionSize: integer(data.distributionSize, 2, MAX_CATS, FIVE),
         distributionStatistic: DISTRIBUTION_STATS.find(({ key }) => key === data.distributionStatistic)?.key ?? 'mean',
         distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
-        n: integer(data.n, 1, MAX_CATS, 1),
+        n: integer(data.n, 1, MAX_CATS, 20),
         precisionSize: integer(data.precisionSize, 1, MAX_CATS / 4, FIVE),
         uncertaintySize: integer(data.uncertaintySize, 1, MAX_CATS, FIVE),
         seHundredths: integer(data.seHundredths, 0, 300, 100),
