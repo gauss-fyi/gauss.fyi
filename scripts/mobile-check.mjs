@@ -158,8 +158,13 @@ async function checkPage(page, path, failures) {
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
         if (path === '/concepts/correlation' && id === 'two-numbers') {
+            const generate = page.getByRole('button', { name: 'Generate data', exact: true });
+            const readings = page.locator('output');
+            const before = await readings.allTextContents();
+            await generate.tap();
+            assert.notDeepEqual(await readings.allTextContents(), before);
             await page.getByRole('button', { name: 'Curved', exact: true }).tap();
-            await page.getByText('Spearman’s rₛ = 1.000', { exact: true }).waitFor();
+            await page.getByText('Spearman’s ρ = 1.000', { exact: true }).waitFor();
             await page.getByRole('button', { name: 'Ties', exact: true }).tap();
             await page.getByText('Show the ranks and their covariance', { exact: true }).tap();
             await page.getByRole('cell', { name: '2.5', exact: true }).first().waitFor();

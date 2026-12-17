@@ -153,6 +153,13 @@ export function CorrelationWalkthrough({ state, update }: Props) {
     const rankPlot = (
         <div className="@container flex min-w-0 flex-col gap-3">
             <div className="flex flex-wrap justify-center gap-2">
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => update(directionDraw(Math.random() < 0.5 ? -1 : 1))}
+                >
+                    Generate data
+                </button>
                 {rankExamples.map((example) => (
                     <button
                         type="button"
@@ -185,7 +192,7 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                 </div>
                 <div className="min-w-0">
                     <output className="block text-center font-mono text-base font-bold text-ink">
-                        Spearman’s rₛ = {rs?.toFixed(3) ?? 'undefined'}
+                        Spearman’s ρ = {rs?.toFixed(3) ?? 'undefined'}
                     </output>
                     <PairPlot
                         xAxis={{ ...weight, unit: 'rank', domain: [0.5, 9.5] }}
@@ -265,7 +272,7 @@ function Calculation({ pairs, unit }: { pairs: Pair[]; unit?: string }) {
                 <output>Undefined · A standard deviation is zero.</output>
             ) : (
                 <Tex display className="overflow-x-auto">
-                    {String.raw`${unit ? 'r' : 'r_s'}\approx\frac{${fixed(covariance)}}{${fixed(sdx)}\times ${fixed(sdy)}}\approx ${fixed(r)}`}
+                    {String.raw`${unit ? 'r' : '\\rho'}\approx\frac{${fixed(covariance)}}{${fixed(sdx)}\times ${fixed(sdy)}}\approx ${fixed(r)}`}
                 </Tex>
             )}
             <details className="text-sm">

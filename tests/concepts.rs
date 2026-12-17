@@ -494,6 +494,15 @@ async fn correlation_has_four_editable_steps(app: Application) -> laravel::Resul
         assert_eq!(step.body.contains("{{calculation}}"), key == "step-2");
         assert_eq!(step.body.contains("{{rankCalculation}}"), key == "step-2");
     }
+    let numbers = app::cms::editable_step("correlation", "pearson", "step-2").await?;
+    assert_eq!(
+        app::cms::extract_slots(&numbers.body),
+        ["plot", "calculation", "rankCalculation"]
+    );
+    let (_, sections) = numbers.body.split_once("{{plot}}").unwrap();
+    let (pearson, spearman) = sections.split_once(r"### Spearman’s $\rho$").unwrap();
+    assert!(pearson.contains("### Pearson’s $r$") && pearson.contains("{{calculation}}"));
+    assert!(spearman.contains(r"$$\rho=") && spearman.contains("{{rankCalculation}}"));
     let categories = app::cms::editable_step("correlation", "pearson", "step-4").await?;
     assert_eq!(
         app::cms::extract_slots(&categories.body),
