@@ -27,8 +27,8 @@ test('sample mean annotations account for negative axis space, median midpoints 
     expect(meanLocations(new Uint32Array(3), 0, 0.25)).toBeUndefined();
 });
 
-test('early sampling steps start at ten cats and keep shared sizes', () => {
-    expect(parseCatState(null)).toMatchObject({ sampleSize: 10, manySize: 10, distributionSize: 10, n: 20 });
+test('early sampling steps start at twenty cats and keep shared sizes', () => {
+    expect(parseCatState(null)).toMatchObject({ sampleSize: 20, manySize: 20, distributionSize: 20, n: 20 });
     const saved = { sampleSize: 5, manySize: 25, distributionSize: 50 };
     expect(parseCatState(saved)).toMatchObject(saved);
 });
@@ -147,7 +147,7 @@ test('the one-sample step can be shared without changing the destination of old 
     expect(parseCatState(state)).toEqual(state);
     expect(parseCatState({ step: 1, count: 10 }).step).toBe(2);
     expect(parseCatState({ step: 2, count: 1 }).step).toBe(3);
-    expect(parseCatState({ sampleSize: 1 }).sampleSize).toBe(10);
+    expect(parseCatState({ sampleSize: 1 }).sampleSize).toBe(20);
 });
 
 test('a draw reports signed sampling errors relative to the population drawn on page one', () => {
@@ -172,14 +172,14 @@ test('changing sample size keeps earlier draws and a new draw goes first even wh
     expect(draws[1]).toEqual(first);
     expect(parseCatState({ ...state, ...next }).drawSizes).toEqual([25, 5]);
     expect(parseCatState({ sampleSeed: -1, drawSizes: [25, 5] }).drawSizes).toEqual([]);
-    expect(parseCatState({ sampleSeed: 42, drawSizes: [1, 20000000] }).drawSizes).toEqual([10]);
+    expect(parseCatState({ sampleSeed: 42, drawSizes: [1, 20000000] }).drawSizes).toEqual([20]);
 });
 
 test('a ten million draw share keeps its size and replays across the random generator period', () => {
     const state = parseCatState({ manySize: 1000, sampleSize: 1000, n: 1000, count: 10_000_000 });
     expect(state).toMatchObject({ manySize: 1000, sampleSize: 1000, n: 1000, count: 10_000_000 });
     expect(DRAWS).toBe(10_000_000);
-    expect(parseCatState({ manySize: 1 }).manySize).toBe(10);
+    expect(parseCatState({ manySize: 1 }).manySize).toBe(20);
     const start = Math.floor(2 ** 32 / 1000);
     const run = catStatistics(CAT_WEIGHTS, 42, 1000, 'mean', start, 3);
     expect(run.slice(1)).toEqual(catStatistics(CAT_WEIGHTS, 42, 1000, 'mean', start + 1, 2));

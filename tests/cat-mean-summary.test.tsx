@@ -82,8 +82,8 @@ test('manual additions run from one sample to ten thousand', () => {
 test('many samples keeps the count above the histogram and the summary below it', () => {
     const html = renderDraws(111);
     expect(html).not.toMatch(/<h3[^>]*>Sampling distribution/);
-    expect(html).toContain('111 samples of 10');
-    expect(html.indexOf('111 samples of 10')).toBeLessThan(html.indexOf('<canvas'));
+    expect(html).toContain('111 samples of 20');
+    expect(html.indexOf('111 samples of 20')).toBeLessThan(html.indexOf('<canvas'));
     expect(html.indexOf('</figure>')).toBeGreaterThan(html.indexOf('<canvas'));
     expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.indexOf('</figure>'));
 });
@@ -116,7 +116,7 @@ test('shape presets first appear at the normal approximation', () => {
 test('the distribution waits for a draw and only the next page overlays the normal curve', () => {
     const distribution = renderDraws(111, 3);
     expect(distribution).toContain('Draw samples');
-    expect(distribution).toContain('0 samples of 10');
+    expect(distribution).toContain('0 samples of 20');
     expect(distribution).not.toContain('Add 1 sample');
     expect(distribution).not.toContain('>Variance</button>');
     expect(distribution).not.toContain('>normal curve<');

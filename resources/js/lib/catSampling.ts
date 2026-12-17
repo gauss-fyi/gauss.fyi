@@ -33,7 +33,7 @@ export function withIndoorCats(outdoor: number[]) {
 export const DRAWS = 10_000_000;
 export const MAX_CATS = 1000;
 export const COMPARISON_DRAWS = 10_000;
-const DEFAULT_SAMPLE_SIZE = 10;
+const DEFAULT_SAMPLE_SIZE = 20;
 export const STATISTICS = [
     { key: 'mean', label: 'Mean' },
     { key: 'median', label: 'Median' },
@@ -83,7 +83,7 @@ export function parseCatState(raw: unknown) {
         distributionSize: integer(data.distributionSize, 2, MAX_CATS, DEFAULT_SAMPLE_SIZE),
         distributionStatistic: DISTRIBUTION_STATS.find(({ key }) => key === data.distributionStatistic)?.key ?? 'mean',
         distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
-        n: integer(data.n, 1, MAX_CATS, 20),
+        n: integer(data.n, 1, MAX_CATS, DEFAULT_SAMPLE_SIZE),
         precisionSize: integer(data.precisionSize, 1, MAX_CATS / 4, 5),
         uncertaintySize: integer(data.uncertaintySize, 1, MAX_CATS, 5),
         seHundredths: integer(data.seHundredths, 0, 300, 100),
