@@ -33,7 +33,7 @@ export function withIndoorCats(outdoor: number[]) {
 export const DRAWS = 10_000_000;
 export const MAX_CATS = 1000;
 export const COMPARISON_DRAWS = 10_000;
-export const FIVE = 5;
+const DEFAULT_SAMPLE_SIZE = 10;
 export const STATISTICS = [
     { key: 'mean', label: 'Mean' },
     { key: 'median', label: 'Median' },
@@ -59,7 +59,7 @@ export function parseCatState(raw: unknown) {
         // Old shares ended at 6 km. Preserve those distances and add empty bins.
         return CAT_WEIGHTS.map((_, i): number => value[i] ?? 0);
     };
-    const sampleSize = integer(data.sampleSize, 2, MAX_CATS, FIVE);
+    const sampleSize = integer(data.sampleSize, 2, MAX_CATS, DEFAULT_SAMPLE_SIZE);
     const sampleSeed = integer(data.sampleSeed, 0, 0xffff_ffff, -1);
     const sizes = data.drawSizes;
     const drawSizes: number[] =
@@ -79,13 +79,13 @@ export function parseCatState(raw: unknown) {
         sampleSize,
         sampleSeed,
         drawSizes,
-        manySize: integer(data.manySize, 2, MAX_CATS, FIVE),
-        distributionSize: integer(data.distributionSize, 2, MAX_CATS, FIVE),
+        manySize: integer(data.manySize, 2, MAX_CATS, DEFAULT_SAMPLE_SIZE),
+        distributionSize: integer(data.distributionSize, 2, MAX_CATS, DEFAULT_SAMPLE_SIZE),
         distributionStatistic: DISTRIBUTION_STATS.find(({ key }) => key === data.distributionStatistic)?.key ?? 'mean',
         distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
         n: integer(data.n, 1, MAX_CATS, 20),
-        precisionSize: integer(data.precisionSize, 1, MAX_CATS / 4, FIVE),
-        uncertaintySize: integer(data.uncertaintySize, 1, MAX_CATS, FIVE),
+        precisionSize: integer(data.precisionSize, 1, MAX_CATS / 4, 5),
+        uncertaintySize: integer(data.uncertaintySize, 1, MAX_CATS, 5),
         seHundredths: integer(data.seHundredths, 0, 300, 100),
         precisionSeed: integer(data.precisionSeed, 0, 0xffff_ffff, -1),
         count: integer(data.count, 0, DRAWS, 1),

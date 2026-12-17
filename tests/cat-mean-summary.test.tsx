@@ -38,7 +38,7 @@ function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', 
     };
     return renderToStaticMarkup(
         <CatSamplingWalkthrough
-            state={parseCatState({ step, statistic, n, includeIndoor })}
+            state={parseCatState({ step, statistic, manySize: n, n, includeIndoor })}
             seed={20260101}
             playback={playback}
             update={noop}
@@ -51,10 +51,10 @@ test('the running average, signed error and SD use only the sample means shown',
     const empty = renderDraws(0);
     expect(empty).not.toContain('Avg =');
     expect(empty.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(3);
-    const first = renderDraws(1);
+    const first = renderDraws(1, 2, 'mean', 5);
     expect(first).toContain('Avg = 2.1748');
     expect(first.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(1);
-    const second = renderDraws(2);
+    const second = renderDraws(2, 2, 'mean', 5);
     expect(second).toContain('SD of sample means');
     expect(second).toContain('Avg = 2.5321');
     expect(second).not.toContain('standard error');
@@ -82,8 +82,8 @@ test('manual additions run from one sample to ten thousand', () => {
 test('many samples keeps the count above the histogram and the summary below it', () => {
     const html = renderDraws(111);
     expect(html).not.toMatch(/<h3[^>]*>Sampling distribution/);
-    expect(html).toContain('111 samples of 5');
-    expect(html.indexOf('111 samples of 5')).toBeLessThan(html.indexOf('<canvas'));
+    expect(html).toContain('111 samples of 10');
+    expect(html.indexOf('111 samples of 10')).toBeLessThan(html.indexOf('<canvas'));
     expect(html.indexOf('</figure>')).toBeGreaterThan(html.indexOf('<canvas'));
     expect(html.indexOf('Average of sample means')).toBeGreaterThan(html.indexOf('</figure>'));
 });
@@ -116,7 +116,7 @@ test('shape presets first appear at the normal approximation', () => {
 test('the distribution waits for a draw and only the next page overlays the normal curve', () => {
     const distribution = renderDraws(111, 3);
     expect(distribution).toContain('Draw samples');
-    expect(distribution).toContain('0 samples of 5');
+    expect(distribution).toContain('0 samples of 10');
     expect(distribution).not.toContain('Add 1 sample');
     expect(distribution).not.toContain('>Variance</button>');
     expect(distribution).not.toContain('>normal curve<');
@@ -150,7 +150,7 @@ test('the indoor cat toggle is limited to the normal approximation step', () => 
 });
 
 test('maximum compares only the maxima of draws already shown with the population maximum', () => {
-    const first = renderDraws(1, 2, 'maximum');
+    const first = renderDraws(1, 2, 'maximum', 5);
     expect(first).toContain('Population maximum = 5.903');
     expect(first).toContain('Max of sample maxima = 3.4175');
     expect(first).toContain('Maximum of sample maxima');
@@ -165,16 +165,16 @@ test('large samples still show several distinct distances under the normal appro
 });
 
 test('the median plot and summary compare the median of all sample medians with the population', () => {
-    expect(renderDraws(0, 2, 'median')).not.toContain('Median of sample medians =');
+    expect(renderDraws(0, 2, 'median', 5)).not.toContain('Median of sample medians =');
     // The first three medians are 3.75, 4.75 and 5.25 km. Their median is 4.75 km.
-    const html = renderDraws(3, 2, 'median');
+    const html = renderDraws(3, 2, 'median', 5);
     expect(html).toContain('Population median = 1.8641');
     expect(html).toContain('Median of sample medians = 2.9515');
     expect(html).toContain('>2.9515 mi</dd>');
     expect(html).toContain('>+1.0874 mi</dd>');
     expect(html).not.toContain('Average of sample medians');
-    expect(renderDraws(100, 2, 'median')).toContain('Median of sample medians = 2.0195</text>');
-    expect(renderDraws(10_000, 2, 'median')).toContain('Median of sample medians = 1.8641</text>');
+    expect(renderDraws(100, 2, 'median', 5)).toContain('Median of sample medians = 2.0195</text>');
+    expect(renderDraws(10_000, 2, 'median', 5)).toContain('Median of sample medians = 1.8641</text>');
     expect(html).not.toContain('Avg =');
     expect(html.slice(0, html.indexOf('</figure>')).lastIndexOf('<circle')).toBeGreaterThan(
         html.indexOf('Population median = 1.8641'),

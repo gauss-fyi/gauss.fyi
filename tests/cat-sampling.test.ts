@@ -4,7 +4,6 @@ import {
     CAT_WEIGHTS,
     withIndoorCats,
     DRAWS,
-    FIVE,
     RunningCatMedian,
     catDrawHistory,
     catPopulation,
@@ -28,6 +27,12 @@ test('sample mean annotations account for negative axis space, median midpoints 
     expect(meanLocations(new Uint32Array(3), 0, 0.25)).toBeUndefined();
 });
 
+test('early sampling steps start at ten cats and keep shared sizes', () => {
+    expect(parseCatState(null)).toMatchObject({ sampleSize: 10, manySize: 10, distributionSize: 10, n: 20 });
+    const saved = { sampleSize: 5, manySize: 25, distributionSize: 50 };
+    expect(parseCatState(saved)).toMatchObject(saved);
+});
+
 test('running cat median tracks the displayed draws across increments, resets and new runs', () => {
     const running = new RunningCatMedian();
     const values = new Float64Array([0, 0.125, 1, 0, 0]);
@@ -40,10 +45,10 @@ test('running cat median tracks the displayed draws across increments, resets an
 });
 
 test('the outdoor population has a moderate right tail and extending the run keeps the initial cats', () => {
-    const first = sampleCats(CAT_WEIGHTS, 20260101, FIVE, 1);
-    const run = sampleCats(CAT_WEIGHTS, 20260101, FIVE, 10_000);
+    const first = sampleCats(CAT_WEIGHTS, 20260101, 5, 1);
+    const run = sampleCats(CAT_WEIGHTS, 20260101, 5, 10_000);
     expect([...first.values]).toEqual([4.75, 5.5, 2, 1.5, 3.75]);
-    expect(run.values.slice(0, FIVE)).toEqual(first.values);
+    expect(run.values.slice(0, 5)).toEqual(first.values);
     expect(run.means[0]).toBe(3.5);
     const { moments, zero, maximum } = catPopulation(CAT_WEIGHTS);
     expect(zero).toBe(0);
@@ -142,7 +147,7 @@ test('the one-sample step can be shared without changing the destination of old 
     expect(parseCatState(state)).toEqual(state);
     expect(parseCatState({ step: 1, count: 10 }).step).toBe(2);
     expect(parseCatState({ step: 2, count: 1 }).step).toBe(3);
-    expect(parseCatState({ sampleSize: 1 }).sampleSize).toBe(5);
+    expect(parseCatState({ sampleSize: 1 }).sampleSize).toBe(10);
 });
 
 test('a draw reports signed sampling errors relative to the population drawn on page one', () => {
@@ -167,14 +172,14 @@ test('changing sample size keeps earlier draws and a new draw goes first even wh
     expect(draws[1]).toEqual(first);
     expect(parseCatState({ ...state, ...next }).drawSizes).toEqual([25, 5]);
     expect(parseCatState({ sampleSeed: -1, drawSizes: [25, 5] }).drawSizes).toEqual([]);
-    expect(parseCatState({ sampleSeed: 42, drawSizes: [1, 20000000] }).drawSizes).toEqual([5]);
+    expect(parseCatState({ sampleSeed: 42, drawSizes: [1, 20000000] }).drawSizes).toEqual([10]);
 });
 
 test('a ten million draw share keeps its size and replays across the random generator period', () => {
     const state = parseCatState({ manySize: 1000, sampleSize: 1000, n: 1000, count: 10_000_000 });
     expect(state).toMatchObject({ manySize: 1000, sampleSize: 1000, n: 1000, count: 10_000_000 });
     expect(DRAWS).toBe(10_000_000);
-    expect(parseCatState({ manySize: 1 }).manySize).toBe(5);
+    expect(parseCatState({ manySize: 1 }).manySize).toBe(10);
     const start = Math.floor(2 ** 32 / 1000);
     const run = catStatistics(CAT_WEIGHTS, 42, 1000, 'mean', start, 3);
     expect(run.slice(1)).toEqual(catStatistics(CAT_WEIGHTS, 42, 1000, 'mean', start + 1, 2));
