@@ -27,7 +27,8 @@ async fn normal_distribution_has_one_editable_interactive_curve(app: Application
         .assert_ok()
         .assert_inertia()
         .component("Concepts/NormalDistribution")
-        .equals("concept.title", "What is a normal distribution?")
+        .equals("concept.title", "What is the normal distribution?")
+        .equals("content.bell-curve.title", "What is the normal distribution?")
         .equals("content.bell-curve.blocks.step-1.title", "The bell curve");
     let step = app::cms::editable_step("normal-distribution", "bell-curve", "step-1").await?;
     assert_eq!(step.body.matches("{{curve}}").count(), 1);

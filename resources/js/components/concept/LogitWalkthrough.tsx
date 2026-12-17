@@ -403,7 +403,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                         Drag the point on either chart below to move <Tex>x</Tex>. The table lists the three scales at{' '}
                         <Tex>x</Tex> and at <Tex>x + 1</Tex>. A related topic is the{' '}
                         <Link
-                            href="/concepts/odds-ratio-collapsibility"
+                            href="/concepts/odds-ratio-collapsibility/trial"
                             className="text-series-1 underline underline-offset-2"
                         >
                             collapsibility of odds ratios
@@ -555,7 +555,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props)
                         from the second chart. The estimates differ from the true values because the sample is random.
                         Each standard error estimates how much its estimate varies{' '}
                         <Link
-                            href="/concepts/sampling-distributions/averages#sample-size"
+                            href="/concepts/sampling-distribution/sample-means#many-samples"
                             className="text-series-1 underline underline-offset-2"
                         >
                             from sample to sample

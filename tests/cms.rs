@@ -532,6 +532,15 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
                 .has_count("blocks", page.block_count);
         }
     }
+    let mut destinations = std::collections::HashSet::new();
+    for concept in app::features::visible_concepts().await? {
+        if concept.simulations.len() > 1 {
+            destinations.insert(concept.slug.clone());
+        }
+        for simulation in concept.simulations.iter() {
+            destinations.insert(format!("{}/{simulation}", concept.slug));
+        }
+    }
     for (concept_slug, page_slug, expected_count) in expected {
         let editable = app::cms::load_editable_page(concept_slug, page_slug)
             .await?
@@ -547,6 +556,14 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         );
 
         for block in &editable.blocks {
+            for link in block.body.split("](/concepts/").skip(1) {
+                let target = link.split([')', '#', '?']).next().unwrap();
+                assert!(
+                    destinations.contains(target),
+                    "{concept_slug}/{page_slug}/{} links to unlisted page {target}",
+                    block.block_key
+                );
+            }
             assert!(
                 app::cms::validate_block_slots(&block.block_key, &block.title, &block.body, &block.slots).is_ok(),
                 "slot mismatch on {concept_slug}/{page_slug}/{}",

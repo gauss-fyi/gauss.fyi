@@ -15,6 +15,7 @@ export interface Step {
     label: string;
     // Keep a published step URL stable when its sidebar label changes.
     anchor?: string;
+    previousAnchor?: string;
     level?: Concept['level'];
     title: ReactNode;
     body?: ReactNode;
@@ -89,7 +90,10 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
     const heading = useRef<HTMLHeadingElement>(null);
     const shown = useRef(index);
 
-    const stepAt = (hash: string) => steps.findIndex((s) => `#${anchorOf(s)}` === hash);
+    const stepAt = (hash: string) => {
+        const slug = hash.slice(1);
+        return steps.findIndex((s) => anchorOf(s) === slug || s.previousAnchor === slug);
+    };
 
     const scrollToStep = () => {
         requestAnimationFrame(() => {
@@ -106,7 +110,10 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
     useEffect(() => {
         const open = () => {
             const named = stepAt(window.location.hash);
-            if (named >= 0 && named !== shown.current) onChange(named);
+            if (named < 0) return;
+            const canonical = `#${anchorOf(steps[named])}`;
+            if (window.location.hash !== canonical) window.history.replaceState(window.history.state, '', canonical);
+            if (named !== shown.current) onChange(named);
         };
         open();
         window.addEventListener('hashchange', open);

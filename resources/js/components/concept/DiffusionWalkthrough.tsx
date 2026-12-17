@@ -153,7 +153,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         {
             label: 'Normally distributed positions',
             anchor: 'watch-particles-spread',
-            title: 'Why do particle positions follow a normal distribution?',
+            title: 'Why do particle positions follow the normal distribution?',
             slots: {
                 particleCount: state.n.toLocaleString(),
             },

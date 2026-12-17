@@ -404,7 +404,7 @@ export function NormalCurveWalkthrough(props: Props) {
     const steps: Step[] = [
         {
             label: 'The normal curve',
-            title: 'What determines the shape of a normal curve?',
+            title: 'What is the normal curve?',
             figure: null,
             slots: { curve: live ? <Explore {...live} mode="curve" /> : loading },
         },

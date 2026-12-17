@@ -467,7 +467,7 @@ export function InteractionWalkthrough({ state, update, model, seed }: Props) {
                         same precision as the main effect therefore requires four times the sample size{' '}
                         <Cite id="gelman2020" />. The factor is four because the SD of an estimate{' '}
                         <Link
-                            href="/concepts/sampling-distributions/averages#square-root-rule"
+                            href="/concepts/sampling-distribution/sample-means#standard-error"
                             className="text-series-1 underline underline-offset-2"
                         >
                             decreases with the square root of the sample size

@@ -831,7 +831,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         larger sample also reduces the standard error. It shrinks in proportion to{' '}
                         <Tex>{String.raw`1/\sqrt{n}`}</Tex> in the same way as the{' '}
                         <Link
-                            href="/concepts/sampling-distributions/averages#sample-size"
+                            href="/concepts/sampling-distribution/sample-means#standard-error"
                             className="text-series-1 underline underline-offset-2"
                         >
                             standard error of a mean

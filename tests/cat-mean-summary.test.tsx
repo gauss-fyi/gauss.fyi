@@ -12,7 +12,11 @@ vi.mock('@inertiajs/react', () => ({
             topics: [
                 { slug: 'degrees-of-freedom', title: 'Why divide by n − 1?', simulations: [{ slug: 'free-values' }] },
                 { slug: 'sampling-distribution', title: 'Current question', simulations: [{ slug: 'sample-means' }] },
-                { slug: 'normal-curve', title: 'How do we draw a normal curve?', simulations: [{ slug: 'formula' }] },
+                {
+                    slug: 'normal-curve',
+                    title: 'What is the formula for the normal curve?',
+                    simulations: [{ slug: 'formula' }],
+                },
                 { slug: 'p-values', title: 'An outline', simulations: [{ slug: 'null-hypothesis' }] },
             ],
             content: {
@@ -256,6 +260,6 @@ test('only the last step links to available follow-ups in the chosen order', () 
         'href="/concepts/normal-curve/formula"',
         'href="/concepts/degrees-of-freedom/free-values"',
     ]);
-    expect(nav).toContain('How do we draw a normal curve?');
+    expect(nav).toContain('What is the formula for the normal curve?');
     expect(nav).toContain('Why divide by n − 1?');
 });

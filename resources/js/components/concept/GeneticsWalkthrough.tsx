@@ -174,7 +174,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         {
             label: 'Normally distributed heights',
             anchor: 'watch-heights-accumulate',
-            title: 'Why do heights follow a normal distribution?',
+            title: 'Why do heights follow the normal distribution?',
             slots: {
                 populationCount: state.n.toLocaleString(),
             },

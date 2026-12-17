@@ -222,6 +222,19 @@ async function checkPage(page, path, failures) {
             return top >= document.querySelector('header').getBoundingClientRect().bottom && top < innerHeight;
         });
     }
+    if (path === '/concepts/sampling-distribution/sample-means') {
+        for (const [link, anchor] of [
+            ['step-1', 'identify-population'],
+            ['step-2', 'drawing-a-sample'],
+            ['step-3', 'sampling-distribution'],
+            ['many-samples', 'many-samples'],
+            ['standard-error', 'standard-error'],
+        ]) {
+            await page.goto(new URL(path + '#' + link, base).href);
+            await page.locator('h2#' + anchor).waitFor();
+            assert.equal(new URL(page.url()).hash, '#' + anchor);
+        }
+    }
     return seen.size;
 }
 

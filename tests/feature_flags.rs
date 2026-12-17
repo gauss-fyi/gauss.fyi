@@ -30,7 +30,9 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "degrees-of-freedom")
         .equals("concepts.3.slug", "sampling-distribution")
+        .equals("concepts.3.title", "What is the sampling distribution?")
         .equals("concepts.4.slug", "normal-curve")
+        .equals("concepts.4.title", "What is the formula for the normal curve?")
         .equals("concepts.5.slug", "normal-distributions-in-nature")
         .has_count("topics", 6)
         .equals("topics.3.slug", "sampling-distribution")
@@ -41,7 +43,12 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/CatSampling")
-        .equals("content.sample-means.blocks.step-2.label", "Drawing a sample");
+        .equals("content.sample-means.title", "What is the sampling distribution?")
+        .equals("content.sample-means.blocks.step-2.label", "Drawing a sample")
+        .equals(
+            "content.sample-means.blocks.step-3.title",
+            "What is the sampling distribution and how do we use it?",
+        );
 
     app.get("/concepts/degrees-of-freedom/free-values").await.assert_ok();
     app.get("/concepts/normal-curve/formula")
@@ -49,10 +56,7 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/NormalCurve")
-        .equals(
-            "content.formula.title",
-            "What is the normal curve and what is its formula?",
-        )
+        .equals("content.formula.title", "What is the formula for the normal curve?")
         .equals("content.formula.blocks.step-1.title", "What is the normal curve?");
 }
 

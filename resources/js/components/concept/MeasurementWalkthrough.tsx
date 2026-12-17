@@ -103,7 +103,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         {
             label: 'Normally distributed errors',
             anchor: 'watch-errors-accumulate',
-            title: 'Why do measurement errors follow a normal distribution?',
+            title: 'Why do measurement errors follow the normal distribution?',
             slots: {
                 sightingCount: state.n.toLocaleString(),
             },

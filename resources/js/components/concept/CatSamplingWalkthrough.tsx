@@ -90,7 +90,8 @@ export function CatSamplingWalkthrough(props: Props) {
     );
     const steps: Step[] = [
         {
-            anchor: 'step-1',
+            anchor: 'identify-population',
+            previousAnchor: 'step-1',
             label: 'Identify population',
             title: 'How far on average do a population of cats travel each day?',
             figure: null,
@@ -111,7 +112,8 @@ export function CatSamplingWalkthrough(props: Props) {
             },
         },
         {
-            anchor: 'step-2',
+            anchor: 'drawing-a-sample',
+            previousAnchor: 'step-2',
             label: 'Taking a sample',
             title: 'Taking a sample of cats',
             figure: null,
@@ -121,15 +123,16 @@ export function CatSamplingWalkthrough(props: Props) {
             anchor: 'many-samples',
             blockKey: 'step-many-samples',
             label: 'Many samples',
-            title: 'What is a sampling distribution?',
+            title: 'What happens when we draw many samples?',
             figure: null,
             slots: { samples: experiment },
         },
         {
-            anchor: 'step-3',
+            anchor: 'sampling-distribution',
+            previousAnchor: 'step-3',
             blockKey: 'step-3',
             label: 'Sampling distribution',
-            title: 'What is a sampling distribution and how do we use it?',
+            title: 'What is the sampling distribution and how do we use it?',
             figure: null,
             slots: { shape: experiment },
         },

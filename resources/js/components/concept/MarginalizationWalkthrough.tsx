@@ -542,7 +542,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     )}
                     <p>
                         The page on{' '}
-                        <Link href="/concepts/odds-ratio-collapsibility" className={link}>
+                        <Link href="/concepts/odds-ratio-collapsibility/trial" className={link}>
                             conditional and marginal odds ratios
                         </Link>{' '}
                         explains why the two differ.
