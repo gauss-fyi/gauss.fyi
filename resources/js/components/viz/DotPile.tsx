@@ -388,11 +388,7 @@ export function DotPile(
                                     {label}
                                 </text>
                                 <path
-                                    d={
-                                        half
-                                            ? `M${left},${markers.length ? y + 32 : y + 26}V${y + 20}H${right}v6`
-                                            : `M${left},${y + 20}H${right}`
-                                    }
+                                    d={half ? `M${left},${y + 26}v-6H${right}v6` : `M${left},${y + 20}H${right}`}
                                     fill="none"
                                     className={half ? 'stroke-gold' : 'stroke-ink'}
                                     strokeWidth={half ? 2 : 1.5}
