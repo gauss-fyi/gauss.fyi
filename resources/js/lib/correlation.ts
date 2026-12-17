@@ -125,6 +125,7 @@ export function pairsAtCorrelation({ pairs, target }: CorrelationState): Pair[] 
 export function serializeCorrelation({ step, pairs, curved, target, counts, reverse }: CorrelationState) {
     return {
         step,
+        version: 2,
         points: pairs.flatMap(({ x, y }) => [x, y]),
         curved,
         counts: counts ?? initialCounts,
@@ -134,12 +135,15 @@ export function serializeCorrelation({ step, pairs, curved, target, counts, reve
 }
 
 export function correlationState(saved: unknown): CorrelationState {
-    const { step, points, curved, target, counts, reverse } = (saved ?? {}) as Record<string, unknown>;
+    const { step, points, curved, target, counts, reverse, version } = (saved ?? {}) as Record<string, unknown>;
+    // Before the methods were split, step 2 was the zero-correlation example.
+    const selected = version !== 2 && step === 2 ? 1 : step;
     const clamp = (value: number, [lo, hi]: [number, number]) => Math.max(lo, Math.min(hi, value));
     const initial = patterns[0].pairs;
     const valid = Array.isArray(points) && points.length === 2 * initial.length && points.every(Number.isFinite);
     return {
-        step: step === 1 || step === 2 || step === 3 ? step : 0,
+        step:
+            typeof selected === 'number' && Number.isInteger(selected) && selected >= 0 && selected <= 5 ? selected : 0,
         counts:
             Array.isArray(counts) &&
             counts.length === 6 &&

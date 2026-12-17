@@ -477,7 +477,7 @@ async fn sample_spread_and_variance_bias_use_deviations(app: Application) -> lar
 }
 
 #[laravel::test]
-async fn correlation_has_four_editable_steps(app: Application) -> laravel::Result<()> {
+async fn correlation_has_one_editable_step_per_method(app: Application) -> laravel::Result<()> {
     app.get("/concepts/correlation")
         .await
         .assert_ok()
@@ -485,28 +485,24 @@ async fn correlation_has_four_editable_steps(app: Application) -> laravel::Resul
         .component("Concepts/Correlation")
         .equals("concept.title", "What is correlation?")
         .equals("content.pearson.blocks.step-1.label", "Direction and strength")
-        .equals("content.pearson.blocks.step-2.label", "Two numbers")
-        .equals("content.pearson.blocks.step-3.label", "Zero correlation")
-        .equals("content.pearson.blocks.step-4.label", "Two categories");
-    for key in ["step-1", "step-2", "step-3"] {
+        .equals("content.pearson.blocks.step-2.label", "Pearson’s r")
+        .equals("content.pearson.blocks.step-3.label", "Spearman’s rho")
+        .equals("content.pearson.blocks.step-4.label", "Phi")
+        .equals("content.pearson.blocks.step-5.label", "Cramér’s V")
+        .equals("content.pearson.blocks.step-6.label", "Other methods");
+    for (key, slots) in [
+        ("step-1", vec!["plot"]),
+        ("step-2", vec!["plot", "calculation", "zeroPlot"]),
+        ("step-3", vec!["plot", "rankCalculation"]),
+        ("step-4", vec!["counts"]),
+        ("step-5", vec!["split", "chiSquare"]),
+        ("step-6", vec![]),
+    ] {
         let step = app::cms::editable_step("correlation", "pearson", key).await?;
-        assert_eq!(step.body.matches("{{plot}}").count(), 1);
-        assert_eq!(step.body.contains("{{calculation}}"), key == "step-2");
-        assert_eq!(step.body.contains("{{rankCalculation}}"), key == "step-2");
+        assert_eq!(app::cms::extract_slots(&step.body), slots);
+        assert_eq!(step.slots.0, slots);
+        assert_eq!(step.body.contains(r"$$\rho="), key == "step-3");
+        assert_eq!(step.body.contains("en.wikipedia.org/wiki/"), key == "step-6");
     }
-    let numbers = app::cms::editable_step("correlation", "pearson", "step-2").await?;
-    assert_eq!(
-        app::cms::extract_slots(&numbers.body),
-        ["plot", "calculation", "rankCalculation"]
-    );
-    let (_, sections) = numbers.body.split_once("{{plot}}").unwrap();
-    let (pearson, spearman) = sections.split_once(r"### Spearman’s $\rho$").unwrap();
-    assert!(pearson.contains("### Pearson’s $r$") && pearson.contains("{{calculation}}"));
-    assert!(spearman.contains(r"$$\rho=") && spearman.contains("{{rankCalculation}}"));
-    let categories = app::cms::editable_step("correlation", "pearson", "step-4").await?;
-    assert_eq!(
-        app::cms::extract_slots(&categories.body),
-        ["counts", "split", "chiSquare"]
-    );
     Ok(())
 }

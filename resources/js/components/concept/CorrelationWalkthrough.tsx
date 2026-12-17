@@ -77,8 +77,8 @@ export function CorrelationWalkthrough({ state, update }: Props) {
     const units = useUnits();
     const xAxis = displayAxis(units, weight);
     const scale = measurement(units, weight.unit);
-    const compare = state.step === 2;
-    const source = compare ? (state.curved ? curved : scattered) : pairsAtCorrelation(state);
+    const showRanks = state.step === 2;
+    const source = pairsAtCorrelation(state);
     const pairs = source.map(({ x, y }) => ({ x: scale.value(x), y }));
     const { r } = correlationStats(pairs);
     const move = (index: number, point: Pair) => {
@@ -92,65 +92,77 @@ export function CorrelationWalkthrough({ state, update }: Props) {
     };
     const plot = (
         <div className="flex min-w-0 flex-col items-center gap-3">
-            {compare ? (
-                <Choices
-                    label="Pairings"
-                    options={[
-                        { key: 'curve', label: 'U-shape' },
-                        { key: 'scatter', label: 'Scattered' },
-                    ]}
-                    selected={state.curved ? 'curve' : 'scatter'}
-                    onSelect={(key) => update({ curved: key === 'curve' })}
-                />
-            ) : (
-                <div className="flex flex-wrap justify-center gap-2">
-                    {patterns.map((pattern) => (
-                        <button
-                            type="button"
-                            key={pattern.label}
-                            aria-pressed={
+            <div className="flex flex-wrap justify-center gap-2">
+                {patterns.map((pattern) => (
+                    <button
+                        type="button"
+                        key={pattern.label}
+                        aria-pressed={
+                            pattern.direction
+                                ? r !== null && Math.sign(r) === pattern.direction && Math.abs(r) < 1
+                                : pattern.pairs.every(({ x, y }, i) => source[i].x === x && source[i].y === y)
+                        }
+                        className="min-h-10 rounded-full border-2 border-rule px-4 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
+                        onClick={() =>
+                            update(
                                 pattern.direction
-                                    ? r !== null && Math.sign(r) === pattern.direction && Math.abs(r) < 1
-                                    : pattern.pairs.every(({ x, y }, i) => source[i].x === x && source[i].y === y)
-                            }
-                            className="min-h-10 rounded-full border-2 border-rule px-4 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
-                            onClick={() =>
-                                update(
-                                    pattern.direction
-                                        ? directionDraw(pattern.direction, state.target)
-                                        : { pairs: pattern.pairs, target: undefined },
-                                )
-                            }
-                        >
-                            {pattern.label}
-                        </button>
-                    ))}
-                </div>
-            )}
-            <Coefficient r={r} adjust={compare ? undefined : (target) => update({ target })} />
+                                    ? directionDraw(pattern.direction, state.target)
+                                    : { pairs: pattern.pairs, target: undefined },
+                            )
+                        }
+                    >
+                        {pattern.label}
+                    </button>
+                ))}
+            </div>
+            <Coefficient r={r} adjust={(target) => update({ target })} />
             <div className="w-full">
                 <PairPlot
                     xAxis={xAxis}
                     yAxis={sleep}
                     pairs={pairs}
                     fit={r !== null}
-                    onConnect={compare ? undefined : draw}
-                    description={`Weight (${xAxis.unit}) and daily sleep (hours) for nine cats${compare ? (state.curved ? ', U-shaped pattern' : ', scattered pattern') : ''}.`}
+                    onConnect={draw}
+                    description={`Weight (${xAxis.unit}) and daily sleep (hours) for nine cats.`}
                     dragAxes="xy"
-                    onMove={compare ? undefined : move}
+                    onMove={move}
                 />
             </div>
-            {!compare && (
-                <LessonText name="hint-correlation-drag" className="text-center text-sm text-ink-2">
-                    Click two points or drag across the plot to draw a line. Drag a cat or use the arrow keys to move
-                    it.
-                </LessonText>
-            )}
+
+            <LessonText name="hint-correlation-drag" className="text-center text-sm text-ink-2">
+                Click two points or drag across the plot to draw a line. Drag a cat or use the arrow keys to move it.
+            </LessonText>
+        </div>
+    );
+    const zeroPairs = (state.curved ? curved : scattered).map(({ x, y }) => ({ x: scale.value(x), y }));
+    const zeroPlot = (
+        <div className="flex min-w-0 flex-col gap-3">
+            <Choices
+                label="Pairings"
+                options={[
+                    { key: 'curve', label: 'U-shape' },
+                    { key: 'scatter', label: 'Scattered' },
+                ]}
+                selected={state.curved ? 'curve' : 'scatter'}
+                onSelect={(key) => update({ curved: key === 'curve' })}
+            />
+            <Coefficient r={correlationStats(zeroPairs).r} />
+            <PairPlot
+                xAxis={xAxis}
+                yAxis={sleep}
+                pairs={zeroPairs}
+                fit
+                description={
+                    state.curved
+                        ? 'U-shaped relationship with zero correlation'
+                        : 'Scattered points with zero correlation'
+                }
+            />
         </div>
     );
     const ranked = rankPairs(pairs);
     const rs = correlationStats(ranked).r;
-    const rankPlot = (
+    const dataPlot = (
         <div className="@container flex min-w-0 flex-col gap-3">
             <div className="flex flex-wrap justify-center gap-2">
                 <button
@@ -160,21 +172,24 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                 >
                     Generate data
                 </button>
-                {rankExamples.map((example) => (
-                    <button
-                        type="button"
-                        className="btn btn-sm"
-                        key={example.label}
-                        onClick={() => update({ pairs: example.pairs, target: undefined })}
-                    >
-                        {example.label}
-                    </button>
-                ))}
+                {showRanks &&
+                    rankExamples.map((example) => (
+                        <button
+                            type="button"
+                            className="btn btn-sm"
+                            key={example.label}
+                            onClick={() => update({ pairs: example.pairs, target: undefined })}
+                        >
+                            {example.label}
+                        </button>
+                    ))}
             </div>
-            <LessonText name="hint-drag-ranks" className="text-center text-sm text-ink-2">
-                Drag a point in the first plot to see how its ranks change.
-            </LessonText>
-            <div className="grid min-w-0 gap-3 @xl:grid-cols-2">
+            {showRanks && (
+                <LessonText name="hint-drag-ranks" className="text-center text-sm text-ink-2">
+                    Drag a point in the first plot to see how its ranks change.
+                </LessonText>
+            )}
+            <div className={showRanks ? 'grid min-w-0 gap-3 @xl:grid-cols-2' : 'min-w-0'}>
                 <div className="min-w-0">
                     <output className="block text-center font-mono text-base font-bold text-ink">
                         Pearson’s r = {r?.toFixed(3) ?? 'undefined'}
@@ -190,18 +205,20 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                         description="Weight and sleep time for nine cats"
                     />
                 </div>
-                <div className="min-w-0">
-                    <output className="block text-center font-mono text-base font-bold text-ink">
-                        Spearman’s ρ = {rs?.toFixed(3) ?? 'undefined'}
-                    </output>
-                    <PairPlot
-                        xAxis={{ ...weight, unit: 'rank', domain: [0.5, 9.5] }}
-                        yAxis={{ ...sleep, unit: 'rank', domain: [0.5, 9.5] }}
-                        pairs={ranked}
-                        fit={rs !== null}
-                        description="Weight rank and sleep rank for the same nine cats"
-                    />
-                </div>
+                {showRanks && (
+                    <div className="min-w-0">
+                        <output className="block text-center font-mono text-base font-bold text-ink">
+                            Spearman’s ρ = {rs?.toFixed(3) ?? 'undefined'}
+                        </output>
+                        <PairPlot
+                            xAxis={{ ...weight, unit: 'rank', domain: [0.5, 9.5] }}
+                            yAxis={{ ...sleep, unit: 'rank', domain: [0.5, 9.5] }}
+                            pairs={ranked}
+                            fit={rs !== null}
+                            description="Weight rank and sleep rank for the same nine cats"
+                        />
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -216,31 +233,45 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     slots: { plot },
                 },
                 {
-                    label: 'Two numbers',
-                    previousAnchor: 'from-covariance-to-r',
-                    title: 'Correlation between two numerical variables',
+                    label: 'Pearson’s r',
+                    anchor: 'pearsons-r',
+                    previousAnchor: ['from-covariance-to-r', 'two-numbers', 'zero-correlation'],
+                    title: 'Pearson’s r',
                     figure: null,
                     slots: {
+                        plot: dataPlot,
                         calculation: <Calculation pairs={pairs} unit={xAxis.unit} />,
-                        plot: rankPlot,
-                        rankCalculation: <Calculation pairs={ranked} />,
+                        zeroPlot,
                     },
                 },
                 {
-                    label: 'Zero correlation',
-                    title: 'Two variables can be related when r is zero',
+                    label: 'Spearman’s rho',
+                    anchor: 'spearmans-rho',
+                    title: 'Spearman’s ρ',
                     figure: null,
-                    slots: { plot },
+                    slots: { plot: dataPlot, rankCalculation: <Calculation pairs={ranked} /> },
                 },
                 {
-                    label: 'Two categories',
-                    title: 'Association between two categorical variables',
+                    label: 'Phi',
+                    previousAnchor: 'two-categories',
+                    title: 'Phi (φ)',
+                    figure: null,
+                    slots: { counts: <CatCounts counts={counts} reverse={reverse} update={update} /> },
+                },
+                {
+                    label: 'Cramér’s V',
+                    anchor: 'cramers-v',
+                    title: 'Cramér’s V',
                     figure: null,
                     slots: {
-                        counts: <CatCounts counts={counts} reverse={reverse} update={update} />,
                         split: <CatCounts counts={counts} reverse={reverse} update={update} split />,
                         chiSquare: <ExpectedCounts counts={counts} reverse={reverse} />,
                     },
+                },
+                {
+                    label: 'Other methods',
+                    title: 'Other measures of association',
+                    figure: null,
                 },
             ]}
             current={state.step}

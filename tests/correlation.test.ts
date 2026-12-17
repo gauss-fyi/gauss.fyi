@@ -50,6 +50,13 @@ test('constant values make r undefined even after unit conversion', () => {
     }
 });
 
+test('old zero-correlation shares open Pearson and new shares restore each method', () => {
+    expect(correlationState({ step: 2, curved: false })).toMatchObject({ step: 1, curved: false });
+    for (const step of [0, 1, 2, 3, 4, 5]) {
+        expect(correlationState(serializeCorrelation({ ...correlationState(null), step })).step).toBe(step);
+    }
+});
+
 test('sharing restores the step, moved points and zero-correlation choice', () => {
     const state = {
         step: 2,

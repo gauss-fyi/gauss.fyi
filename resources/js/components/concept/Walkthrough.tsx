@@ -15,7 +15,7 @@ export interface Step {
     label: string;
     // Keep a published step URL stable when its sidebar label changes.
     anchor?: string;
-    previousAnchor?: string;
+    previousAnchor?: string | string[];
     level?: Concept['level'];
     title: ReactNode;
     body?: ReactNode;
@@ -92,7 +92,11 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
 
     const stepAt = (hash: string) => {
         const slug = hash.slice(1);
-        return steps.findIndex((s) => anchorOf(s) === slug || s.previousAnchor === slug);
+        return steps.findIndex(
+            (s) =>
+                anchorOf(s) === slug ||
+                (Array.isArray(s.previousAnchor) ? s.previousAnchor.includes(slug) : s.previousAnchor === slug),
+        );
     };
 
     const scrollToStep = () => {

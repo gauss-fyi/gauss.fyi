@@ -146,8 +146,7 @@ export function CatCounts({ counts, reverse, update, split = false }: Props & { 
                 ) : (
                     <>
                         <output className="flex flex-wrap justify-center gap-x-6 font-mono text-lg font-bold text-ink">
-                            {phi !== null && <span>φ = {format(phi)}</span>}
-                            <span>V = {format(v)}</span>
+                            {phi !== null ? <span>φ = {format(phi)}</span> : <span>V = {format(v)}</span>}
                         </output>
                         {phi !== null && (
                             <Tex

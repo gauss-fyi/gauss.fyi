@@ -496,7 +496,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
     let expected = [
         ("standard-deviation", "spread", 5),
         ("covariance", "paired-data", 7),
-        ("correlation", "pearson", 4),
+        ("correlation", "pearson", 6),
         ("degrees-of-freedom", "free-values", 5),
         ("normal-distribution", "bell-curve", 1),
         ("normal-curve", "formula", 7),

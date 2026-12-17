@@ -157,26 +157,37 @@ async function checkPage(page, path, failures) {
             if (id === 'direction-and-strength') await checkCorrelationDrag(page);
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
-        if (path === '/concepts/correlation' && id === 'two-numbers') {
+        if (path === '/concepts/correlation' && id === 'pearsons-r') {
             const generate = page.getByRole('button', { name: 'Generate data', exact: true });
-            const readings = page.locator('output');
-            const before = await readings.allTextContents();
+            await page.getByText('Show the covariance calculation', { exact: true }).tap();
+            const pairs = page.getByRole('table').getByRole('cell');
+            const before = await pairs.allTextContents();
             await generate.tap();
-            assert.notDeepEqual(await readings.allTextContents(), before);
+            assert.notDeepEqual(await pairs.allTextContents(), before);
+            await page.getByText('Scattered', { exact: true }).tap();
+            await page.getByText('r = 0.000', { exact: true }).waitFor();
+        }
+        if (path === '/concepts/correlation' && id === 'spearmans-rho') {
             await page.getByRole('button', { name: 'Curved', exact: true }).tap();
             await page.getByText('Spearman’s ρ = 1.000', { exact: true }).waitFor();
             await page.getByRole('button', { name: 'Ties', exact: true }).tap();
             await page.getByText('Show the ranks and their covariance', { exact: true }).tap();
             await page.getByRole('cell', { name: '2.5', exact: true }).first().waitFor();
         }
-        if (path === '/concepts/correlation' && id === 'two-categories') {
+        if (path === '/concepts/correlation' && id === 'phi') {
             await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
             await page.getByText('φ = 0.500', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Add one to Indoor only (0), Yes', exact: true }).tap();
+        }
+        if (path === '/concepts/correlation' && id === 'cramers-v') {
+            assert.equal(await page.getByLabel('Indoor only, Yes', { exact: true }).inputValue(), '13');
             await page.getByRole('button', { name: 'Add one to Both, Yes', exact: true }).tap();
-            assert.equal(await page.getByLabel('Goes outside (1), Yes', { exact: true }).inputValue(), '5');
             await page.getByText('Cramér’s V calculation', { exact: true }).tap();
             await page.getByRole('table', { name: 'Observed / expected counts' }).waitFor();
             await page.getByRole('button', { name: 'Reset', exact: true }).first().tap();
+        }
+        if (path === '/concepts/correlation' && id === 'other-methods') {
+            assert.equal(await page.locator('a[href^="https://en.wikipedia.org/wiki/"]').count(), 8);
         }
         if (path === '/concepts/normal-distribution') {
             await page.getByText('Probability between', { exact: true }).waitFor();
@@ -268,6 +279,19 @@ async function checkPage(page, path, failures) {
             const top = document.querySelector('h2[id]').getBoundingClientRect().top;
             return top >= document.querySelector('header').getBoundingClientRect().bottom && top < innerHeight;
         });
+    }
+    if (path === '/concepts/correlation') {
+        for (const [link, anchor] of [
+            ['two-numbers', 'pearsons-r'],
+            ['from-covariance-to-r', 'pearsons-r'],
+            ['zero-correlation', 'pearsons-r'],
+            ['two-categories', 'phi'],
+        ]) {
+            await page.goto(new URL(path + '#' + link, base).href);
+            await page.waitForURL((url) => url.hash === '#' + anchor);
+            await page.locator('h2#' + anchor).waitFor();
+            assert.equal(new URL(page.url()).hash, '#' + anchor);
+        }
     }
     if (path === '/concepts/sampling-distribution/sample-means') {
         for (const [link, anchor] of [
