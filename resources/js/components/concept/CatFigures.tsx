@@ -20,7 +20,8 @@ import { binCounts } from '@/lib/histogram';
 import { shapeHeights } from '@/lib/populations';
 import { measurement } from '@/lib/units';
 
-type Group = 'sampleSizes' | 'smallSamples' | 'populationShapes' | 'drawCounts';
+type SizeGroup = 'sampleSizes' | 'standardDeviations';
+type Group = SizeGroup | 'smallSamples' | 'populationShapes' | 'drawCounts';
 interface Series {
     label: string;
     weights: number[];
@@ -75,7 +76,7 @@ function align(series: Series[], width: number | 'exact', guides?: number[]) {
     }));
 }
 
-function comparisons(group: Exclude<Group, 'sampleSizes'>, seed: number) {
+function comparisons(group: Exclude<Group, SizeGroup>, seed: number) {
     if (group === 'smallSamples') return align([draw(mixed, 5, seed), draw(mixed, 10, seed)], 'exact');
     if (group === 'populationShapes')
         return CAT_SHAPES.flatMap((shape) => align([draw(shape, 50, seed)], shape.id === 'spike' ? KM / 50 : 0.05));
@@ -86,39 +87,39 @@ function comparisons(group: Exclude<Group, 'sampleSizes'>, seed: number) {
     );
 }
 
-// The larger panel alone samples 25 million cats. Keep those draws off the main thread.
-function SampleSizes({ seed }: { seed: number }) {
+// Keep the largest set of draws in each size comparison off the main thread.
+function SampleSizes({ group, seed }: { group: SizeGroup; seed: number }) {
+    const n = group === 'sampleSizes' ? 2500 : 250;
     const run = useDraws(
-        { kind: 'cat-statistic', weights: CAT_WEIGHTS, sampleSize: 2500, statistic: 'mean' },
+        { kind: 'cat-statistic', weights: CAT_WEIGHTS, sampleSize: n, statistic: 'mean' },
         COMPARISON_DRAWS,
         seed,
     );
-    const panels = useMemo(
-        () =>
-            run.received === COMPARISON_DRAWS
-                ? align(
-                      [draw(outdoor, 25, seed), { ...outdoor, n: 2500, values: run.values }],
-                      KM / 25,
-                      [0.02, 0.05, 0.1],
-                  )
-                : undefined,
-        [run.values, run.received, seed],
-    );
+    const panels = useMemo(() => {
+        if (run.received !== COMPARISON_DRAWS) return undefined;
+        const largest = { ...outdoor, n, values: run.values };
+        return group === 'sampleSizes'
+            ? align([draw(outdoor, 25, seed), largest], KM / 25, [0.02, 0.05, 0.1])
+            : align([draw(outdoor, 10, seed), draw(outdoor, 50, seed), largest], KM / 10);
+    }, [group, n, run.values, run.received, seed]);
     if (run.error) return <div role="alert">{run.error}</div>;
     if (!panels) return <div className="h-[22rem] animate-pulse rounded-xl bg-paper-2" aria-busy="true" />;
-    return <Panels group="sampleSizes" panels={panels} />;
+    return <Panels group={group} panels={panels} />;
 }
 
 export function CatFigures({ group, seed }: { group: Group; seed: number }) {
-    const panels = useMemo(() => (group === 'sampleSizes' ? undefined : comparisons(group, seed)), [group, seed]);
-    return panels ? <Panels group={group} panels={panels} /> : <SampleSizes seed={seed} />;
+    return useMemo(() => {
+        if (group === 'sampleSizes' || group === 'standardDeviations') return <SampleSizes group={group} seed={seed} />;
+        return <Panels group={group} panels={comparisons(group, seed)} />;
+    }, [group, seed]);
 }
 
 function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof align> }) {
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
+    const showSD = group === 'standardDeviations';
     const columns =
-        group === 'drawCounts'
+        group === 'drawCounts' || showSD
             ? '@min-[32rem]:grid-cols-3'
             : group === 'populationShapes'
               ? '@min-[19rem]:grid-cols-2 @min-[40rem]:grid-cols-4'
@@ -140,10 +141,17 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                     <span className="h-0.5 w-4 bg-series-2" />
                     normal curve
                 </span>
+                {showSD && (
+                    <span className="flex items-center gap-1.5">
+                        <span className="h-3 w-5 border-x border-dashed border-ink bg-series-1/10" />
+                        ±1 SD of sample means
+                    </span>
+                )}
                 <span className="ml-auto">{common}</span>
             </div>
             <div className={'grid gap-x-4 gap-y-5 ' + columns}>
                 {panels.map(({ n, values, weights, label, moments, domain, histogram, curve, locations }) => {
+                    const sd = showSD ? curve?.sd : undefined;
                     const size = n.toLocaleString('en-US');
                     const count = values.length.toLocaleString('en-US');
                     return (
@@ -155,6 +163,11 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                       ? count + ' draws'
                                       : 'n = ' + size}
                             </strong>
+                            {sd !== undefined && (
+                                <strong className="mx-auto my-1 rounded-md bg-series-1/10 px-2 py-1 font-mono text-sm">
+                                    SD = {distance.format(sd, 3)}
+                                </strong>
+                            )}
                             <DotPile
                                 plain
                                 histogram={histogram}
@@ -166,6 +179,11 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 domain={domain}
                                 center={0}
                                 curve={curve}
+                                band={
+                                    sd === undefined
+                                        ? undefined
+                                        : { lower: moments.mean - sd, upper: moments.mean + sd }
+                                }
                                 referenceLines={
                                     locations && [
                                         {

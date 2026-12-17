@@ -25,6 +25,19 @@ test('the sample size comparison keeps both axes fixed and shows the original po
     expect(html).not.toMatch(/Median|Mode/);
 });
 
+test('the standard deviation comparison marks one SD on each side of the mean on a shared scale', () => {
+    const html = renderToStaticMarkup(<CatFigures group="standardDeviations" seed={123} />);
+    expect(html).toContain('±1 SD of sample means');
+    for (const n of [10, 50, 250]) expect(html).toContain('Outdoor cats, 10,000 means of ' + n + ' cats');
+    expect([...html.matchAll(/SD = ([\d.]+) mi/g)].map(([, sd]) => sd)).toEqual(['0.317', '0.142', '0.063']);
+    const widths = [...html.matchAll(/<rect [^>]*width="([\d.]+)"[^>]*fill-series-1 opacity-10/g)].map(([, width]) =>
+        Number(width),
+    );
+    expect(widths).toHaveLength(3);
+    expect(widths[0] / widths[1]).toBeCloseTo(Math.sqrt(5));
+    expect(widths[0] / widths[2]).toBeCloseTo(5);
+});
+
 test('the floor effect comparison uses the same mixed population at n = 5 and n = 10', () => {
     const html = renderToStaticMarkup(<CatFigures group="smallSamples" seed={123} />);
     expect(html).toContain('Outdoor + indoor cats, 10,000 means of 10 cats');
