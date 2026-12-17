@@ -82,3 +82,15 @@ test('coverage counts the same 10,000 means as the plot, including draws outside
         expect(rows[index]).toContain((count / 100).toFixed(2) + '%');
     }
 });
+
+test('quadrupling n twice halves the standard error twice on matching axes', () => {
+    const html = renderToStaticMarkup(<CatFigures group="fourfold" seed={123} />);
+    for (const n of [25, 100, 400]) expect(html).toContain('n = ' + n + '</strong>');
+    const widths = [...html.matchAll(/<rect [^>]*width="([\d.]+)"[^>]*fill-series-1 opacity-10/g)].map(([, width]) =>
+        Number(width),
+    );
+    expect(widths).toHaveLength(3);
+    expect(widths[0] / widths[1]).toBeCloseTo(2);
+    expect(widths[1] / widths[2]).toBeCloseTo(2);
+    expect(html.match(/>SE = [\d.]+ mi</g)).toEqual(['>SE = 0.20 mi<', '>SE = 0.10 mi<', '>SE = 0.05 mi<']);
+});

@@ -117,6 +117,7 @@ function collect(page, walkthrough) {
             );
             if (!inSeededBody) throw Error(page + ': wrap lesson prose in LessonText: ' + node.getText().slice(0, 110));
         }
+        if (tag === 'CatUncertainty') visit(parse('CatUncertainty'));
         if (tag === 'CatPrecision') visit(parse('CatPrecision'));
         if (tag === 'VarianceExperiment') {
             visit(parse('VarianceExample'));

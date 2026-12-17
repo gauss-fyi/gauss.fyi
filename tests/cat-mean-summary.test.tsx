@@ -16,9 +16,12 @@ vi.mock('@inertiajs/react', () => ({
                         'step-3': { title: 'Distribution', body: '{{shape}}' },
                         'step-standard-error': {
                             title: 'Standard error',
-                            body: '{{standardDeviations}}\n\n{{samples}}\n\n{{coverage}}',
+                            body: '{{standardDeviations}}\n\n{{samples}}\n\n{{coverage}}\n\n{{fourfold}}',
                         },
-                        'step-quantifying-uncertainty': { title: 'Quantifying uncertainty', body: '{{samples}}' },
+                        'step-quantifying-uncertainty': {
+                            title: 'Quantifying uncertainty',
+                            body: '{{samples}}\n\n{{statistics}}\n\n{{standardError}}\n\n{{estimatedCurve}}\n\n{{proportions}}',
+                        },
                         'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
                     },
                 },
@@ -187,7 +190,7 @@ test('the median plot and summary compare the median of all sample medians with 
     }
 });
 
-test('standard error draws three normal ranges on one plot and uncertainty keeps the movable band', () => {
+test('standard error draws three normal ranges on one plot', () => {
     const comparison = renderDraws(0, 5);
     expect(comparison.match(/<canvas/g)).toHaveLength(1);
     expect(comparison).toContain('SD of sample means');
@@ -201,19 +204,18 @@ test('standard error draws three normal ranges on one plot and uncertainty keeps
     expect(comparison).toContain('>±2.576 SE (≈99%)</text>');
     expect(comparison).toContain('>1 SE = 0.2242 mi</text>');
     expect(comparison).toContain('>μ = 2.0562 mi</text>');
-    const band = renderDraws(0, 6);
-    expect(band.match(/<canvas/g)).toHaveLength(1);
-    expect(band).toContain('Standard errors');
-    expect(band).toContain('>1.96</button>');
-    expect(band).toContain('Inside');
-    expect(band).toContain('Outside');
-    expect(band).toContain('μ ± 1 SE');
-    expect(band).not.toContain('≈95%');
-    const graph = (html: string) => html.split('<canvas').at(-1)!.split('</svg>')[0];
-    expect(graph(comparison)).not.toContain('fill="transparent"');
-    expect(graph(band)).toContain('fill="transparent"');
-    expect(graph(comparison).match(/stroke-dasharray="0.5 4"/g)).toHaveLength(6);
-    for (const html of [comparison, band]) {
-        expect(html).toMatch(/<details[^>]* open/);
-    }
+    const plot = comparison.split('<canvas').at(-1)!.split('</svg>')[0];
+    expect(plot).not.toContain('fill="transparent"');
+    expect(plot.match(/stroke-dasharray="0.5 4"/g)).toHaveLength(6);
+    expect(comparison).toMatch(/<details[^>]* open/);
+});
+
+test('the last step draws one sample and uses only fitted curves in the two uncertainty plots', () => {
+    const html = renderDraws(0, 6);
+    expect(html).toContain('Draw another sample');
+    expect(html).toContain('Sample SD');
+    expect(html).toContain('Distance for cat 10');
+    expect(html).not.toContain('<canvas');
+    expect(html.match(/Estimated normal curve/g)).toHaveLength(2);
+    for (const pct of ['68.27%', '95.45%', '99.00%']) expect(html).toContain(pct);
 });

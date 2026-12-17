@@ -474,29 +474,24 @@
             "body": "SD of sample means"
         },
         {
-            "key": "inline-cat-band-inside",
-            "kind": "Text",
-            "body": "Inside"
-        },
-        {
-            "key": "inline-cat-band-outside",
-            "kind": "Text",
-            "body": "Outside"
-        },
-        {
-            "key": "inline-cat-band-draws",
-            "kind": "Text",
-            "body": "Sample means"
-        },
-        {
-            "key": "inline-cat-band-normal",
-            "kind": "Text",
-            "body": "Normal curve"
-        },
-        {
             "key": "inline-cat-coverage-difference",
             "kind": "Text",
             "body": "Difference = observed − normal, in percentage points (pp)."
+        },
+        {
+            "key": "inline-cat-zero-ranges",
+            "kind": "Text",
+            "body": "The three ranges collapse to the sample mean."
+        },
+        {
+            "key": "inline-cat-zero-spread",
+            "kind": "Text",
+            "body": "All sampled distances are equal. The estimated SE is zero, so there is no normal curve to draw."
+        },
+        {
+            "key": "inline-cat-estimated-proportions",
+            "kind": "Text",
+            "body": "These percentages describe the fitted normal curve. With a small sample, the actual proportions can differ."
         },
         {
             "key": "inline-cat-population-distribution",

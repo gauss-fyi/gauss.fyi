@@ -7,7 +7,7 @@ import { ChartMarker, LABEL_CHAR, placeMarkers } from './ChartMarker';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
-interface Props {
+interface Draws {
     // Draws without the center: `received` have been computed, and the first `shown` are drawn.
     values: Float64Array;
     received: number;
@@ -15,6 +15,21 @@ interface Props {
     // How many draws the run will have, which sets the dot size up front.
     total: number;
     center: number;
+    item: { one: string; many: string };
+    redrawKey: string;
+}
+
+const noDraws: Draws = {
+    values: new Float64Array(),
+    received: 0,
+    shown: 0,
+    total: 1,
+    center: 0,
+    item: { one: '', many: '' },
+    redrawKey: '',
+};
+
+interface Plot {
     domain: [number, number];
     // Keep the bins and tick positions fixed during playback, grouping tails in the end bins.
     fixedAxis?: boolean;
@@ -36,8 +51,6 @@ interface Props {
     digits: number;
     // Formats a value with its unit, for units that are not a plain suffix (such as dollars).
     format?: (value: number, places: number) => string;
-    item: { one: string; many: string };
-    redrawKey: string;
     description: string;
     // Vertical reference lines, such as a true value or an average.
     markers?: Marker[];
@@ -64,8 +77,11 @@ const MARGIN = { top: 28, right: 12, bottom: 34, left: 12 };
 
 // A pile of dots, one per draw, stacked in bins on Canvas. A sketched axis
 // and the normal curve are drawn over it in SVG, under a legend that names each mark.
-export function DotPile(props: Props) {
-    const { values, received, shown, total, center, domain, curve, unit, digits, item, redrawKey, description } = props;
+export function DotPile(
+    props: Plot & ((Draws & { curveOnly?: false }) | { curveOnly: true; curve: NonNullable<Plot['curve']> }),
+) {
+    const { domain, curve, unit, digits, description, curveOnly } = props;
+    const { values, received, shown, total, center, item, redrawKey } = curveOnly ? noDraws : props;
     const { markers = [], plain = false, summary, fixedAxis = false } = props;
     const [ref, width] = useWidth<HTMLDivElement>();
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -173,18 +189,18 @@ export function DotPile(props: Props) {
     }, [counts, width, dotStep, radius, firstBinX, binPx, shown, redrawKey, height]);
 
     // The normal curve in pile units: expected dots per bin = shown · width · density.
+    const densityHeight = curveOnly ? (base - top) * 0.93 * sd * Math.sqrt(2 * Math.PI) : dotStep * shown * binWidth;
     const curvePoints = useMemo(
         () =>
             curve
                 ? Array.from(
                       curve.xs,
-                      (value, i) =>
-                          [x(value), base - dotStep * shown * binWidth * curve.density[i]] as [number, number],
+                      (value, i) => [x(value), base - densityHeight * curve.density[i]] as [number, number],
                   )
                 : [],
         // x depends on width and domain, which are listed.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [curve, shown, dotStep, binWidth, width, domain, base],
+        [curve, densityHeight, binWidth, width, domain, base],
     );
 
     const format = (value: number, places = digits) =>
@@ -235,7 +251,7 @@ export function DotPile(props: Props) {
 
     return (
         <figure className="flex flex-col gap-3">
-            {!plain && (
+            {!curveOnly && !plain && (
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <Legend
                         item={item}
@@ -247,7 +263,9 @@ export function DotPile(props: Props) {
                 </div>
             )}
             <div className="relative" ref={ref} style={{ height }}>
-                <canvas ref={canvas} style={{ width, height }} className="absolute inset-0" aria-hidden="true" />
+                {!curveOnly && (
+                    <canvas ref={canvas} style={{ width, height }} className="absolute inset-0" aria-hidden="true" />
+                )}
                 <svg
                     width={width}
                     height={height}
@@ -288,7 +306,7 @@ export function DotPile(props: Props) {
                             <line x1={MARGIN.left + 26} x2={width - MARGIN.right} className="stroke-rule" />
                         </g>
                     ))}
-                    {curve && shown >= 20 && (
+                    {curve && (curveOnly || shown >= 20) && (
                         <Sketch
                             drawable={sketch.curve(
                                 curvePoints,
@@ -397,7 +415,7 @@ export function DotPile(props: Props) {
                             strokeWidth={1.5}
                         />
                     )}
-                    {showTooltip && (
+                    {!curveOnly && showTooltip && (
                         <rect
                             x={MARGIN.left}
                             y={top}
@@ -410,7 +428,7 @@ export function DotPile(props: Props) {
                     )}
                 </svg>
                 {summary && <SummaryPanel summary={summary} format={format} count={shown} item={item} />}
-                {showTooltip && hoverBin !== undefined && hoverBin < bins && (
+                {!curveOnly && showTooltip && hoverBin !== undefined && hoverBin < bins && (
                     <div
                         className="pointer-events-none absolute top-0 rounded-lg border-2 border-ink bg-card px-2 py-1 font-mono text-xs text-ink"
                         style={

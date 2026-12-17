@@ -66,7 +66,8 @@ test('standard error keeps each distance in place while the mean distribution na
         expect(small.domain[0]).toBeLessThan(initial.domain[0]);
         expect(small.domain[1]).toBeGreaterThan(initial.domain[1]);
     }
-    for (const n of [20, 50, 100, 1000]) {
+    expect(at(1000).domain).toEqual([1.5 * 1.609344, 2.5 * 1.609344]);
+    for (const n of [20, 50, 100, 999]) {
         const current = at(n);
         expect(current.domain).toEqual(initial.domain);
         expect(current.mean).toBe(initial.mean);

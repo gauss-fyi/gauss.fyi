@@ -23,6 +23,8 @@ import {
     RunningCatMedian,
     STATISTICS,
     catPopulation,
+    catSampleStats,
+    oneCatSample,
     catStatistics,
     meanCurve,
     catDrawHistory,
@@ -35,6 +37,7 @@ import { RunningMoments, randomSeed } from '@/lib/examples';
 import { LessonText } from './LessonText';
 import { CatFigures } from './CatFigures';
 import { CatCoverage, CatPrecision, useCatPrecision } from './CatPrecision';
+import { CatUncertainty, EstimateCurve, EstimateSE, SampleStatistics } from './CatUncertainty';
 import { type Step, Walkthrough } from './Walkthrough';
 
 type State = ReturnType<typeof parseCatState>;
@@ -61,7 +64,14 @@ export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
     const changePopulation = (weights: number[]) => {
         playback.reset();
-        update({ weights, mixedWeights: null, sampleSeed: -1, drawSizes: [], distributionSeed: -1 });
+        update({
+            weights,
+            mixedWeights: null,
+            sampleSeed: -1,
+            drawSizes: [],
+            distributionSeed: -1,
+            uncertaintyCats: null,
+        });
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
@@ -72,6 +82,14 @@ export function CatSamplingWalkthrough(props: Props) {
                 <PopulationEditor weights={state.weights} onChange={changePopulation} showPresets />
             </PopulationDetails>
         </CatPrecision>
+    );
+    const { uncertaintyCats, uncertaintySeed, uncertaintySize, weights } = state;
+    const sample = useMemo(
+        () =>
+            uncertaintyCats
+                ? catSampleStats(Float64Array.from(uncertaintyCats))
+                : oneCatSample(weights, uncertaintySeed < 0 ? props.seed : uncertaintySeed, uncertaintySize),
+        [weights, uncertaintyCats, uncertaintySeed, uncertaintySize, props.seed],
     );
     const steps: Step[] = [
         {
@@ -142,6 +160,7 @@ export function CatSamplingWalkthrough(props: Props) {
                 standardDeviations: <CatFigures group="standardDeviations" seed={props.seed} />,
                 samples: precision,
                 coverage: <CatCoverage model={model} />,
+                fourfold: <CatFigures group="fourfold" seed={props.seed} />,
             },
         },
         {
@@ -150,7 +169,17 @@ export function CatSamplingWalkthrough(props: Props) {
             label: 'Quantifying uncertainty',
             title: 'Quantifying uncertainty',
             figure: null,
-            slots: { samples: precision },
+            slots: {
+                samples: (
+                    <CatUncertainty state={state} update={update} sample={sample}>
+                        <PopulationEditor weights={weights} onChange={changePopulation} sample={sample} showPresets />
+                    </CatUncertainty>
+                ),
+                statistics: <SampleStatistics sample={sample} />,
+                standardError: <EstimateSE sample={sample} />,
+                estimatedCurve: <EstimateCurve sample={sample} />,
+                proportions: <EstimateCurve sample={sample} coverage />,
+            },
         },
     ];
     return (

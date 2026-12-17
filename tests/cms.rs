@@ -1169,8 +1169,20 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                 "smallSamples",
             ],
         ),
-        ("step-standard-error", vec!["standardDeviations", "samples", "coverage"]),
-        ("step-quantifying-uncertainty", vec!["samples"]),
+        (
+            "step-standard-error",
+            vec!["standardDeviations", "samples", "coverage", "fourfold"],
+        ),
+        (
+            "step-quantifying-uncertainty",
+            vec![
+                "samples",
+                "statistics",
+                "standardError",
+                "estimatedCurve",
+                "proportions",
+            ],
+        ),
     ] {
         let block = app::cms::editable_step("sampling-distribution", "sample-means", key).await?;
         if key == "step-standard-error" {
@@ -1181,7 +1193,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             );
         }
         if key == "step-quantifying-uncertainty" {
-            assert_eq!(block.body, "{{samples}}");
+            assert_eq!(block.body.matches("### Step ").count(), 5);
         }
         if key == "step-2" {
             assert_eq!(block.title, "Taking a sample of cats");

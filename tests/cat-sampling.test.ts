@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vite-plus/test';
 import { parseSeed, randomSeed } from '../resources/js/lib/examples';
 import {
     CAT_WEIGHTS,
+    catSampleStats,
     withIndoorCats,
     DRAWS,
     RunningCatMedian,
@@ -214,8 +215,8 @@ test('the shaded range counts actual means at either boundary and handles a cons
         upper: 2,
         inside: 2,
     });
-    const state = parseCatState({ step: 6, precisionSize: 1001, uncertaintySize: 1000, seHundredths: 196 });
-    expect(state).toMatchObject({ step: 6, precisionSize: 20, uncertaintySize: 1000, seHundredths: 196 });
+    const state = parseCatState({ step: 6, precisionSize: 1001, uncertaintySize: 1000 });
+    expect(state).toMatchObject({ step: 6, precisionSize: 20, uncertaintySize: 1000 });
 });
 
 test('fresh runs draw new seeds and saved runs replay their original samples', () => {
@@ -237,4 +238,16 @@ test('fresh runs draw new seeds and saved runs replay their original samples', (
     } finally {
         random.mockRestore();
     }
+});
+
+test('a manually chosen sample uses the sample SD and can be reproduced from shared state', () => {
+    const sample = parseCatState({ uncertaintySize: 4, uncertaintyCats: [1, 2, 3, 4] });
+    expect(sample.uncertaintyCats).toEqual([1, 2, 3, 4]);
+    const { average, sd, se } = catSampleStats(Float64Array.from(sample.uncertaintyCats!));
+    expect(average).toBe(2.5);
+    expect(sd).toBeCloseTo(Math.sqrt(5 / 3));
+    expect(se).toBe(sd / 2);
+    expect(parseCatState({ ...sample, uncertaintySize: 8 }).uncertaintyCats).toBeNull();
+    expect(parseCatState({ ...sample, uncertaintyCats: [1, 2, 3, 200] }).uncertaintyCats).toBeNull();
+    expect(parseCatState({ uncertaintySize: 1 }).uncertaintySize).toBe(20);
 });

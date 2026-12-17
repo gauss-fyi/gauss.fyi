@@ -31,53 +31,33 @@ interface Props {
 const row = 'flex flex-wrap items-center justify-center gap-2';
 
 export function useCatPrecision(state: State, seed: number) {
-    const standardError = state.step === 5;
-    const size = standardError ? state.precisionSize : state.uncertaintySize;
+    const size = state.precisionSize;
     const n = useDeferredValue(size);
     const weights = useDeferredValue(state.weights);
     const { moments } = useMemo(() => catPopulation(weights), [weights]);
     const runSeed = state.precisionSeed < 0 ? seed : state.precisionSeed;
     const run = useDraws(
         { kind: 'cat-statistic', weights, sampleSize: n, statistic: 'mean' },
-        standardError || state.step === 6 ? COMPARISON_DRAWS : 0,
+        state.step === 5 ? COMPARISON_DRAWS : 0,
         runSeed,
     );
-    const multiple = standardError ? 1 : state.seHundredths / 100;
     const values = useMemo(() => run.values.subarray(0, run.received), [run.values, run.received]);
     const ranges = useMemo(() => {
-        const multiples = standardError ? [1, 2, Z99] : [multiple];
+        const multiples = [1, 2, Z99];
         return multiples.map((z) => ({ z, ...meanBand(moments, n, z, values) }));
-    }, [standardError, multiple, moments, n, values]);
-    return { n, size, moments, values, ranges, standardError, error: run.error };
+    }, [moments, n, values]);
+    return { n, size, moments, values, ranges, error: run.error };
 }
 
 export function CatPrecision({ update, model, children }: Props) {
-    const { n, size, moments, values, ranges, standardError, error } = model;
+    const { n, size, moments, values, ranges, error } = model;
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
     const band = ranges[0];
-    const multiple = band.z;
-    const scale = useMemo(
-        () => (standardError && moments.sd > 0 ? standardErrorScale(moments, n) : undefined),
-        [standardError, moments, n],
-    );
-    const curve = useMemo(
-        () =>
-            scale
-                ? meanCurve(moments, n)
-                : meanCurve(moments, n, Math.min(moments.mean, ...values), Math.max(moments.mean, ...values)),
-        [scale, moments, n, values],
-    );
-    const domain: [number, number] =
-        scale?.domain ?? (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, MAX_KM]);
+    const scale = useMemo(() => (moments.sd > 0 ? standardErrorScale(moments, n) : undefined), [moments, n]);
+    const curve = useMemo(() => meanCurve(moments, n), [moments, n]);
     const sd = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
-    const bands = standardError
-        ? curve && [
-              { ...ranges[2], label: `±${Z99} SE (≈99%)` },
-              { ...ranges[1], label: '±2 SE (≈95%)' },
-              { ...band, label: '±1 SE (≈68%)', halfWidthLabel: '1 SE = ' + distance.format(band.se, 4) },
-          ]
-        : [band];
+    const bands = curve && normalBands(moments.mean, band.se, distance);
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -90,25 +70,12 @@ export function CatPrecision({ update, model, children }: Props) {
                     log
                     value={size}
                     presets={[1, 5, 10, 20, 50, 100, MAX_CATS]}
-                    onChange={(v) => update(standardError ? { precisionSize: v } : { uncertaintySize: v })}
+                    onChange={(v) => update({ precisionSize: v })}
                 />
                 <button type="button" className="btn btn-sm" onClick={() => update({ precisionSeed: randomSeed() })}>
                     Redraw
                 </button>
             </div>
-            {!standardError && (
-                <div className={row}>
-                    <NumberControl
-                        label="Standard errors"
-                        min={0}
-                        max={3}
-                        step={0.01}
-                        value={multiple}
-                        presets={[1, 1.96, 2, 3]}
-                        onChange={(v) => update({ seHundredths: Math.round(v * 100) })}
-                    />
-                </div>
-            )}
             {error && <div role="alert">{error}</div>}
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-1 font-mono text-sm">
@@ -120,11 +87,11 @@ export function CatPrecision({ update, model, children }: Props) {
                     received={values.length}
                     total={scale ? COMPARISON_DRAWS : Math.max(1, values.length)}
                     shown={values.length}
-                    height={standardError ? 345 : 300}
-                    showLatest={!standardError}
-                    showTooltip={!standardError}
+                    height={345}
+                    showLatest={false}
+                    showTooltip={false}
                     center={0}
-                    domain={domain}
+                    domain={scale?.domain ?? [0, MAX_KM]}
                     densityScale={scale}
                     resolution={KM / n}
                     curve={curve}
@@ -137,43 +104,26 @@ export function CatPrecision({ update, model, children }: Props) {
                     redrawKey={String(dark)}
                     description={
                         `Sample means for ${n} cats, population mean ${distance.format(moments.mean, 4)}` +
-                        (standardError && curve
-                            ? ', approximate normal curve coverage'
-                            : standardError
-                              ? ''
-                              : `, shaded within ${multiple} SE of the population mean`)
+                        (curve ? ', approximate normal curve coverage' : '')
                     }
                 />
                 <div className="flex flex-col gap-2 rounded-2xl bg-paper-2 p-3 text-center text-sm">
-                    {standardError ? (
-                        <div className={row + ' gap-x-5 text-ink-2'}>
-                            <span>
-                                <LessonText as="span" name="cat-precision-sd">
-                                    SD of sample means
-                                </LessonText>{' '}
-                                <strong className="font-mono whitespace-nowrap text-ink">
-                                    {sd === undefined ? '—' : distance.format(sd, 4)}
-                                </strong>
-                            </span>
-                            <span>
-                                SE = σ/√{n} ={' '}
-                                <strong className="font-mono whitespace-nowrap text-ink">
-                                    {distance.format(band.se, 4)}
-                                </strong>
-                            </span>
-                        </div>
-                    ) : (
-                        <>
-                            <div className="font-mono">
-                                μ ± {multiple} SE · {distance.format(band.lower, 4)} to {distance.format(band.upper, 4)}
-                            </div>
-                            <Percentages
-                                observed={values.length ? band.inside / values.length : undefined}
-                                multiple={multiple}
-                                hasSpread={band.se > 0}
-                            />
-                        </>
-                    )}
+                    <div className={row + ' gap-x-5 text-ink-2'}>
+                        <span>
+                            <LessonText as="span" name="cat-precision-sd">
+                                SD of sample means
+                            </LessonText>{' '}
+                            <strong className="font-mono whitespace-nowrap text-ink">
+                                {sd === undefined ? '—' : distance.format(sd, 4)}
+                            </strong>
+                        </span>
+                        <span>
+                            SE = σ/√{n} ={' '}
+                            <strong className="font-mono whitespace-nowrap text-ink">
+                                {distance.format(band.se, 4)}
+                            </strong>
+                        </span>
+                    </div>
                 </div>
             </div>
             {children}
@@ -181,58 +131,19 @@ export function CatPrecision({ update, model, children }: Props) {
     );
 }
 
-function Percentages({
-    observed,
-    multiple,
-    hasSpread,
-}: {
-    observed: number | undefined;
-    multiple: number;
-    hasSpread: boolean;
-}) {
-    const stats = useStats();
-    const cdf = hasSpread && stats?.normal_cdf_grid(new Float64Array([-multiple, multiple]));
-    const normal = cdf ? cdf[1] - cdf[0] : undefined;
-    const pct = (p: number | undefined) => (p === undefined ? '—' : (100 * p).toFixed(2) + '%');
-    return (
-        <table className="mx-auto w-full max-w-md text-right text-xs sm:text-sm">
-            <thead className="text-ink-2">
-                <tr>
-                    <th />
-                    <th scope="col">
-                        <LessonText as="span" name="cat-band-inside">
-                            Inside
-                        </LessonText>
-                    </th>
-                    <th scope="col">
-                        <LessonText as="span" name="cat-band-outside">
-                            Outside
-                        </LessonText>
-                    </th>
-                </tr>
-            </thead>
-            <tbody className="font-mono">
-                <tr>
-                    <th scope="row" className="text-left font-sans text-series-1">
-                        <LessonText as="span" name="cat-band-draws">
-                            Sample means
-                        </LessonText>
-                    </th>
-                    <td>{pct(observed)}</td>
-                    <td>{pct(observed === undefined ? undefined : 1 - observed)}</td>
-                </tr>
-                <tr>
-                    <th scope="row" className="text-left font-sans text-series-2">
-                        <LessonText as="span" name="cat-band-normal">
-                            Normal curve
-                        </LessonText>
-                    </th>
-                    <td>{pct(normal)}</td>
-                    <td>{pct(normal === undefined ? undefined : 1 - normal)}</td>
-                </tr>
-            </tbody>
-        </table>
-    );
+export function normalBands(mean: number, se: number, distance: ReturnType<typeof measurement>) {
+    return [
+        [Z99, 99],
+        [2, 95.45],
+        [1, 68.27],
+    ].map(([z, percent]) => ({
+        z,
+        percent,
+        lower: mean - z * se,
+        upper: mean + z * se,
+        label: `±${z} SE (≈${Math.round(percent)}%)`,
+        halfWidthLabel: z === 1 ? '1 SE = ' + distance.format(se, 4) : undefined,
+    }));
 }
 
 export function CatCoverage({ model }: Pick<Props, 'model'>) {

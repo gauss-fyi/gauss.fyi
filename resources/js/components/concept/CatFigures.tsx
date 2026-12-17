@@ -19,7 +19,7 @@ import {
 import { binCounts } from '@/lib/histogram';
 import { measurement } from '@/lib/units';
 
-type SizeGroup = 'sampleSizes' | 'standardDeviations';
+type SizeGroup = 'sampleSizes' | 'standardDeviations' | 'fourfold';
 type Group = SizeGroup | 'smallSamples' | 'populationShapes';
 interface Series {
     label: string;
@@ -81,7 +81,7 @@ function comparisons(group: Exclude<Group, SizeGroup>, seed: number) {
 
 // Keep the largest set of draws in each size comparison off the main thread.
 function SampleSizes({ group, seed }: { group: SizeGroup; seed: number }) {
-    const n = group === 'sampleSizes' ? 2500 : 250;
+    const n = group === 'sampleSizes' ? 2500 : group === 'fourfold' ? 400 : 250;
     const run = useDraws(
         { kind: 'cat-statistic', weights: CAT_WEIGHTS, sampleSize: n, statistic: 'mean' },
         COMPARISON_DRAWS,
@@ -90,6 +90,8 @@ function SampleSizes({ group, seed }: { group: SizeGroup; seed: number }) {
     const panels = useMemo(() => {
         if (run.received !== COMPARISON_DRAWS) return undefined;
         const largest = { ...outdoor, n, values: run.values };
+        if (group === 'fourfold')
+            return align([draw(outdoor, 25, seed), draw(outdoor, 100, seed), largest], (2 * KM) / 25);
         return group === 'sampleSizes'
             ? align([draw(outdoor, 25, seed), largest], KM / 25, [0.02, 0.05, 0.1])
             : align([draw(outdoor, 10, seed), draw(outdoor, 50, seed), largest], KM / 10);
@@ -101,7 +103,7 @@ function SampleSizes({ group, seed }: { group: SizeGroup; seed: number }) {
 
 export function CatFigures({ group, seed }: { group: Group; seed: number }) {
     return useMemo(() => {
-        if (group === 'sampleSizes' || group === 'standardDeviations') return <SampleSizes group={group} seed={seed} />;
+        if (group !== 'populationShapes' && group !== 'smallSamples') return <SampleSizes group={group} seed={seed} />;
         return <Panels group={group} panels={comparisons(group, seed)} />;
     }, [group, seed]);
 }
@@ -109,7 +111,7 @@ export function CatFigures({ group, seed }: { group: Group; seed: number }) {
 function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof align> }) {
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
-    const showSD = group === 'standardDeviations';
+    const showSD = group === 'standardDeviations' || group === 'fourfold';
     const columns = showSD
         ? '@min-[32rem]:grid-cols-3'
         : group === 'populationShapes'
@@ -130,7 +132,7 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                 {showSD && (
                     <span className="flex items-center gap-1.5">
                         <span className="h-3 w-5 border-x border-dashed border-ink bg-series-1/10" />
-                        ±1 SD of sample means
+                        {group === 'fourfold' ? '±1 SE' : '±1 SD of sample means'}
                     </span>
                 )}
                 <span className="ml-auto">
@@ -165,7 +167,10 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                               {
                                                   lower: moments.mean - sd,
                                                   upper: moments.mean + sd,
-                                                  halfWidthLabel: 'SD = ' + distance.format(sd, 3),
+                                                  halfWidthLabel:
+                                                      group === 'fourfold'
+                                                          ? `SE = ${distance.value(sd).toFixed(2)} ${distance.symbol}`
+                                                          : 'SD = ' + distance.format(sd, 3),
                                               },
                                           ]
                                 }

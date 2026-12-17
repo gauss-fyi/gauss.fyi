@@ -60,6 +60,15 @@ export function parseCatState(raw: unknown) {
         // Old shares ended at 6 km. Preserve those distances and add empty bins.
         return CAT_WEIGHTS.map((_, i): number => value[i] ?? 0);
     };
+    const village = weights(data.weights) ?? CAT_WEIGHTS;
+    const uncertaintySize = integer(data.uncertaintySize, 2, MAX_CATS, DEFAULT_SAMPLE_SIZE);
+    const cases = data.uncertaintyCats;
+    const uncertaintyCats: number[] | null =
+        Array.isArray(cases) &&
+        cases.length === uncertaintySize &&
+        cases.every((value) => typeof value === 'number' && village[value / KM] > 0)
+            ? cases
+            : null;
     const sampleSize = integer(data.sampleSize, 2, MAX_CATS, DEFAULT_SAMPLE_SIZE);
     const sampleSeed = integer(data.sampleSeed, 0, 0xffff_ffff, -1);
     const sizes = data.drawSizes;
@@ -73,7 +82,7 @@ export function parseCatState(raw: unknown) {
     const step = integer(data.step, 0, 6, 0);
     const legacy = data.sampleSize === undefined && data.count !== undefined;
     return {
-        weights: weights(data.weights) ?? CAT_WEIGHTS,
+        weights: village,
         includeIndoor: data.includeIndoor === true,
         mixedWeights: weights(data.mixedWeights),
         step: legacy && (step === 1 || step === 2) ? step + 1 : step,
@@ -86,8 +95,9 @@ export function parseCatState(raw: unknown) {
         distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
         n: integer(data.n, 1, MAX_CATS, DEFAULT_SAMPLE_SIZE),
         precisionSize: integer(data.precisionSize, 1, MAX_CATS, DEFAULT_SAMPLE_SIZE),
-        uncertaintySize: integer(data.uncertaintySize, 1, MAX_CATS, 5),
-        seHundredths: integer(data.seHundredths, 0, 300, 100),
+        uncertaintySize,
+        uncertaintyCats,
+        uncertaintySeed: integer(data.uncertaintySeed, 0, 0xffff_ffff, -1),
         precisionSeed: integer(data.precisionSeed, 0, 0xffff_ffff, -1),
         count: integer(data.count, 0, DRAWS, 1),
         statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
@@ -168,10 +178,14 @@ export function sampleCats(weights: number[], seed: number, n: number, count: nu
 }
 
 export function oneCatSample(weights: number[], seed: number, size: number) {
-    const { values, means } = sampleCats(weights, seed, size, 1);
-    const average = means[0];
+    return catSampleStats(sampleCats(weights, seed, size, 1).values);
+}
+
+export function catSampleStats(values: Float64Array) {
+    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
     const ss = values.reduce((sum, value) => sum + (value - average) ** 2, 0);
-    return { values, average, sd: Math.sqrt(ss / (size - 1)) };
+    const sd = Math.sqrt(ss / (values.length - 1));
+    return { values, average, sd, se: sd / Math.sqrt(values.length) };
 }
 
 type CatState = ReturnType<typeof parseCatState>;
@@ -253,8 +267,9 @@ const miles = measurement('us', 'km');
 // Keep the same window across runs. Widen only when the outer band would be cut off.
 export function standardErrorScale({ mean, sd }: Moments, n: number) {
     const radius = (Z99 * sd) / Math.sqrt(n);
-    const lo = Math.min(1, Math.floor(miles.value(mean - radius) * 2) / 2);
-    const hi = Math.max(3, Math.ceil(miles.value(mean + radius) * 2) / 2);
+    const halfWidth = n === 1000 ? 0.5 : 1;
+    const lo = Math.min(2 - halfWidth, Math.floor(miles.value(mean - radius) * 2) / 2);
+    const hi = Math.max(2 + halfWidth, Math.ceil(miles.value(mean + radius) * 2) / 2);
     const domain: [number, number] = [miles.source(lo), miles.source(hi)];
     const step = KM / n;
     // Keep bins on the sample-mean grid, with several bars per standard error.
@@ -263,7 +278,7 @@ export function standardErrorScale({ mean, sd }: Moments, n: number) {
     return { domain, binWidth, pixelsPerDensity: 40 * sd };
 }
 
-export function meanCurve({ mean, sd }: Moments, n: number, min = mean, max = mean) {
+export function meanCurve({ mean, sd }: Pick<Moments, 'mean' | 'sd'>, n: number, min = mean, max = mean) {
     const spread = sd / Math.sqrt(n);
     if (!spread) return undefined;
     const step = KM / n;
