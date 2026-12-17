@@ -34,6 +34,7 @@ import {
 import { RunningMoments } from '@/lib/examples';
 import { SHAPES, shapeHeights } from '@/lib/populations';
 import { LessonText } from './LessonText';
+import { CatPrecision } from './CatPrecision';
 import { type Step, Walkthrough } from './Walkthrough';
 
 type State = ReturnType<typeof parseCatState>;
@@ -65,6 +66,13 @@ export function CatSamplingWalkthrough(props: Props) {
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
+    const precision = (
+        <CatPrecision state={state} update={update} seed={props.seed}>
+            <PopulationDetails>
+                <PopulationEditor weights={state.weights} onChange={changePopulation} />
+            </PopulationDetails>
+        </CatPrecision>
+    );
     const steps: Step[] = [
         {
             anchor: 'step-1',
@@ -117,6 +125,22 @@ export function CatSamplingWalkthrough(props: Props) {
             title: 'What happens as we increase the sample size?',
             figure: null,
             slots: { shape: experiment },
+        },
+        {
+            anchor: 'standard-error',
+            blockKey: 'step-standard-error',
+            label: 'Standard error',
+            title: 'Standard error',
+            figure: null,
+            slots: { samples: precision },
+        },
+        {
+            anchor: 'quantifying-uncertainty',
+            blockKey: 'step-quantifying-uncertainty',
+            label: 'Quantifying uncertainty',
+            title: 'Quantifying uncertainty',
+            figure: null,
+            slots: { samples: precision },
         },
     ];
     return (
@@ -492,7 +516,7 @@ function Experiment({
     const { step } = state;
     const distribution = step === 3;
     const comparison = step === 4;
-    const fantasy = (distribution || comparison) && state.fantasy;
+    const fantasy = comparison && state.fantasy;
     const weights = fantasy ? state.fantasyWeights : state.weights;
     const origin = fantasy ? FANTASY_ORIGIN : 0;
     const statistic = comparison ? 'mean' : distribution ? state.distributionStatistic : state.statistic;
@@ -559,10 +583,9 @@ function Experiment({
         range.max = Math.max(range.max, value);
     }
     const { min, max } = range;
-    const showNormal = (distribution || comparison) && statistic === 'mean';
     const curve = useMemo(
-        () => (showNormal ? meanCurve(population.moments, n, min + offset, max + offset) : undefined),
-        [showNormal, population, n, min, max, offset],
+        () => (comparison ? meanCurve(population.moments, n, min + offset, max + offset) : undefined),
+        [comparison, population, n, min, max, offset],
     );
     const rawEstimate =
         statistic === 'maximum' ? (shown ? max : undefined) : medians ? medians.of(values, shown) : summary?.mean;
@@ -654,14 +677,18 @@ function Experiment({
             )}
             {(distribution || comparison) && (
                 <div className={row}>
-                    <button
-                        type="button"
-                        className="rounded-full border-2 border-rule px-3 py-1.5 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
-                        aria-pressed={fantasy}
-                        onClick={() => update({ fantasy: !fantasy })}
-                    >
-                        {distance.symbol === 'mi' ? 'Negative Miles Fantasy Land' : 'Negative Kilometers Fantasy Land'}
-                    </button>
+                    {comparison && (
+                        <button
+                            type="button"
+                            className="rounded-full border-2 border-rule px-3 py-1.5 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
+                            aria-pressed={fantasy}
+                            onClick={() => update({ fantasy: !fantasy })}
+                        >
+                            {distance.symbol === 'mi'
+                                ? 'Negative Miles Fantasy Land'
+                                : 'Negative Kilometers Fantasy Land'}
+                        </button>
+                    )}
                     {distribution && (
                         <button
                             type="button"
@@ -766,7 +793,7 @@ function Experiment({
                     sample={sample}
                 />
             </PopulationDetails>
-            {showNormal && !curve && (
+            {comparison && !curve && (
                 <LessonText name="cat-constant">
                     Every cat travels the same distance, so every sample has the same mean.
                 </LessonText>

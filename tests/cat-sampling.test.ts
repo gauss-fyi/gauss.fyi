@@ -11,6 +11,8 @@ import {
     nextCatDraw,
     catStatistics,
     meanCurve,
+    groupedCatMeans,
+    meanBand,
     oneCatSample,
     parseCatState,
     sampleCats,
@@ -173,4 +175,27 @@ test('the population median accounts for cats at home and gaps between equally w
     expect(catPopulation([0, 0, 1]).median).toBe(0.5);
     expect(catPopulation([1, 0, 1, 0, 0]).maximum).toBe(0.5);
     expect(catPopulation([1, 0, 0]).maximum).toBe(0);
+});
+
+test('grouping the same draws quadruples sample size and halves the theoretical SE', () => {
+    const small = catStatistics(CAT_WEIGHTS, 117, 5, 'mean', 0, 401);
+    const large = groupedCatMeans(small);
+    const direct = catStatistics(CAT_WEIGHTS, 117, 20, 'mean', 0, 100);
+    expect(large).toHaveLength(100);
+    large.forEach((mean, i) => expect(mean).toBeCloseTo(direct[i], 12));
+    const { moments } = catPopulation(CAT_WEIGHTS);
+    expect(meanBand(moments, 20, 1, large).se).toBe(meanBand(moments, 5, 1, small).se / 2);
+});
+
+test('the shaded range counts actual means at either boundary and handles a constant population', () => {
+    const values = new Float64Array([0, 1, 2, 3, 4]);
+    expect(meanBand({ mean: 2, sd: 2 }, 4, 1, values)).toEqual({ se: 1, lower: 1, upper: 3, inside: 3 });
+    expect(meanBand({ mean: 2, sd: 0 }, 4, 1.96, new Float64Array([2, 2]))).toEqual({
+        se: 0,
+        lower: 2,
+        upper: 2,
+        inside: 2,
+    });
+    const state = parseCatState({ step: 6, precisionSize: 251, uncertaintySize: 1000, seHundredths: 196 });
+    expect(state).toMatchObject({ step: 6, precisionSize: 5, uncertaintySize: 1000, seHundredths: 196 });
 });

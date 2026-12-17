@@ -49,7 +49,7 @@ export function parseCatState(raw: unknown) {
               ? sizes
               : [sampleSize];
     // Older shared links predate the single-sample step.
-    const step = integer(data.step, 0, 4, 0);
+    const step = integer(data.step, 0, 6, 0);
     const legacy = data.sampleSize === undefined && data.count !== undefined;
     return {
         weights: weights(data.weights, CAT_WEIGHTS),
@@ -64,6 +64,10 @@ export function parseCatState(raw: unknown) {
         distributionStatistic: DISTRIBUTION_STATS.find(({ key }) => key === data.distributionStatistic)?.key ?? 'mean',
         distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
         n: integer(data.n, 1, MAX_CATS, 1),
+        precisionSize: integer(data.precisionSize, 1, MAX_CATS / 4, FIVE),
+        uncertaintySize: integer(data.uncertaintySize, 1, MAX_CATS, FIVE),
+        seHundredths: integer(data.seHundredths, 0, 300, 100),
+        precisionSeed: integer(data.precisionSeed, 0, 0xffff_ffff, -1),
         count: integer(data.count, 0, DRAWS, 1),
         statistic: STATISTICS.find(({ key }) => key === data.statistic)?.key ?? 'mean',
     };
@@ -218,4 +222,30 @@ export function meanCurve({ mean, sd }: Moments, n: number, min: number, max: nu
     const xs = Float64Array.from({ length: 201 }, (_, i) => lo + ((hi - lo) * i) / 200);
     const density = xs.map((x) => Math.exp(-0.5 * ((x - mean) / spread) ** 2) / (spread * Math.sqrt(2 * Math.PI)));
     return { mean, sd: spread, xs, density };
+}
+
+// Four disjoint samples of n cats give one sample of 4n cats.
+export function groupedCatMeans(means: Float64Array) {
+    const combined = new Float64Array(Math.floor(means.length / 4));
+    for (let i = 0; i < combined.length; i++) {
+        const j = i * 4;
+        combined[i] = (means[j] + means[j + 1] + means[j + 2] + means[j + 3]) / 4;
+    }
+    return combined;
+}
+
+export function meanBand(
+    { mean, sd }: Pick<Moments, 'mean' | 'sd'>,
+    n: number,
+    multiple: number,
+    values: Float64Array,
+) {
+    const se = sd / Math.sqrt(n);
+    const lower = mean - multiple * se;
+    const upper = mean + multiple * se;
+    let inside = 0;
+    for (const value of values) {
+        if (value >= lower && value <= upper) inside++;
+    }
+    return { se, lower, upper, inside };
 }

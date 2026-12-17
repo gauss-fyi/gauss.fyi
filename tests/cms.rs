@@ -504,7 +504,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
-        ("sampling-distribution", "sample-means", 5),
+        ("sampling-distribution", "sample-means", 7),
         ("standard-error", "mean", 3),
         ("central-limit-theorem", "sample-means", 3),
         ("confidence-intervals", "mean", 3),
@@ -1160,8 +1160,13 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         ("step-many-samples", vec!["samples"]),
         ("step-3", vec!["shape"]),
         ("step-normal-approximation", vec!["shape"]),
+        ("step-standard-error", vec!["samples"]),
+        ("step-quantifying-uncertainty", vec!["samples"]),
     ] {
         let block = app::cms::editable_step("sampling-distribution", "sample-means", key).await?;
+        if matches!(key, "step-standard-error" | "step-quantifying-uncertainty") {
+            assert_eq!(block.body, "{{samples}}");
+        }
         if key == "step-2" {
             assert_eq!(block.title, "Taking a sample of cats");
             assert!(block.body.contains("take a random sample of cats"));

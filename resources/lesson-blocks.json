@@ -469,6 +469,31 @@
     "normal-distributions-in-nature/diffusion": [],
     "sampling-distribution/sample-means": [
         {
+            "key": "inline-cat-precision-sd",
+            "kind": "Text",
+            "body": "SD of sample means"
+        },
+        {
+            "key": "inline-cat-band-inside",
+            "kind": "Text",
+            "body": "Inside"
+        },
+        {
+            "key": "inline-cat-band-outside",
+            "kind": "Text",
+            "body": "Outside"
+        },
+        {
+            "key": "inline-cat-band-draws",
+            "kind": "Text",
+            "body": "Sample means"
+        },
+        {
+            "key": "inline-cat-band-normal",
+            "kind": "Text",
+            "body": "Normal curve"
+        },
+        {
             "key": "inline-cat-population-distribution",
             "kind": "Text",
             "body": "Population distribution"

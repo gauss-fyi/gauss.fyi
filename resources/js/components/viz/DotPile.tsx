@@ -23,6 +23,8 @@ interface Props {
     curve?: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
     // Used only to size the bins when the distribution has no normal overlay.
     spread?: number;
+    height?: number;
+    band?: { lower: number; upper: number };
     unit: string;
     digits: number;
     // Formats a value with its unit, for units that are not a plain suffix (such as dollars).
@@ -61,7 +63,8 @@ export function DotPile(props: Props) {
     const [hoverBin, setHoverBin] = useState<number>();
 
     const sd = curve?.sd ?? props.spread ?? (domain[1] - domain[0]) / 6;
-    const base = HEIGHT - MARGIN.bottom;
+    const { height = HEIGHT, band } = props;
+    const base = height - MARGIN.bottom;
     const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd, fixedAxis, props.resolution);
 
     // Extend the pile as chunks arrive. Rebin from scratch if the scale changes.
@@ -109,9 +112,9 @@ export function DotPile(props: Props) {
 
         const ratio = window.devicePixelRatio || 1;
         element.width = Math.round(width * ratio);
-        element.height = Math.round(HEIGHT * ratio);
+        element.height = Math.round(height * ratio);
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        context.clearRect(0, 0, width, HEIGHT);
+        context.clearRect(0, 0, width, height);
 
         const styles = getComputedStyle(element);
         const blue = styles.getPropertyValue('--color-series-1').trim();
@@ -131,7 +134,7 @@ export function DotPile(props: Props) {
 
         // binX and pileTop depend only on the values listed here.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [counts, width, dotStep, radius, binPx, shown, redrawKey]);
+    }, [counts, width, dotStep, radius, binPx, shown, redrawKey, height]);
 
     // The normal curve in pile units: expected dots per bin = shown · width · density.
     const curvePoints = useMemo(
@@ -145,7 +148,7 @@ export function DotPile(props: Props) {
                 : [],
         // x depends on width and domain, which are listed.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [curve, shown, dotStep, binWidth, width, domain],
+        [curve, shown, dotStep, binWidth, width, domain, base],
     );
 
     const format = (value: number, places = digits) =>
@@ -203,16 +206,11 @@ export function DotPile(props: Props) {
                     {props.legendNote}
                 </div>
             )}
-            <div className="relative" ref={ref} style={{ height: HEIGHT }}>
-                <canvas
-                    ref={canvas}
-                    style={{ width, height: HEIGHT }}
-                    className="absolute inset-0"
-                    aria-hidden="true"
-                />
+            <div className="relative" ref={ref} style={{ height }}>
+                <canvas ref={canvas} style={{ width, height }} className="absolute inset-0" aria-hidden="true" />
                 <svg
                     width={width}
-                    height={HEIGHT}
+                    height={height}
                     className="absolute inset-0 overflow-visible"
                     role="img"
                     aria-label={description}
@@ -242,6 +240,28 @@ export function DotPile(props: Props) {
                             drawable={sketch.curve(curvePoints, { strokeWidth: 2.6, roughness: 0.9 })}
                             stroke="series-2"
                         />
+                    )}
+                    {band && (
+                        <g pointerEvents="none">
+                            <rect
+                                x={x(band.lower)}
+                                y={MARGIN.top}
+                                width={x(band.upper) - x(band.lower)}
+                                height={base - MARGIN.top}
+                                className="fill-series-1 opacity-10"
+                            />
+                            {[band.lower, band.upper].map((v, i) => (
+                                <line
+                                    key={i}
+                                    x1={x(v)}
+                                    x2={x(v)}
+                                    y1={MARGIN.top}
+                                    y2={base}
+                                    className="stroke-ink"
+                                    strokeDasharray="4 4"
+                                />
+                            ))}
+                        </g>
                     )}
                     {placedMarkers.map((marker) => (
                         <ChartMarker key={marker.tone} {...marker} base={base} />

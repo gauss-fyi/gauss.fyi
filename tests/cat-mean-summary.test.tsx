@@ -14,6 +14,8 @@ vi.mock('@inertiajs/react', () => ({
                         'step-2': { title: 'Taking a sample', body: '{{samples}}' },
                         'step-many-samples': { title: 'Many samples', body: '{{samples}}' },
                         'step-3': { title: 'Distribution', body: '{{shape}}' },
+                        'step-standard-error': { title: 'Standard error', body: '{{samples}}' },
+                        'step-quantifying-uncertainty': { title: 'Quantifying uncertainty', body: '{{samples}}' },
                         'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
                     },
                 },
@@ -101,7 +103,7 @@ test('the population starts open and can collapse below the summary from page th
     }
 });
 
-test('the distribution waits for a draw and the last page immediately overlays the normal curve', () => {
+test('the distribution waits for a draw and only the next page overlays the normal curve', () => {
     const distribution = renderDraws(111, 3);
     expect(distribution).toContain('Draw samples');
     expect(distribution).toContain('0 samples of 5');
@@ -112,10 +114,8 @@ test('the distribution waits for a draw and the last page immediately overlays t
     expect(normal).toContain('normal curve');
     expect(normal).not.toContain('Draw samples');
     expect(normal).not.toContain('aria-label="Statistic"');
-    for (const page of [distribution, normal]) {
-        expect(page).toContain('Negative Miles Fantasy Land');
-        expect(page).toContain('>2</button>');
-    }
+    expect(distribution).not.toContain('Negative Miles Fantasy Land');
+    expect(normal).toContain('Negative Miles Fantasy Land');
     for (const page of [renderDraws(1, 1), renderDraws(1, 2), distribution, normal]) {
         expect(page).toContain('>20</button>');
         expect(page).not.toContain('>200</button>');
@@ -124,7 +124,7 @@ test('the distribution waits for a draw and the last page immediately overlays t
     }
 });
 
-test('the fantasy toggle is limited to the distribution and normal approximation steps', () => {
+test('the fantasy toggle is limited to the normal approximation step', () => {
     const normal = renderDraws(1, 4, 'mean', 2, true);
     expect(normal).toContain('μ = 0.466');
     expect(normal).toContain('normal curve');
@@ -166,5 +166,24 @@ test('the median plot and summary compare the median of all sample medians with 
     );
     for (const statistic of ['mean', 'variance', 'sd'] as const) {
         expect(renderDraws(100, 2, statistic)).toContain('Avg =');
+    }
+});
+
+test('standard error compares two sample sizes and uncertainty adds a movable band', () => {
+    const comparison = renderDraws(0, 5);
+    expect(comparison.match(/<canvas/g)).toHaveLength(2);
+    expect(comparison).toContain('4n = 20');
+    expect(comparison).toContain('SD of sample means');
+    expect(comparison).toContain('SE = σ/√5');
+    expect(comparison).toContain('SE = σ/√20');
+    const band = renderDraws(0, 6);
+    expect(band.match(/<canvas/g)).toHaveLength(1);
+    expect(band).toContain('Standard errors');
+    expect(band).toContain('>1.96</button>');
+    expect(band).toContain('Inside');
+    expect(band).toContain('Outside');
+    for (const html of [comparison, band]) {
+        expect(html).toContain('μ ± 1 SE');
+        expect(html).toMatch(/<details[^>]* open/);
     }
 });
