@@ -536,12 +536,12 @@
         {
             "key": "inline-cat-draw",
             "kind": "Text",
-            "body": "Drag across the graph to reshape the population."
+            "body": "Drag across the graph to reshape the population or pick a shape."
         },
         {
             "key": "inline-cat-reference-mean",
             "kind": "Text",
-            "body": "Population mean"
+            "body": "Population mean (truth)"
         },
         {
             "key": "inline-cat-reference-statistic",
@@ -551,7 +551,7 @@
         {
             "key": "inline-cat-average-mean",
             "kind": "Text",
-            "body": "Average of sample means"
+            "body": "Average of sample means (estimate)"
         },
         {
             "key": "inline-cat-median-of-medians",

@@ -24,14 +24,14 @@ test('the proof displays the sampling distribution without linking a hidden less
     const html = renderToStaticMarkup(<VarianceCorrection populationMean={5} samples={varianceExamples(5, 1)} />);
     expect(html).not.toContain('<details');
     expect(html).toContain('sampling distribution of the mean');
-    expect(html).not.toContain('/concepts/sampling-distributions/');
+    expect(html).not.toContain('/concepts/sampling-distribution/');
 });
 
 test('the proof links to the sampling lesson when it is visible', () => {
     const html = renderToStaticMarkup(
         <VarianceCorrection populationMean={5} samples={varianceExamples(5, 1)} showSamplingLink />,
     );
-    expect(html).toContain('href="/concepts/sampling-distributions/averages#add-sample-means"');
+    expect(html).toContain('href="/concepts/sampling-distribution/sample-means#many-samples"');
 });
 
 test.each([0, 0.5, 1, 1.5, 2])('the worked examples match the table with error size %s', (size) => {

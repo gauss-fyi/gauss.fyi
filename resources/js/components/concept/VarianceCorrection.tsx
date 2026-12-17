@@ -74,7 +74,7 @@ export function correctionSlots({ populationMean, samples, showSamplingLink }: P
         sample5Deviation: <SampleDeviation fifth={fifth} populationMean={populationMean} />,
         samplingDistribution: showSamplingLink ? (
             <Link
-                href="/concepts/sampling-distributions/averages#add-sample-means"
+                href="/concepts/sampling-distribution/sample-means#many-samples"
                 className="text-series-1 underline underline-offset-2"
             >
                 sampling distribution of the mean

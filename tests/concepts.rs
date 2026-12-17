@@ -15,8 +15,9 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "degrees-of-freedom")
         .equals("concepts.2.level", "Intermediate")
-        .equals("concepts.3.slug", "normal-curve")
-        .equals("concepts.3.position", 3);
+        .equals("concepts.3.slug", "sampling-distribution")
+        .equals("concepts.3.position", 3)
+        .equals("concepts.4.slug", "normal-curve");
 }
 
 #[laravel::test]
@@ -225,8 +226,8 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .await
         .assert_inertia()
         .equals("topics.0.slug", "standard-deviation")
-        .equals("topics.6.slug", "normal-distributions-in-nature")
-        .equals("topics.6.simulations.0.label", "Genetics");
+        .equals("topics.7.slug", "normal-distributions-in-nature")
+        .equals("topics.7.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]

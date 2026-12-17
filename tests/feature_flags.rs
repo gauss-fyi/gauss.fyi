@@ -25,13 +25,23 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 5)
+        .has_count("concepts", 6)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "degrees-of-freedom")
-        .equals("concepts.3.slug", "normal-curve")
-        .equals("concepts.4.slug", "normal-distributions-in-nature")
-        .has_count("topics", 5);
+        .equals("concepts.3.slug", "sampling-distribution")
+        .equals("concepts.4.slug", "normal-curve")
+        .equals("concepts.5.slug", "normal-distributions-in-nature")
+        .has_count("topics", 6)
+        .equals("topics.3.slug", "sampling-distribution")
+        .equals("topics.4.slug", "normal-curve");
+
+    app.get("/concepts/sampling-distribution/sample-means")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/CatSampling")
+        .equals("content.sample-means.blocks.step-2.label", "Drawing a sample");
 
     app.get("/concepts/degrees-of-freedom/free-values").await.assert_ok();
     app.get("/concepts/normal-curve/formula")
@@ -52,7 +62,6 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         "t-distribution",
         "why-t",
         "why-t-draft",
-        "sampling-distribution",
         "standard-error",
         "central-limit-theorem",
         "confidence-intervals",
@@ -88,6 +97,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_dont_see("/concepts/t-distribution")
         .assert_dont_see("/concepts/why-t")
         .assert_see(&url::to("/concepts/normal-distributions-in-nature/genetics"))
+        .assert_see(&url::to("/concepts/sampling-distribution/sample-means"))
         .assert_dont_see("/concepts/sampling-distributions")
         .assert_dont_see("/concepts/linear-regression")
         .assert_dont_see("bayes-rule")

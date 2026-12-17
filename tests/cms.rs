@@ -1203,7 +1203,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         .equals("content.sample-means.blocks.step-1.label", "Identify population")
         .equals(
             "content.sample-means.blocks.step-1.title",
-            "How far on average do a population of cats travel each day?",
+            "How far do the cats in our village travel each day, on average?",
         );
     for (key, slots) in [
         ("step-1", vec!["cat", "population"]),
@@ -1224,13 +1224,13 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             "step-standard-error",
             vec![
                 "samples",
+                "population",
                 "populationSD",
                 "catsPerSample",
                 "seCalculation",
                 "drawCount",
                 "simulatedSD",
                 "difference",
-                "population",
                 "fourfold",
             ],
         ),
@@ -1253,14 +1253,15 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             assert!(block.body.contains("simulated sample means"));
             assert!(!block.body.contains("{{standardDeviations}}"));
             assert!(!block.body.contains("{{coverage}}"));
-            assert!(block.body.contains("{{population}}\n\n:::details Why do we divide"));
+            assert!(block.body.contains(":::details Why do we divide"));
         }
         if key == "step-quantifying-uncertainty" {
             assert!(
                 block
                     .body
-                    .contains("{{ranges}}\n\n### How close is the normal approximation?\n\n{{coverage}}")
+                    .contains("### How close is the normal approximation in our simulation?")
             );
+            assert!(block.body.contains("{{coverage}}"));
             assert_eq!(block.body.matches("### Step ").count(), 5);
             assert!(block.body.trim_end().ends_with("{{proportions}}"));
             assert_eq!(block.body.matches("See why here.").count(), 1);
@@ -1275,7 +1276,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             assert!(aside.contains("[See why here.](/concepts/degrees-of-freedom/free-values#variance-bias)"));
         }
         if key == "step-2" {
-            assert_eq!(block.title, "Taking a sample of cats");
+            assert_eq!(block.title, "Drawing a sample of cats");
             assert!(block.body.contains("take a random sample of cats"));
             assert!(!block.body.contains("sampling distribution"));
         }
@@ -1283,7 +1284,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             assert!(block.body.contains("sampling distribution of the mean"));
         }
         if key == "step-3" {
-            assert!(block.body.contains("10 million samples"));
+            assert!(block.body.contains("10 million random samples"));
             assert!(!block.body.contains("normal curve"));
         }
         if key == "step-normal-approximation" {
@@ -1303,7 +1304,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                     .1
                     .contains("{{smallSamples}}")
             );
-            assert!(block.body.contains("10,000 samples"));
+            assert!(block.body.contains("We keep the x-axes fixed across all sample sizes."));
             assert!(block.body.contains("normal curve"));
         }
         if key == "step-1" {

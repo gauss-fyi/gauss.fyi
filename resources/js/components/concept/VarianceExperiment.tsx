@@ -252,7 +252,7 @@ export function VarianceExperiment({ state, update, text }: Props & { text: stri
                 ...correctionSlots({
                     populationMean,
                     samples: varianceExamples(populationMean, state.errorSize),
-                    showSamplingLink: topics.some((topic) => topic.slug === 'sampling-distributions'),
+                    showSamplingLink: topics.some((topic) => topic.slug === 'sampling-distribution'),
                 }),
                 playHint: !reducedMotion && (
                     <LessonText name="variance-experiment-click-play-to-watch-the">

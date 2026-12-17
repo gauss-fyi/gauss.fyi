@@ -124,6 +124,19 @@ function Bell() {
 
 // Sampling distributions: a skewed population on the left, and a narrow pile
 // of sample means on the right.
+function CatSampling() {
+    return (
+        <>
+            <g transform="translate(45 -4) scale(0.6)">
+                <CatTrail />
+            </g>
+            <g transform="translate(0 23) scale(1 0.8)">
+                <Sampling />
+            </g>
+        </>
+    );
+}
+
 function Sampling() {
     const bars = [34, 52, 44, 30, 20, 13, 9, 6, 4, 3];
     const means = [1, 3, 6, 8, 6, 3, 1];
@@ -602,7 +615,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'why-t': WhyT,
     'why-t-draft': WhiskerCat,
     'normal-distributions-in-nature': Bell,
-    'sampling-distribution': CatTrail,
+    'sampling-distribution': CatSampling,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,
     'interaction-effects': Interaction,

@@ -139,7 +139,8 @@ pub async fn visible_concepts() -> laravel::Result<Vec<Concept>> {
     let mut visible = Vec::with_capacity(concepts.len());
 
     for concept in concepts {
-        if is_topic_enabled(&concept.slug).await? {
+        // Keep existing explorations accessible without listing the superseded walkthrough.
+        if concept.slug != "sampling-distributions" && is_topic_enabled(&concept.slug).await? {
             visible.push(concept);
         }
     }

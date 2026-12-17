@@ -418,7 +418,7 @@ function PopulationEditor({ weights, onChange, intro, showPresets, sample, origi
                 {onChange && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
-                            Drag across the graph to reshape the population.
+                            Drag across the graph to reshape the population or pick a shape.
                         </LessonText>
                         {!showPresets && restore}
                     </div>
@@ -496,7 +496,7 @@ function StatisticSummary({
                     <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-gold" />
                     {mean ? (
                         <LessonText as="span" name="cat-reference-mean">
-                            Population mean
+                            Population mean (truth)
                         </LessonText>
                     ) : (
                         <LessonText as="span" name="cat-reference-statistic">
@@ -509,7 +509,7 @@ function StatisticSummary({
                     <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-ink" />
                     {mean ? (
                         <LessonText as="span" name="cat-average-mean">
-                            Average of sample means
+                            Average of sample means (estimate)
                         </LessonText>
                     ) : statistic === 'median' ? (
                         <LessonText as="span" name="cat-median-of-medians">
