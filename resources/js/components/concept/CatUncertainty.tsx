@@ -198,8 +198,9 @@ export function EstimateCurve({ sample, coverage = false }: { sample: Sample; co
                         </tbody>
                     </table>
                     <LessonText name="cat-estimated-proportions" className="mt-3 text-sm text-ink-2">
-                        These percentages describe the fitted normal curve. With a small sample, the actual proportions
-                        can differ.
+                        These percentages describe the fitted normal curve. If the few cats we sample happen to travel
+                        similar distances, we may underestimate the standard error. Our ranges would then be too narrow
+                        and could contain fewer sample means than the table suggests.
                     </LessonText>
                 </>
             )}

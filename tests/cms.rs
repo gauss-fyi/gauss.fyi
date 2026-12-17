@@ -1267,8 +1267,12 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             assert!(
                 block
                     .body
-                    .contains("/concepts/degrees-of-freedom/free-values#variance-bias")
+                    .contains("The standard error determines the width of this curve.")
             );
+            let (_, after_curve) = block.body.split_once("{{estimatedCurve}}").unwrap();
+            let (aside, _) = after_curve.split_once("### Step 5").unwrap();
+            assert!(aside.contains("by $n-1$ before taking the square root"));
+            assert!(aside.contains("[See why here.](/concepts/degrees-of-freedom/free-values#variance-bias)"));
         }
         if key == "step-2" {
             assert_eq!(block.title, "Taking a sample of cats");
