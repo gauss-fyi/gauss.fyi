@@ -7,10 +7,7 @@ import { publishEdit } from './publishEdit';
 import type { TextEdit } from './EditText';
 import { InlineProse, Prose } from './Prose';
 
-const tokens = (text: string) =>
-    Array.from(text.matchAll(/\{\{\s*([\w.-]+)\s*\}\}/g), (match) => match[1])
-        .sort()
-        .join(',');
+const tokens = (text: string) => new Set(Array.from(text.matchAll(/\{\{\s*([\w.-]+)\s*\}\}/g), (match) => match[1]));
 
 export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: string; close: () => void }) {
     const dialog = useRef<HTMLDialogElement>(null);
@@ -19,7 +16,9 @@ export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: 
     const [text, setText] = useState(edit.text);
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
-    const valid = tokens(text) === tokens(edit.text);
+    const expected = tokens(edit.text);
+    const supplied = tokens(text);
+    const valid = expected.size === supplied.size && [...expected].every((name) => supplied.has(name));
     const plain = edit.field === 'page_title' || (url.includes('/site/about/') && edit.field === 'title');
     useEffect(() => {
         const element = dialog.current!;
@@ -89,9 +88,9 @@ export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: 
                     onChange={(event) => setText(event.target.value)}
                     readOnly={saving}
                 />
-                {tokens(edit.text) && (
+                {expected.size > 0 && (
                     <p className={valid ? 'text-sm text-ink-2' : 'text-sm text-red'}>
-                        Keep each value in double braces so it updates with the simulation.
+                        Keep each value in double braces. You can use the same value more than once.
                     </p>
                 )}
                 <div className="flex flex-col gap-2 rounded-xl bg-paper-2 p-3 leading-relaxed text-ink-2">

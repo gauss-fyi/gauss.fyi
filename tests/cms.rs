@@ -1045,12 +1045,63 @@ async fn school_trial_prose_and_simulation_share_one_step(app: Application) -> l
 }
 
 #[laravel::test(app = cms_app)]
+async fn both_editors_accept_repeated_interval_limits_and_require_each_value(app: Application) -> laravel::Result<()> {
+    let page = "/admin/concepts/sampling-distribution/sample-means";
+    let inline = format!("{page}/inline");
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let key = "inline-cat-inference-interval";
+    let repeated = "From {{value1}} to {{value2}}. Again, {{value1}} to {{value2}}.";
+    let once = "From {{value1}} to {{value2}}.";
+    app.put(&inline)
+        .with_cookies_from(&login)
+        .json(json!({"key":key, "field":"body", "previous":null, "text":repeated}))
+        .await
+        .assert_ok();
+    let editor = app::cms::load_editable_page("sampling-distribution", "sample-means")
+        .await?
+        .unwrap();
+    let block = editor.blocks.iter().find(|b| b.block_key == key).unwrap();
+    assert_eq!(block.body, repeated);
+    assert_eq!(block.slots, ["value1", "value2"]);
+    for invalid in ["{{value1}} and {{value1}}", "{{value1}} to {{value2}} and {{value3}}"] {
+        app.put(&inline)
+            .with_cookies_from(&login)
+            .json(json!({"key":key,"field":"body","previous":repeated,"text":invalid}))
+            .await
+            .assert_status(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    app.put(&inline)
+        .with_cookies_from(&login)
+        .json(json!({"key":key,"field":"body","previous":repeated,"text":once}))
+        .await
+        .assert_ok();
+    app.put(page)
+        .with_cookies_from(&login)
+        .json(json!({"publish":true,"blocks":[
+            {"block_key":key,"label":"Text","title":"Text","body":repeated}
+        ]}))
+        .await
+        .assert_session_missing("error");
+    app.get("/concepts/sampling-distribution/sample-means")
+        .await
+        .assert_inertia()
+        .equals(&format!("content.sample-means.blocks.{key}.body"), repeated);
+    Ok(())
+}
+
+#[laravel::test(app = cms_app)]
 async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
     let page = "/admin/concepts/degrees-of-freedom/free-values";
     let url = format!("{page}/steps/step-2");
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
     assert_eq!(original["label"], "Estimation & DF");
+    let duplicated = format!("{}\n\n{{{{regressionEquation}}}}", original["body"].as_str().unwrap());
+    app.put(format!("{page}/inline"))
+        .with_cookies_from(&login)
+        .json(json!({"key":"step-2", "field":"body","previous":original["body"],"text":duplicated}))
+        .await
+        .assert_status(StatusCode::UNPROCESSABLE_ENTITY);
     let mut step = original.clone();
     step["body"] = json!("Missing the equation.");
     app.put(&url)
@@ -1212,6 +1263,12 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                     .contains("{{ranges}}\n\n### How close is the normal approximation?\n\n{{coverage}}")
             );
             assert_eq!(block.body.matches("### Step ").count(), 5);
+            assert!(block.body.contains("{{inference}}\n\n### What’s missing here?"));
+            assert!(
+                block
+                    .body
+                    .contains("/concepts/degrees-of-freedom/free-values#variance-bias")
+            );
         }
         if key == "step-2" {
             assert_eq!(block.title, "Taking a sample of cats");

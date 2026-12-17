@@ -221,9 +221,19 @@ export function CatInference({ sample, custom }: { sample: Sample; custom: boole
         );
     }
     const { lower, upper } = normalBands(sample.average, sample.se, distance)[0];
-    const z = (sample.average - nullMean) / sample.se;
-    const p = stats && 2 * stats.normal_cdf_grid(Float64Array.of(-Math.abs(z)))[0];
-    const result = p === undefined ? '…' : p < 0.001 ? 'p < 0.001' : 'p = ' + p.toFixed(3);
+    const gap = Math.abs(sample.average - nullMean);
+    const z = gap / sample.se;
+    const p = stats && 2 * stats.normal_cdf_grid(Float64Array.of(-z))[0];
+    const result =
+        p === undefined ? '…' : p < 0.001 ? 'p < 0.001' : p > 0.999 && p < 1 ? 'p > 0.999' : 'p = ' + p.toFixed(3);
+    const proportion =
+        p === undefined
+            ? '…'
+            : p < 0.001
+              ? 'less than 0.1%'
+              : p > 0.999 && p < 1
+                ? 'more than 99.9%'
+                : 'about ' + (100 * p).toFixed(1) + '%';
     return (
         <div className="flex flex-col gap-4">
             <LessonText name="cat-inference-interval">
@@ -236,7 +246,11 @@ export function CatInference({ sample, custom }: { sample: Sample; custom: boole
                 <>
                     <strong>{distance.format(upper, 3)}</strong>
                 </>
-                .
+                . About 99% of the area under the fitted normal curve lies between those limits.
+            </LessonText>
+            <LessonText name="cat-inference-coverage">
+                The confidence level tells us how often the method works. If the normal approximation holds, about 99%
+                of the intervals we construct from repeated random samples will contain the true population mean.
             </LessonText>
             <LessonText name="cat-inference-p">
                 Suppose we wanted to test whether the cats travel an average of <>{distance.format(nullMean, 3)}</> per
@@ -245,6 +259,15 @@ export function CatInference({ sample, custom }: { sample: Sample; custom: boole
                     <strong>{result}</strong>
                 </>
                 .
+            </LessonText>
+            <LessonText name="cat-inference-tail">
+                Our sample mean of <>{distance.format(sample.average, 4)}</> is{' '}
+                <>{distance.format(gap, distance.value(gap) < 0.001 ? 6 : 4)}</> away from the hypothesized mean. If the
+                true mean were <>{distance.format(nullMean, 3)}</> per day, we’d expect{' '}
+                <>
+                    <strong>{proportion}</strong>
+                </>{' '}
+                of samples this size to have a mean at least that far away, in either direction.
             </LessonText>
             {custom && (
                 <LessonText name="cat-inference-custom" className="text-sm text-ink-2">

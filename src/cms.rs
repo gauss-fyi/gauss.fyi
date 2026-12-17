@@ -183,6 +183,11 @@ pub fn extract_slots(text: &str) -> Vec<String> {
     found
 }
 
+fn keeps_live_values(expected: &[String], text: &str) -> bool {
+    let supplied = extract_slots(text);
+    expected.iter().collect::<BTreeSet<_>>() == supplied.iter().collect::<BTreeSet<_>>()
+}
+
 /// Validates that any `{{slot}}` tokens in `title` and `body` exist in `allowed` when `allowed` is non-empty.
 pub fn validate_block_slots(block_key: &str, title: &str, body: &str, allowed: &[String]) -> Result<(), String> {
     if allowed.is_empty() {
@@ -512,11 +517,8 @@ async fn write_page(
         if key.starts_with("inline-")
             && let Some(block) = existing_by_key.get(key)
         {
-            let mut expected = block.slots.clone();
-            let mut supplied = extract_slots(&block_input.body());
-            expected.sort();
-            supplied.sort();
-            if expected != supplied || block_input.body().is_empty() {
+            let body = block_input.body();
+            if body.is_empty() || !keeps_live_values(&block.slots, &body) {
                 return Err(CmsError::Validation(format!(
                     "Keep the text and all live values in `{key}`."
                 )));
@@ -723,19 +725,22 @@ pub async fn publish_inline(concept_slug: &str, page_slug: &str, edit: InlineEdi
         text,
     } = edit;
     laravel::abort_if(field != "body" && text.chars().count() > 255, 422)?;
-    if field != "page_title" {
+    let slots = if field != "page_title" {
         let default = templates(concept_slug, page_slug).iter().find(|t| t.key == key);
         let source = previous
             .as_deref()
             .or_else(|| default.map(|t| t.body.as_str()))
             .or(original.as_deref())
             .unwrap_or_default();
-        let mut slots = extract_slots(source);
-        let mut next = extract_slots(&text);
-        slots.sort();
-        next.sort();
-        laravel::abort_if(slots != next, 422)?;
-    }
+        let slots = extract_slots(source);
+        laravel::abort_if(!keeps_live_values(&slots, &text), 422)?;
+        if field == "body" && !key.starts_with("inline-") {
+            laravel::abort_if(!step_edits::keeps_widgets(source, &text), 422)?;
+        }
+        slots
+    } else {
+        Vec::new()
+    };
 
     db::transaction(async |_| {
         // Serialize first edits too, when the paragraph has no database row yet.
@@ -802,7 +807,7 @@ pub async fn publish_inline(concept_slug: &str, page_slug: &str, edit: InlineEdi
                     label: label.clone(),
                     title: label,
                     body: text.clone(),
-                    slots: Json(extract_slots(&text)),
+                    slots: Json(slots),
                     draft_label: None::<String>,
                     draft_title: None::<String>,
                     draft_body: None::<String>,

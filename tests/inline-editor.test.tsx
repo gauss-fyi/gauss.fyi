@@ -10,7 +10,13 @@ test('the public sees the live calculation in edited lesson prose without editor
         title: null,
         summary: null,
         has_draft: false,
-        blocks: { 'inline-example': { label: 'Example', title: 'Example', body: 'The mean is {{value1}}.' } },
+        blocks: {
+            'inline-example': {
+                label: 'Example',
+                title: 'Example',
+                body: 'The mean is {{value1}}. Again, {{value1}}.',
+            },
+        },
     };
     for (const mean of [4, 8]) {
         const html = renderToStaticMarkup(
@@ -20,7 +26,7 @@ test('the public sees the live calculation in edited lesson prose without editor
                 </LessonText>
             </Editing.Provider>,
         );
-        expect(html).toBe(`<p>The mean is ${mean.toFixed(2)}.</p>`);
+        expect(html).toBe(`<p>The mean is ${mean.toFixed(2)}. Again, ${mean.toFixed(2)}.</p>`);
     }
 });
 
