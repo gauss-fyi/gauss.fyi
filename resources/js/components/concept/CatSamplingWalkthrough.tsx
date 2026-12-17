@@ -181,7 +181,7 @@ export function CatSamplingWalkthrough(props: Props) {
                 coverage: <CatCoverage model={model} />,
                 samples: (
                     <CatUncertainty state={state} update={update} sample={sample}>
-                        <PopulationEditor weights={weights} onChange={changePopulation} sample={sample} showPresets />
+                        <PopulationEditor weights={weights} sample={sample} />
                     </CatUncertainty>
                 ),
                 statistics: <SampleStatistics sample={sample} />,
@@ -386,7 +386,7 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
 
 interface PopulationProps {
     weights: number[];
-    onChange: (weights: number[]) => void;
+    onChange?: (weights: number[]) => void;
     intro?: boolean;
     showPresets?: boolean;
     original?: number[];
@@ -397,7 +397,7 @@ function PopulationEditor({ weights, onChange, intro, showPresets, sample, origi
     const distance = measurement(useUnits(), 'km');
     const { moments, zero } = catPopulation(weights);
     const matches = (shape: number[]) => shape.every((height, i) => height === weights[i]);
-    const restore = (
+    const restore = onChange && (
         <button className="btn btn-sm" type="button" disabled={matches(original)} onClick={() => onChange(original)}>
             Restore population
         </button>
@@ -413,14 +413,16 @@ function PopulationEditor({ weights, onChange, intro, showPresets, sample, origi
                         {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
                     </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
-                        Drag across the graph to reshape the population.
-                    </LessonText>
-                    {!showPresets && restore}
-                </div>
+                {onChange && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
+                            Drag across the graph to reshape the population.
+                        </LessonText>
+                        {!showPresets && restore}
+                    </div>
+                )}
             </div>
-            {showPresets && (
+            {onChange && showPresets && (
                 <div role="group" aria-label="Population shape presets" className="flex flex-wrap items-center gap-1.5">
                     {CAT_SHAPES.map(({ label, weights: shape }) => (
                         <button

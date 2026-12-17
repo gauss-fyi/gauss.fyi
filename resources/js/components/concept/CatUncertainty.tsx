@@ -117,7 +117,7 @@ export function SampleStatistics({ sample }: { sample: Sample }) {
             ).map(([label, symbol, value]) => (
                 <div key={label} className="flex items-baseline gap-2">
                     <dt>
-                        {label} <Tex>{symbol}</Tex>
+                        {label} <Tex>{symbol + ' ='}</Tex>
                     </dt>
                     <dd className="font-mono font-semibold">{distance.format(value, 4)}</dd>
                 </div>

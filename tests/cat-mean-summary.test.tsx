@@ -109,13 +109,13 @@ test('the population starts open and can collapse below the summary from page th
     }
 });
 
-test('shape presets first appear at the normal approximation', () => {
+test('only the normal approximation and standard error have shape presets', () => {
     for (const step of [0, 1, 2, 3, 4, 5, 6]) {
         const html = renderDraws(1, step);
         for (const label of ['Flat', 'Two humps', 'One spike', 'LOL']) {
-            expect(html.includes('>' + label + '</button>')).toBe(step >= 4);
+            expect(html.includes('>' + label + '</button>')).toBe(step === 4 || step === 5);
         }
-        if (step !== 1) expect(html).toContain('Restore population');
+        expect(html.includes('Restore population')).toBe(step !== 1 && step !== 6);
     }
 });
 
@@ -220,6 +220,10 @@ test('normal coverage comes before estimating uncertainty from a single sample',
     expect(plot).toContain('>±2.576 SE (≈99%)</text>');
     expect(plot.match(/stroke-dasharray="0.5 4"/g)).toHaveLength(6);
     expect(html).toContain('Draw another sample');
+    expect(html).toContain('Each orange dot represents one sampled cat.');
+    expect(html).not.toMatch(/Drag across the graph|Population shape presets|role="slider"/);
+    expect(html).toContain(String.raw`\bar{x} =</annotation>`);
+    expect(html).toContain('s =</annotation>');
     expect(html).toContain('Sample SD');
     expect(html).toContain('Distance for cat 10');
     expect(html).toContain(String.raw`\frac{s}{\sqrt{n}}`);
