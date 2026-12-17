@@ -1,5 +1,7 @@
 import { memo, useMemo } from 'react';
 
+import { binCount, binOf } from '@/lib/histogram';
+
 import { type PlotMark, type Tone } from './LinePlot';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
@@ -61,7 +63,7 @@ export function PersonDots(props: Props) {
     const top = 20 + marks.length * 14;
     const height = top + lanes.length * laneHeight + MARGIN.bottom;
     const plotWidth = width - MARGIN.left - MARGIN.right;
-    const bins = Math.round((domain[1] - domain[0]) / binWidth) + 1;
+    const bins = binCount(domain, binWidth);
     const pitch = plotWidth / bins;
     const x = (value: number) => MARGIN.left + ((value - domain[0]) / binWidth + 0.5) * pitch;
     const baseOf = (lane: number) => top + (lane + 1) * laneHeight - 4;
@@ -69,7 +71,7 @@ export function PersonDots(props: Props) {
     const { placed, diameter, tops } = useMemo(() => {
         const counts = new Map<string, number>();
         const levels = dots.map((dot) => {
-            const bin = Math.min(bins - 1, Math.max(0, Math.round((dot.value - domain[0]) / binWidth)));
+            const bin = binOf(dot.value, domain, binWidth, bins);
             const key = `${dot.lane}:${bin}`;
             const level = counts.get(key) ?? 0;
             counts.set(key, level + 1);

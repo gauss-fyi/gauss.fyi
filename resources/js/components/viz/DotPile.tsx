@@ -1,6 +1,7 @@
 import { type ReactNode, type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { type Moments, type SampleMoments, binCounts, binOf } from '@/lib/examples';
+import type { Moments, SampleMoments } from '@/lib/examples';
+import { binCount, binCounts, binOf } from '@/lib/histogram';
 
 import { ChartMarker, placeMarkers } from './ChartMarker';
 import { Sketch, sketch } from './rough';
@@ -412,7 +413,7 @@ export function pileScale(
         ? span / Math.max(1, Math.round(plotWidth / 10) - 1)
         : fitBinWidth(span, plotWidth, HEIGHT - MARGIN.bottom - MARGIN.top, total, sd);
     const binWidth = resolution ? resolution * Math.max(1, Math.round(targetWidth / resolution)) : targetWidth;
-    const bins = Math.round((domain[1] - domain[0]) / binWidth) + 1;
+    const bins = binCount(domain, binWidth);
     const binPx = plotWidth / bins;
     // Bin b is centered on domain[0] + b·width.
     const x = (value: number) => {

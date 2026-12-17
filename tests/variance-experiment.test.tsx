@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vite-plus/test';
 
 import { varianceAxis, VarianceExperiment } from '../resources/js/components/concept/VarianceExperiment';
 import { pileScale, tickValues } from '../resources/js/components/viz/DotPile';
-import { binCounts, binOf } from '../resources/js/lib/examples';
+import { binCounts, binOf } from '../resources/js/lib/histogram';
 import { defaultFreedomState } from '../resources/js/lib/freedom';
 
 vi.mock('@inertiajs/react', () => ({ usePage: () => ({ props: { topics: [] } }) }));
