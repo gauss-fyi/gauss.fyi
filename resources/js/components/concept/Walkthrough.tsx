@@ -7,6 +7,7 @@ import type { ReferenceId } from '@/lib/references';
 import type { Concept, ConceptPageProps, ResolvedPage } from '@/types/concept';
 
 import { EditText } from './EditText';
+import { RelatedQuestions } from './RelatedQuestions';
 import { InlineProse, Prose, type ProseSlots, extractReferenceIds } from './Prose';
 
 export interface Step {
@@ -192,6 +193,9 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                 </div>
                 {step.controls && <div className="flex flex-wrap items-center gap-3">{step.controls}</div>}
                 {step.figure}
+                {index === steps.length - 1 && pageProps.concept && pageProps.topics && (
+                    <RelatedQuestions current={pageProps.concept.slug} topics={pageProps.topics} />
+                )}
                 <div className="flex justify-between gap-3 border-t border-rule pt-6">
                     <button type="button" className="btn" onClick={() => onChange(index - 1)} disabled={index === 0}>
                         Back

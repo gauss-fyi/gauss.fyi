@@ -51,7 +51,15 @@ export interface ResolvedPage {
 
 export type ConceptContent = Record<string, ResolvedPage>;
 
+// Shared by the server on every page (HandleInertiaRequests).
+export interface Topic {
+    slug: string;
+    title: string;
+    simulations: { slug: string; label: string }[];
+}
+
 export interface ConceptPageProps {
+    topics?: Topic[];
     concept: Concept;
     // The simulation named in the URL, as in /concepts/{concept}/{simulation}.
     simulation: string | null;

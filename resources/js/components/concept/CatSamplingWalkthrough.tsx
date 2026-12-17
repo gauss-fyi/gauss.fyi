@@ -37,7 +37,7 @@ import { RunningMoments, randomSeed } from '@/lib/examples';
 import { LessonText } from './LessonText';
 import { CatFigures } from './CatFigures';
 import { CatCoverage, CatPrecision, SEFormula, useCatPrecision } from './CatPrecision';
-import { CatInference, CatUncertainty, EstimateCurve, EstimateSE, SampleStatistics } from './CatUncertainty';
+import { CatUncertainty, EstimateCurve, EstimateSE, SampleStatistics } from './CatUncertainty';
 import { type Step, Walkthrough } from './Walkthrough';
 
 type State = ReturnType<typeof parseCatState>;
@@ -188,7 +188,6 @@ export function CatSamplingWalkthrough(props: Props) {
                 standardError: <EstimateSE sample={sample} />,
                 estimatedCurve: <EstimateCurve sample={sample} />,
                 proportions: <EstimateCurve sample={sample} coverage />,
-                inference: <CatInference sample={sample} custom={!!uncertaintyCats} />,
             },
         },
     ];

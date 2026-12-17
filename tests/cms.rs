@@ -1045,11 +1045,11 @@ async fn school_trial_prose_and_simulation_share_one_step(app: Application) -> l
 }
 
 #[laravel::test(app = cms_app)]
-async fn both_editors_accept_repeated_interval_limits_and_require_each_value(app: Application) -> laravel::Result<()> {
+async fn both_editors_accept_repeated_live_values_and_require_each_one(app: Application) -> laravel::Result<()> {
     let page = "/admin/concepts/sampling-distribution/sample-means";
     let inline = format!("{page}/inline");
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
-    let key = "inline-cat-inference-interval";
+    let key = "inline-cat-sampling-error";
     let repeated = "From {{value1}} to {{value2}}. Again, {{value1}} to {{value2}}.";
     let once = "From {{value1}} to {{value2}}.";
     app.put(&inline)
@@ -1244,7 +1244,6 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                 "standardError",
                 "estimatedCurve",
                 "proportions",
-                "inference",
             ],
         ),
     ] {
@@ -1263,14 +1262,15 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                     .contains("{{ranges}}\n\n### How close is the normal approximation?\n\n{{coverage}}")
             );
             assert_eq!(block.body.matches("### Step ").count(), 5);
-            assert!(block.body.trim_end().ends_with("{{inference}}"));
+            assert!(block.body.trim_end().ends_with("{{proportions}}"));
+            assert_eq!(block.body.matches("See why here.").count(), 1);
             assert!(
                 block
                     .body
                     .contains("The standard error determines the width of this curve.")
             );
-            let (_, after_curve) = block.body.split_once("{{estimatedCurve}}").unwrap();
-            let (aside, _) = after_curve.split_once("### Step 5").unwrap();
+            let (_, after_stats) = block.body.split_once("{{statistics}}").unwrap();
+            let (aside, _) = after_stats.split_once("### Step 3").unwrap();
             assert!(aside.contains("by $n-1$ before taking the square root"));
             assert!(aside.contains("[See why here.](/concepts/degrees-of-freedom/free-values#variance-bias)"));
         }

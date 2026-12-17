@@ -4,9 +4,17 @@ import { CatSamplingWalkthrough } from '../resources/js/components/concept/CatSa
 import { parseCatState, type Statistic } from '../resources/js/lib/catSampling';
 
 vi.mock('@inertiajs/react', () => ({
+    Link: (props: React.ComponentProps<'a'>) => <a {...props} />,
     usePage: () => ({
         props: {
             simulation: 'sample-means',
+            concept: { slug: 'sampling-distribution' },
+            topics: [
+                { slug: 'degrees-of-freedom', title: 'Why divide by n − 1?', simulations: [{ slug: 'free-values' }] },
+                { slug: 'sampling-distribution', title: 'Current question', simulations: [{ slug: 'sample-means' }] },
+                { slug: 'normal-curve', title: 'How do we draw a normal curve?', simulations: [{ slug: 'formula' }] },
+                { slug: 'p-values', title: 'An outline', simulations: [{ slug: 'null-hypothesis' }] },
+            ],
             content: {
                 'sample-means': {
                     blocks: {
@@ -20,7 +28,7 @@ vi.mock('@inertiajs/react', () => ({
                         },
                         'step-quantifying-uncertainty': {
                             title: 'Quantifying uncertainty',
-                            body: '{{ranges}}\n\n{{coverage}}\n\n{{samples}}\n\n{{statistics}}\n\n{{standardError}}\n\n{{estimatedCurve}}\n\n{{proportions}}\n\n{{inference}}',
+                            body: '{{ranges}}\n\n{{coverage}}\n\n{{samples}}\n\n{{statistics}}\n\n{{standardError}}\n\n{{estimatedCurve}}\n\n{{proportions}}',
                         },
                         'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
                     },
@@ -226,13 +234,21 @@ test('normal coverage comes before estimating uncertainty from a single sample',
     expect(html).toContain('s =</annotation>');
     expect(html).toContain('Sample SD');
     expect(html).toContain('Distance for cat 10');
-    expect(html).toContain('99% confidence interval');
-    expect(html).toContain('average of 2 mi per day');
-    const lastRow = html.split('<tbody').at(-1)!.split('</tbody>')[0].split('<tr').at(-1)!;
-    const limits = [...lastRow.matchAll(/<td>([-.\d]+ mi)<\/td>/g)].map((m) => m[1]);
-    expect(limits).toHaveLength(2);
-    for (const limit of limits) expect(html.split('</table>').at(-1)).toContain(limit);
+    expect(html).not.toMatch(/confidence interval|p-value|hypothesized mean/i);
+    expect(html).toContain('These percentages describe the fitted normal curve.');
     expect(html).toContain(String.raw`\frac{s}{\sqrt{n}}`);
     expect(html.match(/Estimated normal curve/g)).toHaveLength(2);
     for (const pct of ['68.27%', '95.45%', '99.00%']) expect(html).toContain(pct);
+});
+
+test('only the last step links to available follow-ups in the chosen order', () => {
+    expect(renderDraws(0, 5)).not.toContain('Related questions');
+    const html = renderDraws(0, 6);
+    const nav = html.split('aria-label="Related questions"')[1].split('</nav>')[0];
+    expect(nav.match(/href="[^"]+"/g)).toEqual([
+        'href="/concepts/normal-curve/formula"',
+        'href="/concepts/degrees-of-freedom/free-values"',
+    ]);
+    expect(nav).toContain('How do we draw a normal curve?');
+    expect(nav).toContain('Why divide by n − 1?');
 });

@@ -489,36 +489,6 @@
             "body": "These percentages describe the fitted normal curve. If the few cats we sample happen to travel similar distances, we may underestimate the standard error. Our ranges would then be too narrow and could contain fewer sample means than the table suggests."
         },
         {
-            "key": "inline-cat-inference-zero",
-            "kind": "Text",
-            "body": "All the sampled distances are equal. Draw another sample to see the confidence interval and p-value."
-        },
-        {
-            "key": "inline-cat-inference-interval",
-            "kind": "Text",
-            "body": "But look at the last row of the table above. Using the normal approximation, we already have a **99% confidence interval** for the population mean, from {{value1}} to {{value2}}. About 99% of the area under the fitted normal curve lies between those limits."
-        },
-        {
-            "key": "inline-cat-inference-coverage",
-            "kind": "Text",
-            "body": "The confidence level tells us how often the method works. If the normal approximation holds, about 99% of the intervals we construct from repeated random samples will contain the true population mean."
-        },
-        {
-            "key": "inline-cat-inference-p",
-            "kind": "Text",
-            "body": "Suppose we wanted to test whether the cats travel an average of {{value1}} per day."
-        },
-        {
-            "key": "inline-cat-inference-tail",
-            "kind": "Text",
-            "body": "Our sample mean of {{value1}} is {{value2}} away from the hypothesized mean. If the true mean were {{value3}} per day, we’d expect {{value4}} of samples this size to have a mean at least that far away, in either direction."
-        },
-        {
-            "key": "inline-cat-inference-custom",
-            "kind": "Text",
-            "body": "With hand-picked cats, these numbers only illustrate the calculation."
-        },
-        {
             "key": "inline-cat-population-distribution",
             "kind": "Text",
             "body": "Population distribution"

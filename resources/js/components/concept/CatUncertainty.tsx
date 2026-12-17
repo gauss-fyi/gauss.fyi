@@ -3,7 +3,6 @@ import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { CritterIcon } from '@/components/viz/Critters';
 import { DotPile } from '@/components/viz/DotPile';
-import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import { KM, MAX_CATS, meanCurve, type catSampleStats, type parseCatState } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
@@ -203,71 +202,6 @@ export function EstimateCurve({ sample, coverage = false }: { sample: Sample; co
                         and could contain fewer sample means than the table suggests.
                     </LessonText>
                 </>
-            )}
-        </div>
-    );
-}
-
-// Keep the hypothesis fixed when the reader switches units.
-const nullMean = measurement('us', 'km').source(2);
-
-export function CatInference({ sample, custom }: { sample: Sample; custom: boolean }) {
-    const distance = measurement(useUnits(), 'km');
-    const stats = useStats();
-    if (!sample.se) {
-        return (
-            <LessonText name="cat-inference-zero">
-                All the sampled distances are equal. Draw another sample to see the confidence interval and p-value.
-            </LessonText>
-        );
-    }
-    const { lower, upper } = normalBands(sample.average, sample.se, distance)[0];
-    const gap = Math.abs(sample.average - nullMean);
-    const z = gap / sample.se;
-    const p = stats && 2 * stats.normal_cdf_grid(Float64Array.of(-z))[0];
-    const proportion =
-        p === undefined
-            ? '…'
-            : p < 0.001
-              ? 'less than 0.1%'
-              : p > 0.999 && p < 1
-                ? 'more than 99.9%'
-                : 'about ' + (100 * p).toFixed(1) + '%';
-    return (
-        <div className="flex flex-col gap-4">
-            <LessonText name="cat-inference-interval">
-                But look at the last row of the table above. Using the normal approximation, we already have a{' '}
-                <strong>99% confidence interval</strong> for the population mean, from{' '}
-                <>
-                    <strong>{distance.format(lower, 3)}</strong>
-                </>{' '}
-                to{' '}
-                <>
-                    <strong>{distance.format(upper, 3)}</strong>
-                </>
-                . About 99% of the area under the fitted normal curve lies between those limits.
-            </LessonText>
-            <LessonText name="cat-inference-coverage">
-                The confidence level tells us how often the method works. If the normal approximation holds, about 99%
-                of the intervals we construct from repeated random samples will contain the true population mean.
-            </LessonText>
-            <LessonText name="cat-inference-p">
-                Suppose we wanted to test whether the cats travel an average of <>{distance.format(nullMean, 3)}</> per
-                day.
-            </LessonText>
-            <LessonText name="cat-inference-tail">
-                Our sample mean of <>{distance.format(sample.average, 4)}</> is{' '}
-                <>{distance.format(gap, distance.value(gap) < 0.001 ? 6 : 4)}</> away from the hypothesized mean. If the
-                true mean were <>{distance.format(nullMean, 3)}</> per day, we’d expect{' '}
-                <>
-                    <strong>{proportion}</strong>
-                </>{' '}
-                of samples this size to have a mean at least that far away, in either direction.
-            </LessonText>
-            {custom && (
-                <LessonText name="cat-inference-custom" className="text-sm text-ink-2">
-                    With hand-picked cats, these numbers only illustrate the calculation.
-                </LessonText>
             )}
         </div>
     );

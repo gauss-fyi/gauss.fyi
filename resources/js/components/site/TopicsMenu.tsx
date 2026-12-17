@@ -1,12 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
-// Shared by the server on every page (HandleInertiaRequests).
-interface Topic {
-    slug: string;
-    title: string;
-    simulations: { slug: string; label: string }[];
-}
+import type { Topic } from '@/types/concept';
 
 const ITEM = 'block rounded-lg px-2 py-1.5 text-[15px] leading-snug font-semibold';
 
