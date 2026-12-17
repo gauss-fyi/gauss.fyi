@@ -39,6 +39,35 @@ async function checkDeviationDrag(page) {
     }
 }
 
+async function touchDrag(session, x, y, dx, dy) {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 5; i++) {
+        const point = { x: x + (dx * i) / 5, y: y + (dy * i) / 5 };
+        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+async function checkCorrelationDrag(page) {
+    const chart = page.getByRole('group', { name: /^Weight .*daily sleep/ });
+    const slider = page.getByRole('slider', { name: 'Correlation', exact: true });
+    await chart.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const session = await page.context().newCDPSession(page);
+    try {
+        const box = await chart.locator('rect.cursor-crosshair').boundingBox();
+        await touchDrag(session, box.x + 6, box.y + 6, box.width - 12, box.height - 12);
+        const r = Number(await slider.inputValue());
+        assert.ok(r < 0 && r > -1, 'Drawing down should give a negative correlation with scatter');
+        await page.getByRole('button', { name: '+1', exact: true }).tap();
+        const cat = chart.getByRole('slider', { name: 'cat 5', exact: true });
+        const mark = await cat.boundingBox();
+        await touchDrag(session, mark.x + mark.width / 2, mark.y + mark.height / 2, 24, -55);
+        assert.ok(Number(await slider.inputValue()) < 1, 'Dragging one cat should break the perfect fit');
+    } finally {
+        await session.detach();
+    }
+}
+
 async function checkPeakDrag(page) {
     const curve = page.getByRole('img', { name: /^Curve centered at/ });
     const mean = page.getByRole('slider', { name: /^Mean / });
@@ -50,12 +79,7 @@ async function checkPeakDrag(page) {
         const box = await peak.boundingBox();
         const x = box.x + box.width / 2;
         const y = box.y + box.height / 2;
-        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        for (let i = 1; i <= 5; i++) {
-            const point = { x: x + (dx * i) / 5, y: y + (dy * i) / 5 };
-            await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
-        }
-        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await touchDrag(session, x, y, dx, dy);
     };
     try {
         await pull(5, -90);
@@ -130,6 +154,7 @@ async function checkPage(page, path, failures) {
         });
         if (page.viewportSize().width === 400 && page.context().browser().browserType() === chromium) {
             if (id === 'df-sample-sd') await checkDeviationDrag(page);
+            if (id === 'direction-and-strength') await checkCorrelationDrag(page);
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
         if (path === '/concepts/normal-distribution') {

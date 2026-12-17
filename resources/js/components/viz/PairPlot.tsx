@@ -1,4 +1,4 @@
-import { type PointerEvent, useId, useState } from 'react';
+import { type PointerEvent, useId, useRef, useState } from 'react';
 
 import { type DrawnLine, lineAt, lineThrough } from '@/lib/covariance';
 import { type Critter as CritterInfo, fixed } from '@/lib/spread';
@@ -40,6 +40,8 @@ interface Props {
     // and draw a new line through them; the data follows.
     line?: DrawnLine;
     onDraw?: (line: DrawnLine) => void;
+    // Click any two positions (including draggable points) to connect them.
+    onConnect?: (from: Pair, to: Pair) => void;
     // Gives both axes the same pixel scale, so equal deviations draw as squares.
     square?: boolean;
     // A smaller plot for the pinned data strip.
@@ -57,13 +59,15 @@ interface Props {
 // overlays that build up covariance one idea at a time. Points glide to new
 // positions when the data changes.
 export function PairPlot(props: Props) {
-    const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
+    const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, onConnect, description } = props;
     const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
     const { numbered = false, note, fit = false, fitLabel } = props;
     const { square = false, compact = false, onMove, locked = [], dragAxes = 'y' } = props;
     const [dragging, setDragging] = useState<number | null>(null);
     // The first of the two picked points, and the line previewed through it and the pointer.
     const [anchor, setAnchor] = useState<{ u: number; v: number } | null>(null);
+    const press = useRef<{ x: number; y: number } | null>(null);
+    const [endpoint, setEndpoint] = useState<Pair | null>(null);
     const [draft, setDraft] = useState<DrawnLine | null>(null);
     const clip = `clip${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const [ref, width] = useWidth<HTMLDivElement>();
@@ -115,6 +119,34 @@ export function PairPlot(props: Props) {
         };
     };
 
+    const cancelConnection = () => {
+        press.current = null;
+        setAnchor(null);
+        setEndpoint(null);
+    };
+    const connect = (point: Pair) => {
+        if (!onConnect) return;
+        if (!anchor) {
+            setAnchor({ u: (point.x - x0) / (x1 - x0), v: (point.y - y0) / (y1 - y0) });
+            return;
+        }
+        const from = { x: x0 + anchor.u * (x1 - x0), y: y0 + anchor.v * (y1 - y0) };
+        if (Math.hypot(f.x(from.x) - f.x(point.x), f.y(from.y) - f.y(point.y)) > 3) onConnect(from, point);
+        cancelConnection();
+    };
+    const clampY = (y: number) => Math.min(y1, Math.max(y0, y));
+    const clampX = (x: number) => Math.min(x1, Math.max(x0, x));
+    const atPointer = (event: PointerEvent<SVGElement>): Pair => {
+        const svg = event.currentTarget.ownerSVGElement ?? event.currentTarget;
+        const bounds = svg.getBoundingClientRect();
+        return {
+            x: clampX(x0 + ((event.clientX - bounds.left - f.left) / (f.right - f.left)) * (x1 - x0)),
+            y: clampY(y0 + ((f.bottom - event.clientY + bounds.top) / (f.bottom - f.top)) * (y1 - y0)),
+        };
+    };
+    const isTap = (event: PointerEvent) =>
+        press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) < 4;
+
     // Labels are collected as the figure is built and drawn last, moved apart
     // so none overlaps another. Ones added first (counts, means) hold their
     // place; ones added later (a chosen point's values) step aside.
@@ -142,13 +174,30 @@ export function PairPlot(props: Props) {
     const count = (positive: boolean) => pairs.filter((pair) => agree(pair) === positive).length;
 
     return (
-        <figure ref={ref}>
+        <figure ref={ref} className={onConnect ? 'touch-none' : undefined}>
             <svg
                 width={width}
                 height={height}
                 className="overflow-visible select-none"
                 role={onMove ? 'group' : 'img'}
                 aria-label={description}
+                tabIndex={onConnect ? -1 : undefined}
+                onPointerMove={onConnect && anchor ? (event) => setEndpoint(atPointer(event)) : undefined}
+                onPointerLeave={onConnect ? () => setEndpoint(null) : undefined}
+                onKeyDown={
+                    onConnect
+                        ? (event) => {
+                              if (event.key === 'Escape') cancelConnection();
+                          }
+                        : undefined
+                }
+                onBlur={
+                    onConnect
+                        ? (event) => {
+                              if (!event.currentTarget.contains(event.relatedTarget)) cancelConnection();
+                          }
+                        : undefined
+                }
             >
                 <Axes
                     frame={f}
@@ -258,7 +307,18 @@ export function PairPlot(props: Props) {
                     </text>
                 )}
 
-                {fit && (
+                {onConnect && !fit && !endpoint && (
+                    <Sketch
+                        drawable={sketch.line(
+                            f.x(pairs[0].x),
+                            f.y(pairs[0].y),
+                            f.x(pairs[n - 1].x),
+                            f.y(pairs[n - 1].y),
+                            { strokeWidth: 2.4, roughness: 0.5 },
+                        )}
+                    />
+                )}
+                {fit && !endpoint && (
                     <g aria-hidden="true">
                         <g clipPath={`url(#${clip})`}>
                             <Sketch
@@ -372,26 +432,53 @@ export function PairPlot(props: Props) {
                     />
                 )}
 
+                {onConnect && (
+                    <>
+                        <rect
+                            x={f.left}
+                            y={f.top}
+                            width={Math.max(0, f.right - f.left)}
+                            height={Math.max(0, f.bottom - f.top)}
+                            className="cursor-crosshair touch-none fill-transparent"
+                            onPointerDown={(event) => {
+                                event.currentTarget.setPointerCapture(event.pointerId);
+                                if (!anchor) {
+                                    press.current = { x: event.clientX, y: event.clientY };
+                                    setAnchor(fractionAt(event));
+                                }
+                            }}
+                            onPointerUp={(event) => {
+                                if (!isTap(event)) connect(atPointer(event));
+                                press.current = null;
+                            }}
+                            onPointerCancel={cancelConnection}
+                        />
+                        {anchor && endpoint && (
+                            <line
+                                className="pointer-events-none stroke-series-2"
+                                strokeWidth={2.5}
+                                x1={atX(anchor.u)}
+                                y1={atY(anchor.v)}
+                                x2={f.x(endpoint.x)}
+                                y2={f.y(endpoint.y)}
+                            />
+                        )}
+                        {anchor && (
+                            <circle
+                                cx={atX(anchor.u)}
+                                cy={atY(anchor.v)}
+                                r={16}
+                                className="pointer-events-none fill-none stroke-series-2"
+                                strokeWidth={2}
+                            />
+                        )}
+                    </>
+                )}
                 {pairs.map((pair, i) => {
                     const isSelected = i === selected || i === dragging;
                     const isLocked = locked.includes(i);
                     const faded = isLocked || (selected !== undefined && !isSelected && (guides || arrows));
                     const move = isLocked ? undefined : onMove;
-                    const [lo, hi] = yAxis.domain;
-                    const [xLo, xHi] = xAxis.domain;
-                    const clampY = (y: number) => Math.min(hi, Math.max(lo, y));
-                    const clampX = (x: number) => Math.min(xHi, Math.max(xLo, x));
-                    const pointAt = (event: PointerEvent<SVGGElement>): Pair => {
-                        const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
-                        const up = (f.bottom - (event.clientY - bounds.top)) / (f.bottom - f.top);
-                        const across = (event.clientX - bounds.left - f.left) / (f.right - f.left);
-
-                        return {
-                            x: dragAxes === 'xy' ? clampX(xLo + across * (xHi - xLo)) : pair.x,
-                            y: clampY(lo + up * (hi - lo)),
-                        };
-                    };
-
                     return (
                         <g
                             key={i}
@@ -405,26 +492,44 @@ export function PairPlot(props: Props) {
                                 move &&
                                 ((event) => {
                                     event.currentTarget.setPointerCapture(event.pointerId);
+                                    if (onConnect) press.current = { x: event.clientX, y: event.clientY };
                                     setDragging(i);
                                 })
                             }
                             onPointerMove={
                                 move &&
                                 ((event) => {
-                                    if (event.currentTarget.hasPointerCapture(event.pointerId)) move(i, pointAt(event));
+                                    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                                    if (isTap(event)) return;
+                                    if (press.current) cancelConnection();
+                                    const point = atPointer(event);
+                                    move(i, dragAxes === 'xy' ? point : { ...point, x: pair.x });
                                 })
                             }
-                            onPointerUp={() => setDragging(null)}
-                            onPointerCancel={() => setDragging(null)}
+                            onPointerUp={() => {
+                                if (press.current) connect(pair);
+                                press.current = null;
+                                setDragging(null);
+                            }}
+                            onPointerCancel={() => {
+                                press.current = null;
+                                setDragging(null);
+                            }}
                             onKeyDown={
                                 move &&
                                 ((event) => {
+                                    if (onConnect && (event.key === 'Enter' || event.key === ' ')) {
+                                        event.preventDefault();
+                                        connect(pair);
+                                        return;
+                                    }
                                     // Up and down move the vertical measure; left and right move the horizontal
                                     // one when points move anywhere, and the vertical one otherwise.
                                     const vertical = { ArrowUp: 1, ArrowDown: -1 }[event.key];
                                     const horizontal = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
                                     if (vertical === undefined && horizontal === undefined) return;
                                     event.preventDefault();
+                                    if (onConnect) cancelConnection();
                                     if (horizontal !== undefined && dragAxes === 'xy')
                                         move(i, { x: clampX(pair.x + horizontal * xAxis.step), y: pair.y });
                                     else

@@ -2,7 +2,17 @@ import { Choices } from '@/components/controls/Choices';
 import { Tex } from '@/components/math/Tex';
 import { PairPlot } from '@/components/viz/PairPlot';
 import { useUnits } from '@/hooks/useUnits';
-import { type CorrelationState, correlationStats, curved, patterns, scattered } from '@/lib/correlation';
+import {
+    type CorrelationState,
+    type Pair,
+    directionDraw,
+    correlationStats,
+    curved,
+    patterns,
+    scattered,
+    pairsAtCorrelation,
+    pairsAroundLine,
+} from '@/lib/correlation';
 import { axesOf } from '@/lib/covariance';
 import { snap } from '@/lib/spread';
 import { displayAxis, measurement } from '@/lib/units';
@@ -16,7 +26,7 @@ interface Props {
 
 const [weight, sleep] = axesOf('cats');
 
-function Coefficient({ r }: { r: number | null }) {
+function Coefficient({ r, adjust }: { r: number | null; adjust?: (target: number) => void }) {
     if (r === null)
         return (
             <LessonText name="undefined-correlation" className="text-center text-sm">
@@ -25,15 +35,28 @@ function Coefficient({ r }: { r: number | null }) {
         );
     return (
         <div className="mx-auto flex w-full max-w-sm items-center gap-4 px-3">
-            <div className="flex-1 font-mono text-xs text-ink-2" aria-hidden="true">
-                <div className="relative my-2 h-1 rounded-full bg-rule">
-                    <div className="absolute top-1/2 left-1/2 h-3 w-px -translate-y-1/2 bg-ink-3" />
-                    <div
-                        className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-ink bg-series-2"
-                        style={{ left: `${(r + 1) * 50}%` }}
+            <div className="min-w-0 flex-1 font-mono text-xs text-ink-2">
+                {adjust ? (
+                    <input
+                        type="range"
+                        aria-label="Correlation"
+                        className="block h-7 w-full cursor-pointer accent-series-1"
+                        min={-1}
+                        max={1}
+                        step={0.01}
+                        value={Math.round(r * 100) / 100}
+                        onChange={(event) => adjust(event.currentTarget.valueAsNumber)}
                     />
-                </div>
-                <div className="flex justify-between">
+                ) : (
+                    <div className="relative my-2 h-1 rounded-full bg-rule">
+                        <div className="absolute top-1/2 left-1/2 h-3 w-px -translate-y-1/2 bg-ink-3" />
+                        <div
+                            className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-ink bg-series-2"
+                            style={{ left: `${(r + 1) * 50}%` }}
+                        />
+                    </div>
+                )}
+                <div aria-hidden="true" className="flex justify-between">
                     <span>−1</span>
                     <span>0</span>
                     <span>+1</span>
@@ -51,13 +74,17 @@ export function CorrelationWalkthrough({ state, update }: Props) {
     const xAxis = displayAxis(units, weight);
     const scale = measurement(units, weight.unit);
     const compare = state.step === 2;
-    const source = compare ? (state.curved ? curved : scattered) : state.pairs;
+    const source = compare ? (state.curved ? curved : scattered) : pairsAtCorrelation(state);
     const pairs = source.map(({ x, y }) => ({ x: scale.value(x), y }));
     const { sdx, sdy, covariance, r } = correlationStats(pairs);
-    const move = (index: number, point: { x: number; y: number }) => {
-        const next = [...state.pairs];
+    const move = (index: number, point: Pair) => {
+        const next = [...source];
         next[index] = { x: snap(weight, scale.source(point.x)), y: snap(sleep, point.y) };
-        update({ pairs: next });
+        update({ pairs: next, target: undefined });
+    };
+    const draw = (from: Pair, to: Pair) => {
+        const points = pairsAroundLine({ ...from, x: scale.source(from.x) }, { ...to, x: scale.source(to.x) });
+        update({ pairs: points, target: undefined });
     };
     const plot = (
         <div className="flex min-w-0 flex-col items-center gap-3">
@@ -77,22 +104,33 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                         <button
                             type="button"
                             key={pattern.label}
-                            aria-pressed={pattern.pairs.every(({ x, y }, i) => source[i].x === x && source[i].y === y)}
+                            aria-pressed={
+                                pattern.direction
+                                    ? r !== null && Math.sign(r) === pattern.direction && Math.abs(r) < 1
+                                    : pattern.pairs.every(({ x, y }, i) => source[i].x === x && source[i].y === y)
+                            }
                             className="min-h-10 rounded-full border-2 border-rule px-4 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
-                            onClick={() => update({ pairs: pattern.pairs })}
+                            onClick={() =>
+                                update(
+                                    pattern.direction
+                                        ? directionDraw(pattern.direction, state.target)
+                                        : { pairs: pattern.pairs, target: undefined },
+                                )
+                            }
                         >
                             {pattern.label}
                         </button>
                     ))}
                 </div>
             )}
-            <Coefficient r={r} />
+            <Coefficient r={r} adjust={compare ? undefined : (target) => update({ target })} />
             <div className="w-full">
                 <PairPlot
                     xAxis={xAxis}
                     yAxis={sleep}
                     pairs={pairs}
                     fit={r !== null}
+                    onConnect={compare ? undefined : draw}
                     description={`Weight (${xAxis.unit}) and daily sleep (hours) for nine cats${compare ? (state.curved ? ', U-shaped pattern' : ', scattered pattern') : ''}.`}
                     dragAxes="xy"
                     onMove={compare ? undefined : move}
@@ -100,7 +138,8 @@ export function CorrelationWalkthrough({ state, update }: Props) {
             </div>
             {!compare && (
                 <LessonText name="hint-correlation-drag" className="text-center text-sm text-ink-2">
-                    Drag a point or select it and use the arrow keys.
+                    Click two points or drag across the plot to draw a line. Drag a cat or use the arrow keys to move
+                    it.
                 </LessonText>
             )}
         </div>
