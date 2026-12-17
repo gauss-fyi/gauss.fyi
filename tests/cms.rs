@@ -1184,6 +1184,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         }
         if key == "step-normal-approximation" {
             assert!(!block.body.contains("Smaller samples sizes"));
+            assert!(block.body.contains("samples of size 10, the mean and mode"));
             assert!(
                 block
                     .body

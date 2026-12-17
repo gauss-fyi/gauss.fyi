@@ -70,7 +70,7 @@ function align(series: Series[], binWidth: number, guides?: number[]) {
 }
 
 function comparisons(group: Exclude<Group, 'sampleSizes'>, seed: number) {
-    if (group === 'smallSamples') return align([draw(mixed, 5, seed), draw(mixed, 20, seed)], KM / 5);
+    if (group === 'smallSamples') return align([draw(mixed, 5, seed), draw(mixed, 10, seed)], KM / 5);
     if (group === 'populationShapes')
         return CAT_SHAPES.flatMap((shape) => align([draw(shape, 50, seed)], shape.id === 'spike' ? KM / 50 : 0.05));
     const all = draw(uniform, 50, seed);
