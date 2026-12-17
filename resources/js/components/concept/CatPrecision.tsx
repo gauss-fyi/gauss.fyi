@@ -16,7 +16,7 @@ import {
     meanCurve,
     type parseCatState,
 } from '@/lib/catSampling';
-import { RunningMoments } from '@/lib/examples';
+import { RunningMoments, randomSeed } from '@/lib/examples';
 import { measurement } from '@/lib/units';
 import { LessonText } from './LessonText';
 
@@ -76,11 +76,7 @@ export function CatPrecision({ state, update, seed, children }: Props) {
                     presets={[1, 5, 10, 20, 50, 100, compare ? 250 : MAX_CATS]}
                     onChange={(v) => update(compare ? { precisionSize: v } : { uncertaintySize: v })}
                 />
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => update({ precisionSeed: (runSeed + 1) >>> 0 })}
-                >
+                <button type="button" className="btn btn-sm" onClick={() => update({ precisionSeed: randomSeed() })}>
                     Redraw
                 </button>
             </div>

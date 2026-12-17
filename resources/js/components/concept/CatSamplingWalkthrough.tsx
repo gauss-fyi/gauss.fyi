@@ -31,7 +31,7 @@ import {
     type parseCatState,
     type Statistic,
 } from '@/lib/catSampling';
-import { RunningMoments } from '@/lib/examples';
+import { RunningMoments, randomSeed } from '@/lib/examples';
 import { SHAPES, shapeHeights } from '@/lib/populations';
 import { LessonText } from './LessonText';
 import { CatPrecision } from './CatPrecision';
@@ -530,6 +530,11 @@ function Experiment({
               ? 0
               : DRAWS
           : Math.min(playback.revealed, DRAWS);
+    // Keep the current draws when resuming or adding to a run.
+    const startOrExtend = (action: () => void) => {
+        if (target === 0) redraw();
+        action();
+    };
     const comparisonSize = useDeferredValue(state.n);
     const n = comparison ? comparisonSize : distribution ? state.distributionSize : state.manySize;
     const villageShape = useDeferredValue(state.weights);
@@ -693,7 +698,7 @@ function Experiment({
                         <button
                             type="button"
                             className="btn btn-primary btn-sm"
-                            onClick={() => update({ distributionSeed: active ? -1 : (seed + 1) >>> 0 })}
+                            onClick={() => update({ distributionSeed: active ? -1 : randomSeed() })}
                         >
                             {active ? 'Cancel' : 'Draw samples'}
                         </button>
@@ -706,7 +711,7 @@ function Experiment({
                         type="button"
                         className="btn btn-primary btn-sm"
                         disabled={shown === DRAWS}
-                        onClick={active ? () => playback.pauseAt(shown) : playback.play}
+                        onClick={active ? () => playback.pauseAt(shown) : () => startOrExtend(playback.play)}
                     >
                         {active ? 'Pause' : 'Play'}
                     </button>
@@ -716,19 +721,12 @@ function Experiment({
                             className="btn btn-sm"
                             key={k}
                             disabled={target === DRAWS}
-                            onClick={() => playback.add(Math.min(DRAWS - target, k))}
+                            onClick={() => startOrExtend(() => playback.add(Math.min(DRAWS - target, k)))}
                         >
                             {k === 1 ? 'Add 1 sample' : 'Add ' + compact(k)}
                         </button>
                     ))}
-                    <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => {
-                            playback.reset();
-                            redraw();
-                        }}
-                    >
+                    <button type="button" className="btn btn-sm" onClick={playback.reset}>
                         Reset
                     </button>
                 </div>

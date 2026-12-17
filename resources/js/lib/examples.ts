@@ -210,6 +210,10 @@ export function parseState(saved: unknown): PageState {
     };
 }
 
+export function randomSeed(): number {
+    return Math.floor(Math.random() * (SEED_MAX + 1));
+}
+
 export function parseSeed(saved: unknown): number {
     return clampInt(saved, 0, SEED_MAX, DEFAULT_SEED);
 }

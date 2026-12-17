@@ -1,5 +1,5 @@
 import { seeded } from './spread';
-import type { Moments } from './examples';
+import { type Moments, randomSeed } from './examples';
 
 // Each entry is a weight at an exact distance, including a point mass at zero.
 export const KM = 0.25;
@@ -145,7 +145,7 @@ type CatState = ReturnType<typeof parseCatState>;
 // Only the most recent seed and the sample sizes are needed to replay the draws.
 export function nextCatDraw({ sampleSeed, sampleSize, drawSizes }: CatState) {
     return {
-        sampleSeed: sampleSeed < 0 ? Math.floor(Math.random() * 2 ** 32) : (sampleSeed + 1) >>> 0,
+        sampleSeed: sampleSeed < 0 ? randomSeed() : (sampleSeed + 1) >>> 0,
         drawSizes: [sampleSize, ...drawSizes],
     };
 }

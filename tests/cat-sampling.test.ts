@@ -1,4 +1,5 @@
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
+import { parseSeed, randomSeed } from '../resources/js/lib/examples';
 import {
     CAT_WEIGHTS,
     FANTASY_ORIGIN,
@@ -198,4 +199,25 @@ test('the shaded range counts actual means at either boundary and handles a cons
     });
     const state = parseCatState({ step: 6, precisionSize: 251, uncertaintySize: 1000, seHundredths: 196 });
     expect(state).toMatchObject({ step: 6, precisionSize: 5, uncertaintySize: 1000, seHundredths: 196 });
+});
+
+test('fresh runs draw new seeds and saved runs replay their original samples', () => {
+    const random = vi
+        .spyOn(Math, 'random')
+        .mockReturnValueOnce(0)
+        .mockReturnValueOnce(1 - 2 ** -32);
+    try {
+        const first = randomSeed();
+        const second = randomSeed();
+        expect(first).toBe(0);
+        expect(second).toBe(0xffff_ffff);
+        const restored = parseCatState({ distributionSeed: first, precisionSeed: second });
+        expect(restored.distributionSeed).toBe(first);
+        expect(restored.precisionSeed).toBe(second);
+        const draw = (seed: number) => catStatistics(CAT_WEIGHTS, seed, 50, 'mean', 0, 20);
+        expect(draw(first)).not.toEqual(draw(second));
+        expect(draw(parseSeed(second))).toEqual(draw(second));
+    } finally {
+        random.mockRestore();
+    }
 });

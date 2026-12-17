@@ -6,12 +6,12 @@ import { ShareButton } from '@/components/controls/ShareButton';
 import { usePlayback } from '@/hooks/usePlayback';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { DRAWS, parseCatState } from '@/lib/catSampling';
-import { parseSeed } from '@/lib/examples';
+import { parseSeed, randomSeed } from '@/lib/examples';
 import type { ConceptPageProps } from '@/types/concept';
 
 export default function CatSampling({ concept, content, exploration, previewingDraft }: ConceptPageProps) {
     const [state, setState] = useState(() => parseCatState(exploration?.state));
-    const [seed, setSeed] = useState(() => parseSeed(exploration?.seed));
+    const [seed, setSeed] = useState(() => (exploration ? parseSeed(exploration.seed) : randomSeed()));
     const playback = usePlayback(DRAWS, DRAWS, false, 4, state.count);
     const page = concept.simulations[0];
     // A draw size can now take five bytes including its separator. Keep
@@ -40,7 +40,7 @@ export default function CatSampling({ concept, content, exploration, previewingD
                     seed={seed}
                     playback={playback}
                     update={(changes) => setState((current) => ({ ...current, ...changes }))}
-                    redraw={() => setSeed((current) => (current + 1) >>> 0)}
+                    redraw={() => setSeed(randomSeed())}
                 />
             </Stage>
         </SiteLayout>
