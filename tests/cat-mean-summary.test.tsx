@@ -172,10 +172,17 @@ test('maximum compares only the maxima of draws already shown with the populatio
     expect(renderDraws(0, 2, 'maximum')).not.toContain('Max of sample maxima =');
 });
 
-test('large samples still show several distinct distances under the normal approximation', () => {
-    const plot = renderDraws(1, 4, 'mean', 1000).split('<canvas').at(-1)!;
-    const ticks = [...plot.matchAll(/>([0-9.]+) mi<\/text>/g)].map((match) => match[1]);
-    expect(new Set(ticks).size).toBeGreaterThanOrEqual(3);
+test('the normal comparison keeps the same distance ticks in the same positions for every sample size', () => {
+    const ticks = (n: number, indoor = false) => {
+        const plot = renderDraws(1, 4, 'mean', n, indoor).split('<canvas').at(-1)!.split('</svg>')[0];
+        return [...plot.matchAll(/<text x="([^"]+)"[^>]*>(-?[0-9.]+) mi<\/text>/g)].map(([, x, label]) => [x, label]);
+    };
+    const initial = ticks(20);
+    expect(initial.map(([, label]) => label)).toEqual(['-1', '0', '1', '2', '3', '4', '5', '6']);
+    for (const size of [1, 2, 5, 10, 30, 100, 1000]) {
+        expect(ticks(size)).toEqual(initial);
+        expect(ticks(size, true)).toEqual(initial);
+    }
 });
 
 test('the median plot and summary compare the median of all sample medians with the population', () => {

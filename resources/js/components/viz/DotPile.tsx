@@ -33,6 +33,7 @@ interface Plot {
     domain: [number, number];
     // Keep the bins and tick positions fixed during playback, grouping tails in the end bins.
     fixedAxis?: boolean;
+    ticks?: number[];
     // Group whole steps of a discrete statistic so adjacent bars cover equal numbers of possible values.
     resolution?: number;
     // The normal curve's density at `curve.xs` (absolute units).
@@ -192,18 +193,17 @@ export function DotPile(
 
     // The normal curve in pile units: expected dots per bin = shown · width · density.
     const densityHeight = curveOnly ? (base - top) * 0.93 * sd * Math.sqrt(2 * Math.PI) : dotStep * shown * binWidth;
-    const curvePoints = useMemo(
-        () =>
-            curve
-                ? Array.from(
-                      curve.xs,
-                      (value, i) => [x(value), base - densityHeight * curve.density[i]] as [number, number],
-                  )
-                : [],
+    const curvePoints = useMemo(() => {
+        const points: [number, number][] = [];
+        curve?.xs.forEach((value, i) => {
+            // Clamping the tails to the endpoints would draw a vertical line at the edge.
+            if (fixedAxis && (value < domain[0] || value > domain[1])) return;
+            points.push([x(value), base - densityHeight * curve.density[i]]);
+        });
+        return points;
         // x depends on width and domain, which are listed.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [curve, densityHeight, binWidth, width, domain, base],
-    );
+    }, [curve, densityHeight, binWidth, width, domain, base, fixedAxis]);
 
     const format = (value: number, places = digits) =>
         props.format
@@ -212,7 +212,7 @@ export function DotPile(
               ? `${value.toFixed(places)}″`
               : `${value.toFixed(places)} ${unit}`;
     // At large sample sizes the guides can be only a pixel apart.
-    const narrow = densityScale && curve && x(curve.mean + sd) - x(curve.mean) < 10;
+    const narrow = (densityScale || fixedAxis) && curve && x(curve.mean + sd) - x(curve.mean) < 10;
     const placedMarkers = placeMarkers(
         markers.map(({ value, ...marker }) => ({ at: x(value), ...marker })),
         width,
@@ -233,7 +233,7 @@ export function DotPile(
               ? 1
               : 0);
     const tickLabel = (value: number) => format(value, tickDigits);
-    const ticks = fitTicks(allTicks, tickLabel, plotWidth);
+    const ticks = fitTicks(props.ticks ?? allTicks, tickLabel, plotWidth);
     const tickPosition = (tick: number) => {
         const half = (tickLabel(tick).length * TICK_CHAR) / 2;
         return Math.max(half, Math.min(width - half, x(tick)));
@@ -247,7 +247,7 @@ export function DotPile(
 
     const onPointerMove = (event: PointerEvent<SVGRectElement>) => {
         const bounds = event.currentTarget.getBoundingClientRect();
-        const bin = Math.floor((event.clientX - bounds.left) / binPx);
+        const bin = Math.round((event.clientX - bounds.left + MARGIN.left - firstBinX) / binPx);
         setHoverBin(bin >= 0 && bin < bins ? bin : undefined);
     };
 
@@ -582,13 +582,15 @@ export function pileScale(
     const span = domain[1] - domain[0];
     // Roughly 10 px per column even when the sample count jumps by thousands.
     const targetWidth = fixedAxis
-        ? span / Math.max(1, Math.round(plotWidth / 10) - 1)
+        ? resolution
+            ? Math.max(span / Math.max(1, plotWidth), sd / 6)
+            : span / Math.max(1, Math.round(plotWidth / 10) - 1)
         : fitBinWidth(span, plotWidth, HEIGHT - MARGIN.bottom - MARGIN.top, total, sd);
     const binWidth =
         forcedWidth ?? (resolution ? resolution * Math.max(1, Math.round(targetWidth / resolution)) : targetWidth);
     const bins = binCount(domain, binWidth);
     // With explicit bin widths, anchor the axis independently of the bin count.
-    const anchored = fixedAxis && forcedWidth !== undefined;
+    const anchored = fixedAxis && (forcedWidth !== undefined || resolution !== undefined);
     const binPx = anchored ? (plotWidth * binWidth) / span : plotWidth / bins;
     // Bin b is centered on domain[0] + b·width.
     const x = (value: number) => {

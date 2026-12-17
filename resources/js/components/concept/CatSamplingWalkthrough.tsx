@@ -5,7 +5,7 @@ import { Choices } from '@/components/controls/Choices';
 import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CatTrail } from '@/components/viz/CatTrail';
-import { DotPile, type Marker } from '@/components/viz/DotPile';
+import { DotPile, tickValues, type Marker } from '@/components/viz/DotPile';
 import { PopulationChart } from '@/components/viz/PopulationChart';
 import { useDraws } from '@/hooks/useSimulation';
 import type { Playback } from '@/hooks/usePlayback';
@@ -59,6 +59,8 @@ const sizeRow = row + ' max-[25rem]:[&_[role=group]_button]:px-2 max-[23rem]:[&_
 const options = [...STATISTICS];
 const sizes = [2, 5, 10, 20, 25, 50, 100, MAX_CATS];
 const previewCats = 10;
+// Leave room for the normal approximation's negative tail, even when the sample means are all positive.
+const comparisonDomain: [number, number] = [-2, Math.ceil(MAX_KM)];
 
 export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
@@ -626,29 +628,24 @@ function Experiment({
         sd: population.moments.sd,
         maximum: population.maximum,
     }[statistic];
-    // Keep the extrema incrementally. Spreading ten million means into Math.min/max overflows the stack.
-    const range = useMemo(() => ({ end: 0, min: Infinity, max: -Infinity }), [values]);
-    const end = step === 2 && statistic !== 'maximum' && values === initial ? warmup : shown;
-    if (end < range.end) Object.assign(range, { end: 0, min: Infinity, max: -Infinity });
-    while (range.end < end) {
-        const value = values[range.end++];
-        range.min = Math.min(range.min, value);
-        range.max = Math.max(range.max, value);
-    }
-    const { min, max } = range;
+    // Other steps extend the axis as new samples arrive.
+    const range = useMemo(() => ({ end: 0, max: -Infinity }), [values]);
+    const end = comparison ? 0 : step === 2 && statistic !== 'maximum' && values === initial ? warmup : shown;
+    if (end < range.end) Object.assign(range, { end: 0, max: -Infinity });
+    while (range.end < end) range.max = Math.max(range.max, values[range.end++]);
     const curve = useMemo(
-        () => (comparison ? meanCurve(population.moments, n, min, max) : undefined),
-        [comparison, population, n, min, max],
+        () => (comparison ? meanCurve(population.moments, n) : undefined),
+        [comparison, population, n],
     );
     const estimate =
-        statistic === 'maximum' ? (shown ? max : undefined) : medians ? medians.of(values, shown) : summary?.mean;
-    const high = Math.max(1, Math.ceil(max), Math.ceil(reference));
-    const domain = useMemo(
-        (): [number, number] => (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, high]),
-        [curve, high],
-    );
+        statistic === 'maximum' ? (shown ? range.max : undefined) : medians ? medians.of(values, shown) : summary?.mean;
+    const high = Math.max(1, Math.ceil(range.max), Math.ceil(reference));
+    const domain = useMemo((): [number, number] => (comparison ? comparisonDomain : [0, high]), [comparison, high]);
     const units = useUnits();
     const distance = measurement(units, 'km');
+    const ticks = comparison
+        ? tickValues([distance.value(domain[0]), distance.value(domain[1])]).map(distance.source)
+        : undefined;
     const variance = statistic === 'variance';
     const resolution = {
         mean: KM / n,
@@ -805,6 +802,8 @@ function Experiment({
                 received={shown}
                 total={Math.max(1, shown)}
                 domain={domain}
+                fixedAxis={comparison}
+                ticks={ticks}
                 center={0}
                 curve={curve}
                 resolution={resolution}
