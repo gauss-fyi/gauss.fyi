@@ -106,7 +106,9 @@ function Curve({ state, update }: Props) {
                 ))}
             </div>
             <div className={row}>
-                <span className="text-sm font-semibold">Between</span>
+                <LessonText as="span" name="bell-probability-between" className="text-sm font-semibold">
+                    Probability between
+                </LessonText>
                 {distances.map((d) => (
                     <button
                         key={d}

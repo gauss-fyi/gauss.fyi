@@ -133,6 +133,7 @@ async function checkPage(page, path, failures) {
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
         if (path === '/concepts/normal-distribution') {
+            await page.getByText('Probability between', { exact: true }).waitFor();
             const plot = page.getByRole('img', { name: /^Curve centered at/ });
             const probability = page.locator('section output').filter({ hasText: '%' });
             await plot.getByText('z-score', { exact: true }).waitFor();

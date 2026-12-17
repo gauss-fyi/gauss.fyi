@@ -360,6 +360,11 @@
             "key": "inline-bell-drag",
             "kind": "Text",
             "body": "Drag across the graph to shade a range, or move either orange dot."
+        },
+        {
+            "key": "inline-bell-probability-between",
+            "kind": "Text",
+            "body": "Probability between"
         }
     ],
     "normal-curve/formula": [

@@ -32,7 +32,20 @@ async fn normal_distribution_has_one_editable_interactive_curve(app: Application
         .equals("content.bell-curve.blocks.step-1.title", "The bell curve");
     let step = app::cms::editable_step("normal-distribution", "bell-curve", "step-1").await?;
     assert_eq!(step.body.matches("{{curve}}").count(), 1);
-    assert!(step.body.contains("/concepts/normal-distribution/formula"));
+    for link in [
+        "/concepts/normal-distribution/formula#distance-from-the-mean",
+        "/concepts/sampling-distribution/sample-means#normal-approximation",
+        "/concepts/normal-distributions-in-nature/genetics#two-copies",
+        "/concepts/normal-distributions-in-nature/measurement#watch-errors-accumulate",
+        "/concepts/normal-distributions-in-nature/diffusion#watch-particles-spread",
+        "[@yengo2022]",
+        "[@einstein1905]",
+    ] {
+        assert!(step.body.contains(link), "missing {link}");
+    }
+    assert!(step.body.contains(r"$$z=\frac{x-\mu}{\sigma}$$"));
+    assert!(step.body.contains(r"$$f(x)=\frac{1}{\sigma\sqrt{2\pi}}"));
+    assert_eq!(step.slots.0, app::cms::extract_slots(&step.body));
     Ok(())
 }
 

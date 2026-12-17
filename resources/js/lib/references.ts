@@ -169,6 +169,7 @@ export const REFERENCES = {
         doi: '10.1002/andp.19053220806',
         verify: { title: 'molekularkinetischen Theorie der Wärme' },
         supports: [
+            'For diffusion from a point, displacements along one axis at a fixed time have a normal distribution (§4, solution of the diffusion equation).',
             'Einstein explained the motion of suspended particles by collisions with molecules and predicted a mean displacement that grows with the square root of time.',
         ],
     },
