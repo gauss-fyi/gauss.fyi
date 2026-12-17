@@ -16,6 +16,7 @@ pub fn routes(route: &mut Router) {
     route.get("/robots.txt", robots::show);
     route.get("/og-cards", og_cards::index);
     route.get("/og-cards/{concept}/{simulation}", og_cards::show);
+    super::lesson_urls::register(route);
     route.get("/concepts/{concept}", concepts::show);
     route.get("/concepts/{concept}/{simulation}", concept_simulations::show);
 

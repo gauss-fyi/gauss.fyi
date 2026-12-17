@@ -21,21 +21,25 @@ pub async fn show(
     Query(query): Query<DraftQuery>,
     request: Request,
 ) -> laravel::Result<Page> {
+    render(concept, &params.simulation, query, request).await
+}
+
+pub async fn render(concept: Concept, simulation: &str, query: DraftQuery, request: Request) -> laravel::Result<Page> {
     let previewing_draft = is_editor(&request) && query.draft.as_deref() == Some("1");
     laravel::abort_if(
         !previewing_draft && !features::is_topic_enabled(&concept.slug).await?,
         404,
     )?;
-    laravel::abort_if(!concept.simulations.contains(&params.simulation), 404)?;
+    laravel::abort_if(!concept.simulations.iter().any(|s| s == simulation), 404)?;
 
     let content = cms::load_concept_content(concept.id, previewing_draft).await?;
-    head::merge(cms::simulation_head(&concept, &params.simulation, &content));
+    head::merge(cms::simulation_head(&concept, simulation, &content));
 
     Ok(inertia::render(
         concept.component.clone(),
         props! {
             concept,
-            simulation => params.simulation,
+            simulation,
             exploration => None::<()>,
             content,
             previewingDraft => previewing_draft,

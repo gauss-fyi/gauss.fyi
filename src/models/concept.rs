@@ -44,14 +44,17 @@ impl Concept {
     /// published heading and intro overrides, when set, replace the generated title and
     /// the series summary.
     pub fn head(&self, simulation: &str, heading: Option<&str>, intro: Option<&str>) -> Head {
-        let path = format!("/concepts/{}/{simulation}", self.slug);
+        let path = crate::routes::lesson_urls::path(&self.slug, simulation);
         let title = heading.map_or_else(|| format!("{}: {}", label(simulation), self.title), str::to_string);
         let description = intro.unwrap_or(&self.summary);
         let image = format!("/og/{}/{simulation}.png", self.slug);
 
         let mut breadcrumbs = Breadcrumbs::new().item("Questions", url::to("/"));
         if let Some(first) = self.simulations.first() {
-            breadcrumbs = breadcrumbs.item(&self.title, url::to(&format!("/concepts/{}/{first}", self.slug)));
+            breadcrumbs = breadcrumbs.item(
+                &self.title,
+                url::to(&crate::routes::lesson_urls::path(&self.slug, first)),
+            );
         }
         if self.simulations.len() > 1 {
             breadcrumbs = breadcrumbs.item(label(simulation), url::to(&path));

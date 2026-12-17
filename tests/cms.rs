@@ -144,7 +144,7 @@ async fn admin_routes_require_a_valid_token_session(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Admin/Index")
-        .has_count("series", 21);
+        .has_count("series", 22);
 
     app.get("/admin/concepts/normal-distributions-in-nature/genetics")
         .with_cookies_from(&signed_in)
@@ -499,6 +499,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("degrees-of-freedom", "free-values", 5),
         ("normal-distribution", "bell-curve", 1),
         ("normal-curve", "formula", 7),
+        ("student-t", "overview", 1),
         ("t-distribution", "formula", 7),
         ("why-t", "sampling-error", 6),
         ("why-t-draft", "sampling-error", 4),
@@ -538,7 +539,11 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
             destinations.insert(concept.slug.clone());
         }
         for simulation in concept.simulations.iter() {
-            destinations.insert(format!("{}/{simulation}", concept.slug));
+            destinations.insert(
+                app::routes::lesson_urls::path(&concept.slug, simulation)
+                    .trim_start_matches("/concepts/")
+                    .to_owned(),
+            );
         }
     }
     for (concept_slug, page_slug, expected_count) in expected {

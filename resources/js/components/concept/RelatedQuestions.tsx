@@ -1,3 +1,4 @@
+import { lessonUrl } from '@/lib/lessonUrl';
 import { Link } from '@inertiajs/react';
 import type { Topic } from '@/types/concept';
 
@@ -15,8 +16,9 @@ const followUps: Record<string, string[]> = {
     ],
     'normal-distributions-in-nature': ['normal-curve', 'sampling-distribution', 'standard-deviation'],
     'sampling-distributions': ['sampling-distribution', 'normal-curve', 'why-t'],
-    'why-t': ['degrees-of-freedom', 't-distribution', 'sampling-distribution'],
-    't-distribution': ['why-t', 'normal-curve', 'degrees-of-freedom'],
+    'why-t': ['student-t', 'degrees-of-freedom', 't-distribution', 'sampling-distribution'],
+    'student-t': ['t-distribution', 'why-t', 'normal-distribution'],
+    't-distribution': ['student-t', 'why-t', 'normal-curve', 'degrees-of-freedom'],
     covariance: ['standard-deviation', 'linear-regression'],
     'linear-regression': ['covariance', 'interaction-effects', 'degrees-of-freedom'],
     'interaction-effects': ['linear-regression', 'marginalization'],
@@ -39,7 +41,7 @@ export function RelatedQuestions({ current, topics }: { current: string; topics:
                 {questions.map(({ slug, simulations, title }) => (
                     <li key={slug}>
                         <Link
-                            href={`/concepts/${slug}${simulations.length === 1 ? `/${simulations[0].slug}` : ''}`}
+                            href={lessonUrl(slug, simulations.length === 1 ? simulations[0].slug : null)}
                             className="group flex min-h-11 items-center justify-between gap-4 rounded-lg py-2 leading-snug text-ink-2 hover:text-ink"
                         >
                             <span className="underline decoration-rule decoration-2 underline-offset-4 group-hover:decoration-ink">

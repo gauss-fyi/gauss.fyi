@@ -1,7 +1,9 @@
+import { lessonUrl } from '@/lib/lessonUrl';
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ConceptHeader } from '@/components/concept/ConceptHeader';
+import { StudentOverviewWalkthrough } from '@/components/concept/StudentOverviewWalkthrough';
 import { StudentTWalkthrough } from '@/components/concept/StudentTWalkthrough';
 import { WhyTDraftWalkthrough } from '@/components/concept/WhyTDraftWalkthrough';
 import { WhyTWalkthrough } from '@/components/concept/WhyTWalkthrough';
@@ -15,7 +17,14 @@ export default function StudentT({ concept, simulation, exploration, content, pr
     const page = concept.simulations[0];
     const inference = page === 'sampling-error';
     const draft = concept.slug === 'why-t-draft';
-    const Lesson = draft ? WhyTDraftWalkthrough : inference ? WhyTWalkthrough : StudentTWalkthrough;
+    const Lesson =
+        page === 'overview'
+            ? StudentOverviewWalkthrough
+            : draft
+              ? WhyTDraftWalkthrough
+              : inference
+                ? WhyTWalkthrough
+                : StudentTWalkthrough;
     const [state, setState] = useState(() => parseStudentState(exploration?.state, inference, draft));
     const update = useCallback(
         (change: Partial<StudentState>) => setState((current) => ({ ...current, ...change })),
@@ -26,7 +35,7 @@ export default function StudentT({ concept, simulation, exploration, content, pr
     useEffect(() => {
         if (simulation || exploration) return;
         router.replace({
-            url: `/concepts/${concept.slug}/${page}${window.location.hash}`,
+            url: lessonUrl(concept.slug, page) + window.location.hash,
             props: (props) => ({ ...props, simulation: page }),
             preserveState: true,
             preserveScroll: true,

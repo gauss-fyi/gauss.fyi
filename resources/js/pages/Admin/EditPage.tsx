@@ -1,3 +1,4 @@
+import { lessonUrl } from '@/lib/lessonUrl';
 import { Link, router, usePage } from '@inertiajs/react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
@@ -101,8 +102,10 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const [seriesTags, setSeriesTags] = useState(seriesTagsSaved);
     // Where this page is edited and previewed.
     const base = concept ? `/admin/concepts/${concept.slug}/${page.slug}` : `/admin/concepts/site/${page.slug}`;
-    const seriesUrl = concept ? `/concepts/${concept.slug}` : '/admin#site-pages';
-    const pageUrl = concept ? `${seriesUrl}/${page.slug}` : `/${page.slug}`;
+    const seriesUrl = concept
+        ? lessonUrl(concept.slug, concept.simulations.length === 1 ? concept.simulations[0] : null)
+        : '/admin#site-pages';
+    const pageUrl = concept ? lessonUrl(concept.slug, page.slug) : `/${page.slug}`;
     const previewQuery = concept && !visibleInProduction ? '?draft=1' : '';
 
     const savedPageTitle = overrideText(page.draft_title, page.title);
@@ -559,9 +562,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             <div className="flex flex-col gap-0.5">
                                 <h2 className="text-base font-bold text-ink">Sub-page overrides</h2>
                                 <p className="text-xs text-ink-3">
-                                    Optional heading or intro for /concepts/{concept.slug}/{page.slug}, also used for
-                                    its search and sharing title and description. Leave blank to use the series title
-                                    and summary. Saved with Save draft and Publish above.
+                                    Optional heading or intro for {pageUrl}, also used for its search and sharing title
+                                    and description. Leave blank to use the series title and summary. Saved with Save
+                                    draft and Publish above.
                                 </p>
                             </div>
 

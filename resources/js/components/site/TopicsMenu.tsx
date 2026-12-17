@@ -1,3 +1,4 @@
+import { lessonUrl } from '@/lib/lessonUrl';
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -86,12 +87,11 @@ export function TopicsMenu() {
                         </div>
                         <ol className="flex flex-col gap-1">
                             {topics.map((topic) => {
-                                const inTopic =
-                                    path === `/concepts/${topic.slug}` || path.startsWith(`/concepts/${topic.slug}/`);
                                 // A topic with one simulation is one link straight to it.
                                 if (topic.simulations.length <= 1) {
                                     const only = topic.simulations[0];
-                                    const href = `/concepts/${topic.slug}${only ? `/${only.slug}` : ''}`;
+                                    const href = lessonUrl(topic.slug, only?.slug);
+                                    const inTopic = path === href;
                                     return (
                                         <li key={topic.slug}>
                                             <Link
@@ -105,6 +105,8 @@ export function TopicsMenu() {
                                     );
                                 }
 
+                                const inTopic =
+                                    path === lessonUrl(topic.slug) || path.startsWith(lessonUrl(topic.slug) + '/');
                                 return (
                                     <li key={topic.slug} className="flex flex-col gap-0.5">
                                         <span className={`${ITEM} ${inTopic ? 'text-ink' : 'text-ink-2'}`}>
@@ -112,7 +114,7 @@ export function TopicsMenu() {
                                         </span>
                                         <ul className="ml-3 flex flex-col gap-0.5 border-l border-rule pl-2">
                                             {topic.simulations.map((simulation) => {
-                                                const href = `/concepts/${topic.slug}/${simulation.slug}`;
+                                                const href = lessonUrl(topic.slug, simulation.slug);
                                                 const current = path === href;
                                                 return (
                                                     <li key={simulation.slug}>

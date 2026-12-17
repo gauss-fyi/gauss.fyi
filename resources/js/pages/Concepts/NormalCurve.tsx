@@ -1,5 +1,4 @@
-import { router } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { NormalCurveWalkthrough } from '@/components/concept/NormalCurveWalkthrough';
@@ -12,25 +11,12 @@ import type { ConceptPageProps } from '@/types/concept';
 // The page's one simulation, as named in its URL.
 const SIMULATION = 'formula';
 
-export default function NormalCurve({ concept, simulation, exploration, content, previewingDraft }: ConceptPageProps) {
+export default function NormalCurve({ concept, exploration, content, previewingDraft }: ConceptPageProps) {
     const [state, setState] = useState(() => normalState(exploration?.state));
     const update = useCallback(
         (change: Partial<NormalState>) => setState((current) => updateNormalState(current, change)),
         [],
     );
-
-    // The bare concept URL settles on its simulation's URL.
-    useEffect(() => {
-        if (simulation || exploration) return;
-        router.replace({
-            url: `/concepts/${concept.slug}/${SIMULATION}${window.location.hash}`,
-            props: (props) => ({ ...props, simulation: SIMULATION }),
-            preserveState: true,
-            preserveScroll: true,
-        });
-        // Runs once, on the first render.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <SiteLayout>

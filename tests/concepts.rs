@@ -22,7 +22,7 @@ async fn the_index_lists_concepts_in_order(app: Application) {
 
 #[laravel::test]
 async fn normal_distribution_has_one_editable_interactive_curve(app: Application) -> laravel::Result<()> {
-    app.get("/concepts/normal-distribution/bell-curve")
+    app.get("/concepts/normal-distribution")
         .await
         .assert_ok()
         .assert_inertia()
@@ -32,13 +32,13 @@ async fn normal_distribution_has_one_editable_interactive_curve(app: Application
         .equals("content.bell-curve.blocks.step-1.title", "The bell curve");
     let step = app::cms::editable_step("normal-distribution", "bell-curve", "step-1").await?;
     assert_eq!(step.body.matches("{{curve}}").count(), 1);
-    assert!(step.body.contains("/concepts/normal-curve/formula"));
+    assert!(step.body.contains("/concepts/normal-distribution/formula"));
     Ok(())
 }
 
 #[laravel::test]
 async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Application) -> laravel::Result<()> {
-    app.get("/concepts/normal-curve/formula")
+    app.get("/concepts/normal-distribution/formula")
         .await
         .assert_ok()
         .assert_inertia()
@@ -126,13 +126,14 @@ async fn normal_log_likelihood_uses_live_values_from_the_three_observations(_app
 }
 
 #[laravel::test]
-async fn both_student_t_lessons_have_their_own_editable_steps(app: Application) {
+async fn student_t_lessons_have_their_own_editable_steps(app: Application) {
     for (slug, page, key, first) in [
+        ("student-t", "overview", "step-1", "Heavier tails"),
         ("t-distribution", "formula", "step-1", "Two curves"),
         ("why-t", "sampling-error", "clinical-trial", "A small experiment"),
         ("why-t-draft", "sampling-error", "step-1", "Why use t?"),
     ] {
-        app.get(format!("/concepts/{slug}/{page}"))
+        app.get(app::routes::lesson_urls::path(slug, page))
             .await
             .assert_ok()
             .assert_inertia()
@@ -163,7 +164,7 @@ async fn a_concept_renders_its_own_page(app: Application) {
 #[laravel::test]
 async fn every_concept_has_a_page_component(app: Application) -> laravel::Result<()> {
     for concept in Concept::query().get().await? {
-        app.get(format!("/concepts/{}", concept.slug))
+        app.get(app::routes::lesson_urls::path(&concept.slug, &concept.simulations[0]))
             .await
             .assert_ok()
             .assert_inertia()

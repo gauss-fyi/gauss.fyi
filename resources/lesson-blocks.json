@@ -394,6 +394,7 @@
             "body": "Move the two ends of the interval closer together. At a single point the width is zero, so the probability is zero even at the peak of the curve."
         }
     ],
+    "student-t/overview": [],
     "t-distribution/formula": [],
     "why-t/sampling-error": [
         {

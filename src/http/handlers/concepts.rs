@@ -95,7 +95,7 @@ pub async fn index() -> laravel::Result<Page> {
                             Thing::new("ListItem")
                                 .set("position", index + 1)
                                 .set("name", &concept.title)
-                                .set("url", url::to(&format!("/concepts/{}/{first}", concept.slug)))
+                                .set("url", url::to(&crate::routes::lesson_urls::path(&concept.slug, first)))
                         })
                         .collect::<Vec<_>>(),
                 ),

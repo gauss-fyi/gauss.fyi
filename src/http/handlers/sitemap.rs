@@ -5,7 +5,7 @@ use crate::features;
 use crate::models::{ConceptPage, summarize_tags};
 
 /// `/sitemap.xml`: the home page, the about page, tags, and every visible simulation.
-/// A concept's bare URL is left out because its canonical URL is its first simulation's.
+/// Include only canonical lesson URLs.
 /// A simulation's `lastmod` is the later of its concept's update and its text's last publish.
 pub async fn show() -> laravel::Result<Response> {
     let concepts = features::visible_concepts().await?;
@@ -24,7 +24,7 @@ pub async fn show() -> laravel::Result<Response> {
                 .find(|page| page.concept_id == Some(concept.id) && &page.slug == simulation)
                 .and_then(|page| page.published_at);
             let modified = published.map_or(concept.updated_at, |published| published.max(concept.updated_at));
-            let location = url::to(&format!("/concepts/{}/{simulation}", concept.slug));
+            let location = url::to(&crate::routes::lesson_urls::path(&concept.slug, simulation));
             urls.push(entry(&location, Some(&modified.to_string())));
         }
     }

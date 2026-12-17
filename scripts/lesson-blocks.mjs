@@ -12,6 +12,7 @@ const pages = {
     'degrees-of-freedom/free-values': 'Freedom',
     'normal-distribution/bell-curve': 'NormalDistribution',
     'normal-curve/formula': 'NormalCurve',
+    'student-t/overview': 'StudentOverview',
     't-distribution/formula': 'StudentT',
     'why-t/sampling-error': 'WhyT',
     'why-t-draft/sampling-error': 'WhyTDraft',

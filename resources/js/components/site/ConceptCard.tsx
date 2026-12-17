@@ -1,3 +1,4 @@
+import { lessonUrl } from '@/lib/lessonUrl';
 import { Link } from '@inertiajs/react';
 
 import { ConceptIllustration } from '@/components/viz/ConceptIllustration';
@@ -14,7 +15,7 @@ interface ConceptCardProps {
 }
 
 export function ConceptCard({ concept, activeTag }: ConceptCardProps) {
-    const href = `/concepts/${concept.slug}${concept.simulations.length === 1 ? `/${concept.simulations[0]}` : ''}`;
+    const href = lessonUrl(concept.slug, concept.simulations.length === 1 ? concept.simulations[0] : null);
 
     return (
         <li className="group relative flex flex-col rounded-3xl bg-card shadow-[0_10px_30px_-18px_rgba(43,33,24,0.5)] transition-transform focus-within:-translate-y-0.5 hover:-translate-y-0.5 motion-reduce:transition-none">
@@ -41,7 +42,7 @@ export function ConceptCard({ concept, activeTag }: ConceptCardProps) {
                                     </span>
                                 )}
                                 <Link
-                                    href={`/concepts/${concept.slug}/${simulation}`}
+                                    href={lessonUrl(concept.slug, simulation)}
                                     className="relative z-10 py-0.5 underline-offset-4 hover:text-ink hover:underline"
                                 >
                                     {formatSlugLabel(simulation)}

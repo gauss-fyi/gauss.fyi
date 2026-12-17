@@ -7,19 +7,22 @@
 //
 // The cards are the local-only /og-cards pages, captured with headless Chrome.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const base = (process.argv[2] ?? 'http://127.0.0.1:8100').replace(/\/$/, '');
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
-const simulations = [...sitemap.matchAll(/<loc>[^<]*\/concepts\/([^/<]+)\/([^/<]+)<\/loc>/g)].map(
-    ([, concept, simulation]) => ({
-        card: `/og-cards/${concept}/${simulation}`,
-        image: `og/${concept}/${simulation}.png`,
-    }),
-);
+const lessons = JSON.parse(readFileSync('resources/lesson-urls.json', 'utf8'));
+const idsByPath = new Map(Object.entries(lessons).map(([id, entry]) => [entry.path, id]));
+const simulations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map(([, url]) => new URL(url).pathname)
+    .filter((path) => path.startsWith('/concepts/'))
+    .map((path) => {
+        const key = idsByPath.get(path) ?? path.slice('/concepts/'.length);
+        return { card: `/og-cards/${key}`, image: `og/${key}.png` };
+    });
 const cards = [{ card: '/og-cards', image: 'og/home.png' }, ...simulations];
 
 for (const { card, image } of cards) {

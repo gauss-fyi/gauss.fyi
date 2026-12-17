@@ -132,7 +132,7 @@ async function checkPage(page, path, failures) {
             if (id === 'df-sample-sd') await checkDeviationDrag(page);
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
-        if (path === '/concepts/normal-distribution/bell-curve') {
+        if (path === '/concepts/normal-distribution') {
             const plot = page.getByRole('img', { name: /^Curve centered at/ });
             const probability = page.locator('section output').filter({ hasText: '%' });
             await plot.getByText('z-score', { exact: true }).waitFor();

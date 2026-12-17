@@ -1,3 +1,4 @@
+import { lessonUrl } from '@/lib/lessonUrl';
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
@@ -34,7 +35,7 @@ export function ConceptHeader({
     const activeSimulation = simulation ?? concept.simulations[0] ?? null;
     const title = pageContent?.title || concept.title;
     const editUrl = activeSimulation ? `/admin/concepts/${concept.slug}/${activeSimulation}` : '/admin';
-    const liveUrl = activeSimulation ? `/concepts/${concept.slug}/${activeSimulation}` : `/concepts/${concept.slug}`;
+    const liveUrl = lessonUrl(concept.slug, activeSimulation);
 
     return (
         <div className="flex flex-col gap-3 [&>*:not(:last-child)]:max-w-4xl">

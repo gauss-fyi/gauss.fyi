@@ -32,7 +32,7 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .equals("concepts.3.slug", "sampling-distribution")
         .equals("concepts.3.title", "What is the sampling distribution?")
         .equals("concepts.4.slug", "normal-curve")
-        .equals("concepts.4.title", "What is the formula for the normal curve?")
+        .equals("concepts.4.title", "What is the formula for the normal distribution?")
         .equals("concepts.5.slug", "normal-distributions-in-nature")
         .has_count("topics", 6)
         .equals("topics.3.slug", "sampling-distribution")
@@ -51,12 +51,21 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         );
 
     app.get("/concepts/degrees-of-freedom/free-values").await.assert_ok();
-    app.get("/concepts/normal-curve/formula")
+    for old in ["/concepts/normal-curve", "/concepts/normal-curve/formula"] {
+        app.get(old)
+            .await
+            .assert_moved_permanently()
+            .assert_redirect_to("/concepts/normal-distribution/formula");
+    }
+    app.get("/concepts/normal-distribution/formula")
         .await
         .assert_ok()
         .assert_inertia()
         .component("Concepts/NormalCurve")
-        .equals("content.formula.title", "What is the formula for the normal curve?")
+        .equals(
+            "content.formula.title",
+            "What is the formula for the normal distribution?",
+        )
         .equals("content.formula.blocks.step-1.title", "What is the normal curve?");
 }
 
@@ -82,6 +91,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         app.get(format!("/concepts/{slug}")).await.assert_not_found();
     }
 
+    app.get("/concepts/t-distribution/formula").await.assert_not_found();
     app.get("/concepts/sampling-distributions/averages")
         .await
         .assert_not_found();
@@ -98,7 +108,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&url::to("/concepts/standard-deviation"))
         .assert_see(&url::to("/concepts/covariance"))
         .assert_see(&url::to("/concepts/degrees-of-freedom/free-values"))
-        .assert_see(&url::to("/concepts/normal-curve/formula"))
+        .assert_see(&url::to("/concepts/normal-distribution/formula"))
         .assert_dont_see("/concepts/t-distribution")
         .assert_dont_see("/concepts/why-t")
         .assert_see(&url::to("/concepts/normal-distributions-in-nature/genetics"))

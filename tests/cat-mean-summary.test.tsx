@@ -14,7 +14,7 @@ vi.mock('@inertiajs/react', () => ({
                 { slug: 'sampling-distribution', title: 'Current question', simulations: [{ slug: 'sample-means' }] },
                 {
                     slug: 'normal-curve',
-                    title: 'What is the formula for the normal curve?',
+                    title: 'What is the formula for the normal distribution?',
                     simulations: [{ slug: 'formula' }],
                 },
                 { slug: 'p-values', title: 'An outline', simulations: [{ slug: 'null-hypothesis' }] },
@@ -257,9 +257,9 @@ test('only the last step links to available follow-ups in the chosen order', () 
     const html = renderDraws(0, 6);
     const nav = html.split('aria-label="Related questions"')[1].split('</nav>')[0];
     expect(nav.match(/href="[^"]+"/g)).toEqual([
-        'href="/concepts/normal-curve/formula"',
+        'href="/concepts/normal-distribution/formula"',
         'href="/concepts/degrees-of-freedom/free-values"',
     ]);
-    expect(nav).toContain('What is the formula for the normal curve?');
+    expect(nav).toContain('What is the formula for the normal distribution?');
     expect(nav).toContain('Why divide by n − 1?');
 });

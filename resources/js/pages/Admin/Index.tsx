@@ -1,3 +1,4 @@
+import { lessonUrl } from '@/lib/lessonUrl';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -166,7 +167,7 @@ export default function AdminIndex({ series, sitePages, localEditor }: Props) {
                                         page={page}
                                         path={`/${concept.slug}/${page.slug}`}
                                         editUrl={`/admin/concepts/${concept.slug}/${page.slug}`}
-                                        previewUrl={`/concepts/${concept.slug}/${page.slug}?draft=1`}
+                                        previewUrl={lessonUrl(concept.slug, page.slug) + '?draft=1'}
                                     />
                                 ))}
                             </div>

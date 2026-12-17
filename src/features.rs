@@ -29,6 +29,11 @@ pub fn topic_normal_curve(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("normal-curve")
 }
 
+#[flag(name = "topic:student-t")]
+pub fn topic_student_t(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("student-t")
+}
+
 #[flag(name = "topic:t-distribution")]
 pub fn topic_t_distribution(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("t-distribution")
@@ -120,6 +125,7 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "degrees-of-freedom" => feature::active(topic_degrees_of_freedom).await,
         "normal-distribution" => feature::active(topic_normal_distribution).await,
         "normal-curve" => feature::active(topic_normal_curve).await,
+        "student-t" => feature::active(topic_student_t).await,
         "t-distribution" => feature::active(topic_t_distribution).await,
         "why-t" => feature::active(topic_why_t).await,
         "why-t-draft" => feature::active(topic_why_t_draft).await,

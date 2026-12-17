@@ -636,6 +636,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'degrees-of-freedom': Freedom,
     'normal-distribution': () => <NormalCurve showArea />,
     'normal-curve': NormalCurve,
+    'student-t': StudentT,
     't-distribution': StudentT,
     'why-t': WhyT,
     'why-t-draft': WhiskerCat,

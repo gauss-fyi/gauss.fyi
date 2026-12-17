@@ -1,0 +1,14 @@
+{
+    "normal-distribution/bell-curve": {
+        "path": "/concepts/normal-distribution",
+        "redirects": ["/concepts/normal-distribution/bell-curve"]
+    },
+    "normal-curve/formula": {
+        "path": "/concepts/normal-distribution/formula",
+        "redirects": ["/concepts/normal-curve", "/concepts/normal-curve/formula"]
+    },
+    "student-t/overview": {
+        "path": "/concepts/t-distribution",
+        "redirects": ["/concepts/student-t", "/concepts/student-t/overview"]
+    }
+}

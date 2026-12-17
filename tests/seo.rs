@@ -166,3 +166,34 @@ async fn tag_pages_have_sharing_urls(app: Application) {
         .meta("og:url", &url::to("/tags/regression"))
         .schema("BreadcrumbList");
 }
+
+#[laravel::test]
+async fn lesson_aliases_redirect_permanently_to_their_canonical_pages(app: Application) {
+    let sitemap = app.get("/sitemap.xml").await;
+    for (&key, lesson) in app::routes::lesson_urls::LESSON_URLS.iter() {
+        let (slug, simulation) = key.split_once('/').unwrap();
+        let canonical = url::to(lesson.path);
+        let response = app.get(lesson.path).await;
+        response
+            .assert_ok()
+            .assert_inertia()
+            .equals("concept.slug", slug)
+            .equals("simulation", simulation);
+        response
+            .assert_head()
+            .link("canonical", &canonical)
+            .meta("og:url", &canonical);
+        sitemap.assert_see(&format!("<loc>{canonical}</loc>"));
+        for &old in &lesson.redirects {
+            sitemap.assert_dont_see(&format!("<loc>{}</loc>", url::to(old)));
+            app.get(old)
+                .await
+                .assert_moved_permanently()
+                .assert_redirect_to(lesson.path);
+            app.get(format!("{old}?draft=1&via=old"))
+                .await
+                .assert_moved_permanently()
+                .assert_redirect_to(format!("{}?draft=1&via=old", lesson.path));
+        }
+    }
+}
