@@ -98,7 +98,7 @@ async function checkPage(page, path, failures) {
     assert.ok(response.ok(), `HTTP ${response.status()}`);
     await page.locator('header').first().waitFor();
     const next = page.getByRole('button', { name: 'Next', exact: true }).last();
-    if (path.startsWith('/concepts/')) await next.waitFor();
+    if (path.startsWith('/concepts/')) await page.locator('h2[id]').first().waitFor();
 
     const seen = new Set();
     while (true) {
@@ -131,6 +131,33 @@ async function checkPage(page, path, failures) {
         if (page.viewportSize().width === 400 && page.context().browser().browserType() === chromium) {
             if (id === 'df-sample-sd') await checkDeviationDrag(page);
             if (id === 'the-normal-curve') await checkPeakDrag(page);
+        }
+        if (path === '/concepts/normal-distribution/bell-curve') {
+            const plot = page.getByRole('img', { name: /^Curve centered at/ });
+            const probability = page.locator('section output').filter({ hasText: '%' });
+            await plot.getByText('z-score', { exact: true }).waitFor();
+            assert.match(await probability.textContent(), /68.27%/);
+            await page.getByRole('button', { name: 'Middle 95%' }).tap();
+            assert.match(await probability.textContent(), /95.00%/);
+            await page.getByRole('slider', { name: /^Mean / }).press('ArrowRight');
+            await plot.getByText('x', { exact: true }).waitFor();
+            assert.match(await probability.textContent(), /95.00%/);
+            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            await page.getByRole('button', { name: '−2 and 2' }).tap();
+            assert.match(await probability.textContent(), /95.45%/);
+            await plot.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+            const box = await plot.locator('rect.cursor-crosshair').boundingBox();
+            const y = box.y + 20;
+            for (const [start, end] of [
+                [0.75, 0.5],
+                [0.25, 0.5],
+            ]) {
+                await page.mouse.move(box.x + start * box.width, y);
+                await page.mouse.down();
+                await page.mouse.move(box.x + end * box.width, y, { steps: 6 });
+                await page.mouse.up();
+                assert.match(await probability.textContent(), /47.72%/);
+            }
         }
         if (id === 'height-and-probability') {
             const figure = page.getByRole('img', { name: /^Standard normal density at 61 points/ });

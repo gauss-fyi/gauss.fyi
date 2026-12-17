@@ -10,7 +10,7 @@ async fn the_tags_index_lists_visible_tags_with_counts(app: Application) {
         .component("Tags/Index")
         .equals("tags.0.slug", "distributions")
         .equals("tags.0.label", "Distributions")
-        .equals("tags.0.count", 7)
+        .equals("tags.0.count", 8)
         .equals("tags.1.slug", "inference")
         .equals("tags.1.label", "Inference")
         .equals("tags.1.count", 7)

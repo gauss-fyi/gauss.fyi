@@ -124,47 +124,56 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
         window.history.replaceState(window.history.state, '', `#${anchorOf(step)}`);
     }, [index, step]);
 
+    const single = steps.length === 1;
     // The step list is as wide as its longest label, from 13.5rem up to 18rem.
     return (
-        <div className="lg:grid lg:grid-cols-[fit-content(18rem)_minmax(0,1fr)] lg:gap-8">
-            <nav aria-label="Steps" className="hidden min-w-[13.5rem] lg:block">
-                <ol className="sticky top-(--walkthrough-top,1.5rem) flex flex-col gap-1 border-r border-rule pr-4">
-                    {steps.map((s, i) => (
-                        <li key={anchorOf(s)} className="flex items-center">
-                            <button
-                                type="button"
-                                onClick={() => onChange(i)}
-                                aria-current={i === index ? 'step' : undefined}
-                                className={`flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors motion-reduce:transition-none ${i === index ? 'bg-paper-2 font-semibold text-ink' : 'text-ink-2 hover:bg-paper-2/60 hover:text-ink'}`}
-                            >
-                                <span
-                                    className={`mt-px grid size-5 shrink-0 place-items-center rounded-full border-2 font-mono text-[10px] ${i === index ? 'border-ink bg-ink text-card' : i < index ? 'border-ink-3 text-ink-3' : 'border-rule text-ink-3'}`}
+        <div
+            className={
+                single ? 'mx-auto w-full max-w-2xl' : 'lg:grid lg:grid-cols-[fit-content(18rem)_minmax(0,1fr)] lg:gap-8'
+            }
+        >
+            {!single && (
+                <nav aria-label="Steps" className="hidden min-w-[13.5rem] lg:block">
+                    <ol className="sticky top-(--walkthrough-top,1.5rem) flex flex-col gap-1 border-r border-rule pr-4">
+                        {steps.map((s, i) => (
+                            <li key={anchorOf(s)} className="flex items-center">
+                                <button
+                                    type="button"
+                                    onClick={() => onChange(i)}
+                                    aria-current={i === index ? 'step' : undefined}
+                                    className={`flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors motion-reduce:transition-none ${i === index ? 'bg-paper-2 font-semibold text-ink' : 'text-ink-2 hover:bg-paper-2/60 hover:text-ink'}`}
                                 >
-                                    {i + 1}
-                                </span>
-                                <span className="flex-1 leading-snug">{s.label}</span>
-                                <span className="flex h-5 items-center">
-                                    <DifficultyLevel level={levelOf(s)} compact />
-                                </span>
-                            </button>
-                        </li>
-                    ))}
-                </ol>
-            </nav>
+                                    <span
+                                        className={`mt-px grid size-5 shrink-0 place-items-center rounded-full border-2 font-mono text-[10px] ${i === index ? 'border-ink bg-ink text-card' : i < index ? 'border-ink-3 text-ink-3' : 'border-rule text-ink-3'}`}
+                                    >
+                                        {i + 1}
+                                    </span>
+                                    <span className="flex-1 leading-snug">{s.label}</span>
+                                    <span className="flex h-5 items-center">
+                                        <DifficultyLevel level={levelOf(s)} compact />
+                                    </span>
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+            )}
 
             <div ref={stepColumn} className="flex min-w-0 flex-col gap-7 max-lg:scroll-mt-4">
                 {bar}
                 <p className="sr-only" aria-live="polite">
                     Step {index + 1} of {steps.length}
                 </p>
-                <div className="flex gap-1.5 lg:hidden" aria-hidden="true">
-                    {steps.map((s, i) => (
-                        <span
-                            key={anchorOf(s)}
-                            className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${i === index ? 'w-6 bg-ink' : i < index ? 'w-3 bg-ink-3' : 'w-3 bg-rule'}`}
-                        />
-                    ))}
-                </div>
+                {!single && (
+                    <div className="flex gap-1.5 lg:hidden" aria-hidden="true">
+                        {steps.map((s, i) => (
+                            <span
+                                key={anchorOf(s)}
+                                className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${i === index ? 'w-6 bg-ink' : i < index ? 'w-3 bg-ink-3' : 'w-3 bg-rule'}`}
+                            />
+                        ))}
+                    </div>
+                )}
                 <div className="flex flex-col gap-3" aria-live="polite">
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                         <h2
@@ -196,19 +205,26 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                 {index === steps.length - 1 && pageProps.concept && pageProps.topics && (
                     <RelatedQuestions current={pageProps.concept.slug} topics={pageProps.topics} />
                 )}
-                <div className="flex justify-between gap-3 border-t border-rule pt-6">
-                    <button type="button" className="btn" onClick={() => onChange(index - 1)} disabled={index === 0}>
-                        Back
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => onChange(index + 1)}
-                        disabled={index === steps.length - 1}
-                    >
-                        Next
-                    </button>
-                </div>
+                {!single && (
+                    <div className="flex justify-between gap-3 border-t border-rule pt-6">
+                        <button
+                            type="button"
+                            className="btn"
+                            onClick={() => onChange(index - 1)}
+                            disabled={index === 0}
+                        >
+                            Back
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => onChange(index + 1)}
+                            disabled={index === steps.length - 1}
+                        >
+                            Next
+                        </button>
+                    </div>
+                )}
                 {step.sources && step.sources.length > 0 && (
                     <div className="mt-6">
                         <SourceList ids={step.sources} />

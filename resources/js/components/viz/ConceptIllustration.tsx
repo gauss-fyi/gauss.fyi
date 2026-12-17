@@ -79,11 +79,35 @@ function WhyT() {
     );
 }
 
-function NormalCurve() {
+function NormalCurve({ showArea = false }: { showArea?: boolean } = {}) {
     const curve = Array.from({ length: 51 }, (_, i): [number, number] => [
         10 + 4 * i,
         BASE - 96 * normal((i - 25) / 8),
     ]);
+    if (showArea) {
+        const center = curve.slice(17, 34);
+        return (
+            <>
+                <Sketch
+                    drawable={sketch.polygon([[center[0][0], BASE], ...center, [center[16][0], BASE]], {
+                        fill: 'series-1',
+                        hachureGap: 5,
+                        seed: 21,
+                    })}
+                    fill="series-1"
+                    stroke="series-1"
+                />
+                <Sketch drawable={sketch.curve(curve, { strokeWidth: 2.7, seed: 12 })} stroke="series-1" />
+                {[center[0], center[16]].map(([x, y]) => (
+                    <g key={x}>
+                        <Sketch drawable={sketch.line(x, y, x, BASE, { strokeWidth: 2, seed: 31 })} stroke="series-2" />
+                        {dot(x, y, 9, 'series-2', 4)}
+                    </g>
+                ))}
+                {axis(7)}
+            </>
+        );
+    }
     const [x, y] = curve[32];
     return (
         <>
@@ -610,6 +634,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'standard-deviation': Spread,
     covariance: Covariance,
     'degrees-of-freedom': Freedom,
+    'normal-distribution': () => <NormalCurve showArea />,
     'normal-curve': NormalCurve,
     't-distribution': StudentT,
     'why-t': WhyT,

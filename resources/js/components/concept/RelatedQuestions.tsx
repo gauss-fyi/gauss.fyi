@@ -6,6 +6,7 @@ const followUps: Record<string, string[]> = {
     'sampling-distribution': ['why-t', 'normal-curve', 'degrees-of-freedom'],
     'degrees-of-freedom': ['sampling-distribution', 'standard-deviation', 'why-t'],
     'standard-deviation': ['degrees-of-freedom', 'sampling-distribution', 'covariance'],
+    'normal-distribution': ['normal-curve', 'normal-distributions-in-nature', 'sampling-distribution'],
     'normal-curve': ['normal-distributions-in-nature', 'sampling-distribution', 't-distribution'],
     'normal-distributions-in-nature': ['normal-curve', 'sampling-distribution', 'standard-deviation'],
     'sampling-distributions': ['sampling-distribution', 'normal-curve', 'why-t'],

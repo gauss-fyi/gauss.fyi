@@ -19,6 +19,8 @@ interface Props {
     interval?: [number, number];
     onInterval?: (lower: number, upper: number) => void;
     shade?: boolean;
+    drawInterval?: boolean;
+    xLabel?: string;
 }
 
 export function heights(stats: Stats, mean: number, sd: number, points: number[]) {
@@ -291,6 +293,8 @@ export function NormalPlot({
     interval,
     onInterval,
     shade,
+    drawInterval,
+    xLabel = 'x',
 }: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 258 : 298;
@@ -306,6 +310,11 @@ export function NormalPlot({
     const yTicks = scaleLinear().domain([0, top]).ticks(4);
     const ys = interval || observations.length ? heights(stats, mean, sd, interval ?? observations) : [];
     const [lower, upper] = interval ?? domain;
+    const start = useRef<number | null>(null);
+    const position = (event: PointerEvent<SVGRectElement>) => {
+        const box = event.currentTarget.getBoundingClientRect();
+        return snap(range.min + ((event.clientX - box.left) / box.width) * (range.max - range.min), range);
+    };
     const fill = area<[number, number]>()
         .x((p) => p[0])
         .y0(f.bottom)
@@ -319,7 +328,7 @@ export function NormalPlot({
             <svg
                 width={width}
                 height={height}
-                className="absolute inset-0"
+                className="absolute inset-0 max-w-full"
                 role="img"
                 aria-label={
                     `Curve centered at ${mean}, standard deviation ${sd}.` +
@@ -331,13 +340,21 @@ export function NormalPlot({
                     xTicks={xTicks}
                     yTicks={yTicks}
                     formatY={(v) => String(+v.toFixed(2))}
-                    xLabel="x"
+                    xLabel={xLabel}
                     yLabel={shade ? 'height' : 'density'}
                     rules={yTicks.slice(1)}
                 />
                 {(interval || shade) && (
                     <path
-                        d={fill(points.filter(([x]) => x >= f.x(lower) - 0.01 && x <= f.x(upper) + 0.01))!}
+                        d={fill(
+                            interval
+                                ? [
+                                      [f.x(lower), f.y(ys[0])],
+                                      ...points.filter(([x]) => x > f.x(lower) && x < f.x(upper)),
+                                      [f.x(upper), f.y(ys[1])],
+                                  ]
+                                : points,
+                        )!}
                         className="fill-series-1/20"
                     />
                 )}
@@ -380,13 +397,37 @@ export function NormalPlot({
                         </text>
                     </>
                 )}
+                {drawInterval && onInterval && (
+                    <rect
+                        x={f.left}
+                        y={f.top}
+                        width={f.right - f.left}
+                        height={f.bottom - f.top}
+                        fill="transparent"
+                        className="cursor-crosshair touch-pan-y"
+                        onPointerDown={(event) => {
+                            if (!event.isPrimary || event.button !== 0) return;
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            start.current = position(event);
+                        }}
+                        onPointerMove={(event) => {
+                            if (start.current === null || !event.currentTarget.hasPointerCapture(event.pointerId))
+                                return;
+                            const end = position(event);
+                            onInterval(Math.min(start.current, end), Math.max(start.current, end));
+                        }}
+                        onLostPointerCapture={() => (start.current = null)}
+                    />
+                )}
                 {interval &&
                     onInterval &&
                     interval.map((x, i) => {
                         const y = ys[i];
                         return (
                             <g key={i}>
-                                <Segment from={[f.x(x), f.bottom]} to={[f.x(x), f.y(y)]} stroke="series-2" />
+                                <g pointerEvents="none">
+                                    <Segment from={[f.x(x), f.bottom]} to={[f.x(x), f.y(y)]} stroke="series-2" />
+                                </g>
                                 <Handle
                                     f={f}
                                     range={range}

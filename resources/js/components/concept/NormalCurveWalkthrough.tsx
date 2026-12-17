@@ -7,6 +7,7 @@ import { Tex } from '@/components/math/Tex';
 import { NormalPlot, ExponentPlot, NormalHeights, heights } from '@/components/viz/NormalPlot';
 import { Readout } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
+import { intervalPercent } from '@/lib/normalArea';
 import {
     AXIS,
     BELL_Z,
@@ -193,11 +194,7 @@ function Explore({ stats, state, update, mode }: Props & { stats: Stats; mode: '
 function Interval({ stats, state, update }: Props & { stats: Stats }) {
     const { mean, sd, lower, upper } = state;
     const range = xRange(state);
-    // In the right tail, use symmetry to avoid subtracting two CDFs rounded to one.
-    const a = (lower - mean) / sd,
-        b = (upper - mean) / sd;
-    const [lo, hi] = stats.normal_cdf_grid(Float64Array.from(a > 0 ? [-b, -a] : [a, b]));
-    const percent = (hi - lo) * 100;
+    const percent = intervalPercent(stats, mean, sd, lower, upper);
     const result =
         lower === upper
             ? '=0'

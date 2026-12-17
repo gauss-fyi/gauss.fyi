@@ -10,6 +10,7 @@ const pages = {
     'standard-deviation/spread': 'Spread',
     'covariance/paired-data': 'Covariance',
     'degrees-of-freedom/free-values': 'Freedom',
+    'normal-distribution/bell-curve': 'NormalDistribution',
     'normal-curve/formula': 'NormalCurve',
     't-distribution/formula': 'StudentT',
     'why-t/sampling-error': 'WhyT',

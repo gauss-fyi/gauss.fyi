@@ -19,6 +19,11 @@ pub fn topic_degrees_of_freedom(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("degrees-of-freedom")
 }
 
+#[flag(name = "topic:normal-distribution")]
+pub fn topic_normal_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("normal-distribution")
+}
+
 #[flag(name = "topic:normal-curve")]
 pub fn topic_normal_curve(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("normal-curve")
@@ -113,6 +118,7 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "standard-deviation" => feature::active(topic_standard_deviation).await,
         "covariance" => feature::active(topic_covariance).await,
         "degrees-of-freedom" => feature::active(topic_degrees_of_freedom).await,
+        "normal-distribution" => feature::active(topic_normal_distribution).await,
         "normal-curve" => feature::active(topic_normal_curve).await,
         "t-distribution" => feature::active(topic_t_distribution).await,
         "why-t" => feature::active(topic_why_t).await,

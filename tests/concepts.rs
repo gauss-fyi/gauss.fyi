@@ -21,6 +21,21 @@ async fn the_index_lists_concepts_in_order(app: Application) {
 }
 
 #[laravel::test]
+async fn normal_distribution_has_one_editable_interactive_curve(app: Application) -> laravel::Result<()> {
+    app.get("/concepts/normal-distribution/bell-curve")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/NormalDistribution")
+        .equals("concept.title", "What is a normal distribution?")
+        .equals("content.bell-curve.blocks.step-1.title", "The bell curve");
+    let step = app::cms::editable_step("normal-distribution", "bell-curve", "step-1").await?;
+    assert_eq!(step.body.matches("{{curve}}").count(), 1);
+    assert!(step.body.contains("/concepts/normal-curve/formula"));
+    Ok(())
+}
+
+#[laravel::test]
 async fn normal_curve_loads_the_editable_formula_and_likelihood_steps(app: Application) -> laravel::Result<()> {
     app.get("/concepts/normal-curve/formula")
         .await

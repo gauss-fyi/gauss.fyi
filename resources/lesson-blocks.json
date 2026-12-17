@@ -350,6 +350,18 @@
             "body": "Drag {{value1}} {{value2}} or its bar to change its {{value3}}."
         }
     ],
+    "normal-distribution/bell-curve": [
+        {
+            "key": "inline-bell-standard",
+            "kind": "Text",
+            "body": "When the mean is 0 and the standard deviation is 1, we have the **standard normal distribution**. The values on the horizontal axis are then **z-scores**."
+        },
+        {
+            "key": "inline-bell-drag",
+            "kind": "Text",
+            "body": "Drag across the graph to shade a range, or move either orange dot."
+        }
+    ],
     "normal-curve/formula": [
         {
             "key": "inline-normal-reference",
