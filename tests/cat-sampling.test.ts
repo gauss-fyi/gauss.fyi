@@ -11,12 +11,22 @@ import {
     nextCatDraw,
     catStatistics,
     meanCurve,
+    meanLocations,
     groupedCatMeans,
     meanBand,
     oneCatSample,
     parseCatState,
     sampleCats,
 } from '../resources/js/lib/catSampling';
+
+test('sample mean annotations account for negative axis space, median midpoints and tied modes', () => {
+    expect(meanLocations(new Uint32Array([0, 0, 4, 1, 1, 4]), -0.5, 0.25)).toEqual({
+        median: 0.375,
+        modes: [0, 0.75],
+    });
+    expect(meanLocations(new Uint32Array([0, 1, 3, 1]), -0.5, 0.25)).toEqual({ median: 0, modes: [0] });
+    expect(meanLocations(new Uint32Array(3), 0, 0.25)).toBeUndefined();
+});
 
 test('running cat median tracks the displayed draws across increments, resets and new runs', () => {
     const running = new RunningCatMedian();

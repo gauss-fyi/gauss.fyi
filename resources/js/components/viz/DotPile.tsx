@@ -24,7 +24,7 @@ interface Props {
     curve?: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
     // Used only to size the bins when the distribution has no normal overlay.
     spread?: number;
-    // Aligned histograms use a common bin width and relative frequency scale.
+    // Bin width and maximum relative frequency for aligned histograms.
     histogram?: { binWidth: number; maxShare: number; guides?: number[] };
     height?: number;
     band?: { lower: number; upper: number };
@@ -37,6 +37,8 @@ interface Props {
     description: string;
     // Vertical reference lines, such as a true value or an average.
     markers?: Marker[];
+    // Label close reference lines below the axis so their values cannot overlap.
+    referenceLines?: { label: string; values: number[]; stroke: string; dash: string }[];
     // Mean and SD of the draws shown, set beside the normal curve's, in a corner panel.
     summary?: { sample: SampleMoments | undefined; curve: Moments };
     // Hide the legend, e.g. when the surrounding text already explains the figure.
@@ -295,6 +297,13 @@ export function DotPile(props: Props) {
                     {placedMarkers.map((marker) => (
                         <ChartMarker key={marker.tone} {...marker} base={base} />
                     ))}
+                    {props.referenceLines?.map(({ label, values, stroke, dash }) => (
+                        <g key={label} className={stroke} strokeDasharray={dash} strokeWidth={2}>
+                            {values.map((value) => (
+                                <line key={value} x1={x(value)} x2={x(value)} y1={MARGIN.top} y2={base} />
+                            ))}
+                        </g>
+                    ))}
                     {/* Keep the latest dot above any reference line at the same value. */}
                     {latestBin !== undefined && latestBin >= 0 && latestBin < counts.length && (
                         <circle
@@ -330,6 +339,27 @@ export function DotPile(props: Props) {
                     </div>
                 )}
             </div>
+            {props.referenceLines && (
+                <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+                    {props.referenceLines.map(({ label, values, stroke, dash }) => (
+                        <span key={label} className="flex items-center gap-1.5">
+                            <svg width="16" height="6" aria-hidden="true" className="shrink-0">
+                                <line
+                                    x1={0}
+                                    x2={16}
+                                    y1={3}
+                                    y2={3}
+                                    className={stroke}
+                                    strokeDasharray={dash}
+                                    strokeWidth={2}
+                                />
+                            </svg>
+                            {label}
+                            <strong className="font-mono">{values.map((v) => format(v, 3)).join(', ')}</strong>
+                        </span>
+                    ))}
+                </div>
+            )}
             {fixedAxis && (
                 <figcaption className="text-center text-xs text-ink-3">
                     The end bins include estimates beyond the axis limits.

@@ -14,6 +14,7 @@ import {
     catPopulation,
     catStatistics,
     meanCurve,
+    meanLocations,
 } from '@/lib/catSampling';
 import { binCounts } from '@/lib/histogram';
 import { shapeHeights } from '@/lib/populations';
@@ -35,8 +36,8 @@ function draw(population: typeof outdoor, n: number, seed: number): Series {
     return { ...population, n, values: catStatistics(population.weights, seed, n, 'mean', 0, COMPARISON_DRAWS) };
 }
 
-// Compute the horizontal extent and tallest relative frequency once per comparison.
-function align(series: Series[], binWidth: number, guides?: number[]) {
+// Use a common density scale even when exact sample means have different spacings.
+function align(series: Series[], width: number | 'exact', guides?: number[]) {
     let lo = Infinity;
     let hi = -Infinity;
     const populations = series.map(({ weights, values, n }) => {
@@ -50,27 +51,32 @@ function align(series: Series[], binWidth: number, guides?: number[]) {
         }
         return moments;
     });
+    const grid = width === 'exact' ? Math.max(...series.map(({ n }) => KM / n)) : width;
     const domain: [number, number] =
-        lo === hi ? [0, MAX_KM] : [Math.floor(lo / binWidth) * binWidth, Math.ceil(hi / binWidth) * binWidth];
+        lo === hi ? [0, MAX_KM] : [Math.floor(lo / grid) * grid, Math.ceil(hi / grid) * grid];
     let peak = 0;
     const panels = series.map((sample, i) => {
         const { values, n } = sample;
+        const binWidth = width === 'exact' ? KM / n : width;
         const counts = binCounts(values, values.length, domain, binWidth);
         const moments = populations[i];
         const curve = meanCurve(moments, n, domain[0], domain[1]);
         peak = Math.max(
             peak,
-            Math.max(...counts) / values.length,
-            curve ? binWidth / (curve.sd * Math.sqrt(2 * Math.PI)) : 0,
+            Math.max(...counts) / (values.length * binWidth),
+            curve ? 1 / (curve.sd * Math.sqrt(2 * Math.PI)) : 0,
         );
-        return { ...sample, domain, moments, curve };
+        const locations = width === 'exact' ? meanLocations(counts, domain[0], binWidth) : undefined;
+        return { ...sample, domain, moments, curve, binWidth, locations };
     });
-    const histogram = { binWidth, maxShare: peak * 1.08, guides };
-    return panels.map((panel) => ({ ...panel, histogram }));
+    return panels.map(({ binWidth, ...panel }) => ({
+        ...panel,
+        histogram: { binWidth, maxShare: peak * binWidth * 1.08, guides },
+    }));
 }
 
 function comparisons(group: Exclude<Group, 'sampleSizes'>, seed: number) {
-    if (group === 'smallSamples') return align([draw(mixed, 5, seed), draw(mixed, 10, seed)], KM / 5);
+    if (group === 'smallSamples') return align([draw(mixed, 5, seed), draw(mixed, 10, seed)], 'exact');
     if (group === 'populationShapes')
         return CAT_SHAPES.flatMap((shape) => align([draw(shape, 50, seed)], shape.id === 'spike' ? KM / 50 : 0.05));
     const all = draw(uniform, 50, seed);
@@ -137,7 +143,7 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                 <span className="ml-auto">{common}</span>
             </div>
             <div className={'grid gap-x-4 gap-y-5 ' + columns}>
-                {panels.map(({ n, values, weights, label, moments, domain, histogram, curve }) => {
+                {panels.map(({ n, values, weights, label, moments, domain, histogram, curve, locations }) => {
                     const size = n.toLocaleString('en-US');
                     const count = values.length.toLocaleString('en-US');
                     return (
@@ -160,11 +166,27 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 domain={domain}
                                 center={0}
                                 curve={curve}
+                                referenceLines={
+                                    locations && [
+                                        {
+                                            label: 'Median',
+                                            values: [locations.median],
+                                            stroke: 'stroke-ink',
+                                            dash: '5 3',
+                                        },
+                                        {
+                                            label: locations.modes.length > 1 ? 'Modes' : 'Mode',
+                                            values: locations.modes,
+                                            stroke: 'stroke-series-3',
+                                            dash: '2 2',
+                                        },
+                                    ]
+                                }
                                 markers={[
                                     {
                                         value: moments.mean,
                                         tone: 'gold',
-                                        label: curve ? 'μ = ' + distance.number(moments.mean, 2) : 'σ = 0',
+                                        label: 'μ = ' + distance.number(moments.mean, locations ? 3 : 2),
                                     },
                                 ]}
                                 unit={distance.symbol}

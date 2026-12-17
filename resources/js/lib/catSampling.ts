@@ -102,6 +102,19 @@ function medianFromCounts(counts: ArrayLike<number>, total: number, step: number
     return ((lower + middle) * step) / 2;
 }
 
+// When each bin represents one possible sample mean, its count is the exact frequency.
+export function meanLocations(counts: Uint32Array, start: number, step: number) {
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    if (!total) return undefined;
+    const median = start + medianFromCounts(counts, total, step);
+    const peak = Math.max(...counts);
+    const modes: number[] = [];
+    counts.forEach((count, i) => {
+        if (count === peak) modes.push(start + i * step);
+    });
+    return { median, modes };
+}
+
 // Even-sized samples can have medians halfway between two distance ticks.
 // Count those exact values so playback never has to sort millions of draws.
 export class RunningCatMedian {

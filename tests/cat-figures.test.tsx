@@ -22,12 +22,16 @@ test('the sample size comparison keeps both axes fixed and shows the original po
     expect(ticks[0]).toContain('10%');
     expect(ticks[1]).toEqual(ticks[0]);
     expect(html.match(/Population · Outdoor cats/g)).toHaveLength(2);
+    expect(html).not.toMatch(/Median|Mode/);
 });
 
 test('the floor effect comparison uses the same mixed population at n = 5 and n = 10', () => {
     const html = renderToStaticMarkup(<CatFigures group="smallSamples" seed={123} />);
     expect(html).toContain('Outdoor + indoor cats, 10,000 means of 10 cats');
     expect(html).toContain('Outdoor + indoor cats, 10,000 means of 5 cats');
+    expect(html.match(/Median<strong/g)).toHaveLength(2);
+    expect(html.match(/Modes?<strong/g)).toHaveLength(2);
+    expect(html).toMatch(/Mode<strong[^>]*>0<\/strong>/);
     expect(html).not.toMatch(/<button|role="slider"|<input/);
 });
 
