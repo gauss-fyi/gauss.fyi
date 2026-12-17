@@ -1178,6 +1178,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                 "seCalculation",
                 "drawCount",
                 "simulatedSD",
+                "difference",
                 "population",
                 "fourfold",
             ],
@@ -1197,6 +1198,8 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
     ] {
         let block = app::cms::editable_step("sampling-distribution", "sample-means", key).await?;
         if key == "step-standard-error" {
+            assert_eq!(block.body.matches("{{difference}}").count(), 1);
+            assert!(block.body.contains("simulated sample means"));
             assert!(!block.body.contains("{{standardDeviations}}"));
             assert!(!block.body.contains("{{coverage}}"));
             assert!(block.body.contains("{{population}}\n\n:::details Why do we divide"));

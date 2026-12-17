@@ -158,6 +158,10 @@ export function CatSamplingWalkthrough(props: Props) {
                 seCalculation: <SEFormula sd={model.moments.sd} n={model.n} />,
                 drawCount: model.values.length.toLocaleString('en-US'),
                 simulatedSD: model.simulatedSD === undefined ? '—' : distance.format(model.simulatedSD, 4),
+                difference:
+                    model.difference === undefined
+                        ? '—'
+                        : distance.format(model.difference, distance.value(model.difference) < 0.0001 ? 6 : 4),
                 population: (
                     <PopulationDetails open={false}>
                         <PopulationEditor weights={weights} onChange={changePopulation} showPresets />

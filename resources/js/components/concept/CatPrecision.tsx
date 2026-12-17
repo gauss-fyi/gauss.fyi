@@ -48,7 +48,8 @@ export function useCatPrecision(state: State, seed: number) {
         return multiples.map((z) => ({ z, ...meanBand(moments, n, z, values) }));
     }, [moments, n, values]);
     const simulatedSD = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
-    return { n, size, moments, values, ranges, simulatedSD, error: run.error };
+    const difference = simulatedSD === undefined ? undefined : Math.abs(simulatedSD - ranges[0].se);
+    return { n, size, moments, values, ranges, simulatedSD, difference, error: run.error };
 }
 
 export function CatPrecision({ update, model, coverage = false }: Props) {

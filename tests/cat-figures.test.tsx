@@ -94,3 +94,19 @@ test('quadrupling n twice halves the standard error twice on matching axes', () 
     expect(widths[1] / widths[2]).toBeCloseTo(2);
     expect(html.match(/>SE = [\d.]+ mi</g)).toEqual(['>SE = 0.20 mi<', '>SE = 0.10 mi<', '>SE = 0.05 mi<']);
 });
+
+test('the simulated SD and theoretical SE are compared before rounding', () => {
+    function Difference({ seed }: { seed: number }) {
+        const { difference } = useCatPrecision(parseCatState({ step: 5 }), seed);
+        return <>{difference}</>;
+    }
+    const { weights, precisionSize } = parseCatState({});
+    const se = catPopulation(weights).moments.sd / Math.sqrt(precisionSize);
+    for (const seed of [123, 456, 789]) {
+        const means = catStatistics(weights, seed, precisionSize, 'mean', 0, 10_000);
+        const average = means.reduce((a, b) => a + b) / means.length;
+        const sd = Math.sqrt(means.reduce((sum, v) => sum + (v - average) ** 2, 0) / (means.length - 1));
+        const html = renderToStaticMarkup(<Difference seed={seed} />);
+        expect(Number(html)).toBeCloseTo(Math.abs(sd - se), 10);
+    }
+});
