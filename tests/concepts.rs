@@ -477,7 +477,7 @@ async fn sample_spread_and_variance_bias_use_deviations(app: Application) -> lar
 }
 
 #[laravel::test]
-async fn correlation_has_three_editable_steps(app: Application) -> laravel::Result<()> {
+async fn correlation_has_four_editable_steps(app: Application) -> laravel::Result<()> {
     app.get("/concepts/correlation")
         .await
         .assert_ok()
@@ -485,12 +485,19 @@ async fn correlation_has_three_editable_steps(app: Application) -> laravel::Resu
         .component("Concepts/Correlation")
         .equals("concept.title", "What is correlation?")
         .equals("content.pearson.blocks.step-1.label", "Direction and strength")
-        .equals("content.pearson.blocks.step-2.label", "From covariance to r")
-        .equals("content.pearson.blocks.step-3.label", "Zero correlation");
+        .equals("content.pearson.blocks.step-2.label", "Two numbers")
+        .equals("content.pearson.blocks.step-3.label", "Zero correlation")
+        .equals("content.pearson.blocks.step-4.label", "Two categories");
     for key in ["step-1", "step-2", "step-3"] {
         let step = app::cms::editable_step("correlation", "pearson", key).await?;
         assert_eq!(step.body.matches("{{plot}}").count(), 1);
         assert_eq!(step.body.contains("{{calculation}}"), key == "step-2");
+        assert_eq!(step.body.contains("{{rankCalculation}}"), key == "step-2");
     }
+    let categories = app::cms::editable_step("correlation", "pearson", "step-4").await?;
+    assert_eq!(
+        app::cms::extract_slots(&categories.body),
+        ["counts", "split", "chiSquare"]
+    );
     Ok(())
 }

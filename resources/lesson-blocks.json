@@ -208,6 +208,11 @@
             "key": "inline-hint-correlation-drag",
             "kind": "Hint",
             "body": "Click two points or drag across the plot to draw a line. Drag a cat or use the arrow keys to move it."
+        },
+        {
+            "key": "inline-hint-drag-ranks",
+            "kind": "Hint",
+            "body": "Drag a point in the first plot to see how its ranks change."
         }
     ],
     "degrees-of-freedom/free-values": [

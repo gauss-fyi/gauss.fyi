@@ -1,5 +1,11 @@
 import { expect, test } from 'vite-plus/test';
 import {
+    association,
+    catTable,
+    editCount,
+    initialCounts,
+    rankPairs,
+    rankExamples,
     correlationState,
     directionDraw,
     correlationStats,
@@ -45,7 +51,13 @@ test('constant values make r undefined even after unit conversion', () => {
 });
 
 test('sharing restores the step, moved points and zero-correlation choice', () => {
-    const state = { step: 2, curved: false, pairs: curved.map((p, i) => (i ? p : { x: 3.1, y: 18.5 })) };
+    const state = {
+        step: 2,
+        curved: false,
+        counts: initialCounts,
+        reverse: false,
+        pairs: curved.map((p, i) => (i ? p : { x: 3.1, y: 18.5 })),
+    };
     expect(correlationState(serializeCorrelation(state))).toEqual(state);
     expect(correlationState({ step: 9, points: [0, 1] })).toEqual(correlationState(null));
 });
@@ -103,4 +115,84 @@ test('each direction click redraws the points, with the requested sign and optio
         const points = pairsAtCorrelation({ step: 0, curved: true, ...custom });
         expect(correlationStats(points).r).toBeCloseTo(direction * 0.42, 12);
     }
+});
+
+test('Spearman uses the ordering of the measurements and averages tied ranks', () => {
+    const [increasing, decreasing, tied] = rankExamples;
+    expect(correlationStats(increasing.pairs).r).toBeLessThan(1);
+    expect(correlationStats(rankPairs(increasing.pairs)).r).toBe(1);
+    expect(correlationStats(rankPairs(decreasing.pairs)).r).toBe(-1);
+    expect(rankPairs(tied.pairs).map(({ y }) => y)).toEqual([1, 2.5, 2.5, 4, 6, 5, 8, 7, 9]);
+    expect(correlationStats(rankPairs(tied.pairs.map(({ y }) => ({ x: 3, y })))).r).toBeNull();
+});
+
+test('phi equals Pearson on the binary observations and reversing a code preserves V', () => {
+    const table = catTable(initialCounts, false, false);
+    const observations = table.flatMap((row, x) =>
+        row.flatMap((count, y) => Array.from({ length: count }, () => ({ x, y }))),
+    );
+    const { phi, v } = association(table);
+    expect(phi).toBe(-0.5);
+    expect(phi).toBe(correlationStats(observations).r);
+    expect(v).toBe(0.5);
+    expect(association(catTable(initialCounts, false, true))).toMatchObject({ phi: 0.5, v });
+    const split = association(catTable(initialCounts, true, false));
+    expect(split).toMatchObject({
+        n: 32,
+        expected: [
+            [8, 8],
+            [4, 4],
+            [4, 4],
+        ],
+        chiSquare: 9,
+        phi: null,
+    });
+    expect(split.v).toBeCloseTo(Math.sqrt(9 / 32));
+});
+
+test('edits to either table are reflected in both views and survive sharing', () => {
+    const counts = editCount(initialCounts, true, 2, 1, 9);
+    expect(catTable(counts, false, true)).toEqual([
+        [12, 4],
+        [12, 12],
+    ]);
+    const edited = editCount(counts, false, 1, 1, 8);
+    expect(catTable(edited, true, false)).toEqual([
+        [4, 12],
+        [5, 2],
+        [7, 6],
+    ]);
+    expect(editCount(edited, false, 1, 1, 198)).toEqual([4, 12, 5, 99, 7, 99]);
+    const state = { ...correlationState(null), step: 3, counts: edited, reverse: true };
+    expect(correlationState(serializeCorrelation(state))).toEqual(state);
+    expect(correlationState({ counts: [0, 1, -1, 1, 1, 1] }).counts).toEqual(initialCounts);
+});
+
+test('empty margins are undefined unless at least two rows and columns remain', () => {
+    expect(
+        association([
+            [0, 0],
+            [0, 0],
+        ]),
+    ).toMatchObject({ phi: null, v: null });
+    expect(
+        association([
+            [3, 0],
+            [1, 0],
+            [0, 0],
+        ]).v,
+    ).toBeNull();
+    expect(
+        association([
+            [3, 0],
+            [0, 4],
+            [0, 0],
+        ]).v,
+    ).toBeCloseTo(1);
+    expect(
+        association([
+            [3, 3],
+            [7, 7],
+        ]),
+    ).toMatchObject({ phi: 0, v: 0 });
 });

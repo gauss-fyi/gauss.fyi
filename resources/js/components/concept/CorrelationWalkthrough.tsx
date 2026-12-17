@@ -5,6 +5,9 @@ import { useUnits } from '@/hooks/useUnits';
 import {
     type CorrelationState,
     type Pair,
+    rankExamples,
+    rankPairs,
+    initialCounts,
     directionDraw,
     correlationStats,
     curved,
@@ -13,9 +16,10 @@ import {
     pairsAtCorrelation,
     pairsAroundLine,
 } from '@/lib/correlation';
-import { axesOf } from '@/lib/covariance';
+import { axesOf, meanOf } from '@/lib/covariance';
 import { snap } from '@/lib/spread';
 import { displayAxis, measurement } from '@/lib/units';
+import { CatCounts, ExpectedCounts } from './CorrelationTables';
 import { LessonText } from './LessonText';
 import { Walkthrough } from './Walkthrough';
 
@@ -76,7 +80,7 @@ export function CorrelationWalkthrough({ state, update }: Props) {
     const compare = state.step === 2;
     const source = compare ? (state.curved ? curved : scattered) : pairsAtCorrelation(state);
     const pairs = source.map(({ x, y }) => ({ x: scale.value(x), y }));
-    const { sdx, sdy, covariance, r } = correlationStats(pairs);
+    const { r } = correlationStats(pairs);
     const move = (index: number, point: Pair) => {
         const next = [...source];
         next[index] = { x: snap(weight, scale.source(point.x)), y: snap(sleep, point.y) };
@@ -144,25 +148,57 @@ export function CorrelationWalkthrough({ state, update }: Props) {
             )}
         </div>
     );
-    const calculation = (
-        <div className="rounded-2xl bg-paper-2 px-2 py-3 text-center">
-            <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-sm">
-                <span>
-                    Cov = {covariance.toFixed(3)} {xAxis.unit}·h
-                </span>
-                <span>
-                    SDₓ = {sdx.toFixed(3)} {xAxis.unit}
-                </span>
-                <span>SDᵧ = {sdy.toFixed(3)} h</span>
+    const ranked = rankPairs(pairs);
+    const rs = correlationStats(ranked).r;
+    const rankPlot = (
+        <div className="@container flex min-w-0 flex-col gap-3">
+            <div className="flex flex-wrap justify-center gap-2">
+                {rankExamples.map((example) => (
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        key={example.label}
+                        onClick={() => update({ pairs: example.pairs, target: undefined })}
+                    >
+                        {example.label}
+                    </button>
+                ))}
             </div>
-            {r !== null && (
-                <Tex
-                    display
-                    className="overflow-x-auto"
-                >{String.raw`r\approx\frac{${covariance.toFixed(3)}}{${sdx.toFixed(3)}\times ${sdy.toFixed(3)}}\approx ${r.toFixed(3)}`}</Tex>
-            )}
+            <LessonText name="hint-drag-ranks" className="text-center text-sm text-ink-2">
+                Drag a point in the first plot to see how its ranks change.
+            </LessonText>
+            <div className="grid min-w-0 gap-3 @xl:grid-cols-2">
+                <div className="min-w-0">
+                    <output className="block text-center font-mono text-base font-bold text-ink">
+                        Pearson’s r = {r?.toFixed(3) ?? 'undefined'}
+                    </output>
+                    <PairPlot
+                        xAxis={xAxis}
+                        yAxis={sleep}
+                        pairs={pairs}
+                        fit={r !== null}
+                        dragAxes="xy"
+                        onMove={move}
+                        onConnect={draw}
+                        description="Weight and sleep time for nine cats"
+                    />
+                </div>
+                <div className="min-w-0">
+                    <output className="block text-center font-mono text-base font-bold text-ink">
+                        Spearman’s rₛ = {rs?.toFixed(3) ?? 'undefined'}
+                    </output>
+                    <PairPlot
+                        xAxis={{ ...weight, unit: 'rank', domain: [0.5, 9.5] }}
+                        yAxis={{ ...sleep, unit: 'rank', domain: [0.5, 9.5] }}
+                        pairs={ranked}
+                        fit={rs !== null}
+                        description="Weight rank and sleep rank for the same nine cats"
+                    />
+                </div>
+            </div>
         </div>
     );
+    const { counts = initialCounts, reverse = false } = state;
     return (
         <Walkthrough
             steps={[
@@ -173,10 +209,15 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     slots: { plot },
                 },
                 {
-                    label: 'From covariance to r',
-                    title: 'Correlation stays between −1 and 1',
+                    label: 'Two numbers',
+                    previousAnchor: 'from-covariance-to-r',
+                    title: 'Correlation between two numerical variables',
                     figure: null,
-                    slots: { calculation, plot },
+                    slots: {
+                        calculation: <Calculation pairs={pairs} unit={xAxis.unit} />,
+                        plot: rankPlot,
+                        rankCalculation: <Calculation pairs={ranked} />,
+                    },
                 },
                 {
                     label: 'Zero correlation',
@@ -184,9 +225,84 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     figure: null,
                     slots: { plot },
                 },
+                {
+                    label: 'Two categories',
+                    title: 'Association between two categorical variables',
+                    figure: null,
+                    slots: {
+                        counts: <CatCounts counts={counts} reverse={reverse} update={update} />,
+                        split: <CatCounts counts={counts} reverse={reverse} update={update} split />,
+                        chiSquare: <ExpectedCounts counts={counts} reverse={reverse} />,
+                    },
+                },
             ]}
             current={state.step}
             onChange={(step) => update({ step })}
         />
+    );
+}
+
+function Calculation({ pairs, unit }: { pairs: Pair[]; unit?: string }) {
+    const { sdx, sdy, covariance, r } = correlationStats(pairs);
+    const mx = meanOf(pairs.map((p) => p.x));
+    const my = meanOf(pairs.map((p) => p.y));
+    const fixed = (v: number) => String(+v.toFixed(3));
+    const n = pairs.length;
+    return (
+        <div className="min-w-0 rounded-2xl bg-paper-2 px-3 py-3 text-center">
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-sm">
+                <span>
+                    Cov ≈ {fixed(covariance)} {unit && unit + '·h'}
+                </span>
+                <span>
+                    SDₓ ≈ {fixed(sdx)} {unit}
+                </span>
+                <span>
+                    SDᵧ ≈ {fixed(sdy)} {unit && 'h'}
+                </span>
+            </div>
+            {r === null ? (
+                <output>Undefined · A standard deviation is zero.</output>
+            ) : (
+                <Tex display className="overflow-x-auto">
+                    {String.raw`${unit ? 'r' : 'r_s'}\approx\frac{${fixed(covariance)}}{${fixed(sdx)}\times ${fixed(sdy)}}\approx ${fixed(r)}`}
+                </Tex>
+            )}
+            <details className="text-sm">
+                <summary className="cursor-pointer py-1 font-semibold">
+                    {unit ? 'Show the covariance calculation' : 'Show the ranks and their covariance'}
+                </summary>
+                <div className="overflow-x-auto">
+                    <table className="mx-auto w-full text-right font-mono text-xs sm:text-sm">
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">{unit ? 'x' : 'Rₓ'}</th>
+                                <th scope="col">{unit ? 'y' : 'Rᵧ'}</th>
+                                <th scope="col">{unit ? 'x − x̄' : 'Rₓ − ' + mx}</th>
+                                <th scope="col">{unit ? 'y − ȳ' : 'Rᵧ − ' + my}</th>
+                                <th scope="col">Product</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {pairs.map(({ x, y }, i) => (
+                                <tr className="border-t border-rule" key={i}>
+                                    <th scope="row">{i + 1}</th>
+                                    {[x, y, x - mx, y - my, (x - mx) * (y - my)].map((v, j) => (
+                                        <td key={j} className="py-1 pl-2">
+                                            {fixed(v)}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <Tex
+                    display
+                    className="overflow-x-auto"
+                >{String.raw`\operatorname{Cov}\approx\frac{${fixed(n * covariance)}}{${n}}\approx ${fixed(covariance)}`}</Tex>
+            </details>
+        </div>
     );
 }

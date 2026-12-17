@@ -2,7 +2,14 @@ import { axesOf, covarianceOf, meanOf } from './covariance';
 
 export type Pair = { x: number; y: number };
 
-export type CorrelationState = { step: number; pairs: Pair[]; curved: boolean; target?: number };
+export type CorrelationState = {
+    step: number;
+    pairs: Pair[];
+    curved: boolean;
+    target?: number;
+    counts?: number[];
+    reverse?: boolean;
+};
 
 const positive = [11, 14, 12, 16, 13, 18, 15, 19, 17];
 const line = [11, 12, 13, 14, 15, 16, 17, 18, 19];
@@ -115,17 +122,31 @@ export function pairsAtCorrelation({ pairs, target }: CorrelationState): Pair[] 
     return pairs.map((p, i) => ({ x: p.x, y: my + scale * z[i] }));
 }
 
-export function serializeCorrelation({ step, pairs, curved, target }: CorrelationState) {
-    return { step, points: pairs.flatMap(({ x, y }) => [x, y]), curved, target: target ?? null };
+export function serializeCorrelation({ step, pairs, curved, target, counts, reverse }: CorrelationState) {
+    return {
+        step,
+        points: pairs.flatMap(({ x, y }) => [x, y]),
+        curved,
+        counts: counts ?? initialCounts,
+        reverse: reverse ?? false,
+        target: target ?? null,
+    };
 }
 
 export function correlationState(saved: unknown): CorrelationState {
-    const { step, points, curved, target } = (saved ?? {}) as Record<string, unknown>;
+    const { step, points, curved, target, counts, reverse } = (saved ?? {}) as Record<string, unknown>;
     const clamp = (value: number, [lo, hi]: [number, number]) => Math.max(lo, Math.min(hi, value));
     const initial = patterns[0].pairs;
     const valid = Array.isArray(points) && points.length === 2 * initial.length && points.every(Number.isFinite);
     return {
-        step: step === 1 || step === 2 ? step : 0,
+        step: step === 1 || step === 2 || step === 3 ? step : 0,
+        counts:
+            Array.isArray(counts) &&
+            counts.length === 6 &&
+            counts.every((n) => Number.isInteger(n) && n >= 0 && n <= 99)
+                ? counts
+                : initialCounts,
+        reverse: reverse === true,
         curved: curved !== false,
         target: valid && typeof target === 'number' && Math.abs(target) <= 1 ? target : undefined,
         pairs: valid
@@ -135,4 +156,77 @@ export function correlationState(saved: unknown): CorrelationState {
               }))
             : initial,
     };
+}
+
+// Midranks give every tied observation the average of the positions it occupies.
+function ranks(values: number[]) {
+    return values.map((v) => 1 + values.filter((a) => a < v).length + (values.filter((a) => a === v).length - 1) / 2);
+}
+
+export function rankPairs(pairs: Pair[]) {
+    const x = ranks(pairs.map((p) => p.x));
+    const y = ranks(pairs.map((p) => p.y));
+    return x.map((v, i) => ({ x: v, y: y[i] }));
+}
+
+export const rankExamples = [
+    { label: 'Curved', pairs: paired([10, 10.5, 11, 11.5, 12, 12.5, 13, 15, 20.5]) },
+    { label: 'Reversed', pairs: paired([20.5, 15, 13, 12.5, 12, 11.5, 11, 10.5, 10]) },
+    { label: 'Ties', pairs: paired([10, 11, 11, 13, 15, 14, 17, 16, 19]) },
+    { label: 'Reset', pairs: patterns[0].pairs },
+];
+
+// Each row stores counts for no and yes. Both tables describe the same cats.
+export const initialCounts = [4, 12, 5, 3, 7, 1];
+
+export function catTable(counts: number[], split: boolean, reverse: boolean) {
+    const [a, b, c, d, e, f] = counts;
+    const rows = split
+        ? [
+              [a, b],
+              [c, d],
+              [e, f],
+          ]
+        : [
+              [a, b],
+              [c + e, d + f],
+          ];
+    return reverse ? rows.map(([no, yes]) => [yes, no]) : rows;
+}
+
+export function editCount(counts: number[], split: boolean, row: number, column: number, value: number) {
+    const next = [...counts];
+    if (split || row === 0) {
+        next[2 * row + column] = value;
+    } else {
+        // Preserve the existing split as closely as possible when editing a total.
+        const total = counts[2 + column] + counts[4 + column];
+        const share = total ? counts[2 + column] / total : 0.5;
+        next[2 + column] = Math.min(99, Math.max(value - 99, Math.round(value * share)));
+        next[4 + column] = value - next[2 + column];
+    }
+    return next;
+}
+
+export function association(rows: number[][]) {
+    const totals = rows.map(([a, b]) => a + b);
+    const columns = [0, 1].map((j) => rows.reduce((sum, row) => sum + row[j], 0));
+    const n = columns[0] + columns[1];
+    const expected = totals.map((total) => columns.map((column) => (n ? (total * column) / n : 0)));
+    const margins = totals.filter((t) => t > 0).length >= 2 && columns.every((t) => t > 0);
+    let chiSquare = 0;
+    rows.forEach((row, i) =>
+        row.forEach((count, j) => {
+            const e = expected[i][j];
+            if (e > 0) chiSquare += (count - e) ** 2 / e;
+        }),
+    );
+    const [[a, b], [c, d]] = rows;
+    const phi =
+        rows.length === 2 && margins
+            ? (a * d - b * c) / Math.sqrt(totals[0] * totals[1] * columns[0] * columns[1])
+            : null;
+    // Both tables have two columns, so min(R-1, C-1) is always one.
+    const v = margins ? Math.sqrt(chiSquare / n) : null;
+    return { totals, columns, n, expected, phi, v, chiSquare };
 }

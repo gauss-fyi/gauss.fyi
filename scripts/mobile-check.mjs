@@ -157,6 +157,22 @@ async function checkPage(page, path, failures) {
             if (id === 'direction-and-strength') await checkCorrelationDrag(page);
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
+        if (path === '/concepts/correlation' && id === 'two-numbers') {
+            await page.getByRole('button', { name: 'Curved', exact: true }).tap();
+            await page.getByText('Spearman’s rₛ = 1.000', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Ties', exact: true }).tap();
+            await page.getByText('Show the ranks and their covariance', { exact: true }).tap();
+            await page.getByRole('cell', { name: '2.5', exact: true }).first().waitFor();
+        }
+        if (path === '/concepts/correlation' && id === 'two-categories') {
+            await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
+            await page.getByText('φ = 0.500', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Add one to Both, Yes', exact: true }).tap();
+            assert.equal(await page.getByLabel('Goes outside (1), Yes', { exact: true }).inputValue(), '5');
+            await page.getByText('Cramér’s V calculation', { exact: true }).tap();
+            await page.getByRole('table', { name: 'Observed / expected counts' }).waitFor();
+            await page.getByRole('button', { name: 'Reset', exact: true }).first().tap();
+        }
         if (path === '/concepts/normal-distribution') {
             await page.getByText('Probability between', { exact: true }).waitFor();
             const plot = page.getByRole('img', { name: /^Curve centered at/ });
