@@ -246,7 +246,19 @@ export function catStatistics(
     return values;
 }
 
-export function meanCurve({ mean, sd }: Moments, n: number, min: number, max: number) {
+// Reserve the full population and the widest normal bands, even when n changes.
+export function standardErrorScale(weights: number[], { mean, sd }: Moments, n: number) {
+    const lo = Math.min(weights.findIndex((w) => w > 0) - 1, Math.floor((mean - 3 * sd) / KM));
+    const hi = Math.max(weights.findLastIndex((w) => w > 0) + 1, Math.ceil((mean + 3 * sd) / KM));
+    const domain: [number, number] = [lo * KM, hi * KM];
+    const step = KM / n;
+    // Keep bins on the sample-mean grid, with several bars per standard error.
+    const target = Math.max(sd / (5 * Math.sqrt(n)), sd / 80);
+    const binWidth = step * Math.max(1, Math.round(target / step));
+    return { domain, binWidth, pixelsPerDensity: 40 * sd };
+}
+
+export function meanCurve({ mean, sd }: Moments, n: number, min = mean, max = mean) {
     const spread = sd / Math.sqrt(n);
     if (!spread) return undefined;
     const step = KM / n;

@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import { fitTicks, pileScale } from '../resources/js/components/viz/DotPile';
-import { KM } from '../resources/js/lib/catSampling';
+import { CAT_WEIGHTS, KM, catPopulation, standardErrorScale } from '../resources/js/lib/catSampling';
 import { binCounts, binOf } from '../resources/js/lib/histogram';
 
 test('small panels retain the zero tick beneath the indoor cat spike', () => {
@@ -42,4 +42,30 @@ test('narrow bins far from zero keep their centers and nearby values', () => {
     expect(binOf(origin, domain, 1)).toBe(0);
     expect(binOf(origin + 0.375, domain, 1)).toBe(0);
     expect(binOf(origin + 0.5, domain, 1)).toBe(1);
+});
+
+test('standard error keeps each distance in place while the mean distribution narrows and grows taller', () => {
+    const { moments } = catPopulation(CAT_WEIGHTS);
+    const at = (n: number) => {
+        const { domain, binWidth, pixelsPerDensity } = standardErrorScale(CAT_WEIGHTS, moments, n);
+        const se = moments.sd / Math.sqrt(n);
+        const { x } = pileScale(domain, 670, 10_000, se, true, KM / n, binWidth);
+        expect(binWidth / (KM / n)).toBeCloseTo(Math.round(binWidth / (KM / n)), 10);
+        expect(domain[0]).toBeLessThanOrEqual(moments.mean - 2.576 * se);
+        expect(domain[1]).toBeGreaterThanOrEqual(moments.mean + 2.576 * se);
+        return {
+            domain,
+            mean: x(moments.mean),
+            width: x(moments.mean + se) - x(moments.mean - se),
+            peak: pixelsPerDensity / (se * Math.sqrt(2 * Math.PI)),
+        };
+    };
+    const initial = at(1);
+    for (const n of [5, 10, 20, 50, 100, 1000]) {
+        const current = at(n);
+        expect(current.domain).toEqual(initial.domain);
+        expect(current.mean).toBe(initial.mean);
+        expect(current.width).toBeCloseTo(initial.width / Math.sqrt(n));
+        expect(current.peak).toBeCloseTo(initial.peak * Math.sqrt(n));
+    }
 });

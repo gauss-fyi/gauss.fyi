@@ -13,6 +13,7 @@ import {
     catPopulation,
     meanBand,
     meanCurve,
+    standardErrorScale,
     type parseCatState,
 } from '@/lib/catSampling';
 import { RunningMoments, randomSeed } from '@/lib/examples';
@@ -44,9 +45,15 @@ export function CatPrecision({ state, update, seed, children }: Props) {
         runSeed,
     );
     const multiple = standardError ? 1 : state.seHundredths / 100;
+    const scale = useMemo(
+        () => (standardError && moments.sd > 0 ? standardErrorScale(weights, moments, n) : undefined),
+        [standardError, weights, moments, n],
+    );
     const { values, domain, curve, band, sd } = useMemo(() => {
         const values = run.values.subarray(0, run.received);
-        const curve = meanCurve(moments, n, Math.min(moments.mean, ...values), Math.max(moments.mean, ...values));
+        const curve = scale
+            ? meanCurve(moments, n)
+            : meanCurve(moments, n, Math.min(moments.mean, ...values), Math.max(moments.mean, ...values));
         const domain: [number, number] = curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, MAX_KM];
         return {
             values,
@@ -55,7 +62,7 @@ export function CatPrecision({ state, update, seed, children }: Props) {
             band: meanBand(moments, n, multiple, values),
             sd: new RunningMoments().of(values, values.length)?.sd,
         };
-    }, [run.received, run.values, moments, n, multiple]);
+    }, [run.received, run.values, moments, n, multiple, scale]);
     const z99 = 2.576;
     const bands = standardError
         ? curve && [
@@ -104,13 +111,14 @@ export function CatPrecision({ state, update, seed, children }: Props) {
                 <DotPile
                     values={values}
                     received={values.length}
-                    total={Math.max(1, values.length)}
+                    total={scale ? COMPARISON_DRAWS : Math.max(1, values.length)}
                     shown={values.length}
-                    height={standardError ? 420 : 300}
+                    height={standardError ? 345 : 300}
                     showLatest={!standardError}
                     showTooltip={!standardError}
                     center={0}
-                    domain={domain}
+                    domain={scale?.domain ?? domain}
+                    densityScale={scale}
                     resolution={KM / n}
                     curve={curve}
                     bands={bands}

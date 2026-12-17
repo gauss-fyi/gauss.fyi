@@ -26,6 +26,8 @@ interface Props {
     spread?: number;
     // Bin width and maximum relative frequency for aligned histograms.
     histogram?: { binWidth: number; maxShare: number; guides?: number[] };
+    // Compare densities at a common scale, growing the plot to fit higher peaks.
+    densityScale?: { binWidth: number; pixelsPerDensity: number };
     height?: number;
     showLatest?: boolean;
     showTooltip?: boolean;
@@ -70,7 +72,7 @@ export function DotPile(props: Props) {
     const [hoverBin, setHoverBin] = useState<number>();
 
     const sd = curve?.sd ?? props.spread ?? (domain[1] - domain[0]) / 6;
-    const { height = HEIGHT, bands = [], histogram, showTooltip = true } = props;
+    const { height: minHeight = HEIGHT, bands = [], histogram, densityScale, showTooltip = true } = props;
     const brackets = bands.flatMap(({ lower, upper, label, halfWidthLabel }) => {
         const spans = [];
         if (label) spans.push({ from: lower, to: upper, label, half: false });
@@ -79,15 +81,14 @@ export function DotPile(props: Props) {
     });
     const markerOffset = MARGIN.top * brackets.length;
     const top = Math.max(MARGIN.top, markerOffset + (markers.length ? MARGIN.top : 0));
-    const base = height - MARGIN.bottom;
     const { plotWidth, binWidth, bins, binPx, x } = pileScale(
         domain,
         width,
         total,
         sd,
-        fixedAxis,
+        fixedAxis || !!densityScale,
         props.resolution,
-        histogram?.binWidth,
+        densityScale?.binWidth ?? histogram?.binWidth,
     );
 
     // Extend the pile as chunks arrive. Rebin from scratch if the scale changes.
@@ -119,12 +120,20 @@ export function DotPile(props: Props) {
     const expected = (total * binWidth) / (sd * Math.sqrt(2 * Math.PI));
     const maxCount = Math.max(Math.max(...(sizingCounts ?? counts)) * 1.05, expected * 1.2, 10);
 
-    const dotStep = histogram
-        ? (base - top) / (histogram.maxShare * total)
-        : Math.min(binPx, (base - top) / Math.max(1, maxCount));
-    const radius = histogram ? 0 : Math.min(binPx, dotStep) * 0.46;
+    const densityStep = densityScale ? densityScale.pixelsPerDensity / (binWidth * total) : 0;
+    // A hand-drawn population can put almost all its mass in one bin.
+    const plotHeight = Math.min(600, Math.ceil(densityStep * maxCount));
+    const height = Math.max(minHeight, top + plotHeight + MARGIN.bottom);
+    const base = height - MARGIN.bottom;
+    const dotStep = densityScale
+        ? Math.min(densityStep, (base - top) / maxCount)
+        : histogram
+          ? (base - top) / (histogram.maxShare * total)
+          : Math.min(binPx, (base - top) / Math.max(1, maxCount));
+    const radius = histogram || densityScale ? 0 : Math.min(binPx, dotStep) * 0.46;
 
-    const binX = (bin: number) => MARGIN.left + (bin + 0.5) * binPx;
+    const firstBinX = x(domain[0]);
+    const binX = (bin: number) => firstBinX + bin * binPx;
     const pileTop = (count: number) => base - dotStep * count;
 
     const latest = props.showLatest !== false && !histogram && shown > 0 ? values[shown - 1] + center : undefined;
@@ -159,7 +168,7 @@ export function DotPile(props: Props) {
 
         // binX and pileTop depend only on the values listed here.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [counts, width, dotStep, radius, binPx, shown, redrawKey, height]);
+    }, [counts, width, dotStep, radius, firstBinX, binPx, shown, redrawKey, height]);
 
     // The normal curve in pile units: expected dots per bin = shown · width · density.
     const curvePoints = useMemo(
@@ -182,6 +191,8 @@ export function DotPile(props: Props) {
             : unit === '″'
               ? `${value.toFixed(places)}″`
               : `${value.toFixed(places)} ${unit}`;
+    // At large sample sizes the guides can be only a pixel apart.
+    const narrow = densityScale && curve && x(curve.mean + sd) - x(curve.mean) < 10;
     const placedMarkers = placeMarkers(
         markers.map(({ value, ...marker }) => ({ at: x(value), ...marker })),
         width,
@@ -277,7 +288,11 @@ export function DotPile(props: Props) {
                         <Sketch
                             drawable={sketch.curve(
                                 curvePoints,
-                                histogram ? { strokeWidth: 1.8, roughness: 0.2 } : { strokeWidth: 2.6, roughness: 0.9 },
+                                narrow
+                                    ? { strokeWidth: 1, roughness: 0.05 }
+                                    : histogram || densityScale
+                                      ? { strokeWidth: 1.8, roughness: 0.2 }
+                                      : { strokeWidth: 2.6, roughness: 0.9 },
                             )}
                             stroke="series-2"
                         />
@@ -305,7 +320,8 @@ export function DotPile(props: Props) {
                                         className="stroke-ink"
                                         strokeDasharray={label ? '0.5 4' : '4 4'}
                                         strokeLinecap={label ? 'round' : undefined}
-                                        strokeWidth={label ? 1.5 : 1}
+                                        strokeWidth={label && !narrow ? 1.5 : 1}
+                                        opacity={narrow ? 0.5 : 1}
                                     />
                                 ))}
                             </g>
@@ -539,10 +555,13 @@ export function pileScale(
     const binWidth =
         forcedWidth ?? (resolution ? resolution * Math.max(1, Math.round(targetWidth / resolution)) : targetWidth);
     const bins = binCount(domain, binWidth);
-    const binPx = plotWidth / bins;
+    // With explicit bin widths, anchor the axis independently of the bin count.
+    const anchored = fixedAxis && forcedWidth !== undefined;
+    const binPx = anchored ? (plotWidth * binWidth) / span : plotWidth / bins;
     // Bin b is centered on domain[0] + b·width.
     const x = (value: number) => {
         const position = fixedAxis ? Math.max(domain[0], Math.min(domain[1], value)) : value;
+        if (anchored) return MARGIN.left + ((position - domain[0]) * plotWidth) / span;
         return MARGIN.left + ((position - domain[0]) / binWidth + 0.5) * binPx;
     };
 
