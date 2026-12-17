@@ -184,16 +184,17 @@ async fn lesson_aliases_redirect_permanently_to_their_canonical_pages(app: Appli
             .link("canonical", &canonical)
             .meta("og:url", &canonical);
         sitemap.assert_see(&format!("<loc>{canonical}</loc>"));
+        let fragment = lesson.redirect_fragment.map_or_else(String::new, |id| format!("#{id}"));
         for &old in &lesson.redirects {
             sitemap.assert_dont_see(&format!("<loc>{}</loc>", url::to(old)));
             app.get(old)
                 .await
                 .assert_moved_permanently()
-                .assert_redirect_to(lesson.path);
+                .assert_redirect_to(format!("{}{fragment}", lesson.path));
             app.get(format!("{old}?draft=1&via=old"))
                 .await
                 .assert_moved_permanently()
-                .assert_redirect_to(format!("{}?draft=1&via=old", lesson.path));
+                .assert_redirect_to(format!("{}?draft=1&via=old{fragment}", lesson.path));
         }
     }
 }

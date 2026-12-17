@@ -25,18 +25,21 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 6)
+        .has_count("concepts", 7)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "degrees-of-freedom")
         .equals("concepts.3.slug", "sampling-distribution")
         .equals("concepts.3.title", "What is the sampling distribution?")
-        .equals("concepts.4.slug", "normal-curve")
-        .equals("concepts.4.title", "What is the formula for the normal distribution?")
-        .equals("concepts.5.slug", "normal-distributions-in-nature")
-        .has_count("topics", 6)
+        .equals("concepts.4.slug", "normal-distribution")
+        .equals("concepts.4.title", "What is the normal distribution?")
+        .equals("concepts.5.slug", "normal-curve")
+        .equals("concepts.5.title", "What is the formula for the normal distribution?")
+        .equals("concepts.6.slug", "normal-distributions-in-nature")
+        .has_count("topics", 7)
         .equals("topics.3.slug", "sampling-distribution")
-        .equals("topics.4.slug", "normal-curve");
+        .equals("topics.4.slug", "normal-distribution")
+        .equals("topics.5.slug", "normal-curve");
 
     app.get("/concepts/sampling-distribution/sample-means")
         .await
@@ -51,6 +54,16 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         );
 
     app.get("/concepts/degrees-of-freedom/free-values").await.assert_ok();
+    app.get("/concepts/normal-distribution")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/NormalDistribution")
+        .equals("content.bell-curve.title", "What is the normal distribution?");
+    app.get("/concepts/standard-error/mean")
+        .await
+        .assert_moved_permanently()
+        .assert_redirect_to("/concepts/sampling-distribution/sample-means#standard-error");
     for old in ["/concepts/normal-curve", "/concepts/normal-curve/formula"] {
         app.get(old)
             .await
@@ -72,11 +85,9 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
 #[laravel::test(app = production_defaults_app)]
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
-        "normal-distribution",
         "t-distribution",
         "why-t",
         "why-t-draft",
-        "standard-error",
         "central-limit-theorem",
         "confidence-intervals",
         "p-values",
@@ -108,6 +119,8 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&url::to("/concepts/standard-deviation"))
         .assert_see(&url::to("/concepts/covariance"))
         .assert_see(&url::to("/concepts/degrees-of-freedom/free-values"))
+        .assert_see(&format!("<loc>{}</loc>", url::to("/concepts/normal-distribution")))
+        .assert_dont_see("/concepts/standard-error")
         .assert_see(&url::to("/concepts/normal-distribution/formula"))
         .assert_dont_see("/concepts/t-distribution")
         .assert_dont_see("/concepts/why-t")

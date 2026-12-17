@@ -11,6 +11,7 @@ use crate::models::Concept;
 #[derive(Deserialize)]
 pub struct LessonUrl {
     pub path: &'static str,
+    pub redirect_fragment: Option<&'static str>,
     #[serde(borrow)]
     pub redirects: Vec<&'static str>,
 }
@@ -37,10 +38,14 @@ pub fn register(route: &mut Router) {
             let target = entry.path;
             route.get(old, async move |request: Request| {
                 let url = request.full_url();
-                let destination = match url.split_once('?') {
+                let mut destination = match url.split_once('?') {
                     Some((_, query)) => format!("{target}?{query}"),
                     None => target.to_owned(),
                 };
+                if let Some(fragment) = entry.redirect_fragment {
+                    destination.push('#');
+                    destination.push_str(fragment);
+                }
                 Redirect::to(destination).permanent()
             });
         }

@@ -17,7 +17,8 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .equals("concepts.2.level", "Intermediate")
         .equals("concepts.3.slug", "sampling-distribution")
         .equals("concepts.3.position", 3)
-        .equals("concepts.4.slug", "normal-curve");
+        .equals("concepts.4.slug", "normal-distribution")
+        .equals("concepts.5.slug", "normal-curve");
 }
 
 #[laravel::test]
@@ -256,8 +257,8 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .await
         .assert_inertia()
         .equals("topics.0.slug", "standard-deviation")
-        .equals("topics.7.slug", "normal-distributions-in-nature")
-        .equals("topics.7.simulations.0.label", "Genetics");
+        .equals("topics.8.slug", "normal-distributions-in-nature")
+        .equals("topics.8.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]
@@ -268,7 +269,7 @@ async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/BayesRule")
         .equals("concept.title", "How does Bayes' rule work?")
-        .equals("concept.position", 8)
+        .equals("concept.position", 9)
         .equals("concept.simulations", json!(["librarian-or-farmer"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -294,7 +295,7 @@ async fn the_marginalization_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/Marginalization")
         .equals("concept.title", "What does it mean to marginalize?")
-        .equals("concept.position", 13)
+        .equals("concept.position", 14)
         .equals("concept.simulations", json!(["treatment-study"]))
         .equals("exploration", serde_json::Value::Null);
 }
@@ -319,7 +320,7 @@ async fn the_interaction_effects_concept_renders_its_own_page(app: Application) 
         .component("Concepts/InteractionEffects")
         .equals("concept.level", "Advanced")
         .equals("concept.title", "How do interaction effects work in regression?")
-        .equals("concept.position", 10)
+        .equals("concept.position", 11)
         .equals("concept.simulations", json!(["blood-pressure"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);

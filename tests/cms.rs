@@ -144,7 +144,7 @@ async fn admin_routes_require_a_valid_token_session(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Admin/Index")
-        .has_count("series", 22);
+        .has_count("series", 21);
 
     app.get("/admin/concepts/normal-distributions-in-nature/genetics")
         .with_cookies_from(&signed_in)
@@ -507,7 +507,6 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
         ("sampling-distribution", "sample-means", 7),
-        ("standard-error", "mean", 3),
         ("central-limit-theorem", "sample-means", 3),
         ("confidence-intervals", "mean", 3),
         ("p-values", "null-hypothesis", 3),
@@ -1183,7 +1182,6 @@ async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
 async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     for path in [
-        "standard-error/mean",
         "central-limit-theorem/sample-means",
         "confidence-intervals/mean",
         "p-values/null-hypothesis",

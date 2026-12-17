@@ -13,7 +13,7 @@ async fn the_tags_index_lists_visible_tags_with_counts(app: Application) {
         .equals("tags.0.count", 9)
         .equals("tags.1.slug", "inference")
         .equals("tags.1.label", "Inference")
-        .equals("tags.1.count", 7)
+        .equals("tags.1.count", 6)
         .equals("tags.2.slug", "regression")
         .equals("tags.2.label", "Regression")
         .equals("tags.2.count", 6);

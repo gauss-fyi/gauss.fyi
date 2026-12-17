@@ -20,7 +20,6 @@ const pages = {
     'normal-distributions-in-nature/measurement': 'Measurement',
     'normal-distributions-in-nature/diffusion': 'Diffusion',
     'sampling-distribution/sample-means': 'CatSampling',
-    'standard-error/mean': 'Outline',
     'central-limit-theorem/sample-means': 'Outline',
     'confidence-intervals/mean': 'Outline',
     'p-values/null-hypothesis': 'Outline',

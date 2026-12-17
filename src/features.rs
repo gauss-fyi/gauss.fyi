@@ -59,11 +59,6 @@ pub fn topic_sampling_distribution(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("sampling-distribution")
 }
 
-#[flag(name = "topic:standard-error")]
-pub fn topic_standard_error(topics: Section<Topics>) -> bool {
-    topics.is_published_by_default("standard-error")
-}
-
 #[flag(name = "topic:central-limit-theorem")]
 pub fn topic_central_limit_theorem(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("central-limit-theorem")
@@ -131,7 +126,6 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "why-t-draft" => feature::active(topic_why_t_draft).await,
         "normal-distributions-in-nature" => feature::active(topic_normal_distributions_in_nature).await,
         "sampling-distribution" => feature::active(topic_sampling_distribution).await,
-        "standard-error" => feature::active(topic_standard_error).await,
         "central-limit-theorem" => feature::active(topic_central_limit_theorem).await,
         "confidence-intervals" => feature::active(topic_confidence_intervals).await,
         "p-values" => feature::active(topic_p_values).await,

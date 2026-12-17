@@ -1,4 +1,9 @@
 {
+    "sampling-distribution/sample-means": {
+        "path": "/concepts/sampling-distribution/sample-means",
+        "redirect_fragment": "standard-error",
+        "redirects": ["/concepts/standard-error", "/concepts/standard-error/mean"]
+    },
     "normal-distribution/bell-curve": {
         "path": "/concepts/normal-distribution",
         "redirects": ["/concepts/normal-distribution/bell-curve"]
