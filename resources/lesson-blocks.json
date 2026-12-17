@@ -469,11 +469,6 @@
     "normal-distributions-in-nature/diffusion": [],
     "sampling-distribution/sample-means": [
         {
-            "key": "inline-cat-precision-sd",
-            "kind": "Text",
-            "body": "SD of sample means"
-        },
-        {
             "key": "inline-cat-coverage-difference",
             "kind": "Text",
             "body": "Difference = observed − normal, in percentage points (pp)."

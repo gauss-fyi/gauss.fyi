@@ -1,4 +1,4 @@
-import { type ReactNode, useDeferredValue, useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
@@ -26,7 +26,6 @@ type State = ReturnType<typeof parseCatState>;
 interface Props {
     update: (changes: Partial<State>) => void;
     model: ReturnType<typeof useCatPrecision>;
-    children?: ReactNode;
     coverage?: boolean;
 }
 
@@ -48,17 +47,17 @@ export function useCatPrecision(state: State, seed: number) {
         const multiples = [1, 2, Z99];
         return multiples.map((z) => ({ z, ...meanBand(moments, n, z, values) }));
     }, [moments, n, values]);
-    return { n, size, moments, values, ranges, error: run.error };
+    const simulatedSD = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
+    return { n, size, moments, values, ranges, simulatedSD, error: run.error };
 }
 
-export function CatPrecision({ update, model, children, coverage = false }: Props) {
+export function CatPrecision({ update, model, coverage = false }: Props) {
     const { n, size, moments, values, ranges, error } = model;
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
     const band = ranges[0];
     const scale = useMemo(() => (moments.sd > 0 ? standardErrorScale(moments, n) : undefined), [moments, n]);
     const curve = useMemo(() => meanCurve(moments, n), [moments, n]);
-    const sd = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -109,21 +108,7 @@ export function CatPrecision({ update, model, children, coverage = false }: Prop
                         (curve && coverage ? ', approximate normal curve coverage' : '')
                     }
                 />
-                {!coverage && (
-                    <div className="flex flex-col items-center gap-3 rounded-2xl bg-paper-2 p-4 text-center">
-                        <SEFormula sd={moments.sd} n={n} />
-                        <span className="text-sm text-ink-2">
-                            <LessonText as="span" name="cat-precision-sd">
-                                SD of sample means
-                            </LessonText>{' '}
-                            <strong className="font-mono whitespace-nowrap text-ink">
-                                {sd === undefined ? '—' : distance.format(sd, 4)}
-                            </strong>
-                        </span>
-                    </div>
-                )}
             </div>
-            {children}
         </div>
     );
 }

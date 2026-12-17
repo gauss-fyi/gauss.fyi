@@ -36,7 +36,7 @@ import {
 import { RunningMoments, randomSeed } from '@/lib/examples';
 import { LessonText } from './LessonText';
 import { CatFigures } from './CatFigures';
-import { CatCoverage, CatPrecision, useCatPrecision } from './CatPrecision';
+import { CatCoverage, CatPrecision, SEFormula, useCatPrecision } from './CatPrecision';
 import { CatUncertainty, EstimateCurve, EstimateSE, SampleStatistics } from './CatUncertainty';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -76,15 +76,8 @@ export function CatSamplingWalkthrough(props: Props) {
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
     const model = useCatPrecision(state, props.seed);
-    const precision = (
-        <CatPrecision model={model} update={update} coverage={state.step === 6}>
-            {state.step === 5 && (
-                <PopulationDetails open={false}>
-                    <PopulationEditor weights={state.weights} onChange={changePopulation} showPresets />
-                </PopulationDetails>
-            )}
-        </CatPrecision>
-    );
+    const distance = measurement(useUnits(), 'km');
+    const precision = <CatPrecision model={model} update={update} coverage={state.step === 6} />;
     const { uncertaintyCats, uncertaintySeed, uncertaintySize, weights } = state;
     const sample = useMemo(
         () =>
@@ -160,6 +153,16 @@ export function CatSamplingWalkthrough(props: Props) {
             figure: null,
             slots: {
                 samples: precision,
+                populationSD: distance.format(model.moments.sd, 4),
+                catsPerSample: model.n === 1 ? '1 cat' : model.n.toLocaleString('en-US') + ' cats',
+                seCalculation: <SEFormula sd={model.moments.sd} n={model.n} />,
+                drawCount: model.values.length.toLocaleString('en-US'),
+                simulatedSD: model.simulatedSD === undefined ? '—' : distance.format(model.simulatedSD, 4),
+                population: (
+                    <PopulationDetails open={false}>
+                        <PopulationEditor weights={weights} onChange={changePopulation} showPresets />
+                    </PopulationDetails>
+                ),
                 fourfold: <CatFigures group="fourfold" seed={props.seed} />,
             },
         },

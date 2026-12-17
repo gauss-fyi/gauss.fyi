@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({
                         'step-3': { title: 'Distribution', body: '{{shape}}' },
                         'step-standard-error': {
                             title: 'Standard error',
-                            body: '{{samples}}\n\n{{fourfold}}',
+                            body: '{{samples}}\n\n### Calculating the standard error\n\n**{{populationSD}}** with {{catsPerSample}} per sample.\n\n{{seCalculation}}\n\n{{drawCount}} samples, SD **{{simulatedSD}}**.\n\n{{population}}\n\n{{fourfold}}',
                         },
                         'step-quantifying-uncertainty': {
                             title: 'Quantifying uncertainty',
@@ -192,7 +192,10 @@ test('the median plot and summary compare the median of all sample medians with 
 
 test('standard error shows one unshaded SE bracket and the population formula', () => {
     const html = renderDraws(0, 5);
-    expect(html).toContain('SD of sample means');
+    expect(html).toContain('Calculating the standard error');
+    expect(html).toContain('1.0027 mi');
+    expect(html).toContain('20 cats per sample');
+    expect(html.indexOf('Calculating the standard error')).toBeGreaterThan(html.indexOf('</figure>'));
     expect(html).toContain(String.raw`\frac{\sigma}{\sqrt{n}}`);
     expect(html).toContain(String.raw`\sqrt{20}`);
     expect(html).toContain('>1 mi</text>');

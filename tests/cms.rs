@@ -1169,7 +1169,19 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                 "smallSamples",
             ],
         ),
-        ("step-standard-error", vec!["samples", "fourfold"]),
+        (
+            "step-standard-error",
+            vec![
+                "samples",
+                "populationSD",
+                "catsPerSample",
+                "seCalculation",
+                "drawCount",
+                "simulatedSD",
+                "population",
+                "fourfold",
+            ],
+        ),
         (
             "step-quantifying-uncertainty",
             vec![
@@ -1187,7 +1199,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         if key == "step-standard-error" {
             assert!(!block.body.contains("{{standardDeviations}}"));
             assert!(!block.body.contains("{{coverage}}"));
-            assert!(block.body.contains("{{samples}}\n\n:::details Why do we divide"));
+            assert!(block.body.contains("{{population}}\n\n:::details Why do we divide"));
         }
         if key == "step-quantifying-uncertainty" {
             assert!(
