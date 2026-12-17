@@ -16,7 +16,7 @@ vi.mock('@inertiajs/react', () => ({
                         'step-3': { title: 'Distribution', body: '{{shape}}' },
                         'step-standard-error': {
                             title: 'Standard error',
-                            body: '{{standardDeviations}}\n\n{{samples}}\n\n{{coverage}}\n\n{{fourfold}}',
+                            body: '{{samples}}\n\n{{coverage}}\n\n{{fourfold}}',
                         },
                         'step-quantifying-uncertainty': {
                             title: 'Quantifying uncertainty',

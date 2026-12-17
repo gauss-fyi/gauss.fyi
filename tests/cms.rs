@@ -1169,10 +1169,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                 "smallSamples",
             ],
         ),
-        (
-            "step-standard-error",
-            vec!["standardDeviations", "samples", "coverage", "fourfold"],
-        ),
+        ("step-standard-error", vec!["samples", "coverage", "fourfold"]),
         (
             "step-quantifying-uncertainty",
             vec![
@@ -1186,6 +1183,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
     ] {
         let block = app::cms::editable_step("sampling-distribution", "sample-means", key).await?;
         if key == "step-standard-error" {
+            assert!(!block.body.contains("{{standardDeviations}}"));
             assert!(
                 block
                     .body

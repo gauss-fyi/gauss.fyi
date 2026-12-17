@@ -157,7 +157,6 @@ export function CatSamplingWalkthrough(props: Props) {
             title: 'Standard error',
             figure: null,
             slots: {
-                standardDeviations: <CatFigures group="standardDeviations" seed={props.seed} />,
                 samples: precision,
                 coverage: <CatCoverage model={model} />,
                 fourfold: <CatFigures group="fourfold" seed={props.seed} />,
