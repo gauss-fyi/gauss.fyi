@@ -63,9 +63,3 @@ test('all four read-only presets have a normal curve, zooming in on the narrow s
     expect(html.match(/stroke-series-2/g)).toHaveLength(4);
     expect(html).not.toMatch(/<button|role="slider"|<input/);
 });
-
-test('the uniform comparison holds sample size fixed as the number of draws grows', () => {
-    const html = renderToStaticMarkup(<CatFigures group="drawCounts" seed={123} />);
-    for (const count of ['100', '1,000', '10,000']) expect(html).toContain('Uniform, ' + count + ' means of 50 cats');
-    expect(html.match(/Population · Uniform/g)).toHaveLength(3);
-});

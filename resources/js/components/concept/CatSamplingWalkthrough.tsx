@@ -129,7 +129,6 @@ export function CatSamplingWalkthrough(props: Props) {
                 standardDeviations: <CatFigures group="standardDeviations" seed={props.seed} />,
                 smallSamples: <CatFigures group="smallSamples" seed={props.seed} />,
                 populationShapes: <CatFigures group="populationShapes" seed={props.seed} />,
-                drawCounts: <CatFigures group="drawCounts" seed={props.seed} />,
             },
         },
         {

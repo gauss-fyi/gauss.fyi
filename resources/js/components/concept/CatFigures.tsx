@@ -17,11 +17,10 @@ import {
     meanLocations,
 } from '@/lib/catSampling';
 import { binCounts } from '@/lib/histogram';
-import { shapeHeights } from '@/lib/populations';
 import { measurement } from '@/lib/units';
 
 type SizeGroup = 'sampleSizes' | 'standardDeviations';
-type Group = SizeGroup | 'smallSamples' | 'populationShapes' | 'drawCounts';
+type Group = SizeGroup | 'smallSamples' | 'populationShapes';
 interface Series {
     label: string;
     weights: number[];
@@ -31,7 +30,6 @@ interface Series {
 
 const outdoor = { label: 'Outdoor cats', weights: CAT_WEIGHTS };
 const mixed = { label: 'Outdoor + indoor cats', weights: withIndoorCats(CAT_WEIGHTS) };
-const uniform = { label: 'Uniform', weights: shapeHeights('flat', CAT_WEIGHTS.length) };
 
 function draw(population: typeof outdoor, n: number, seed: number): Series {
     return { ...population, n, values: catStatistics(population.weights, seed, n, 'mean', 0, COMPARISON_DRAWS) };
@@ -78,13 +76,7 @@ function align(series: Series[], width: number | 'exact', guides?: number[]) {
 
 function comparisons(group: Exclude<Group, SizeGroup>, seed: number) {
     if (group === 'smallSamples') return align([draw(mixed, 5, seed), draw(mixed, 10, seed)], 'exact');
-    if (group === 'populationShapes')
-        return CAT_SHAPES.flatMap((shape) => align([draw(shape, 50, seed)], shape.id === 'spike' ? KM / 50 : 0.05));
-    const all = draw(uniform, 50, seed);
-    return align(
-        [100, 1000, COMPARISON_DRAWS].map((count) => ({ ...all, values: all.values.subarray(0, count) })),
-        0.05,
-    );
+    return CAT_SHAPES.flatMap((shape) => align([draw(shape, 50, seed)], shape.id === 'spike' ? KM / 50 : 0.05));
 }
 
 // Keep the largest set of draws in each size comparison off the main thread.
@@ -118,18 +110,12 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
     const showSD = group === 'standardDeviations';
-    const columns =
-        group === 'drawCounts' || showSD
-            ? '@min-[32rem]:grid-cols-3'
-            : group === 'populationShapes'
-              ? '@min-[19rem]:grid-cols-2 @min-[40rem]:grid-cols-4'
-              : '@min-[19rem]:grid-cols-2';
-    const common = [
-        (group === 'populationShapes' || group === 'drawCounts') && 'n = ' + panels[0].n,
-        group !== 'drawCounts' && panels[0].values.length.toLocaleString('en-US') + ' draws',
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    const columns = showSD
+        ? '@min-[32rem]:grid-cols-3'
+        : group === 'populationShapes'
+          ? '@min-[19rem]:grid-cols-2 @min-[40rem]:grid-cols-4'
+          : '@min-[19rem]:grid-cols-2';
+    const count = COMPARISON_DRAWS.toLocaleString('en-US');
     return (
         <div className="@container min-w-0 text-ink">
             <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-ink-2">
@@ -147,21 +133,19 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                         ±1 SD of sample means
                     </span>
                 )}
-                <span className="ml-auto">{common}</span>
+                <span className="ml-auto">
+                    {group === 'populationShapes' && 'n = ' + panels[0].n + ' · '}
+                    {count} draws
+                </span>
             </div>
             <div className={'grid gap-x-4 gap-y-5 ' + columns}>
                 {panels.map(({ n, values, weights, label, moments, domain, histogram, curve, locations }) => {
                     const sd = showSD ? curve?.sd : undefined;
                     const size = n.toLocaleString('en-US');
-                    const count = values.length.toLocaleString('en-US');
                     return (
-                        <div key={label + n + count} className="flex min-w-0 flex-col">
+                        <div key={label + n} className="flex min-w-0 flex-col">
                             <strong className="text-center text-sm">
-                                {group === 'populationShapes'
-                                    ? label
-                                    : group === 'drawCounts'
-                                      ? count + ' draws'
-                                      : 'n = ' + size}
+                                {group === 'populationShapes' ? label : 'n = ' + size}
                             </strong>
                             <DotPile
                                 plain
