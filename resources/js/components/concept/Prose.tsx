@@ -248,7 +248,7 @@ export function Prose({ text, slots, previewSlots = false, className, blockKey, 
             return (
                 <Tag
                     key={index}
-                    className={Tag === 'h3' ? 'mt-3 text-lg font-semibold text-ink' : 'mt-3 font-semibold text-ink'}
+                    className={'mt-3 leading-snug font-semibold text-ink' + (Tag === 'h3' ? ' text-lg' : '')}
                 >
                     <InlineProse text={heading[2]} slots={slots} previewSlots={previewSlots} />
                     {edit}

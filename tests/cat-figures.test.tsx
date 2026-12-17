@@ -29,7 +29,9 @@ test('the standard deviation comparison marks one SD on each side of the mean on
     const html = renderToStaticMarkup(<CatFigures group="standardDeviations" seed={123} />);
     expect(html).toContain('±1 SD of sample means');
     for (const n of [10, 50, 250]) expect(html).toContain('Outdoor cats, 10,000 means of ' + n + ' cats');
-    expect([...html.matchAll(/SD = ([\d.]+) mi/g)].map(([, sd]) => sd)).toEqual(['0.317', '0.142', '0.063']);
+    expect(html).not.toContain('μ =');
+    expect(html.match(/stroke-gold/g)).toHaveLength(3);
+    expect([...html.matchAll(/>SD = ([\d.]+) mi<\/text>/g)].map(([, sd]) => sd)).toEqual(['0.317', '0.142', '0.063']);
     const widths = [...html.matchAll(/<rect [^>]*width="([\d.]+)"[^>]*fill-series-1 opacity-10/g)].map(([, width]) =>
         Number(width),
     );
@@ -42,6 +44,7 @@ test('the floor effect comparison uses the same mixed population at n = 5 and n 
     const html = renderToStaticMarkup(<CatFigures group="smallSamples" seed={123} />);
     expect(html).toContain('Outdoor + indoor cats, 10,000 means of 10 cats');
     expect(html).toContain('Outdoor + indoor cats, 10,000 means of 5 cats');
+    expect(html.match(/μ = /g)).toHaveLength(2);
     expect(html.match(/Median<strong/g)).toHaveLength(2);
     expect(html.match(/Modes?<strong/g)).toHaveLength(2);
     expect(html).toMatch(/Mode<strong[^>]*>0<\/strong>/);
@@ -52,7 +55,7 @@ test('all four read-only presets have a normal curve, zooming in on the narrow s
     const html = renderToStaticMarkup(<CatFigures group="populationShapes" seed={123} />);
     for (const name of ['Flat', 'Two humps', 'One spike', 'LOL']) expect(html).toContain('Population · ' + name);
     expect(html.match(/<canvas/g)).toHaveLength(4);
-    expect(html).not.toContain('σ = 0');
+    expect(html).not.toMatch(/σ = 0|μ = |stroke-gold/);
     const spike = html.split('One spike, 10,000 means')[1].split('</svg>')[0];
     const ticks = [...spike.matchAll(/<text [^>]*>([\d.]+)<\/text>/g)].map((m) => Number(m[1]));
     expect(ticks.length).toBeGreaterThan(1);

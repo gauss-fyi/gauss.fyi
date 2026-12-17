@@ -27,7 +27,7 @@ interface Props {
     // Bin width and maximum relative frequency for aligned histograms.
     histogram?: { binWidth: number; maxShare: number; guides?: number[] };
     height?: number;
-    band?: { lower: number; upper: number };
+    band?: { lower: number; upper: number; halfWidthLabel?: string };
     unit: string;
     digits: number;
     // Formats a value with its unit, for units that are not a plain suffix (such as dollars).
@@ -228,7 +228,7 @@ export function DotPile(props: Props) {
                     height={height}
                     className="absolute inset-0 overflow-visible"
                     role="img"
-                    aria-label={description}
+                    aria-label={band?.halfWidthLabel ? description + ', ' + band.halfWidthLabel : description}
                 >
                     <Sketch
                         drawable={sketch.line(MARGIN.left, base + 3, width - MARGIN.right, base + 3, {
@@ -281,6 +281,24 @@ export function DotPile(props: Props) {
                                 height={base - MARGIN.top}
                                 className="fill-series-1 opacity-10"
                             />
+                            {band.halfWidthLabel && (
+                                <g>
+                                    <text
+                                        x={x((band.lower + band.upper) / 2)}
+                                        y={13}
+                                        textAnchor="middle"
+                                        className="fill-ink font-mono text-xs font-semibold"
+                                    >
+                                        {band.halfWidthLabel}
+                                    </text>
+                                    <path
+                                        d={`M${x((band.lower + band.upper) / 2)},26v-6H${x(band.upper)}v6`}
+                                        fill="none"
+                                        className="stroke-gold"
+                                        strokeWidth={2}
+                                    />
+                                </g>
+                            )}
                             {[band.lower, band.upper].map((v, i) => (
                                 <line
                                     key={i}

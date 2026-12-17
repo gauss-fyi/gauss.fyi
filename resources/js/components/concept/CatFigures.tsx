@@ -163,11 +163,6 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                       ? count + ' draws'
                                       : 'n = ' + size}
                             </strong>
-                            {sd !== undefined && (
-                                <strong className="mx-auto my-1 rounded-md bg-series-1/10 px-2 py-1 font-mono text-sm">
-                                    SD = {distance.format(sd, 3)}
-                                </strong>
-                            )}
                             <DotPile
                                 plain
                                 histogram={histogram}
@@ -182,7 +177,11 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 band={
                                     sd === undefined
                                         ? undefined
-                                        : { lower: moments.mean - sd, upper: moments.mean + sd }
+                                        : {
+                                              lower: moments.mean - sd,
+                                              upper: moments.mean + sd,
+                                              halfWidthLabel: 'SD = ' + distance.format(sd, 3),
+                                          }
                                 }
                                 referenceLines={
                                     locations && [
@@ -200,13 +199,15 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                         },
                                     ]
                                 }
-                                markers={[
-                                    {
-                                        value: moments.mean,
-                                        tone: 'gold',
-                                        label: 'μ = ' + distance.number(moments.mean, locations ? 3 : 2),
-                                    },
-                                ]}
+                                markers={
+                                    locations && [
+                                        {
+                                            value: moments.mean,
+                                            tone: 'gold',
+                                            label: 'μ = ' + distance.number(moments.mean, 3),
+                                        },
+                                    ]
+                                }
                                 unit={distance.symbol}
                                 digits={3}
                                 format={(v, digits) => distance.number(v, Math.max(2, digits))}
