@@ -67,7 +67,7 @@ test('all four read-only presets have a normal curve, zooming in on the narrow s
 
 test('coverage counts the same 10,000 means as the plot, including draws outside the visible axis', () => {
     function Coverage() {
-        const model = useCatPrecision(parseCatState({ step: 5, precisionSize: 10 }), 123);
+        const model = useCatPrecision(parseCatState({ step: 6, precisionSize: 10 }), 123);
         return <CatCoverage model={model} />;
     }
     const html = renderToStaticMarkup(<Coverage />);

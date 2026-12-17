@@ -46,6 +46,7 @@ interface Plot {
     height?: number;
     showLatest?: boolean;
     showTooltip?: boolean;
+    bracket?: { from: number; to: number; label: string };
     bands?: { lower: number; upper: number; halfWidthLabel?: string; label?: string }[];
     unit: string;
     digits: number;
@@ -95,6 +96,7 @@ export function DotPile(
         if (halfWidthLabel) spans.push({ from: (lower + upper) / 2, to: upper, label: halfWidthLabel, half: true });
         return spans;
     });
+    if (props.bracket) brackets.push({ ...props.bracket, half: true });
     const markerOffset = MARGIN.top * brackets.length;
     const top = Math.max(MARGIN.top, markerOffset + (markers.length ? MARGIN.top : 0));
     const { plotWidth, binWidth, bins, binPx, x } = pileScale(
@@ -349,12 +351,24 @@ export function DotPile(
                             </g>
                         );
                     })}
+                    {props.bracket && (
+                        <line
+                            x1={x(props.bracket.to)}
+                            x2={x(props.bracket.to)}
+                            y1={markerOffset}
+                            y2={base}
+                            className="stroke-ink"
+                            strokeDasharray="0.5 4"
+                            strokeLinecap="round"
+                            strokeWidth={1.5}
+                        />
+                    )}
                     {brackets.map(({ from, to, label, half }, index) => {
                         const left = x(from);
                         const right = x(to);
                         const y = index * MARGIN.top;
                         const inset = (label.length * LABEL_CHAR) / 2 + 2;
-                        const middle = half && brackets.length === 1 ? left : (left + right) / 2;
+                        const middle = half && brackets.length === 1 && !props.bracket ? left : (left + right) / 2;
                         const labelX = Math.max(inset, Math.min(width - inset, middle));
                         return (
                             <g key={label} pointerEvents="none">

@@ -1,5 +1,6 @@
 import { type ReactNode, useDeferredValue, useMemo } from 'react';
 import { compact, NumberControl } from '@/components/controls/NumberControl';
+import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import { useDraws } from '@/hooks/useSimulation';
@@ -25,7 +26,8 @@ type State = ReturnType<typeof parseCatState>;
 interface Props {
     update: (changes: Partial<State>) => void;
     model: ReturnType<typeof useCatPrecision>;
-    children: ReactNode;
+    children?: ReactNode;
+    coverage?: boolean;
 }
 
 const row = 'flex flex-wrap items-center justify-center gap-2';
@@ -38,7 +40,7 @@ export function useCatPrecision(state: State, seed: number) {
     const runSeed = state.precisionSeed < 0 ? seed : state.precisionSeed;
     const run = useDraws(
         { kind: 'cat-statistic', weights, sampleSize: n, statistic: 'mean' },
-        state.step === 5 ? COMPARISON_DRAWS : 0,
+        state.step === 5 || state.step === 6 ? COMPARISON_DRAWS : 0,
         runSeed,
     );
     const values = useMemo(() => run.values.subarray(0, run.received), [run.values, run.received]);
@@ -49,7 +51,7 @@ export function useCatPrecision(state: State, seed: number) {
     return { n, size, moments, values, ranges, error: run.error };
 }
 
-export function CatPrecision({ update, model, children }: Props) {
+export function CatPrecision({ update, model, children, coverage = false }: Props) {
     const { n, size, moments, values, ranges, error } = model;
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
@@ -57,7 +59,6 @@ export function CatPrecision({ update, model, children }: Props) {
     const scale = useMemo(() => (moments.sd > 0 ? standardErrorScale(moments, n) : undefined), [moments, n]);
     const curve = useMemo(() => meanCurve(moments, n), [moments, n]);
     const sd = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
-    const bands = curve && normalBands(moments.mean, band.se, distance);
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -87,7 +88,7 @@ export function CatPrecision({ update, model, children }: Props) {
                     received={values.length}
                     total={scale ? COMPARISON_DRAWS : Math.max(1, values.length)}
                     shown={values.length}
-                    height={345}
+                    height={coverage ? 345 : 215}
                     showLatest={false}
                     showTooltip={false}
                     center={0}
@@ -95,7 +96,8 @@ export function CatPrecision({ update, model, children }: Props) {
                     densityScale={scale}
                     resolution={KM / n}
                     curve={curve}
-                    bands={bands}
+                    bracket={curve && !coverage ? seBracket(moments.mean, band.se, distance) : undefined}
+                    bands={curve && coverage ? normalBands(moments.mean, band.se, distance) : undefined}
                     markers={[{ tone: 'gold', value: moments.mean, label: 'μ = ' + distance.format(moments.mean, 4) }]}
                     unit={distance.symbol}
                     digits={3}
@@ -104,12 +106,13 @@ export function CatPrecision({ update, model, children }: Props) {
                     redrawKey={String(dark)}
                     description={
                         `Sample means for ${n} cats, population mean ${distance.format(moments.mean, 4)}` +
-                        (curve ? ', approximate normal curve coverage' : '')
+                        (curve && coverage ? ', approximate normal curve coverage' : '')
                     }
                 />
-                <div className="flex flex-col gap-2 rounded-2xl bg-paper-2 p-3 text-center text-sm">
-                    <div className={row + ' gap-x-5 text-ink-2'}>
-                        <span>
+                {!coverage && (
+                    <div className="flex flex-col items-center gap-3 rounded-2xl bg-paper-2 p-4 text-center">
+                        <SEFormula sd={moments.sd} n={n} />
+                        <span className="text-sm text-ink-2">
                             <LessonText as="span" name="cat-precision-sd">
                                 SD of sample means
                             </LessonText>{' '}
@@ -117,18 +120,29 @@ export function CatPrecision({ update, model, children }: Props) {
                                 {sd === undefined ? '—' : distance.format(sd, 4)}
                             </strong>
                         </span>
-                        <span>
-                            SE = σ/√{n} ={' '}
-                            <strong className="font-mono whitespace-nowrap text-ink">
-                                {distance.format(band.se, 4)}
-                            </strong>
-                        </span>
                     </div>
-                </div>
+                )}
             </div>
             {children}
         </div>
     );
+}
+
+export function SEFormula({ sd, n, estimated = false }: { sd: number; n: number; estimated?: boolean }) {
+    const distance = measurement(useUnits(), 'km');
+    const symbol = estimated ? String.raw`\widehat{\mathrm{SE}}` : String.raw`\mathrm{SE}`;
+    const numerator = estimated ? 's' : String.raw`\sigma`;
+    return (
+        <div className={row}>
+            <Tex>{String.raw`\displaystyle ${symbol}(\bar{x})=\frac{${numerator}}{\sqrt{n}}`}</Tex>
+            <Tex>{String.raw`\displaystyle \approx\frac{${distance.number(sd, 4)}}{\sqrt{${n}}}`}</Tex>
+            <Tex>{String.raw`\approx ${distance.number(sd / Math.sqrt(n), 4)}\,\mathrm{${distance.symbol}}`}</Tex>
+        </div>
+    );
+}
+
+export function seBracket(mean: number, se: number, distance: ReturnType<typeof measurement>) {
+    return { from: mean, to: mean + se, label: '1 SE = ' + distance.format(se, 4) };
 }
 
 export function normalBands(mean: number, se: number, distance: ReturnType<typeof measurement>) {

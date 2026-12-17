@@ -7,7 +7,7 @@ import { useUnits } from '@/hooks/useUnits';
 import { KM, MAX_CATS, meanCurve, type catSampleStats, type parseCatState } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
 import { measurement } from '@/lib/units';
-import { normalBands } from './CatPrecision';
+import { normalBands, seBracket, SEFormula } from './CatPrecision';
 import { LessonText } from './LessonText';
 
 type Sample = ReturnType<typeof catSampleStats>;
@@ -127,12 +127,9 @@ export function SampleStatistics({ sample }: { sample: Sample }) {
 }
 
 export function EstimateSE({ sample }: { sample: Sample }) {
-    const distance = measurement(useUnits(), 'km');
     return (
-        <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-paper-2 p-4 text-ink">
-            <Tex>{String.raw`\displaystyle \widehat{\mathrm{SE}}(\bar{x})=\frac{s}{\sqrt{n}}`}</Tex>
-            <Tex>{String.raw`\displaystyle \approx\frac{${distance.number(sample.sd, 4)}}{\sqrt{${sample.values.length}}}`}</Tex>
-            <Tex>{String.raw`\approx ${distance.number(sample.se, 4)}\,\mathrm{${distance.symbol}}`}</Tex>
+        <div className="rounded-2xl bg-paper-2 p-4 text-ink">
+            <SEFormula sd={sample.sd} n={sample.values.length} estimated />
         </div>
     );
 }
@@ -162,9 +159,8 @@ export function EstimateCurve({ sample, coverage = false }: { sample: Sample; co
                 curve={curve}
                 height={coverage ? 365 : 260}
                 domain={[curve.xs[0], curve.xs[curve.xs.length - 1]]}
-                bands={
-                    coverage ? bands : [{ lower: mean - se, upper: mean + se, halfWidthLabel: bands[2].halfWidthLabel }]
-                }
+                bracket={coverage ? undefined : seBracket(mean, se, distance)}
+                bands={coverage ? bands : undefined}
                 markers={[{ tone: 'gold', value: mean, label: 'x̄ = ' + distance.format(mean, 4) }]}
                 unit={distance.symbol}
                 digits={3}

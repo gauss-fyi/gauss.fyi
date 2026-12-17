@@ -16,11 +16,11 @@ vi.mock('@inertiajs/react', () => ({
                         'step-3': { title: 'Distribution', body: '{{shape}}' },
                         'step-standard-error': {
                             title: 'Standard error',
-                            body: '{{samples}}\n\n{{coverage}}\n\n{{fourfold}}',
+                            body: '{{samples}}\n\n{{fourfold}}',
                         },
                         'step-quantifying-uncertainty': {
                             title: 'Quantifying uncertainty',
-                            body: '{{samples}}\n\n{{statistics}}\n\n{{standardError}}\n\n{{estimatedCurve}}\n\n{{proportions}}',
+                            body: '{{ranges}}\n\n{{coverage}}\n\n{{samples}}\n\n{{statistics}}\n\n{{standardError}}\n\n{{estimatedCurve}}\n\n{{proportions}}',
                         },
                         'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
                     },
@@ -190,32 +190,36 @@ test('the median plot and summary compare the median of all sample medians with 
     }
 });
 
-test('standard error draws three normal ranges on one plot', () => {
-    const comparison = renderDraws(0, 5);
-    expect(comparison.match(/<canvas/g)).toHaveLength(1);
-    expect(comparison).toContain('SD of sample means');
-    expect(comparison).toContain('SE = σ/√20');
-    expect(comparison).toContain('>1 mi</text>');
-    expect(comparison).toContain('>3 mi</text>');
-    expect(comparison).toContain('Means inside');
-    expect(comparison).toContain('Difference = observed');
-    expect(comparison).toContain('>±1 SE (≈68%)</text>');
-    expect(comparison).toContain('>±2 SE (≈95%)</text>');
-    expect(comparison).toContain('>±2.576 SE (≈99%)</text>');
-    expect(comparison).toContain('>1 SE = 0.2242 mi</text>');
-    expect(comparison).toContain('>μ = 2.0562 mi</text>');
-    const plot = comparison.split('<canvas').at(-1)!.split('</svg>')[0];
-    expect(plot).not.toContain('fill="transparent"');
-    expect(plot.match(/stroke-dasharray="0.5 4"/g)).toHaveLength(6);
-    expect(comparison).toMatch(/<details[^>]* open/);
+test('standard error shows one unshaded SE bracket and the population formula', () => {
+    const html = renderDraws(0, 5);
+    expect(html).toContain('SD of sample means');
+    expect(html).toContain(String.raw`\frac{\sigma}{\sqrt{n}}`);
+    expect(html).toContain(String.raw`\sqrt{20}`);
+    expect(html).toContain('>1 mi</text>');
+    expect(html).toContain('>3 mi</text>');
+    expect(html).toContain('>1 SE = 0.2242 mi</text>');
+    expect(html).toContain('>μ = 2.0562 mi</text>');
+    expect(html).not.toContain('Means inside');
+    const plot = html.split('<canvas').at(-1)!.split('</svg>')[0];
+    expect(plot).not.toMatch(/fill="transparent"|fill-series-1 opacity-10|≈68%/);
+    expect(plot.match(/stroke-dasharray="0.5 4"/g)).toHaveLength(1);
 });
 
-test('the last step draws one sample and uses only fitted curves in the two uncertainty plots', () => {
+test('normal coverage comes before estimating uncertainty from a single sample', () => {
     const html = renderDraws(0, 6);
+    expect(html.match(/<canvas/g)).toHaveLength(1);
+    expect(html).toContain('Means inside');
+    expect(html).toContain('Difference = observed');
+    expect(html.indexOf('Means inside')).toBeLessThan(html.indexOf('Draw another sample'));
+    const plot = html.split('<canvas').at(-1)!.split('</svg>')[0];
+    expect(plot).toContain('>±1 SE (≈68%)</text>');
+    expect(plot).toContain('>±2 SE (≈95%)</text>');
+    expect(plot).toContain('>±2.576 SE (≈99%)</text>');
+    expect(plot.match(/stroke-dasharray="0.5 4"/g)).toHaveLength(6);
     expect(html).toContain('Draw another sample');
     expect(html).toContain('Sample SD');
     expect(html).toContain('Distance for cat 10');
-    expect(html).not.toContain('<canvas');
+    expect(html).toContain(String.raw`\frac{s}{\sqrt{n}}`);
     expect(html.match(/Estimated normal curve/g)).toHaveLength(2);
     for (const pct of ['68.27%', '95.45%', '99.00%']) expect(html).toContain(pct);
 });

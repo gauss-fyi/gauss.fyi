@@ -77,10 +77,12 @@ export function CatSamplingWalkthrough(props: Props) {
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
     const model = useCatPrecision(state, props.seed);
     const precision = (
-        <CatPrecision model={model} update={update}>
-            <PopulationDetails>
-                <PopulationEditor weights={state.weights} onChange={changePopulation} showPresets />
-            </PopulationDetails>
+        <CatPrecision model={model} update={update} coverage={state.step === 6}>
+            {state.step === 5 && (
+                <PopulationDetails open={false}>
+                    <PopulationEditor weights={state.weights} onChange={changePopulation} showPresets />
+                </PopulationDetails>
+            )}
         </CatPrecision>
     );
     const { uncertaintyCats, uncertaintySeed, uncertaintySize, weights } = state;
@@ -158,7 +160,6 @@ export function CatSamplingWalkthrough(props: Props) {
             figure: null,
             slots: {
                 samples: precision,
-                coverage: <CatCoverage model={model} />,
                 fourfold: <CatFigures group="fourfold" seed={props.seed} />,
             },
         },
@@ -169,6 +170,8 @@ export function CatSamplingWalkthrough(props: Props) {
             title: 'Quantifying uncertainty',
             figure: null,
             slots: {
+                ranges: precision,
+                coverage: <CatCoverage model={model} />,
                 samples: (
                     <CatUncertainty state={state} update={update} sample={sample}>
                         <PopulationEditor weights={weights} onChange={changePopulation} sample={sample} showPresets />
@@ -193,9 +196,9 @@ export function CatSamplingWalkthrough(props: Props) {
     );
 }
 
-function PopulationDetails({ children }: { children: ReactNode }) {
+function PopulationDetails({ children, open = true }: { children: ReactNode; open?: boolean }) {
     return (
-        <details open className="min-w-0 rounded-2xl border border-dashed border-ink-3">
+        <details open={open} className="min-w-0 rounded-2xl border border-dashed border-ink-3">
             <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-ink sm:px-4 sm:text-base">
                 <LessonText as="span" name="cat-population-distribution">
                     Population distribution
