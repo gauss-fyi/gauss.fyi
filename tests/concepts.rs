@@ -492,7 +492,7 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
         .equals("content.pearson.blocks.step-6.label", "Other methods");
     for (key, slots) in [
         ("step-1", vec!["plot"]),
-        ("step-2", vec!["plot", "calculation", "zeroPlot"]),
+        ("step-2", vec!["plot", "calculation"]),
         ("step-3", vec!["plot", "rankCalculation"]),
         ("step-4", vec!["counts"]),
         ("step-5", vec!["split", "chiSquare"]),

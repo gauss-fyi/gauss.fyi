@@ -159,13 +159,21 @@ async function checkPage(page, path, failures) {
         }
         if (path === '/concepts/correlation' && id === 'pearsons-r') {
             const generate = page.getByRole('button', { name: 'Generate data', exact: true });
-            await page.getByText('Show the covariance calculation', { exact: true }).tap();
+            const table = page.getByRole('table', { name: 'Pearson’s r calculation' });
+            assert.equal(await table.locator('tbody tr').count(), 9);
+            const mean = table
+                .getByRole('row', { name: /^Mean / })
+                .getByRole('cell')
+                .last();
+            const coefficient = page.locator('output').first();
+            assert.equal(await mean.textContent(), (await coefficient.textContent()).split(' = ')[1].replace('-', '−'));
             const pairs = page.getByRole('table').getByRole('cell');
             const before = await pairs.allTextContents();
             await generate.tap();
             assert.notDeepEqual(await pairs.allTextContents(), before);
             await page.getByText('Scattered', { exact: true }).tap();
-            await page.getByText('r = 0.000', { exact: true }).waitFor();
+            await page.getByText('Pearson’s r = 0.000', { exact: true }).waitFor();
+            assert.equal(await mean.textContent(), '0.000');
         }
         if (path === '/concepts/correlation' && id === 'spearmans-rho') {
             await page.getByRole('button', { name: 'Curved', exact: true }).tap();

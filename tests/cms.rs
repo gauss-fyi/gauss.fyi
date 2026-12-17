@@ -1113,6 +1113,23 @@ async fn both_editors_accept_repeated_live_values_and_require_each_one(app: Appl
 }
 
 #[laravel::test(app = cms_app)]
+async fn pearson_step_accepts_edits_with_only_the_plot_and_calculation(app: Application) {
+    let url = "/admin/concepts/correlation/pearson/steps/step-2";
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let original: Value = app.get(url).with_cookies_from(&login).await.assert_ok().json();
+    let mut step = original.clone();
+    let text = "Draw a line.\n\n{{plot}}\n\n### How Pearson’s $r$ is calculated\n\nDivide by $n$.\n\n{{calculation}}";
+    step["body"] = json!(text);
+    app.put(url)
+        .with_cookies_from(&login)
+        .json(json!({"previous": original, "step": step}))
+        .await
+        .assert_ok();
+    let saved: Value = app.get(url).with_cookies_from(&login).await.assert_ok().json();
+    assert_eq!(saved["body"], text);
+}
+
+#[laravel::test(app = cms_app)]
 async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
     let page = "/admin/concepts/degrees-of-freedom/free-values";
     let url = format!("{page}/steps/step-2");

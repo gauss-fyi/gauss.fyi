@@ -9,6 +9,7 @@ import {
     correlationState,
     directionDraw,
     correlationStats,
+    pearsonCalculation,
     curved,
     patterns,
     pairsAtCorrelation,
@@ -51,16 +52,15 @@ test('constant values make r undefined even after unit conversion', () => {
 });
 
 test('old zero-correlation shares open Pearson and new shares restore each method', () => {
-    expect(correlationState({ step: 2, curved: false })).toMatchObject({ step: 1, curved: false });
+    expect(correlationState({ step: 2, curved: false })).toMatchObject({ step: 1, pairs: scattered });
     for (const step of [0, 1, 2, 3, 4, 5]) {
         expect(correlationState(serializeCorrelation({ ...correlationState(null), step })).step).toBe(step);
     }
 });
 
-test('sharing restores the step, moved points and zero-correlation choice', () => {
+test('sharing restores the step and moved points', () => {
     const state = {
         step: 2,
-        curved: false,
         counts: initialCounts,
         reverse: false,
         pairs: curved.map((p, i) => (i ? p : { x: 3.1, y: 18.5 })),
@@ -80,7 +80,7 @@ test('the strength slider matches the actual coefficient without moving weights 
     ];
     for (const pairs of inputs) {
         for (const target of [-1, -0.98, -0.55, 0, 0.23, 0.91, 1]) {
-            const state = { step: 1, curved: true, pairs, target };
+            const state = { step: 1, pairs, target };
             const adjusted = pairsAtCorrelation(state);
             expect(correlationStats(adjusted).r).toBeCloseTo(target, 10);
             expect(adjusted.map((p) => p.x)).toEqual(pairs.map((p) => p.x));
@@ -119,7 +119,7 @@ test('each direction click redraws the points, with the requested sign and optio
         expect(first.pairs).not.toEqual(second.pairs);
         expect(Math.sign(correlationStats(first.pairs).r!)).toBe(direction);
         const custom = directionDraw(direction, 0.42, random);
-        const points = pairsAtCorrelation({ step: 0, curved: true, ...custom });
+        const points = pairsAtCorrelation({ step: 0, ...custom });
         expect(correlationStats(points).r).toBeCloseTo(direction * 0.42, 12);
     }
 });
@@ -202,4 +202,22 @@ test('empty margins are undefined unless at least two rows and columns remain', 
             [7, 7],
         ]),
     ).toMatchObject({ phi: 0, v: 0 });
+});
+
+test('the Pearson table uses n for both variances, covariance and the average z-score product', () => {
+    const pairs = [
+        { x: 1, y: 4 },
+        { x: 2, y: 1 },
+        { x: 3, y: 1 },
+    ];
+    const { rows, covariance, sdx, sdy, r } = pearsonCalculation(pairs);
+    expect(rows[0]).toMatchObject({ dx: -1, dy: 2, product: -2, xx: 1, yy: 4 });
+    expect(covariance).toBe(-1);
+    expect(sdx).toBeCloseTo(Math.sqrt(2 / 3));
+    expect(sdy).toBeCloseTo(Math.sqrt(2));
+    expect(r).toBeCloseTo(-Math.sqrt(3) / 2);
+    expect(rows.reduce((sum, row) => sum + row.zProduct!, 0) / pairs.length).toBeCloseTo(r!);
+    const flat = pearsonCalculation(pairs.map((p) => ({ ...p, x: 2 })));
+    expect(flat.r).toBeNull();
+    expect(flat.rows.every((row) => row.zx === null && row.zProduct === null)).toBe(true);
 });

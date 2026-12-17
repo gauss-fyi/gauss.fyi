@@ -5,7 +5,6 @@ export type Pair = { x: number; y: number };
 export type CorrelationState = {
     step: number;
     pairs: Pair[];
-    curved: boolean;
     target?: number;
     counts?: number[];
     reverse?: boolean;
@@ -41,6 +40,31 @@ export function correlationStats(pairs: Pair[]) {
     // Unit conversion can move exact zeros and perfect correlations by a few ulps.
     const r = Math.abs(ratio) < 1e-12 ? 0 : Math.abs(ratio) > 1 - 1e-12 ? Math.sign(ratio) : ratio;
     return { sdx, sdy, covariance: r === 0 ? 0 : covariance, r };
+}
+
+export function pearsonCalculation(pairs: Pair[]) {
+    const stats = correlationStats(pairs);
+    const mx = meanOf(pairs.map((p) => p.x));
+    const my = meanOf(pairs.map((p) => p.y));
+    const rows = pairs.map(({ x, y }) => {
+        const dx = x - mx;
+        const dy = y - my;
+        const zx = stats.sdx ? dx / stats.sdx : null;
+        const zy = stats.sdy ? dy / stats.sdy : null;
+        return {
+            x,
+            y,
+            dx,
+            dy,
+            product: dx * dy,
+            xx: dx * dx,
+            yy: dy * dy,
+            zx,
+            zy,
+            zProduct: zx === null || zy === null ? null : zx * zy,
+        };
+    });
+    return { ...stats, rows };
 }
 
 const [weight, sleep] = axesOf('cats');
@@ -122,12 +146,11 @@ export function pairsAtCorrelation({ pairs, target }: CorrelationState): Pair[] 
     return pairs.map((p, i) => ({ x: p.x, y: my + scale * z[i] }));
 }
 
-export function serializeCorrelation({ step, pairs, curved, target, counts, reverse }: CorrelationState) {
+export function serializeCorrelation({ step, pairs, target, counts, reverse }: CorrelationState) {
     return {
         step,
         version: 2,
         points: pairs.flatMap(({ x, y }) => [x, y]),
-        curved,
         counts: counts ?? initialCounts,
         reverse: reverse ?? false,
         target: target ?? null,
@@ -135,12 +158,22 @@ export function serializeCorrelation({ step, pairs, curved, target, counts, reve
 }
 
 export function correlationState(saved: unknown): CorrelationState {
-    const { step, points, curved, target, counts, reverse, version } = (saved ?? {}) as Record<string, unknown>;
+    const {
+        step,
+        points,
+        curved: useCurve,
+        target,
+        counts,
+        reverse,
+        version,
+    } = (saved ?? {}) as Record<string, unknown>;
     // Before the methods were split, step 2 was the zero-correlation example.
-    const selected = version !== 2 && step === 2 ? 1 : step;
+    const legacyZero = version === undefined && step === 2;
+    const selected = legacyZero ? 1 : step;
     const clamp = (value: number, [lo, hi]: [number, number]) => Math.max(lo, Math.min(hi, value));
-    const initial = patterns[0].pairs;
-    const valid = Array.isArray(points) && points.length === 2 * initial.length && points.every(Number.isFinite);
+    const initial = legacyZero ? (useCurve === false ? scattered : curved) : patterns[0].pairs;
+    const valid =
+        !legacyZero && Array.isArray(points) && points.length === 2 * initial.length && points.every(Number.isFinite);
     return {
         step:
             typeof selected === 'number' && Number.isInteger(selected) && selected >= 0 && selected <= 5 ? selected : 0,
@@ -151,7 +184,6 @@ export function correlationState(saved: unknown): CorrelationState {
                 ? counts
                 : initialCounts,
         reverse: reverse === true,
-        curved: curved !== false,
         target: valid && typeof target === 'number' && Math.abs(target) <= 1 ? target : undefined,
         pairs: valid
             ? initial.map((_, i) => ({

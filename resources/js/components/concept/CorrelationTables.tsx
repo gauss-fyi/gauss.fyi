@@ -1,5 +1,5 @@
 import { Tex } from '@/components/math/Tex';
-import { association, catTable, editCount, initialCounts } from '@/lib/correlation';
+import { type Pair, pearsonCalculation, association, catTable, editCount, initialCounts } from '@/lib/correlation';
 
 interface Props {
     counts: number[];
@@ -195,6 +195,133 @@ export function ExpectedCounts({ counts, reverse }: Pick<Props, 'counts' | 'reve
                 display
                 className="overflow-x-auto"
             >{String.raw`V\approx\sqrt{\frac{${chiSquare.toFixed(3)}}{${n}\cdot1}}\approx ${v.toFixed(3)}`}</Tex>
+        </div>
+    );
+}
+
+const columns = [
+    ['x', 'x'],
+    ['y', 'y'],
+    ['dx', 'd_x'],
+    ['dy', 'd_y'],
+    ['product', 'd_x d_y'],
+    ['xx', 'd_x^2'],
+    ['yy', 'd_y^2'],
+    ['zx', 'z_x'],
+    ['zy', 'z_y'],
+    ['zProduct', 'z_x z_y'],
+] as const;
+
+function decimal(value: number) {
+    return value.toFixed(3).replace(/^-0\.000$/, '0.000');
+}
+
+export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: string }) {
+    const { rows, covariance, sdx, sdy, r } = pearsonCalculation(pairs);
+    const n = rows.length;
+    const total = (key: (typeof columns)[number][0]) =>
+        rows.reduce<number | null>((total, row) => {
+            const value = row[key];
+            return total === null || value === null ? null : total + value;
+        }, 0);
+    const totals = columns.map(([key]) => total(key));
+    const cells = (values: (number | null)[], mean = false) =>
+        columns.map(([key], i) => {
+            const v = values[i];
+            const result = mean && (key === 'product' || key === 'zProduct');
+            return (
+                <td
+                    key={key}
+                    className={`whitespace-nowrap px-1 py-1.5 ${result ? 'font-bold text-series-1 bg-series-1/10' : ''}`}
+                >
+                    {v === null ? '—' : decimal(v).replace('-', '−')}
+                </td>
+            );
+        });
+    return (
+        <div className="flex min-w-0 flex-col gap-4">
+            <div className="overflow-x-auto">
+                <table className="w-full text-right font-mono text-xs text-ink" aria-label="Pearson’s r calculation">
+                    <thead>
+                        <tr className="text-sm">
+                            <th scope="col" className="text-left">
+                                #
+                            </th>
+                            {columns.map(([key, label]) => (
+                                <th key={key} scope="col" className="whitespace-nowrap px-1 pb-2">
+                                    <Tex>{label}</Tex>
+                                    {key === 'x' || key === 'y' ? (
+                                        <span className="block text-xs font-normal text-ink-2">
+                                            {key === 'x' ? unit : 'h'}
+                                        </span>
+                                    ) : null}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((row, i) => (
+                            <tr key={i} className="border-t border-rule hover:bg-paper-2">
+                                <th scope="row" className="text-left text-ink-2">
+                                    {i + 1}
+                                </th>
+                                {cells(columns.map(([key]) => row[key]))}
+                            </tr>
+                        ))}
+                    </tbody>
+                    <tfoot className="border-t-2 border-ink-3 bg-paper-2">
+                        <tr>
+                            <th scope="row" className="text-left">
+                                Sum
+                            </th>
+                            {cells(totals)}
+                        </tr>
+                        <tr>
+                            <th scope="row" className="text-left">
+                                Mean
+                            </th>
+                            {cells(
+                                totals.map((t) => (t === null ? null : t / n)),
+                                true,
+                            )}
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div className="flex flex-col items-center gap-2 rounded-2xl bg-paper-2 p-3 text-center text-sm">
+                <Tex
+                    display
+                    className="w-full overflow-x-auto"
+                >{String.raw`\operatorname{Cov}(x,y)\approx\frac{${decimal(total('product')!)}}{${n}}\approx ${decimal(covariance)}`}</Tex>
+                <div className="flex w-full flex-wrap justify-center gap-x-6 gap-y-2">
+                    {(
+                        [
+                            ['x', sdx, 'xx'],
+                            ['y', sdy, 'yy'],
+                        ] as const
+                    ).map(([label, sd, key]) => (
+                        <Tex
+                            key={label}
+                            display
+                            className="max-w-full overflow-x-auto"
+                        >{String.raw`\operatorname{SD}(${label})\approx\sqrt{\frac{${decimal(total(key)!)}}{${n}}}\approx ${decimal(sd)}`}</Tex>
+                    ))}
+                </div>
+                {r === null ? (
+                    <output>Undefined · A standard deviation is zero.</output>
+                ) : (
+                    <Tex
+                        display
+                        className="w-full overflow-x-auto"
+                    >{String.raw`r\approx\frac{${decimal(covariance)}}{${decimal(sdx)}\times ${decimal(sdy)}}\approx ${decimal(r)}`}</Tex>
+                )}
+                {r !== null && (
+                    <Tex
+                        display
+                        className="w-full overflow-x-auto"
+                    >{String.raw`\frac{\sum z_x z_y}{${n}}\approx\frac{${decimal(total('zProduct')!)}}{${n}}\approx ${decimal(r)}`}</Tex>
+                )}
+            </div>
         </div>
     );
 }
