@@ -1,7 +1,11 @@
 import { expect, test } from 'vite-plus/test';
-import { pileScale } from '../resources/js/components/viz/DotPile';
+import { fitTicks, pileScale } from '../resources/js/components/viz/DotPile';
 import { KM } from '../resources/js/lib/catSampling';
 import { binCounts, binOf } from '../resources/js/lib/histogram';
+
+test('small panels retain the zero tick beneath the indoor cat spike', () => {
+    expect(fitTicks([-2, 0, 2, 4], (x) => x.toFixed(2), 124)).toEqual([0, 4]);
+});
 
 test('the 50-cat histogram assigns two possible means to each interior 0.01 km bin', () => {
     const domain: [number, number] = [0, 2];

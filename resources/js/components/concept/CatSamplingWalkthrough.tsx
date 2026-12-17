@@ -11,6 +11,7 @@ import { useDraws } from '@/hooks/useSimulation';
 import type { Playback } from '@/hooks/usePlayback';
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import {
+    CAT_SHAPES,
     CAT_WEIGHTS,
     withIndoorCats,
     DRAWS,
@@ -31,7 +32,6 @@ import {
     type Statistic,
 } from '@/lib/catSampling';
 import { RunningMoments, randomSeed } from '@/lib/examples';
-import { SHAPES, shapeHeights } from '@/lib/populations';
 import { LessonText } from './LessonText';
 import { CatFigures } from './CatFigures';
 import { CatPrecision } from './CatPrecision';
@@ -56,7 +56,6 @@ const sizeRow = row + ' max-[25rem]:[&_[role=group]_button]:px-2 max-[23rem]:[&_
 const options = [...STATISTICS];
 const sizes = [2, 5, 10, 20, 25, 50, 100, MAX_CATS];
 const previewCats = 10;
-const presets = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length) }));
 
 export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
@@ -380,7 +379,7 @@ function PopulationEditor({ weights, onChange, intro, showPresets, sample, origi
             </div>
             {showPresets && (
                 <div role="group" aria-label="Population shape presets" className="flex flex-wrap items-center gap-1.5">
-                    {presets.map(({ label, weights: shape }) => (
+                    {CAT_SHAPES.map(({ label, weights: shape }) => (
                         <button
                             className="rounded-full border-2 border-rule bg-card px-3 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
                             type="button"

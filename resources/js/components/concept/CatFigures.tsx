@@ -5,6 +5,7 @@ import { usePrefersDark } from '@/hooks/useMediaQuery';
 import { useDraws } from '@/hooks/useSimulation';
 import { useUnits } from '@/hooks/useUnits';
 import {
+    CAT_SHAPES,
     CAT_WEIGHTS,
     COMPARISON_DRAWS,
     withIndoorCats,
@@ -15,7 +16,7 @@ import {
     meanCurve,
 } from '@/lib/catSampling';
 import { binCounts } from '@/lib/histogram';
-import { SHAPES, shapeHeights } from '@/lib/populations';
+import { shapeHeights } from '@/lib/populations';
 import { measurement } from '@/lib/units';
 
 type Group = 'sampleSizes' | 'smallSamples' | 'populationShapes' | 'drawCounts';
@@ -28,7 +29,6 @@ interface Series {
 
 const outdoor = { label: 'Outdoor cats', weights: CAT_WEIGHTS };
 const mixed = { label: 'Outdoor + indoor cats', weights: withIndoorCats(CAT_WEIGHTS) };
-const shapes = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length) }));
 const uniform = { label: 'Uniform', weights: shapeHeights('flat', CAT_WEIGHTS.length) };
 
 function draw(population: typeof outdoor, n: number, seed: number): Series {
@@ -70,11 +70,9 @@ function align(series: Series[], binWidth: number, guides?: number[]) {
 }
 
 function comparisons(group: Exclude<Group, 'sampleSizes'>, seed: number) {
-    if (group === 'smallSamples') return align([draw(outdoor, 5, seed), draw(mixed, 5, seed)], KM / 5);
+    if (group === 'smallSamples') return align([draw(mixed, 5, seed), draw(mixed, 20, seed)], KM / 5);
     if (group === 'populationShapes')
-        return shapes.flatMap((shape) =>
-            align([draw(shape, 50, seed)], shape.weights.filter((w) => w > 0).length === 1 ? KM : 0.05),
-        );
+        return CAT_SHAPES.flatMap((shape) => align([draw(shape, 50, seed)], shape.id === 'spike' ? KM / 50 : 0.05));
     const all = draw(uniform, 50, seed);
     return align(
         [100, 1000, COMPARISON_DRAWS].map((count) => ({ ...all, values: all.values.subarray(0, count) })),
@@ -101,7 +99,7 @@ function SampleSizes({ seed }: { seed: number }) {
         [run.values, run.received, seed],
     );
     if (run.error) return <div role="alert">{run.error}</div>;
-    if (!panels) return <div className="h-[48rem] animate-pulse rounded-xl bg-paper-2" aria-busy="true" />;
+    if (!panels) return <div className="h-[22rem] animate-pulse rounded-xl bg-paper-2" aria-busy="true" />;
     return <Panels group="sampleSizes" panels={panels} />;
 }
 
@@ -114,29 +112,43 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
     const columns =
-        group === 'sampleSizes' ? '' : group === 'drawCounts' ? '@min-[38rem]:grid-cols-3' : '@min-[32rem]:grid-cols-2';
+        group === 'drawCounts'
+            ? '@min-[32rem]:grid-cols-3'
+            : group === 'populationShapes'
+              ? '@min-[19rem]:grid-cols-2 @min-[40rem]:grid-cols-4'
+              : '@min-[19rem]:grid-cols-2';
+    const common = [
+        (group === 'populationShapes' || group === 'drawCounts') && 'n = ' + panels[0].n,
+        group !== 'drawCounts' && panels[0].values.length.toLocaleString('en-US') + ' draws',
+    ]
+        .filter(Boolean)
+        .join(' · ');
     return (
         <div className="@container min-w-0 text-ink">
             <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-ink-2">
                 <span className="flex items-center gap-1.5">
                     <span className="size-2.5 bg-series-1" />
-                    sample means
+                    sample means ({distance.symbol})
                 </span>
                 <span className="flex items-center gap-1.5">
                     <span className="h-0.5 w-4 bg-series-2" />
                     normal curve
                 </span>
+                <span className="ml-auto">{common}</span>
             </div>
-            <div className={'grid gap-x-5 gap-y-6 ' + columns}>
+            <div className={'grid gap-x-4 gap-y-5 ' + columns}>
                 {panels.map(({ n, values, weights, label, moments, domain, histogram, curve }) => {
                     const size = n.toLocaleString('en-US');
                     const count = values.length.toLocaleString('en-US');
                     return (
                         <div key={label + n + count} className="flex min-w-0 flex-col">
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-mono text-sm">
-                                <strong>n = {size}</strong>
-                                <span className="text-xs text-ink-2">{count} draws</span>
-                            </div>
+                            <strong className="text-center text-sm">
+                                {group === 'populationShapes'
+                                    ? label
+                                    : group === 'drawCounts'
+                                      ? count + ' draws'
+                                      : 'n = ' + size}
+                            </strong>
                             <DotPile
                                 plain
                                 histogram={histogram}
@@ -144,7 +156,7 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 shown={values.length}
                                 received={values.length}
                                 total={values.length}
-                                height={group === 'sampleSizes' ? 245 : 195}
+                                height={group === 'populationShapes' ? 158 : 194}
                                 domain={domain}
                                 center={0}
                                 curve={curve}
@@ -157,15 +169,14 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 ]}
                                 unit={distance.symbol}
                                 digits={3}
-                                format={(v, digits) => distance.format(v, Math.max(2, digits))}
+                                format={(v, digits) => distance.number(v, Math.max(2, digits))}
                                 item={{ one: 'sample mean', many: 'sample means' }}
                                 redrawKey={String(dark)}
                                 description={label + ', ' + count + ' means of ' + size + ' cats in ' + distance.symbol}
                             />
-                            <div className="mt-2 rounded-xl bg-paper-2 px-2 pt-2">
-                                <div className="flex flex-wrap justify-between gap-x-2 px-1 text-xs text-ink-2">
-                                    <span>Population · {distance.symbol}</span>
-                                    <strong>{label}</strong>
+                            <div className="mt-1 rounded-lg bg-paper-2 px-1 py-1.5">
+                                <div className="text-center text-xs text-ink-2">
+                                    Population · 0–{distance.format(MAX_KM, 1)}
                                 </div>
                                 <PopulationChart
                                     discrete
@@ -176,8 +187,8 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                         format: distance.number,
                                     }}
                                     heights={weights}
-                                    height={116}
-                                    moments={moments}
+                                    thumbnail
+                                    height={48}
                                     description={'Population · ' + label + ' in ' + distance.symbol}
                                 />
                             </div>

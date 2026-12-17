@@ -490,7 +490,11 @@ function wideStep(span: number): number {
 export function fitTicks(ticks: number[], label: (tick: number) => string, plotWidth: number): number[] {
     const widest = Math.max(...ticks.map((tick) => label(tick).length)) * TICK_CHAR + 10;
     let fitted = ticks;
-    while (fitted.length > 2 && fitted.length * widest > plotWidth) fitted = fitted.filter((_, i) => i % 2 === 0);
+    while (fitted.length > 2 && fitted.length * widest > plotWidth) {
+        // Keep the zero tick at the boundary between possible distances and the normal curve's negative tail.
+        const start = fitted.length > 3 && fitted.indexOf(0) % 2 === 1 ? 1 : 0;
+        fitted = fitted.filter((_, i) => i % 2 === start);
+    }
 
     return fitted;
 }

@@ -1,3 +1,4 @@
+import { SHAPES, shapeHeights } from './populations';
 import { seeded } from './spread';
 import { type Moments, randomSeed } from './examples';
 
@@ -8,6 +9,17 @@ export const CAT_WEIGHTS = Array.from({ length: 39 }, (_, i) => {
     return +(0.9 * ratio ** 3 * Math.exp(3 * (1 - ratio))).toFixed(3);
 });
 export const MAX_KM = (CAT_WEIGHTS.length - 1) * KM;
+
+export const CAT_SHAPES = SHAPES.map(({ id, label }) => {
+    const weights = shapeHeights(id, CAT_WEIGHTS.length);
+    if (id === 'spike') {
+        // A single occupied distance would give every sample exactly the same mean.
+        const peak = weights.indexOf(1);
+        weights[peak - 1] = weights[peak + 1] = 0.2;
+        weights[peak - 2] = weights[peak + 2] = 0.05;
+    }
+    return { id, label, weights };
+});
 
 // The second village adds 3 indoor cats for every 2 outdoor cats.
 // Normalize the bar heights for the editor without changing the outdoor proportions.

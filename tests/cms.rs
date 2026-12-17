@@ -1161,7 +1161,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         ("step-3", vec!["shape"]),
         (
             "step-normal-approximation",
-            vec!["shape", "sampleSizes", "smallSamples", "populationShapes", "drawCounts"],
+            vec!["shape", "sampleSizes", "populationShapes", "drawCounts", "smallSamples"],
         ),
         ("step-standard-error", vec!["samples"]),
         ("step-quantifying-uncertainty", vec!["samples"]),
@@ -1183,6 +1183,15 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             assert!(!block.body.contains("normal curve"));
         }
         if key == "step-normal-approximation" {
+            assert!(!block.body.contains("Smaller samples sizes"));
+            assert!(
+                block
+                    .body
+                    .split_once("### Quirks of measurement scales")
+                    .unwrap()
+                    .1
+                    .contains("{{smallSamples}}")
+            );
             assert!(block.body.contains("10,000 samples"));
             assert!(block.body.contains("normal curve"));
         }

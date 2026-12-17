@@ -29,6 +29,8 @@ interface Props {
     // Line the x axis up with a dot pile of this size and spread drawn at the same width.
     align?: { total: number; sd: number };
     height?: number;
+    // A read-only silhouette for the population beneath a small multiple.
+    thumbnail?: boolean;
     description: string;
 }
 
@@ -62,8 +64,8 @@ export function PopulationChart(props: Props) {
     const bins = heights.length;
     const binWidth = (hi - lo) / bins;
     const x = align ? pileScale([lo, hi], width, align.total, align.sd).x : populationScale(population, width);
-    const base = height - MARGIN.bottom;
-    const plotHeight = base - MARGIN.top;
+    const base = height - (props.thumbnail ? 6 : MARGIN.bottom);
+    const plotHeight = base - (props.thumbnail ? 4 : MARGIN.top);
     const y = (h: number) => base - h * plotHeight;
     const left = x(lo);
     const right = x(hi);
@@ -147,7 +149,7 @@ export function PopulationChart(props: Props) {
 
     const allTicks = tickValues([lo, hi]);
     const tickPlaces = allTicks.some((tick) => !Number.isInteger(tick)) ? 1 : 0;
-    const ticks = fitTicks(allTicks, (tick) => format(tick, tickPlaces), right - left);
+    const ticks = props.thumbnail ? [] : fitTicks(allTicks, (tick) => format(tick, tickPlaces), right - left);
     const dots = sample ? stackDots(Array.from(sample.values, x), base, plotHeight) : [];
     const sketched = dots.length <= MAX_SKETCHED_DOTS;
     const markers = placeMarkers(

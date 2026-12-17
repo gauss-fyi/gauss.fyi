@@ -14,7 +14,7 @@ test('the sample size comparison keeps both axes fixed and shows the original po
     const html = renderToStaticMarkup(<CatFigures group="sampleSizes" seed={123} />);
     expect(html).toContain('n = 25</strong>');
     expect(html).toContain('n = 2,500</strong>');
-    expect(html.match(/10,000 draws/g)).toHaveLength(2);
+    expect(html.match(/10,000 draws/g)).toHaveLength(1);
     const ticks = [...html.matchAll(/<canvas.*?<\/svg>/g)].map(([chart]) =>
         [...chart.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1]),
     );
@@ -24,19 +24,23 @@ test('the sample size comparison keeps both axes fixed and shows the original po
     expect(html.match(/Population · Outdoor cats/g)).toHaveLength(2);
 });
 
-test('the five-cat comparison adds indoor cats to the outdoor population', () => {
+test('the floor effect comparison uses the same mixed population at n = 5 and n = 20', () => {
     const html = renderToStaticMarkup(<CatFigures group="smallSamples" seed={123} />);
-    expect(html).toContain('Outdoor cats, 10,000 means of 5 cats');
+    expect(html).toContain('Outdoor + indoor cats, 10,000 means of 20 cats');
     expect(html).toContain('Outdoor + indoor cats, 10,000 means of 5 cats');
     expect(html).not.toMatch(/<button|role="slider"|<input/);
 });
 
-test('all four read-only presets appear, with no normal curve for constant data', () => {
+test('all four read-only presets have a normal curve, zooming in on the narrow spike', () => {
     const html = renderToStaticMarkup(<CatFigures group="populationShapes" seed={123} />);
     for (const name of ['Flat', 'Two humps', 'One spike', 'LOL']) expect(html).toContain('Population · ' + name);
     expect(html.match(/<canvas/g)).toHaveLength(4);
-    expect(html.match(/σ = 0/g)).toHaveLength(1);
-    expect(html.match(/stroke-series-2/g)).toHaveLength(3);
+    expect(html).not.toContain('σ = 0');
+    const spike = html.split('One spike, 10,000 means')[1].split('</svg>')[0];
+    const ticks = [...spike.matchAll(/<text [^>]*>([\d.]+)<\/text>/g)].map((m) => Number(m[1]));
+    expect(ticks.length).toBeGreaterThan(1);
+    expect(Math.max(...ticks) - Math.min(...ticks)).toBeLessThan(0.3);
+    expect(html.match(/stroke-series-2/g)).toHaveLength(4);
     expect(html).not.toMatch(/<button|role="slider"|<input/);
 });
 
