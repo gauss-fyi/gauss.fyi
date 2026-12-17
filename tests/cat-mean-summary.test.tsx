@@ -24,7 +24,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
-function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', n = 1, fantasy = false) {
+function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', n = 1, includeIndoor = false) {
     const noop = () => {};
     const playback = {
         playing: false,
@@ -38,7 +38,7 @@ function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', 
     };
     return renderToStaticMarkup(
         <CatSamplingWalkthrough
-            state={parseCatState({ step, statistic, n, fantasy })}
+            state={parseCatState({ step, statistic, n, includeIndoor })}
             seed={20260101}
             playback={playback}
             update={noop}
@@ -52,18 +52,18 @@ test('the running average, signed error and SD use only the sample means shown',
     expect(empty).not.toContain('Avg =');
     expect(empty.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(3);
     const first = renderDraws(1);
-    expect(first).toContain('Avg = 0.5592');
+    expect(first).toContain('Avg = 2.1748');
     expect(first.match(/<dd[^>]*>—<\/dd>/g)).toHaveLength(1);
     const second = renderDraws(2);
     expect(second).toContain('SD of sample means');
-    expect(second).toContain('Avg = 0.8389');
+    expect(second).toContain('Avg = 2.5321');
     expect(second).not.toContain('standard error');
-    // The first two draws average 0.9 and 1.8 km, so their SD is 0.9 / √2 km.
+    // The first two draws average 3.5 and 4.65 km, so their SD is 1.15 / √2 km.
     expect([...second.matchAll(/<dd[^>]*>([^<]+)<\/dd>/g)].map((m) => m[1])).toEqual([
-        '0.4469 mi',
-        '0.8389 mi',
-        '+0.3920 mi',
-        '0.3954 mi',
+        '2.0562 mi',
+        '2.5321 mi',
+        '+0.4759 mi',
+        '0.5053 mi',
     ]);
 });
 
@@ -114,8 +114,8 @@ test('the distribution waits for a draw and only the next page overlays the norm
     expect(normal).toContain('normal curve');
     expect(normal).not.toContain('Draw samples');
     expect(normal).not.toContain('aria-label="Statistic"');
-    expect(distribution).not.toContain('Miles east (+) and west (−) from home');
-    expect(normal).toContain('Miles east (+) and west (−) from home');
+    expect(distribution).not.toContain('Include indoor cats');
+    expect(normal).toContain('Include indoor cats');
     for (const page of [renderDraws(1, 1), renderDraws(1, 2), distribution, normal]) {
         expect(page).toContain('>20</button>');
         expect(page).not.toContain('>200</button>');
@@ -124,22 +124,22 @@ test('the distribution waits for a draw and only the next page overlays the norm
     }
 });
 
-test('the east-west toggle is limited to the normal approximation step', () => {
+test('the indoor cat toggle is limited to the normal approximation step', () => {
     const normal = renderDraws(1, 4, 'mean', 2, true);
-    expect(normal).toContain('μ = 0.466');
+    expect(normal).toContain('μ = 0.8225');
     expect(normal).toContain('normal curve');
-    expect(normal).toContain('0.4660 mi');
+    expect(normal).toContain('0.8225 mi');
     const many = renderDraws(1, 2, 'mean', 2, true);
-    expect(many).not.toContain('Miles east (+) and west (−) from home');
-    expect(many).toContain('μ = 0.4469');
+    expect(many).not.toContain('Include indoor cats');
+    expect(many).toContain('μ = 2.0562');
 });
 
 test('maximum compares only the maxima of draws already shown with the population maximum', () => {
     const first = renderDraws(1, 2, 'maximum');
-    expect(first).toContain('Population maximum = 3.7282');
-    expect(first).toContain('Max of sample maxima = 1.3981');
+    expect(first).toContain('Population maximum = 5.903');
+    expect(first).toContain('Max of sample maxima = 3.4175');
     expect(first).toContain('Maximum of sample maxima');
-    expect(first).toContain('>1.3981 mi</dd>');
+    expect(first).toContain('>3.4175 mi</dd>');
     expect(renderDraws(0, 2, 'maximum')).not.toContain('Max of sample maxima =');
 });
 
@@ -151,18 +151,18 @@ test('large samples still show several distinct distances under the normal appro
 
 test('the median plot and summary compare the median of all sample medians with the population', () => {
     expect(renderDraws(0, 2, 'median')).not.toContain('Median of sample medians =');
-    // The first three medians are 0.5, 1.5 and 2.25 km. Their median is 1.5 km.
+    // The first three medians are 3.75, 4.75 and 5.25 km. Their median is 4.75 km.
     const html = renderDraws(3, 2, 'median');
-    expect(html).toContain('Population median = 0');
-    expect(html).toContain('Median of sample medians = 0.9321');
-    expect(html).toContain('>0.9321 mi</dd>');
-    expect(html).toContain('>+0.9321 mi</dd>');
+    expect(html).toContain('Population median = 1.8641');
+    expect(html).toContain('Median of sample medians = 2.9515');
+    expect(html).toContain('>2.9515 mi</dd>');
+    expect(html).toContain('>+1.0874 mi</dd>');
     expect(html).not.toContain('Average of sample medians');
-    expect(renderDraws(100, 2, 'median')).toContain('Median of sample medians = 0.1553</text>');
-    expect(renderDraws(10_000, 2, 'median')).toContain('Median of sample medians = 0</text>');
+    expect(renderDraws(100, 2, 'median')).toContain('Median of sample medians = 2.0195</text>');
+    expect(renderDraws(10_000, 2, 'median')).toContain('Median of sample medians = 1.8641</text>');
     expect(html).not.toContain('Avg =');
     expect(html.slice(0, html.indexOf('</figure>')).lastIndexOf('<circle')).toBeGreaterThan(
-        html.indexOf('Population median = 0'),
+        html.indexOf('Population median = 1.8641'),
     );
     for (const statistic of ['mean', 'variance', 'sd'] as const) {
         expect(renderDraws(100, 2, statistic)).toContain('Avg =');

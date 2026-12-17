@@ -534,11 +534,6 @@
             "body": "Sampling error is the sample value minus the population value. The population mean is {{value1}} and the population SD is {{value2}}."
         },
         {
-            "key": "inline-cat-position",
-            "kind": "Heading",
-            "body": "Population · {{value1}}"
-        },
-        {
             "key": "inline-cat-population",
             "kind": "Heading",
             "body": "Population · {{value1}} per day"
@@ -597,11 +592,6 @@
             "key": "inline-cat-statistic-spread",
             "kind": "Text",
             "body": "SD of sample {{value1}}"
-        },
-        {
-            "key": "inline-cat-fantasy",
-            "kind": "Text",
-            "body": "The preset is symmetric. A cat west of home has a negative position, and a cat east of home has a positive one."
         },
         {
             "key": "inline-cat-constant",

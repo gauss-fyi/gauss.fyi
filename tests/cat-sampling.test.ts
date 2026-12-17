@@ -2,8 +2,7 @@ import { expect, test, vi } from 'vite-plus/test';
 import { parseSeed, randomSeed } from '../resources/js/lib/examples';
 import {
     CAT_WEIGHTS,
-    FANTASY_ORIGIN,
-    FANTASY_WEIGHTS,
+    withIndoorCats,
     DRAWS,
     FIVE,
     RunningCatMedian,
@@ -30,15 +29,19 @@ test('running cat median tracks the displayed draws across increments, resets an
     expect(running.of(new Float64Array([6, 6]), 2)).toBe(6);
 });
 
-test('indoor cats are a point mass at zero and extending a run keeps the initial five cats', () => {
+test('the outdoor population has a moderate right tail and extending the run keeps the initial cats', () => {
     const first = sampleCats(CAT_WEIGHTS, 20260101, FIVE, 1);
     const run = sampleCats(CAT_WEIGHTS, 20260101, FIVE, 10_000);
-    expect([...first.values]).toEqual([1.75, 2.25, 0, 0, 0.5]);
+    expect([...first.values]).toEqual([4.75, 5.5, 2, 1.5, 3.75]);
     expect(run.values.slice(0, FIVE)).toEqual(first.values);
-    expect(run.means[0]).toBe(0.9);
-    const { zero } = catPopulation(CAT_WEIGHTS);
-    expect(zero).toBeGreaterThan(0.5);
-    expect(run.values.filter((v) => v === 0).length / run.values.length).toBeCloseTo(zero, 1);
+    expect(run.means[0]).toBe(3.5);
+    const { moments, zero, maximum } = catPopulation(CAT_WEIGHTS);
+    expect(zero).toBe(0);
+    expect(run.values.every((v) => v > 0)).toBe(true);
+    expect(CAT_WEIGHTS.indexOf(Math.max(...CAT_WEIGHTS))).toBe(10);
+    expect(maximum).toBe(9.5);
+    expect(moments.skewness).toBeGreaterThan(0.5);
+    expect(moments.skewness).toBeLessThan(1);
 });
 
 test.each([2, 5, 50, 100, 1000])('worker chunks reproduce all five statistics for samples of %i', (size) => {
@@ -62,31 +65,30 @@ test.each([2, 5, 50, 100, 1000])('worker chunks reproduce all five statistics fo
     }
 });
 
-test('Fantasy Land produces negative sample means and a symmetric population on a signed grid', () => {
-    const { moments, median, zero, maximum } = catPopulation(FANTASY_WEIGHTS, FANTASY_ORIGIN);
-    expect(moments.skewness).toBeCloseTo(0);
-    expect(median).toBeCloseTo(moments.mean);
-    expect(zero).toBeCloseTo(9 / 144);
-    expect(maximum).toBe(3.5);
-    const means = catStatistics(FANTASY_WEIGHTS, 42, 2, 'mean', 0, 10_000).map((x) => x + FANTASY_ORIGIN);
-    expect(means.some((x) => x < 0)).toBe(true);
-    const mean = means.reduce((s, x) => s + x, 0) / means.length;
-    expect(mean).toBeCloseTo(moments.mean, 1);
-    expect(Math.sqrt(means.reduce((s, x) => s + (x - mean) ** 2, 0) / means.length)).toBeCloseTo(
-        moments.sd / Math.sqrt(2),
-        1,
-    );
+test('adding indoor cats preserves the outdoor proportions and gives all-indoor samples a zero mean', () => {
+    const mixed = withIndoorCats(CAT_WEIGHTS);
+    const { moments, zero } = catPopulation(mixed);
+    expect(zero).toBeCloseTo(0.6, 12);
+    expect(moments.mean).toBeCloseTo(0.4 * catPopulation(CAT_WEIGHTS).moments.mean, 12);
+    const means = catStatistics(mixed, 42, 5, 'mean', 0, 10000);
+    expect(means.filter((x) => x === 0).length / means.length).toBeCloseTo(0.6 ** 5, 1);
+    expect(means.every((x) => x >= 0)).toBe(true);
+    expect(withIndoorCats([0, 1, 2])).toEqual([1, 1 / 4.5, 2 / 4.5]);
 });
 
-test('a shared fantasy keeps its drawing separate from the original village', () => {
-    const fantasyWeights = CAT_WEIGHTS.map((_, i) => Number(i === 1));
-    const state = parseCatState({ fantasy: true, fantasyWeights });
+test('shared drawings stay separate and older 6 km drawings keep their original distance grid', () => {
+    const mixedWeights = withIndoorCats(CAT_WEIGHTS);
+    const state = parseCatState({ includeIndoor: true, mixedWeights });
     expect(state.weights).toEqual(CAT_WEIGHTS);
-    expect(parseCatState(state)).toMatchObject({ fantasy: true, fantasyWeights });
-    expect(parseCatState({ fantasy: 'false', fantasyWeights: [] })).toMatchObject({
-        fantasy: false,
-        fantasyWeights: FANTASY_WEIGHTS,
+    expect(parseCatState(state)).toMatchObject({ includeIndoor: true, mixedWeights });
+    expect(parseCatState({ includeIndoor: 'false', mixedWeights: [] })).toMatchObject({
+        includeIndoor: false,
+        mixedWeights: null,
     });
+    const old = Array.from({ length: 25 }, (_, i) => Number(i === 24));
+    const restored = parseCatState({ weights: old });
+    expect(restored.weights).toHaveLength(CAT_WEIGHTS.length);
+    expect(catPopulation(restored.weights).moments.mean).toBe(6);
 });
 
 test('one cat reproduces the population and the reference curve uses the sampling SD', () => {
@@ -118,9 +120,9 @@ test('a single spike is constant and invalid shares fall back to the fictional p
 
 test('one sample uses the drawn population and the n minus one sample SD', () => {
     const sample = oneCatSample(CAT_WEIGHTS, 20260101, 5);
-    expect([...sample.values]).toEqual([1.75, 2.25, 0, 0, 0.5]);
-    expect(sample.average).toBe(0.9);
-    expect(sample.sd).toBeCloseTo(Math.sqrt(4.325 / 4));
+    expect([...sample.values]).toEqual([4.75, 5.5, 2, 1.5, 3.75]);
+    expect(sample.average).toBe(3.5);
+    expect(sample.sd).toBeCloseTo(Math.sqrt(11.875 / 4));
     const oneSpike = CAT_WEIGHTS.map((_, i) => Number(i === 8));
     expect(oneCatSample(oneSpike, 7, 50)).toMatchObject({ average: 2, sd: 0 });
 });
@@ -171,7 +173,8 @@ test('a ten million draw share keeps its size and replays across the random gene
 });
 
 test('the population median accounts for cats at home and gaps between equally weighted groups', () => {
-    expect(catPopulation(CAT_WEIGHTS).median).toBe(0);
+    expect(catPopulation(CAT_WEIGHTS).median).toBe(3);
+    expect(catPopulation(withIndoorCats(CAT_WEIGHTS)).median).toBe(0);
     expect(catPopulation([1, 0, 0, 1]).median).toBe(0.375);
     expect(catPopulation([0, 0, 1]).median).toBe(0.5);
     expect(catPopulation([1, 0, 1, 0, 0]).maximum).toBe(0.5);

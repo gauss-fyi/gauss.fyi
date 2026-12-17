@@ -7,8 +7,7 @@ import { useUnits } from '@/hooks/useUnits';
 import {
     CAT_WEIGHTS,
     COMPARISON_DRAWS,
-    FANTASY_ORIGIN,
-    FANTASY_WEIGHTS,
+    withIndoorCats,
     KM,
     MAX_KM,
     catPopulation,
@@ -19,24 +18,20 @@ import { binCounts } from '@/lib/histogram';
 import { SHAPES, shapeHeights } from '@/lib/populations';
 import { measurement } from '@/lib/units';
 
-export function directionLabel(symbol: string) {
-    return (symbol === 'mi' ? 'Miles' : 'Kilometers') + ' east (+) and west (−) from home';
-}
-
 type Group = 'sampleSizes' | 'smallSamples' | 'populationShapes' | 'drawCounts';
 interface Series {
     label: string;
     weights: number[];
-    origin: number;
     n: number;
     values: Float64Array;
 }
 
-const village = { label: 'Daily distance', weights: CAT_WEIGHTS, origin: 0 };
-const shapes = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length), origin: 0 }));
-const uniform = { label: 'Uniform', weights: shapeHeights('flat', CAT_WEIGHTS.length), origin: 0 };
+const outdoor = { label: 'Outdoor cats', weights: CAT_WEIGHTS };
+const mixed = { label: 'Outdoor + indoor cats', weights: withIndoorCats(CAT_WEIGHTS) };
+const shapes = SHAPES.map(({ id, label }) => ({ label, weights: shapeHeights(id, CAT_WEIGHTS.length) }));
+const uniform = { label: 'Uniform', weights: shapeHeights('flat', CAT_WEIGHTS.length) };
 
-function draw(population: typeof village, n: number, seed: number): Series {
+function draw(population: typeof outdoor, n: number, seed: number): Series {
     return { ...population, n, values: catStatistics(population.weights, seed, n, 'mean', 0, COMPARISON_DRAWS) };
 }
 
@@ -44,14 +39,14 @@ function draw(population: typeof village, n: number, seed: number): Series {
 function align(series: Series[], binWidth: number, guides?: number[]) {
     let lo = Infinity;
     let hi = -Infinity;
-    const populations = series.map(({ weights, origin, values, n }) => {
-        const { moments } = catPopulation(weights, origin);
+    const populations = series.map(({ weights, values, n }) => {
+        const { moments } = catPopulation(weights);
         const spread = moments.sd / Math.sqrt(n);
         lo = Math.min(lo, moments.mean - 4 * spread);
         hi = Math.max(hi, moments.mean + 4 * spread);
         for (const value of values) {
-            lo = Math.min(lo, value + origin);
-            hi = Math.max(hi, value + origin);
+            lo = Math.min(lo, value);
+            hi = Math.max(hi, value);
         }
         return moments;
     });
@@ -59,8 +54,8 @@ function align(series: Series[], binWidth: number, guides?: number[]) {
         lo === hi ? [0, MAX_KM] : [Math.floor(lo / binWidth) * binWidth, Math.ceil(hi / binWidth) * binWidth];
     let peak = 0;
     const panels = series.map((sample, i) => {
-        const { values, n, origin } = sample;
-        const counts = binCounts(values, values.length, domain, binWidth, origin);
+        const { values, n } = sample;
+        const counts = binCounts(values, values.length, domain, binWidth);
         const moments = populations[i];
         const curve = meanCurve(moments, n, domain[0], domain[1]);
         peak = Math.max(
@@ -75,14 +70,7 @@ function align(series: Series[], binWidth: number, guides?: number[]) {
 }
 
 function comparisons(group: Exclude<Group, 'sampleSizes'>, seed: number) {
-    if (group === 'smallSamples')
-        return align(
-            [
-                draw(village, 5, seed),
-                draw({ label: 'East–west position', weights: FANTASY_WEIGHTS, origin: FANTASY_ORIGIN }, 5, seed),
-            ],
-            KM / 5,
-        );
+    if (group === 'smallSamples') return align([draw(outdoor, 5, seed), draw(mixed, 5, seed)], KM / 5);
     if (group === 'populationShapes')
         return shapes.flatMap((shape) =>
             align([draw(shape, 50, seed)], shape.weights.filter((w) => w > 0).length === 1 ? KM : 0.05),
@@ -105,9 +93,9 @@ function SampleSizes({ seed }: { seed: number }) {
         () =>
             run.received === COMPARISON_DRAWS
                 ? align(
-                      [draw(village, 25, seed), { ...village, n: 2500, values: run.values }],
+                      [draw(outdoor, 25, seed), { ...outdoor, n: 2500, values: run.values }],
                       KM / 25,
-                      [0.02, 0.05, 0.1, 0.15],
+                      [0.02, 0.05, 0.1],
                   )
                 : undefined,
         [run.values, run.received, seed],
@@ -140,10 +128,9 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                 </span>
             </div>
             <div className={'grid gap-x-5 gap-y-6 ' + columns}>
-                {panels.map(({ n, values, origin, weights, label, moments, domain, histogram, curve }) => {
+                {panels.map(({ n, values, weights, label, moments, domain, histogram, curve }) => {
                     const size = n.toLocaleString('en-US');
                     const count = values.length.toLocaleString('en-US');
-                    const title = origin ? directionLabel(distance.symbol) : label;
                     return (
                         <div key={label + n + count} className="flex min-w-0 flex-col">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-mono text-sm">
@@ -159,7 +146,7 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 total={values.length}
                                 height={group === 'sampleSizes' ? 245 : 195}
                                 domain={domain}
-                                center={origin}
+                                center={0}
                                 curve={curve}
                                 markers={[
                                     {
@@ -173,25 +160,25 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 format={(v, digits) => distance.format(v, Math.max(2, digits))}
                                 item={{ one: 'sample mean', many: 'sample means' }}
                                 redrawKey={String(dark)}
-                                description={title + ', ' + count + ' means of ' + size + ' cats in ' + distance.symbol}
+                                description={label + ', ' + count + ' means of ' + size + ' cats in ' + distance.symbol}
                             />
                             <div className="mt-2 rounded-xl bg-paper-2 px-2 pt-2">
                                 <div className="flex flex-wrap justify-between gap-x-2 px-1 text-xs text-ink-2">
                                     <span>Population · {distance.symbol}</span>
-                                    <strong>{origin ? 'East (+) / west (−)' : title}</strong>
+                                    <strong>{label}</strong>
                                 </div>
                                 <PopulationChart
                                     discrete
                                     population={{
-                                        lo: origin - KM / 2,
-                                        hi: origin + MAX_KM + KM / 2,
+                                        lo: -KM / 2,
+                                        hi: MAX_KM + KM / 2,
                                         digits: 2,
                                         format: distance.number,
                                     }}
                                     heights={weights}
                                     height={116}
                                     moments={moments}
-                                    description={'Population · ' + title + ' in ' + distance.symbol}
+                                    description={'Population · ' + label + ' in ' + distance.symbol}
                                 />
                             </div>
                         </div>

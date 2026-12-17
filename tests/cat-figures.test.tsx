@@ -19,15 +19,15 @@ test('the sample size comparison keeps both axes fixed and shows the original po
         [...chart.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map((m) => m[1]),
     );
     expect(ticks).toHaveLength(2);
-    expect(ticks[0]).toContain('15%');
+    expect(ticks[0]).toContain('10%');
     expect(ticks[1]).toEqual(ticks[0]);
-    expect(html.match(/Population · Daily distance/g)).toHaveLength(2);
+    expect(html.match(/Population · Outdoor cats/g)).toHaveLength(2);
 });
 
-test('only the east-west five-cat panel uses signed positions', () => {
+test('the five-cat comparison adds indoor cats to the outdoor population', () => {
     const html = renderToStaticMarkup(<CatFigures group="smallSamples" seed={123} />);
-    expect(html).toContain('Daily distance, 10,000 means of 5 cats');
-    expect(html).toContain('Miles east (+) and west (−) from home, 10,000 means of 5 cats');
+    expect(html).toContain('Outdoor cats, 10,000 means of 5 cats');
+    expect(html).toContain('Outdoor + indoor cats, 10,000 means of 5 cats');
     expect(html).not.toMatch(/<button|role="slider"|<input/);
 });
 

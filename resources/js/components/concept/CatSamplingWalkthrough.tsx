@@ -12,8 +12,7 @@ import type { Playback } from '@/hooks/usePlayback';
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import {
     CAT_WEIGHTS,
-    FANTASY_ORIGIN,
-    FANTASY_WEIGHTS,
+    withIndoorCats,
     DRAWS,
     DISTRIBUTION_STATS,
     COMPARISON_DRAWS,
@@ -34,7 +33,7 @@ import {
 import { RunningMoments, randomSeed } from '@/lib/examples';
 import { SHAPES, shapeHeights } from '@/lib/populations';
 import { LessonText } from './LessonText';
-import { CatFigures, directionLabel } from './CatFigures';
+import { CatFigures } from './CatFigures';
 import { CatPrecision } from './CatPrecision';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -63,7 +62,7 @@ export function CatSamplingWalkthrough(props: Props) {
     const { state, update, playback } = props;
     const changePopulation = (weights: number[]) => {
         playback.reset();
-        update({ weights, sampleSeed: -1, drawSizes: [], distributionSeed: -1 });
+        update({ weights, mixedWeights: null, sampleSeed: -1, drawSizes: [], distributionSeed: -1 });
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
@@ -347,29 +346,21 @@ interface PopulationProps {
     weights: number[];
     onChange: (weights: number[]) => void;
     intro?: boolean;
-    fantasy?: boolean;
+    original?: number[];
     sample?: { values: ArrayLike<number>; average?: number };
 }
 
-function PopulationEditor({ weights, onChange, intro, sample, fantasy = false }: PopulationProps) {
+function PopulationEditor({ weights, onChange, intro, sample, original = CAT_WEIGHTS }: PopulationProps) {
     const distance = measurement(useUnits(), 'km');
-    const origin = fantasy ? FANTASY_ORIGIN : 0;
-    const original = fantasy ? FANTASY_WEIGHTS : CAT_WEIGHTS;
-    const { moments, zero } = catPopulation(weights, origin);
+    const { moments, zero } = catPopulation(weights);
     const matches = (shape: number[]) => shape.every((height, i) => height === weights[i]);
     return (
         <div className="flex min-w-0 flex-col gap-3 text-ink">
             <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    {fantasy ? (
-                        <LessonText as="h3" name="cat-position" className="font-bold">
-                            Population · <>{directionLabel(distance.symbol)}</>
-                        </LessonText>
-                    ) : (
-                        <LessonText as="h3" name="cat-population" className="font-bold">
-                            Population · <>{distance.symbol}</> per day
-                        </LessonText>
-                    )}
+                    <LessonText as="h3" name="cat-population" className="font-bold">
+                        Population · <>{distance.symbol}</> per day
+                    </LessonText>
                     <span className="font-mono text-xs text-ink-2">
                         {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
                     </span>
@@ -400,18 +391,14 @@ function PopulationEditor({ weights, onChange, intro, sample, fantasy = false }:
                 </button>
             </div>
             <PopulationChart
-                population={{ ...axis, lo: axis.lo + origin, hi: axis.hi + origin, format: distance.number }}
+                population={{ ...axis, format: distance.number }}
                 discrete
                 heights={weights}
                 onChange={onChange}
                 moments={moments}
                 sample={sample}
                 height={intro ? 280 : 175}
-                description={
-                    fantasy
-                        ? directionLabel(distance.symbol)
-                        : `Daily distance outdoors per cat in ${distance.symbol}.${sample ? ' Each orange dot represents one sampled cat.' : ''}`
-                }
+                description={`Daily distance outdoors per cat in ${distance.symbol}.${sample ? ' Each orange dot represents one sampled cat.' : ''}`}
             />
             {intro && (
                 <div className={row}>
@@ -533,12 +520,10 @@ function Experiment({
     const { step } = state;
     const distribution = step === 3;
     const comparison = step === 4;
-    const fantasy = comparison && state.fantasy;
-    const weights = fantasy ? state.fantasyWeights : state.weights;
-    const origin = fantasy ? FANTASY_ORIGIN : 0;
+    const includeIndoor = comparison && state.includeIndoor;
+    const mixed = useMemo(() => withIndoorCats(state.weights), [state.weights]);
+    const weights = includeIndoor ? (state.mixedWeights ?? mixed) : state.weights;
     const statistic = comparison ? 'mean' : distribution ? state.distributionStatistic : state.statistic;
-    // The worker samples grid coordinates. Translating them changes locations but not spread.
-    const offset = statistic === 'sd' || statistic === 'variance' ? 0 : origin;
     const seed = distribution && state.distributionSeed >= 0 ? state.distributionSeed : pageSeed;
     const target = comparison
         ? COMPARISON_DRAWS
@@ -554,10 +539,8 @@ function Experiment({
     };
     const comparisonSize = useDeferredValue(state.n);
     const n = comparison ? comparisonSize : distribution ? state.distributionSize : state.manySize;
-    const villageShape = useDeferredValue(state.weights);
-    const fantasyShape = useDeferredValue(state.fantasyWeights);
-    const shape = fantasy ? fantasyShape : villageShape;
-    const population = useMemo(() => catPopulation(shape, origin), [shape, origin]);
+    const shape = useDeferredValue(weights);
+    const population = useMemo(() => catPopulation(shape), [shape]);
     // Small draws render immediately, including on the server. The worker
     // reproduces that prefix and extends it without keeping the raw samples.
     const warmup = distribution ? 0 : Math.min(COMPARISON_DRAWS, Math.floor(100_000 / n));
@@ -584,10 +567,10 @@ function Experiment({
         if (comparison || latest < 0) return undefined;
         const draw = sampleCats(shape, seed, n, 1, latest);
         return {
-            values: draw.values.map((x) => x + origin),
-            average: statistic === 'mean' ? draw.means[0] + origin : undefined,
+            values: draw.values,
+            average: statistic === 'mean' ? draw.means[0] : undefined,
         };
-    }, [comparison, latest, shape, seed, n, statistic, origin]);
+    }, [comparison, latest, shape, seed, n, statistic]);
     const reference = {
         mean: population.moments.mean,
         median: population.median,
@@ -606,16 +589,15 @@ function Experiment({
     }
     const { min, max } = range;
     const curve = useMemo(
-        () => (comparison ? meanCurve(population.moments, n, min + offset, max + offset) : undefined),
-        [comparison, population, n, min, max, offset],
+        () => (comparison ? meanCurve(population.moments, n, min, max) : undefined),
+        [comparison, population, n, min, max],
     );
-    const rawEstimate =
+    const estimate =
         statistic === 'maximum' ? (shown ? max : undefined) : medians ? medians.of(values, shown) : summary?.mean;
-    const estimate = rawEstimate === undefined ? undefined : rawEstimate + offset;
-    const high = Math.max(offset + 1, Math.ceil(max + offset), Math.ceil(reference));
+    const high = Math.max(1, Math.ceil(max), Math.ceil(reference));
     const domain = useMemo(
-        (): [number, number] => (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [offset, high]),
-        [curve, high, offset],
+        (): [number, number] => (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, high]),
+        [curve, high],
     );
     const units = useUnits();
     const distance = measurement(units, 'km');
@@ -703,10 +685,10 @@ function Experiment({
                         <button
                             type="button"
                             className="rounded-full border-2 border-rule px-3 py-1.5 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
-                            aria-pressed={fantasy}
-                            onClick={() => update({ fantasy: !fantasy })}
+                            aria-pressed={includeIndoor}
+                            onClick={() => update({ includeIndoor: !includeIndoor })}
                         >
-                            {directionLabel(distance.symbol)}
+                            Include indoor cats
                         </button>
                     )}
                     {distribution && (
@@ -760,7 +742,7 @@ function Experiment({
                                 {distance.symbol}
                             </span>
                             <strong>
-                                → {statisticLabel} {display(values[latest] + offset, 4)}
+                                → {statisticLabel} {display(values[latest], 4)}
                             </strong>
                         </>
                     ) : (
@@ -775,7 +757,7 @@ function Experiment({
                 received={shown}
                 total={Math.max(1, shown)}
                 domain={domain}
-                center={offset}
+                center={0}
                 curve={curve}
                 resolution={resolution}
                 unit={unit}
@@ -793,16 +775,14 @@ function Experiment({
             />
             <StatisticSummary statistic={statistic} reference={reference} estimate={estimate} sd={summary?.sd} />
             <PopulationDetails>
-                {fantasy && (
-                    <LessonText name="cat-fantasy">
-                        The preset is symmetric. A cat west of home has a negative position, and a cat east of home has
-                        a positive one.
-                    </LessonText>
-                )}
                 <PopulationEditor
                     weights={weights}
-                    fantasy={fantasy}
-                    onChange={fantasy ? (fantasyWeights) => update({ fantasyWeights, distributionSeed: -1 }) : onChange}
+                    original={includeIndoor ? mixed : CAT_WEIGHTS}
+                    onChange={
+                        includeIndoor
+                            ? (mixedWeights) => update({ mixedWeights: mixedWeights === mixed ? null : mixedWeights })
+                            : onChange
+                    }
                     sample={sample}
                 />
             </PopulationDetails>

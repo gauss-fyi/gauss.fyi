@@ -1,19 +1,23 @@
 import { seeded } from './spread';
 import { type Moments, randomSeed } from './examples';
 
-// Each entry is a weight at an exact distance, including a point mass at zero.
+// Fictional outdoor distances on a quarter-kilometer grid, peaking at 2.5 km.
 export const KM = 0.25;
-export const CAT_WEIGHTS = [
-    0.9, 0.16, 0.12, 0.092, 0.075, 0.061, 0.052, 0.044, 0.037, 0.03, 0.026, 0.022, 0.019, 0.017, 0.015, 0.013, 0.011,
-    0.01, 0.009, 0.008, 0.007, 0.006, 0.005, 0.004, 0.003,
-];
-export const MAX_KM = (CAT_WEIGHTS.length - 1) * KM;
-// A symmetric tent centered near the village mean, on the same quarter-kilometer grid.
-export const FANTASY_ORIGIN = -9 * KM;
-export const FANTASY_WEIGHTS = CAT_WEIGHTS.map((_, i) => {
-    const middle = (CAT_WEIGHTS.length - 1) / 2;
-    return (middle - Math.abs(i - middle)) / middle;
+export const CAT_WEIGHTS = Array.from({ length: 39 }, (_, i) => {
+    const ratio = (i * KM) / 2.5;
+    return +(0.9 * ratio ** 3 * Math.exp(3 * (1 - ratio))).toFixed(3);
 });
+export const MAX_KM = (CAT_WEIGHTS.length - 1) * KM;
+
+// The second village adds 3 indoor cats for every 2 outdoor cats.
+// Normalize the bar heights for the editor without changing the outdoor proportions.
+export function withIndoorCats(outdoor: number[]) {
+    const weights = [...outdoor];
+    weights[0] += 1.5 * outdoor.reduce((sum, w) => sum + w, 0);
+    const peak = weights[0];
+    return weights.map((w) => w / peak);
+}
+
 export const DRAWS = 10_000_000;
 export const MAX_CATS = 1000;
 export const COMPARISON_DRAWS = 10_000;
@@ -32,13 +36,17 @@ export function parseCatState(raw: unknown) {
     const data = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const integer = (value: unknown, min: number, max: number, fallback: number) =>
         typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
-    const weights = (value: unknown, fallback: number[]) =>
-        Array.isArray(value) &&
-        value.length === CAT_WEIGHTS.length &&
-        value.every((v) => typeof v === 'number' && (v === 0 || v >= 0.001) && v <= 1) &&
-        value.some((v) => v >= 0.001)
-            ? (value as number[])
-            : fallback;
+    const weights = (value: unknown) => {
+        if (
+            !Array.isArray(value) ||
+            (value.length !== CAT_WEIGHTS.length && value.length !== 25) ||
+            !value.every((v) => typeof v === 'number' && v >= 0 && v <= 1) ||
+            !value.some((v) => v >= 0.001)
+        )
+            return null;
+        // Old shares ended at 6 km. Preserve those distances and add empty bins.
+        return CAT_WEIGHTS.map((_, i): number => value[i] ?? 0);
+    };
     const sampleSize = integer(data.sampleSize, 2, MAX_CATS, FIVE);
     const sampleSeed = integer(data.sampleSeed, 0, 0xffff_ffff, -1);
     const sizes = data.drawSizes;
@@ -52,9 +60,9 @@ export function parseCatState(raw: unknown) {
     const step = integer(data.step, 0, 6, 0);
     const legacy = data.sampleSize === undefined && data.count !== undefined;
     return {
-        weights: weights(data.weights, CAT_WEIGHTS),
-        fantasy: data.fantasy === true,
-        fantasyWeights: weights(data.fantasyWeights, FANTASY_WEIGHTS),
+        weights: weights(data.weights) ?? CAT_WEIGHTS,
+        includeIndoor: data.includeIndoor === true,
+        mixedWeights: weights(data.mixedWeights),
         step: legacy && (step === 1 || step === 2) ? step + 1 : step,
         sampleSize,
         sampleSeed,
@@ -101,16 +109,16 @@ export class RunningCatMedian {
     }
 }
 
-export function catPopulation(weights: number[], origin = 0) {
+export function catPopulation(weights: number[]) {
     const total = weights.reduce((a, b) => a + b, 0);
     const average = (fn: (value: number) => number) => weights.reduce((s, w, i) => s + w * fn(i * KM), 0) / total;
     const first = weights.findIndex((weight) => weight > 0);
     const mean = weights[first] === total ? first * KM : average((x) => x);
     const sd = Math.sqrt(average((x) => (x - mean) ** 2));
-    const moments: Moments = { mean: mean + origin, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
-    const median = medianFromCounts(weights, total, KM) + origin;
-    const maximum = weights.findLastIndex((weight) => weight > 0) * KM + origin;
-    return { moments, zero: weights[-origin / KM] / total, median, maximum };
+    const moments: Moments = { mean, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
+    const median = medianFromCounts(weights, total, KM);
+    const maximum = weights.findLastIndex((weight) => weight > 0) * KM;
+    return { moments, zero: weights[0] / total, median, maximum };
 }
 
 export function sampleCats(weights: number[], seed: number, n: number, count: number, start = 0) {
