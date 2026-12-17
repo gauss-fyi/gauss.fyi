@@ -14,6 +14,11 @@ pub fn topic_covariance(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("covariance")
 }
 
+#[flag(name = "topic:correlation")]
+pub fn topic_correlation(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("correlation")
+}
+
 #[flag(name = "topic:degrees-of-freedom")]
 pub fn topic_degrees_of_freedom(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("degrees-of-freedom")
@@ -117,6 +122,7 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
     match slug {
         "standard-deviation" => feature::active(topic_standard_deviation).await,
         "covariance" => feature::active(topic_covariance).await,
+        "correlation" => feature::active(topic_correlation).await,
         "degrees-of-freedom" => feature::active(topic_degrees_of_freedom).await,
         "normal-distribution" => feature::active(topic_normal_distribution).await,
         "normal-curve" => feature::active(topic_normal_curve).await,

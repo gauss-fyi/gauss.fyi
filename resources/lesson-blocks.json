@@ -198,6 +198,18 @@
             "body": "Full calculation"
         }
     ],
+    "correlation/pearson": [
+        {
+            "key": "inline-undefined-correlation",
+            "kind": "Text",
+            "body": "Correlation is undefined when either standard deviation is zero."
+        },
+        {
+            "key": "inline-hint-correlation-drag",
+            "kind": "Hint",
+            "body": "Drag a point or select it and use the arrow keys."
+        }
+    ],
     "degrees-of-freedom/free-values": [
         {
             "key": "inline-heading-explore-degrees-of-freedom",

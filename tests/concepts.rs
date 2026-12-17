@@ -13,12 +13,13 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         })
         .equals("concepts.0.level", "Beginner")
         .equals("concepts.1.slug", "covariance")
-        .equals("concepts.2.slug", "degrees-of-freedom")
-        .equals("concepts.2.level", "Intermediate")
-        .equals("concepts.3.slug", "sampling-distribution")
-        .equals("concepts.3.position", 3)
-        .equals("concepts.4.slug", "normal-distribution")
-        .equals("concepts.5.slug", "normal-curve");
+        .equals("concepts.2.slug", "correlation")
+        .equals("concepts.3.slug", "degrees-of-freedom")
+        .equals("concepts.3.level", "Intermediate")
+        .equals("concepts.4.slug", "sampling-distribution")
+        .equals("concepts.4.position", 4)
+        .equals("concepts.5.slug", "normal-distribution")
+        .equals("concepts.6.slug", "normal-curve");
 }
 
 #[laravel::test]
@@ -257,8 +258,8 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .await
         .assert_inertia()
         .equals("topics.0.slug", "standard-deviation")
-        .equals("topics.8.slug", "normal-distributions-in-nature")
-        .equals("topics.8.simulations.0.label", "Genetics");
+        .equals("topics.9.slug", "normal-distributions-in-nature")
+        .equals("topics.9.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]
@@ -269,7 +270,7 @@ async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/BayesRule")
         .equals("concept.title", "How does Bayes' rule work?")
-        .equals("concept.position", 9)
+        .equals("concept.position", 10)
         .equals("concept.simulations", json!(["librarian-or-farmer"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -295,7 +296,7 @@ async fn the_marginalization_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/Marginalization")
         .equals("concept.title", "What does it mean to marginalize?")
-        .equals("concept.position", 14)
+        .equals("concept.position", 15)
         .equals("concept.simulations", json!(["treatment-study"]))
         .equals("exploration", serde_json::Value::Null);
 }
@@ -320,7 +321,7 @@ async fn the_interaction_effects_concept_renders_its_own_page(app: Application) 
         .component("Concepts/InteractionEffects")
         .equals("concept.level", "Advanced")
         .equals("concept.title", "How do interaction effects work in regression?")
-        .equals("concept.position", 11)
+        .equals("concept.position", 12)
         .equals("concept.simulations", json!(["blood-pressure"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -417,7 +418,8 @@ async fn the_index_groups_questions_into_sections(app: Application) {
         .equals("sections.0.title", "Statistical fundamentals")
         .equals("sections.0.concepts.0.slug", "standard-deviation")
         .equals("sections.0.concepts.1.slug", "covariance")
-        .equals("sections.0.concepts.2.slug", "degrees-of-freedom")
+        .equals("sections.0.concepts.2.slug", "correlation")
+        .equals("sections.0.concepts.3.slug", "degrees-of-freedom")
         .equals("sections.1.title", "Least squares regression")
         .equals("sections.1.concepts.0.slug", "linear-regression")
         .equals("sections.2.title", "Logistic regression")
@@ -471,5 +473,24 @@ async fn sample_spread_and_variance_bias_use_deviations(app: Application) -> lar
             .contains("residual")
     );
     assert_eq!(app::cms::extract_slots(&bias.body), bias.slots.0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn correlation_has_three_editable_steps(app: Application) -> laravel::Result<()> {
+    app.get("/concepts/correlation")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/Correlation")
+        .equals("concept.title", "What is correlation?")
+        .equals("content.pearson.blocks.step-1.label", "Direction and strength")
+        .equals("content.pearson.blocks.step-2.label", "From covariance to r")
+        .equals("content.pearson.blocks.step-3.label", "Zero correlation");
+    for key in ["step-1", "step-2", "step-3"] {
+        let step = app::cms::editable_step("correlation", "pearson", key).await?;
+        assert_eq!(step.body.matches("{{plot}}").count(), 1);
+        assert_eq!(step.body.contains("{{calculation}}"), key == "step-2");
+    }
     Ok(())
 }

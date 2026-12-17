@@ -9,6 +9,7 @@ const output = 'resources/lesson-blocks.json';
 const pages = {
     'standard-deviation/spread': 'Spread',
     'covariance/paired-data': 'Covariance',
+    'correlation/pearson': 'Correlation',
     'degrees-of-freedom/free-values': 'Freedom',
     'normal-distribution/bell-curve': 'NormalDistribution',
     'normal-curve/formula': 'NormalCurve',

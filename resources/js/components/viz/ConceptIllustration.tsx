@@ -543,6 +543,31 @@ function Spread() {
     );
 }
 
+function Correlation() {
+    return (
+        <>
+            {axis(701)}
+            {[1, -1].map((direction, index) => {
+                const x = 13 + index * 105;
+                const y = (i: number) => 66 - direction * (i - 3) * 11;
+                const tone = index === 0 ? 'series-1' : 'series-2';
+                return (
+                    <g key={direction}>
+                        <Sketch
+                            drawable={sketch.line(x - 5, y(-0.4), x + 83, y(6.4), {
+                                strokeWidth: 2,
+                                seed: 702 + index,
+                            })}
+                            stroke={tone}
+                        />
+                        {[3, -7, 5, -3, 8, -6, 1].map((offset, i) => dot(x + 13 * i, y(i) + offset, 9, tone, 710 + i))}
+                    </g>
+                );
+            })}
+        </>
+    );
+}
+
 // Covariance: points rising together, with dashed lines at both means and a
 // deviation rectangle from one point to where they cross.
 function Covariance() {
@@ -633,6 +658,7 @@ function Freedom() {
 const PICTURES: Record<string, () => React.JSX.Element> = {
     'standard-deviation': Spread,
     covariance: Covariance,
+    correlation: Correlation,
     'degrees-of-freedom': Freedom,
     'normal-distribution': () => <NormalCurve showArea />,
     'normal-curve': NormalCurve,

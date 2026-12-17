@@ -11,11 +11,11 @@ async fn the_tags_index_lists_visible_tags_with_counts(app: Application) {
         .equals("tags.0.slug", "distributions")
         .equals("tags.0.label", "Distributions")
         .equals("tags.0.count", 9)
-        .equals("tags.1.slug", "inference")
-        .equals("tags.1.label", "Inference")
-        .equals("tags.1.count", 6)
-        .equals("tags.2.slug", "regression")
-        .equals("tags.2.label", "Regression")
+        .equals("tags.1.slug", "regression")
+        .equals("tags.1.label", "Regression")
+        .equals("tags.1.count", 7)
+        .equals("tags.2.slug", "inference")
+        .equals("tags.2.label", "Inference")
         .equals("tags.2.count", 6);
 }
 
@@ -28,13 +28,14 @@ async fn a_tag_page_lists_matching_concepts(app: Application) {
         .component("Tags/Show")
         .equals("tag.slug", "regression")
         .equals("tag.label", "Regression")
-        .has_count("concepts", 6)
+        .has_count("concepts", 7)
         .equals("concepts.0.slug", "covariance")
-        .equals("concepts.1.slug", "linear-regression")
-        .equals("concepts.2.slug", "interaction-effects")
-        .equals("concepts.3.slug", "logit")
-        .equals("concepts.4.slug", "odds-ratio-collapsibility")
-        .equals("concepts.5.slug", "marginalization");
+        .equals("concepts.1.slug", "correlation")
+        .equals("concepts.2.slug", "linear-regression")
+        .equals("concepts.3.slug", "interaction-effects")
+        .equals("concepts.4.slug", "logit")
+        .equals("concepts.5.slug", "odds-ratio-collapsibility")
+        .equals("concepts.6.slug", "marginalization");
 
     app.get("/tags/bayes")
         .await

@@ -1,4 +1,8 @@
 {
+    "correlation/pearson": {
+        "path": "/concepts/correlation",
+        "redirects": ["/concepts/correlation/pearson"]
+    },
     "sampling-distribution/sample-means": {
         "path": "/concepts/sampling-distribution/sample-means",
         "redirect_fragment": "standard-error",

@@ -144,7 +144,7 @@ async fn admin_routes_require_a_valid_token_session(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Admin/Index")
-        .has_count("series", 21);
+        .has_count("series", 22);
 
     app.get("/admin/concepts/normal-distributions-in-nature/genetics")
         .with_cookies_from(&signed_in)
@@ -496,6 +496,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
     let expected = [
         ("standard-deviation", "spread", 5),
         ("covariance", "paired-data", 7),
+        ("correlation", "pearson", 3),
         ("degrees-of-freedom", "free-values", 5),
         ("normal-distribution", "bell-curve", 1),
         ("normal-curve", "formula", 7),
