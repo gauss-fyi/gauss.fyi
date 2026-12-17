@@ -24,6 +24,8 @@ interface Props {
     curve?: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
     // Used only to size the bins when the distribution has no normal overlay.
     spread?: number;
+    // Aligned histograms use a common bin width and relative frequency scale.
+    histogram?: { binWidth: number; maxShare: number; guides?: number[] };
     height?: number;
     band?: { lower: number; upper: number };
     unit: string;
@@ -64,9 +66,17 @@ export function DotPile(props: Props) {
     const [hoverBin, setHoverBin] = useState<number>();
 
     const sd = curve?.sd ?? props.spread ?? (domain[1] - domain[0]) / 6;
-    const { height = HEIGHT, band } = props;
+    const { height = HEIGHT, band, histogram } = props;
     const base = height - MARGIN.bottom;
-    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, sd, fixedAxis, props.resolution);
+    const { plotWidth, binWidth, bins, binPx, x } = pileScale(
+        domain,
+        width,
+        total,
+        sd,
+        fixedAxis,
+        props.resolution,
+        histogram?.binWidth,
+    );
 
     // Extend the pile as chunks arrive. Rebin from scratch if the scale changes.
     const pile = useMemo(() => {
@@ -89,7 +99,7 @@ export function DotPile(props: Props) {
     // The y scale holds the tallest pile of the full run, so dots keep their size while they arrive.
     // Only the first `total` draws count, so a step that shows part of a run can size dots for that part.
     const sized = Math.min(received, total);
-    const reuseCounts = fixedAxis || sized === shown;
+    const reuseCounts = !!histogram || fixedAxis || sized === shown;
     const sizingCounts = useMemo(() => {
         if (reuseCounts) return undefined;
         return binCounts(values, sized, domain, binWidth, center);
@@ -97,13 +107,15 @@ export function DotPile(props: Props) {
     const expected = (total * binWidth) / (sd * Math.sqrt(2 * Math.PI));
     const maxCount = Math.max(Math.max(...(sizingCounts ?? counts)) * 1.05, expected * 1.2, 10);
 
-    const dotStep = Math.min(binPx, (base - MARGIN.top) / Math.max(1, maxCount));
-    const radius = Math.min(binPx, dotStep) * 0.46;
+    const dotStep = histogram
+        ? (base - MARGIN.top) / (histogram.maxShare * total)
+        : Math.min(binPx, (base - MARGIN.top) / Math.max(1, maxCount));
+    const radius = histogram ? 0 : Math.min(binPx, dotStep) * 0.46;
 
     const binX = (bin: number) => MARGIN.left + (bin + 0.5) * binPx;
     const pileTop = (count: number) => base - dotStep * count;
 
-    const latest = shown > 0 ? values[shown - 1] + center : undefined;
+    const latest = !histogram && shown > 0 ? values[shown - 1] + center : undefined;
     const latestBin = latest === undefined ? undefined : binOf(latest, domain, binWidth, fixedAxis ? bins : undefined);
 
     useLayoutEffect(() => {
@@ -236,9 +248,25 @@ export function DotPile(props: Props) {
                             </text>
                         </g>
                     ))}
+                    {histogram?.guides?.map((share) => (
+                        <g key={share} transform={`translate(0,${pileTop(share * total)})`}>
+                            <text
+                                x={MARGIN.left}
+                                textAnchor="start"
+                                dy="0.35em"
+                                className="fill-ink-2 font-mono text-[11px]"
+                            >
+                                {Math.round(100 * share)}%
+                            </text>
+                            <line x1={MARGIN.left + 26} x2={width - MARGIN.right} className="stroke-rule" />
+                        </g>
+                    ))}
                     {curve && shown >= 20 && (
                         <Sketch
-                            drawable={sketch.curve(curvePoints, { strokeWidth: 2.6, roughness: 0.9 })}
+                            drawable={sketch.curve(
+                                curvePoints,
+                                histogram ? { strokeWidth: 1.8, roughness: 0.2 } : { strokeWidth: 2.6, roughness: 0.9 },
+                            )}
                             stroke="series-2"
                         />
                     )}
@@ -405,6 +433,7 @@ export function pileScale(
     sd: number,
     fixedAxis = false,
     resolution?: number,
+    forcedWidth?: number,
 ) {
     const plotWidth = width - MARGIN.left - MARGIN.right;
     const span = domain[1] - domain[0];
@@ -412,7 +441,8 @@ export function pileScale(
     const targetWidth = fixedAxis
         ? span / Math.max(1, Math.round(plotWidth / 10) - 1)
         : fitBinWidth(span, plotWidth, HEIGHT - MARGIN.bottom - MARGIN.top, total, sd);
-    const binWidth = resolution ? resolution * Math.max(1, Math.round(targetWidth / resolution)) : targetWidth;
+    const binWidth =
+        forcedWidth ?? (resolution ? resolution * Math.max(1, Math.round(targetWidth / resolution)) : targetWidth);
     const bins = binCount(domain, binWidth);
     const binPx = plotWidth / bins;
     // Bin b is centered on domain[0] + b·width.

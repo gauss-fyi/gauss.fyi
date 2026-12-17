@@ -1159,7 +1159,10 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         ("step-2", vec!["samples"]),
         ("step-many-samples", vec!["samples"]),
         ("step-3", vec!["shape"]),
-        ("step-normal-approximation", vec!["shape"]),
+        (
+            "step-normal-approximation",
+            vec!["shape", "sampleSizes", "smallSamples", "populationShapes", "drawCounts"],
+        ),
         ("step-standard-error", vec!["samples"]),
         ("step-quantifying-uncertainty", vec!["samples"]),
     ] {

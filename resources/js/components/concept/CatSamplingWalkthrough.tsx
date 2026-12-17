@@ -34,6 +34,7 @@ import {
 import { RunningMoments, randomSeed } from '@/lib/examples';
 import { SHAPES, shapeHeights } from '@/lib/populations';
 import { LessonText } from './LessonText';
+import { CatFigures, directionLabel } from './CatFigures';
 import { CatPrecision } from './CatPrecision';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -124,7 +125,13 @@ export function CatSamplingWalkthrough(props: Props) {
             label: 'The normal approximation',
             title: 'What happens as we increase the sample size?',
             figure: null,
-            slots: { shape: experiment },
+            slots: {
+                shape: experiment,
+                sampleSizes: <CatFigures group="sampleSizes" seed={props.seed} />,
+                smallSamples: <CatFigures group="smallSamples" seed={props.seed} />,
+                populationShapes: <CatFigures group="populationShapes" seed={props.seed} />,
+                drawCounts: <CatFigures group="drawCounts" seed={props.seed} />,
+            },
         },
         {
             anchor: 'standard-error',
@@ -354,9 +361,15 @@ function PopulationEditor({ weights, onChange, intro, sample, fantasy = false }:
         <div className="flex min-w-0 flex-col gap-3 text-ink">
             <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <LessonText as="h3" name="cat-population" className="font-bold">
-                        Population · <>{distance.symbol}</> per day
-                    </LessonText>
+                    {fantasy ? (
+                        <LessonText as="h3" name="cat-position" className="font-bold">
+                            Population · <>{directionLabel(distance.symbol)}</>
+                        </LessonText>
+                    ) : (
+                        <LessonText as="h3" name="cat-population" className="font-bold">
+                            Population · <>{distance.symbol}</> per day
+                        </LessonText>
+                    )}
                     <span className="font-mono text-xs text-ink-2">
                         {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
                     </span>
@@ -394,7 +407,11 @@ function PopulationEditor({ weights, onChange, intro, sample, fantasy = false }:
                 moments={moments}
                 sample={sample}
                 height={intro ? 280 : 175}
-                description={`Daily distance outdoors per cat in ${distance.symbol}.${sample ? ' Each orange dot represents one sampled cat.' : ''}`}
+                description={
+                    fantasy
+                        ? directionLabel(distance.symbol)
+                        : `Daily distance outdoors per cat in ${distance.symbol}.${sample ? ' Each orange dot represents one sampled cat.' : ''}`
+                }
             />
             {intro && (
                 <div className={row}>
@@ -689,9 +706,7 @@ function Experiment({
                             aria-pressed={fantasy}
                             onClick={() => update({ fantasy: !fantasy })}
                         >
-                            {distance.symbol === 'mi'
-                                ? 'Negative Miles Fantasy Land'
-                                : 'Negative Kilometers Fantasy Land'}
+                            {directionLabel(distance.symbol)}
                         </button>
                     )}
                     {distribution && (
@@ -780,8 +795,8 @@ function Experiment({
             <PopulationDetails>
                 {fantasy && (
                     <LessonText name="cat-fantasy">
-                        The Fantasy Land preset gives cats a symmetric distribution of distances that extends below
-                        zero. Simply shifting the original distances to the left would leave the shape unchanged.
+                        The preset is symmetric. A cat west of home has a negative position, and a cat east of home has
+                        a positive one.
                     </LessonText>
                 )}
                 <PopulationEditor

@@ -114,8 +114,8 @@ test('the distribution waits for a draw and only the next page overlays the norm
     expect(normal).toContain('normal curve');
     expect(normal).not.toContain('Draw samples');
     expect(normal).not.toContain('aria-label="Statistic"');
-    expect(distribution).not.toContain('Negative Miles Fantasy Land');
-    expect(normal).toContain('Negative Miles Fantasy Land');
+    expect(distribution).not.toContain('Miles east (+) and west (−) from home');
+    expect(normal).toContain('Miles east (+) and west (−) from home');
     for (const page of [renderDraws(1, 1), renderDraws(1, 2), distribution, normal]) {
         expect(page).toContain('>20</button>');
         expect(page).not.toContain('>200</button>');
@@ -124,13 +124,13 @@ test('the distribution waits for a draw and only the next page overlays the norm
     }
 });
 
-test('the fantasy toggle is limited to the normal approximation step', () => {
+test('the east-west toggle is limited to the normal approximation step', () => {
     const normal = renderDraws(1, 4, 'mean', 2, true);
     expect(normal).toContain('μ = 0.466');
     expect(normal).toContain('normal curve');
     expect(normal).toContain('0.4660 mi');
     const many = renderDraws(1, 2, 'mean', 2, true);
-    expect(many).not.toContain('Negative Miles Fantasy Land');
+    expect(many).not.toContain('Miles east (+) and west (−) from home');
     expect(many).toContain('μ = 0.4469');
 });
 
