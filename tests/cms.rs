@@ -1169,11 +1169,14 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                 "smallSamples",
             ],
         ),
-        ("step-standard-error", vec!["samples"]),
+        ("step-standard-error", vec!["standardDeviations", "samples"]),
         ("step-quantifying-uncertainty", vec!["samples"]),
     ] {
         let block = app::cms::editable_step("sampling-distribution", "sample-means", key).await?;
-        if matches!(key, "step-standard-error" | "step-quantifying-uncertainty") {
+        if key == "step-standard-error" {
+            assert_eq!(block.body, "{{standardDeviations}}\n\n{{samples}}");
+        }
+        if key == "step-quantifying-uncertainty" {
             assert_eq!(block.body, "{{samples}}");
         }
         if key == "step-2" {

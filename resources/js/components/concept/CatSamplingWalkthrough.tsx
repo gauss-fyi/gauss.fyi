@@ -137,7 +137,10 @@ export function CatSamplingWalkthrough(props: Props) {
             label: 'Standard error',
             title: 'Standard error',
             figure: null,
-            slots: { samples: precision },
+            slots: {
+                standardDeviations: <CatFigures group="standardDeviations" seed={props.seed} />,
+                samples: precision,
+            },
         },
         {
             anchor: 'quantifying-uncertainty',

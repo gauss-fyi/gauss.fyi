@@ -158,14 +158,16 @@ function Panels({ group, panels }: { group: Group; panels: ReturnType<typeof ali
                                 domain={domain}
                                 center={0}
                                 curve={curve}
-                                band={
+                                bands={
                                     sd === undefined
                                         ? undefined
-                                        : {
-                                              lower: moments.mean - sd,
-                                              upper: moments.mean + sd,
-                                              halfWidthLabel: 'SD = ' + distance.format(sd, 3),
-                                          }
+                                        : [
+                                              {
+                                                  lower: moments.mean - sd,
+                                                  upper: moments.mean + sd,
+                                                  halfWidthLabel: 'SD = ' + distance.format(sd, 3),
+                                              },
+                                          ]
                                 }
                                 referenceLines={
                                     locations && [

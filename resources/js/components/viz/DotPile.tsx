@@ -3,7 +3,7 @@ import { type ReactNode, type PointerEvent, useLayoutEffect, useMemo, useRef, us
 import type { Moments, SampleMoments } from '@/lib/examples';
 import { binCount, binCounts, binOf } from '@/lib/histogram';
 
-import { ChartMarker, placeMarkers } from './ChartMarker';
+import { ChartMarker, LABEL_CHAR, placeMarkers } from './ChartMarker';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
@@ -27,7 +27,9 @@ interface Props {
     // Bin width and maximum relative frequency for aligned histograms.
     histogram?: { binWidth: number; maxShare: number; guides?: number[] };
     height?: number;
-    band?: { lower: number; upper: number; halfWidthLabel?: string };
+    showLatest?: boolean;
+    showTooltip?: boolean;
+    bands?: { lower: number; upper: number; halfWidthLabel?: string; label?: string }[];
     unit: string;
     digits: number;
     // Formats a value with its unit, for units that are not a plain suffix (such as dollars).
@@ -68,7 +70,15 @@ export function DotPile(props: Props) {
     const [hoverBin, setHoverBin] = useState<number>();
 
     const sd = curve?.sd ?? props.spread ?? (domain[1] - domain[0]) / 6;
-    const { height = HEIGHT, band, histogram } = props;
+    const { height = HEIGHT, bands = [], histogram, showTooltip = true } = props;
+    const brackets = bands.flatMap(({ lower, upper, label, halfWidthLabel }) => {
+        const spans = [];
+        if (label) spans.push({ from: lower, to: upper, label, half: false });
+        if (halfWidthLabel) spans.push({ from: (lower + upper) / 2, to: upper, label: halfWidthLabel, half: true });
+        return spans;
+    });
+    const markerOffset = MARGIN.top * brackets.length;
+    const top = Math.max(MARGIN.top, markerOffset + (markers.length ? MARGIN.top : 0));
     const base = height - MARGIN.bottom;
     const { plotWidth, binWidth, bins, binPx, x } = pileScale(
         domain,
@@ -110,14 +120,14 @@ export function DotPile(props: Props) {
     const maxCount = Math.max(Math.max(...(sizingCounts ?? counts)) * 1.05, expected * 1.2, 10);
 
     const dotStep = histogram
-        ? (base - MARGIN.top) / (histogram.maxShare * total)
-        : Math.min(binPx, (base - MARGIN.top) / Math.max(1, maxCount));
+        ? (base - top) / (histogram.maxShare * total)
+        : Math.min(binPx, (base - top) / Math.max(1, maxCount));
     const radius = histogram ? 0 : Math.min(binPx, dotStep) * 0.46;
 
     const binX = (bin: number) => MARGIN.left + (bin + 0.5) * binPx;
     const pileTop = (count: number) => base - dotStep * count;
 
-    const latest = !histogram && shown > 0 ? values[shown - 1] + center : undefined;
+    const latest = props.showLatest !== false && !histogram && shown > 0 ? values[shown - 1] + center : undefined;
     const latestBin = latest === undefined ? undefined : binOf(latest, domain, binWidth, fixedAxis ? bins : undefined);
 
     useLayoutEffect(() => {
@@ -228,7 +238,7 @@ export function DotPile(props: Props) {
                     height={height}
                     className="absolute inset-0 overflow-visible"
                     role="img"
-                    aria-label={band?.halfWidthLabel ? description + ', ' + band.halfWidthLabel : description}
+                    aria-label={[description, ...brackets.map((b) => b.label)].join(', ')}
                 >
                     <Sketch
                         drawable={sketch.line(MARGIN.left, base + 3, width - MARGIN.right, base + 3, {
@@ -272,53 +282,88 @@ export function DotPile(props: Props) {
                             stroke="series-2"
                         />
                     )}
-                    {band && (
-                        <g pointerEvents="none">
-                            <rect
-                                x={x(band.lower)}
-                                y={MARGIN.top}
-                                width={x(band.upper) - x(band.lower)}
-                                height={base - MARGIN.top}
-                                className="fill-series-1 opacity-10"
-                            />
-                            {band.halfWidthLabel && (
-                                <g>
-                                    <text
-                                        x={x((band.lower + band.upper) / 2)}
-                                        y={13}
-                                        textAnchor="middle"
-                                        className="fill-ink font-mono text-xs font-semibold"
-                                    >
-                                        {band.halfWidthLabel}
-                                    </text>
-                                    <path
-                                        d={`M${x((band.lower + band.upper) / 2)},26v-6H${x(band.upper)}v6`}
-                                        fill="none"
-                                        className="stroke-gold"
-                                        strokeWidth={2}
-                                    />
-                                </g>
-                            )}
-                            {[band.lower, band.upper].map((v, i) => (
-                                <line
-                                    key={i}
-                                    x1={x(v)}
-                                    x2={x(v)}
-                                    y1={MARGIN.top}
-                                    y2={base}
-                                    className="stroke-ink"
-                                    strokeDasharray="4 4"
+                    {bands.map(({ lower, upper, label }, index) => {
+                        const left = x(lower);
+                        const right = x(upper);
+                        const start = label ? brackets.findIndex((b) => b.label === label) * MARGIN.top + 20 : top;
+                        return (
+                            <g key={index} pointerEvents="none">
+                                <rect
+                                    x={left}
+                                    y={top}
+                                    width={right - left}
+                                    height={base - top}
+                                    className="fill-series-1 opacity-10"
                                 />
-                            ))}
-                        </g>
-                    )}
-                    {placedMarkers.map((marker) => (
-                        <ChartMarker key={marker.tone} {...marker} base={base} />
-                    ))}
+                                {[left, right].map((at, i) => (
+                                    <line
+                                        key={i}
+                                        x1={at}
+                                        x2={at}
+                                        y1={start}
+                                        y2={base}
+                                        className="stroke-ink"
+                                        strokeDasharray={label ? '0.5 4' : '4 4'}
+                                        strokeLinecap={label ? 'round' : undefined}
+                                        strokeWidth={label ? 1.5 : 1}
+                                    />
+                                ))}
+                            </g>
+                        );
+                    })}
+                    {brackets.map(({ from, to, label, half }, index) => {
+                        const left = x(from);
+                        const right = x(to);
+                        const y = index * MARGIN.top;
+                        const inset = (label.length * LABEL_CHAR) / 2 + 2;
+                        const middle = half && brackets.length === 1 ? left : (left + right) / 2;
+                        const labelX = Math.max(inset, Math.min(width - inset, middle));
+                        return (
+                            <g key={label} pointerEvents="none">
+                                <rect
+                                    x={labelX - inset}
+                                    y={y + 1}
+                                    width={2 * inset}
+                                    height={16}
+                                    className="fill-card"
+                                />
+                                <text
+                                    x={labelX}
+                                    y={y + 13}
+                                    textAnchor="middle"
+                                    className="fill-ink font-mono text-xs font-semibold"
+                                >
+                                    {label}
+                                </text>
+                                <path
+                                    d={
+                                        half
+                                            ? `M${left},${markers.length ? y + 32 : y + 26}V${y + 20}H${right}v6`
+                                            : `M${left},${y + 20}H${right}`
+                                    }
+                                    fill="none"
+                                    className={half ? 'stroke-gold' : 'stroke-ink'}
+                                    strokeWidth={half ? 2 : 1.5}
+                                />
+                            </g>
+                        );
+                    })}
+                    <g
+                        transform={`translate(0 ${markerOffset})`}
+                        className={
+                            markerOffset
+                                ? '[&_text]:stroke-card [&_text]:[paint-order:stroke] [&_text]:[stroke-width:5px]'
+                                : undefined
+                        }
+                    >
+                        {placedMarkers.map((marker) => (
+                            <ChartMarker key={marker.tone} {...marker} base={base - markerOffset} />
+                        ))}
+                    </g>
                     {props.referenceLines?.map(({ label, values, stroke, dash }) => (
                         <g key={label} className={stroke} strokeDasharray={dash} strokeWidth={2}>
                             {values.map((value) => (
-                                <line key={value} x1={x(value)} x2={x(value)} y1={MARGIN.top} y2={base} />
+                                <line key={value} x1={x(value)} x2={x(value)} y1={top} y2={base} />
                             ))}
                         </g>
                     ))}
@@ -332,18 +377,20 @@ export function DotPile(props: Props) {
                             strokeWidth={1.5}
                         />
                     )}
-                    <rect
-                        x={MARGIN.left}
-                        y={MARGIN.top}
-                        width={Math.max(0, plotWidth)}
-                        height={base - MARGIN.top}
-                        fill="transparent"
-                        onPointerMove={onPointerMove}
-                        onPointerLeave={() => setHoverBin(undefined)}
-                    />
+                    {showTooltip && (
+                        <rect
+                            x={MARGIN.left}
+                            y={top}
+                            width={Math.max(0, plotWidth)}
+                            height={base - top}
+                            fill="transparent"
+                            onPointerMove={onPointerMove}
+                            onPointerLeave={() => setHoverBin(undefined)}
+                        />
+                    )}
                 </svg>
                 {summary && <SummaryPanel summary={summary} format={format} count={shown} item={item} />}
-                {hoverBin !== undefined && hoverBin < bins && (
+                {showTooltip && hoverBin !== undefined && hoverBin < bins && (
                     <div
                         className="pointer-events-none absolute top-0 rounded-lg border-2 border-ink bg-card px-2 py-1 font-mono text-xs text-ink"
                         style={

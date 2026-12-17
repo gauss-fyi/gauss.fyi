@@ -84,7 +84,7 @@ export function parseCatState(raw: unknown) {
         distributionStatistic: DISTRIBUTION_STATS.find(({ key }) => key === data.distributionStatistic)?.key ?? 'mean',
         distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
         n: integer(data.n, 1, MAX_CATS, DEFAULT_SAMPLE_SIZE),
-        precisionSize: integer(data.precisionSize, 1, MAX_CATS / 4, 5),
+        precisionSize: integer(data.precisionSize, 1, MAX_CATS, DEFAULT_SAMPLE_SIZE),
         uncertaintySize: integer(data.uncertaintySize, 1, MAX_CATS, 5),
         seHundredths: integer(data.seHundredths, 0, 300, 100),
         precisionSeed: integer(data.precisionSeed, 0, 0xffff_ffff, -1),
@@ -255,16 +255,6 @@ export function meanCurve({ mean, sd }: Moments, n: number, min: number, max: nu
     const xs = Float64Array.from({ length: 201 }, (_, i) => lo + ((hi - lo) * i) / 200);
     const density = xs.map((x) => Math.exp(-0.5 * ((x - mean) / spread) ** 2) / (spread * Math.sqrt(2 * Math.PI)));
     return { mean, sd: spread, xs, density };
-}
-
-// Four disjoint samples of n cats give one sample of 4n cats.
-export function groupedCatMeans(means: Float64Array) {
-    const combined = new Float64Array(Math.floor(means.length / 4));
-    for (let i = 0; i < combined.length; i++) {
-        const j = i * 4;
-        combined[i] = (means[j] + means[j + 1] + means[j + 2] + means[j + 3]) / 4;
-    }
-    return combined;
 }
 
 export function meanBand(

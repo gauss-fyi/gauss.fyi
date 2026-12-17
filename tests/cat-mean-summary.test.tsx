@@ -14,7 +14,10 @@ vi.mock('@inertiajs/react', () => ({
                         'step-2': { title: 'Taking a sample', body: '{{samples}}' },
                         'step-many-samples': { title: 'Many samples', body: '{{samples}}' },
                         'step-3': { title: 'Distribution', body: '{{shape}}' },
-                        'step-standard-error': { title: 'Standard error', body: '{{samples}}' },
+                        'step-standard-error': {
+                            title: 'Standard error',
+                            body: '{{standardDeviations}}\n\n{{samples}}',
+                        },
                         'step-quantifying-uncertainty': { title: 'Quantifying uncertainty', body: '{{samples}}' },
                         'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
                     },
@@ -184,21 +187,29 @@ test('the median plot and summary compare the median of all sample medians with 
     }
 });
 
-test('standard error compares two sample sizes and uncertainty adds a movable band', () => {
+test('standard error draws three normal ranges on one plot and uncertainty keeps the movable band', () => {
     const comparison = renderDraws(0, 5);
-    expect(comparison.match(/<canvas/g)).toHaveLength(2);
-    expect(comparison).toContain('4n = 20');
+    expect(comparison.match(/<canvas/g)).toHaveLength(1);
     expect(comparison).toContain('SD of sample means');
-    expect(comparison).toContain('SE = σ/√5');
     expect(comparison).toContain('SE = σ/√20');
+    expect(comparison).toContain('>±1 SE (≈68%)</text>');
+    expect(comparison).toContain('>±2 SE (≈95%)</text>');
+    expect(comparison).toContain('>±2.576 SE (≈99%)</text>');
+    expect(comparison).toContain('>1 SE = 0.2242 mi</text>');
+    expect(comparison).toContain('>μ = 2.0562 mi</text>');
     const band = renderDraws(0, 6);
     expect(band.match(/<canvas/g)).toHaveLength(1);
     expect(band).toContain('Standard errors');
     expect(band).toContain('>1.96</button>');
     expect(band).toContain('Inside');
     expect(band).toContain('Outside');
+    expect(band).toContain('μ ± 1 SE');
+    expect(band).not.toContain('≈95%');
+    const graph = (html: string) => html.split('<canvas').at(-1)!.split('</svg>')[0];
+    expect(graph(comparison)).not.toContain('fill="transparent"');
+    expect(graph(band)).toContain('fill="transparent"');
+    expect(graph(comparison).match(/stroke-dasharray="0.5 4"/g)).toHaveLength(6);
     for (const html of [comparison, band]) {
-        expect(html).toContain('μ ± 1 SE');
         expect(html).toMatch(/<details[^>]* open/);
     }
 });

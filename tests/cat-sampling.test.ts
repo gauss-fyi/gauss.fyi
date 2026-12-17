@@ -11,7 +11,6 @@ import {
     catStatistics,
     meanCurve,
     meanLocations,
-    groupedCatMeans,
     meanBand,
     oneCatSample,
     parseCatState,
@@ -196,14 +195,14 @@ test('the population median accounts for cats at home and gaps between equally w
     expect(catPopulation([1, 0, 0]).maximum).toBe(0);
 });
 
-test('grouping the same draws quadruples sample size and halves the theoretical SE', () => {
-    const small = catStatistics(CAT_WEIGHTS, 117, 5, 'mean', 0, 401);
-    const large = groupedCatMeans(small);
-    const direct = catStatistics(CAT_WEIGHTS, 117, 20, 'mean', 0, 100);
-    expect(large).toHaveLength(100);
-    large.forEach((mean, i) => expect(mean).toBeCloseTo(direct[i], 12));
+test('the normal bands span one and two SEs and halve in width when sample size quadruples', () => {
     const { moments } = catPopulation(CAT_WEIGHTS);
-    expect(meanBand(moments, 20, 1, large).se).toBe(meanBand(moments, 5, 1, small).se / 2);
+    const values = new Float64Array();
+    const one = meanBand(moments, 20, 1, values);
+    const two = meanBand(moments, 20, 2, values);
+    expect(one.se).toBeCloseTo(moments.sd / Math.sqrt(20));
+    expect(two.upper - two.lower).toBeCloseTo(2 * (one.upper - one.lower));
+    expect(meanBand(moments, 80, 2, values).se).toBe(one.se / 2);
 });
 
 test('the shaded range counts actual means at either boundary and handles a constant population', () => {
@@ -215,8 +214,8 @@ test('the shaded range counts actual means at either boundary and handles a cons
         upper: 2,
         inside: 2,
     });
-    const state = parseCatState({ step: 6, precisionSize: 251, uncertaintySize: 1000, seHundredths: 196 });
-    expect(state).toMatchObject({ step: 6, precisionSize: 5, uncertaintySize: 1000, seHundredths: 196 });
+    const state = parseCatState({ step: 6, precisionSize: 1001, uncertaintySize: 1000, seHundredths: 196 });
+    expect(state).toMatchObject({ step: 6, precisionSize: 20, uncertaintySize: 1000, seHundredths: 196 });
 });
 
 test('fresh runs draw new seeds and saved runs replay their original samples', () => {
