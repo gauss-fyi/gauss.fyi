@@ -12,6 +12,8 @@ import type { Playback } from '@/hooks/usePlayback';
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import {
     CAT_WEIGHTS,
+    FANTASY_ORIGIN,
+    FANTASY_WEIGHTS,
     DRAWS,
     DISTRIBUTION_STATS,
     COMPARISON_DRAWS,
@@ -314,12 +316,15 @@ interface PopulationProps {
     weights: number[];
     onChange: (weights: number[]) => void;
     intro?: boolean;
+    fantasy?: boolean;
     sample?: { values: ArrayLike<number>; average?: number };
 }
 
-function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps) {
+function PopulationEditor({ weights, onChange, intro, sample, fantasy = false }: PopulationProps) {
     const distance = measurement(useUnits(), 'km');
-    const { moments, zero } = catPopulation(weights);
+    const origin = fantasy ? FANTASY_ORIGIN : 0;
+    const original = fantasy ? FANTASY_WEIGHTS : CAT_WEIGHTS;
+    const { moments, zero } = catPopulation(weights, origin);
     const matches = (shape: number[]) => shape.every((height, i) => height === weights[i]);
     return (
         <div className="flex min-w-0 flex-col gap-3 text-ink">
@@ -351,14 +356,14 @@ function PopulationEditor({ weights, onChange, intro, sample }: PopulationProps)
                 <button
                     className="btn btn-sm"
                     type="button"
-                    disabled={matches(CAT_WEIGHTS)}
-                    onClick={() => onChange(CAT_WEIGHTS)}
+                    disabled={matches(original)}
+                    onClick={() => onChange(original)}
                 >
                     Restore population
                 </button>
             </div>
             <PopulationChart
-                population={{ ...axis, format: distance.number }}
+                population={{ ...axis, lo: axis.lo + origin, hi: axis.hi + origin, format: distance.number }}
                 discrete
                 heights={weights}
                 onChange={onChange}
@@ -484,10 +489,15 @@ function Experiment({
     playback,
     onChange,
 }: Props & Pick<PopulationProps, 'onChange'>) {
-    const { step, weights } = state;
+    const { step } = state;
     const distribution = step === 3;
     const comparison = step === 4;
+    const fantasy = (distribution || comparison) && state.fantasy;
+    const weights = fantasy ? state.fantasyWeights : state.weights;
+    const origin = fantasy ? FANTASY_ORIGIN : 0;
     const statistic = comparison ? 'mean' : distribution ? state.distributionStatistic : state.statistic;
+    // The worker samples grid coordinates. Translating them changes locations but not spread.
+    const offset = statistic === 'sd' || statistic === 'variance' ? 0 : origin;
     const seed = distribution && state.distributionSeed >= 0 ? state.distributionSeed : pageSeed;
     const target = comparison
         ? COMPARISON_DRAWS
@@ -498,8 +508,10 @@ function Experiment({
           : Math.min(playback.revealed, DRAWS);
     const comparisonSize = useDeferredValue(state.n);
     const n = comparison ? comparisonSize : distribution ? state.distributionSize : state.manySize;
-    const shape = useDeferredValue(weights);
-    const population = useMemo(() => catPopulation(shape), [shape]);
+    const villageShape = useDeferredValue(state.weights);
+    const fantasyShape = useDeferredValue(state.fantasyWeights);
+    const shape = fantasy ? fantasyShape : villageShape;
+    const population = useMemo(() => catPopulation(shape, origin), [shape, origin]);
     // Small draws render immediately, including on the server. The worker
     // reproduces that prefix and extends it without keeping the raw samples.
     const warmup = distribution ? 0 : Math.min(COMPARISON_DRAWS, Math.floor(100_000 / n));
@@ -525,12 +537,11 @@ function Experiment({
     const sample = useMemo(() => {
         if (comparison || latest < 0) return undefined;
         const draw = sampleCats(shape, seed, n, 1, latest);
-        return { values: draw.values, average: statistic === 'mean' ? draw.means[0] : undefined };
-    }, [comparison, latest, shape, seed, n, statistic]);
-    const curve = useMemo(
-        () => (comparison ? meanCurve(population.moments, n, values.subarray(0, shown)) : undefined),
-        [comparison, population, n, values, shown],
-    );
+        return {
+            values: draw.values.map((x) => x + origin),
+            average: statistic === 'mean' ? draw.means[0] + origin : undefined,
+        };
+    }, [comparison, latest, shape, seed, n, statistic, origin]);
     const reference = {
         mean: population.moments.mean,
         median: population.median,
@@ -538,20 +549,28 @@ function Experiment({
         sd: population.moments.sd,
         maximum: population.maximum,
     }[statistic];
-    const range = useRef({ values, end: 0, max: 0 });
-    const max = useMemo(() => {
-        const end = statistic === 'maximum' ? shown : values === initial ? warmup : run.received;
-        if (range.current.values !== values || end < range.current.end) range.current = { values, end: 0, max: 0 };
-        const r = range.current;
-        while (r.end < end) r.max = Math.max(r.max, values[r.end++]);
-        return r.max;
-    }, [initial, values, warmup, run.received, shown, statistic]);
-    const estimate =
+    // Keep the extrema incrementally. Spreading ten million means into Math.min/max overflows the stack.
+    const range = useMemo(() => ({ end: 0, min: Infinity, max: -Infinity }), [values]);
+    const end = step === 2 && statistic !== 'maximum' && values === initial ? warmup : shown;
+    if (end < range.end) Object.assign(range, { end: 0, min: Infinity, max: -Infinity });
+    while (range.end < end) {
+        const value = values[range.end++];
+        range.min = Math.min(range.min, value);
+        range.max = Math.max(range.max, value);
+    }
+    const { min, max } = range;
+    const showNormal = (distribution || comparison) && statistic === 'mean';
+    const curve = useMemo(
+        () => (showNormal ? meanCurve(population.moments, n, min + offset, max + offset) : undefined),
+        [showNormal, population, n, min, max, offset],
+    );
+    const rawEstimate =
         statistic === 'maximum' ? (shown ? max : undefined) : medians ? medians.of(values, shown) : summary?.mean;
-    const high = Math.max(1, Math.ceil(max), Math.ceil(reference));
+    const estimate = rawEstimate === undefined ? undefined : rawEstimate + offset;
+    const high = Math.max(offset + 1, Math.ceil(max + offset), Math.ceil(reference));
     const domain = useMemo(
-        (): [number, number] => (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [0, high]),
-        [curve, high],
+        (): [number, number] => (curve ? [curve.xs[0], curve.xs[curve.xs.length - 1]] : [offset, high]),
+        [curve, high, offset],
     );
     const units = useUnits();
     const distance = measurement(units, 'km');
@@ -603,7 +622,7 @@ function Experiment({
                     step={1}
                     log
                     value={comparison ? state.n : n}
-                    presets={comparison ? [1, 5, 10, 20, 30, 100, MAX_CATS] : sizes}
+                    presets={comparison ? [1, 2, 5, 10, 20, 30, 100, MAX_CATS] : sizes}
                     onChange={(size) => {
                         if (comparison) update({ n: size });
                         else if (distribution) {
@@ -633,15 +652,25 @@ function Experiment({
                     />
                 </div>
             )}
-            {distribution && (
+            {(distribution || comparison) && (
                 <div className={row}>
                     <button
                         type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => update({ distributionSeed: active ? -1 : (seed + 1) >>> 0 })}
+                        className="rounded-full border-2 border-rule px-3 py-1.5 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
+                        aria-pressed={fantasy}
+                        onClick={() => update({ fantasy: !fantasy })}
                     >
-                        {active ? 'Cancel' : 'Draw samples'}
+                        {distance.symbol === 'mi' ? 'Negative Miles Fantasy Land' : 'Negative Kilometers Fantasy Land'}
                     </button>
+                    {distribution && (
+                        <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => update({ distributionSeed: active ? -1 : (seed + 1) >>> 0 })}
+                        >
+                            {active ? 'Cancel' : 'Draw samples'}
+                        </button>
+                    )}
                 </div>
             )}
             {step === 2 && (
@@ -691,7 +720,7 @@ function Experiment({
                                 {distance.symbol}
                             </span>
                             <strong>
-                                → {statisticLabel} {display(values[latest], 4)}
+                                → {statisticLabel} {display(values[latest] + offset, 4)}
                             </strong>
                         </>
                     ) : (
@@ -706,7 +735,7 @@ function Experiment({
                 received={shown}
                 total={Math.max(1, shown)}
                 domain={domain}
-                center={0}
+                center={offset}
                 curve={curve}
                 resolution={resolution}
                 unit={unit}
@@ -724,9 +753,20 @@ function Experiment({
             />
             <StatisticSummary statistic={statistic} reference={reference} estimate={estimate} sd={summary?.sd} />
             <PopulationDetails>
-                <PopulationEditor weights={weights} onChange={onChange} sample={sample} />
+                {fantasy && (
+                    <LessonText name="cat-fantasy">
+                        The Fantasy Land preset gives cats a symmetric distribution of distances that extends below
+                        zero. Simply shifting the original distances to the left would leave the shape unchanged.
+                    </LessonText>
+                )}
+                <PopulationEditor
+                    weights={weights}
+                    fantasy={fantasy}
+                    onChange={fantasy ? (fantasyWeights) => update({ fantasyWeights, distributionSeed: -1 }) : onChange}
+                    sample={sample}
+                />
             </PopulationDetails>
-            {comparison && !curve && (
+            {showNormal && !curve && (
                 <LessonText name="cat-constant">
                     Every cat travels the same distance, so every sample has the same mean.
                 </LessonText>

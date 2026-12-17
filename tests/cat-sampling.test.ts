@@ -1,6 +1,8 @@
 import { expect, test } from 'vite-plus/test';
 import {
     CAT_WEIGHTS,
+    FANTASY_ORIGIN,
+    FANTASY_WEIGHTS,
     DRAWS,
     FIVE,
     RunningCatMedian,
@@ -57,12 +59,39 @@ test.each([2, 5, 50, 100, 1000])('worker chunks reproduce all five statistics fo
     }
 });
 
+test('Fantasy Land produces negative sample means and a symmetric population on a signed grid', () => {
+    const { moments, median, zero, maximum } = catPopulation(FANTASY_WEIGHTS, FANTASY_ORIGIN);
+    expect(moments.skewness).toBeCloseTo(0);
+    expect(median).toBeCloseTo(moments.mean);
+    expect(zero).toBeCloseTo(9 / 144);
+    expect(maximum).toBe(3.5);
+    const means = catStatistics(FANTASY_WEIGHTS, 42, 2, 'mean', 0, 10_000).map((x) => x + FANTASY_ORIGIN);
+    expect(means.some((x) => x < 0)).toBe(true);
+    const mean = means.reduce((s, x) => s + x, 0) / means.length;
+    expect(mean).toBeCloseTo(moments.mean, 1);
+    expect(Math.sqrt(means.reduce((s, x) => s + (x - mean) ** 2, 0) / means.length)).toBeCloseTo(
+        moments.sd / Math.sqrt(2),
+        1,
+    );
+});
+
+test('a shared fantasy keeps its drawing separate from the original village', () => {
+    const fantasyWeights = CAT_WEIGHTS.map((_, i) => Number(i === 1));
+    const state = parseCatState({ fantasy: true, fantasyWeights });
+    expect(state.weights).toEqual(CAT_WEIGHTS);
+    expect(parseCatState(state)).toMatchObject({ fantasy: true, fantasyWeights });
+    expect(parseCatState({ fantasy: 'false', fantasyWeights: [] })).toMatchObject({
+        fantasy: false,
+        fantasyWeights: FANTASY_WEIGHTS,
+    });
+});
+
 test('one cat reproduces the population and the reference curve uses the sampling SD', () => {
     const run = sampleCats(CAT_WEIGHTS, 136, 1, 500);
     expect(run.means).toEqual(run.values);
     const { moments } = catPopulation(CAT_WEIGHTS);
     const means = sampleCats(CAT_WEIGHTS, 136, 25, 10_000).means;
-    const curve = meanCurve(moments, 25, means)!;
+    const curve = meanCurve(moments, 25, Math.min(...means), Math.max(...means))!;
     expect(curve.sd).toBeCloseTo(moments.sd / 5);
     expect(curve.mean).toBe(moments.mean);
     expect(curve.xs[0]).toBeLessThanOrEqual(Math.min(...means));
@@ -73,7 +102,7 @@ test('a single spike is constant and invalid shares fall back to the fictional p
     const weights = CAT_WEIGHTS.map((_, i) => (i === 3 ? 0.1 : 0));
     const samples = sampleCats(weights, 5, 5, 100);
     expect(samples.means.every((x) => x === 0.75)).toBe(true);
-    expect(meanCurve(catPopulation(weights).moments, 5, samples.means)).toBeUndefined();
+    expect(meanCurve(catPopulation(weights).moments, 5, 0.75, 0.75)).toBeUndefined();
     expect(parseCatState({ weights: weights.map(() => 0), step: -1, n: 1e8, statistic: 'other' })).toEqual(
         parseCatState(null),
     );

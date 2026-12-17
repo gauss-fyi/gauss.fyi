@@ -8,6 +8,12 @@ export const CAT_WEIGHTS = [
     0.01, 0.009, 0.008, 0.007, 0.006, 0.005, 0.004, 0.003,
 ];
 export const MAX_KM = (CAT_WEIGHTS.length - 1) * KM;
+// A symmetric tent centered near the village mean, on the same quarter-kilometer grid.
+export const FANTASY_ORIGIN = -9 * KM;
+export const FANTASY_WEIGHTS = CAT_WEIGHTS.map((_, i) => {
+    const middle = (CAT_WEIGHTS.length - 1) / 2;
+    return (middle - Math.abs(i - middle)) / middle;
+});
 export const DRAWS = 10_000_000;
 export const MAX_CATS = 1000;
 export const COMPARISON_DRAWS = 10_000;
@@ -26,7 +32,13 @@ export function parseCatState(raw: unknown) {
     const data = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const integer = (value: unknown, min: number, max: number, fallback: number) =>
         typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback;
-    const weights = data.weights;
+    const weights = (value: unknown, fallback: number[]) =>
+        Array.isArray(value) &&
+        value.length === CAT_WEIGHTS.length &&
+        value.every((v) => typeof v === 'number' && (v === 0 || v >= 0.001) && v <= 1) &&
+        value.some((v) => v >= 0.001)
+            ? (value as number[])
+            : fallback;
     const sampleSize = integer(data.sampleSize, 2, MAX_CATS, FIVE);
     const sampleSeed = integer(data.sampleSeed, 0, 0xffff_ffff, -1);
     const sizes = data.drawSizes;
@@ -40,13 +52,9 @@ export function parseCatState(raw: unknown) {
     const step = integer(data.step, 0, 4, 0);
     const legacy = data.sampleSize === undefined && data.count !== undefined;
     return {
-        weights:
-            Array.isArray(weights) &&
-            weights.length === CAT_WEIGHTS.length &&
-            weights.every((v) => typeof v === 'number' && (v === 0 || v >= 0.001) && v <= 1) &&
-            weights.some((v) => v >= 0.001)
-                ? (weights as number[])
-                : CAT_WEIGHTS,
+        weights: weights(data.weights, CAT_WEIGHTS),
+        fantasy: data.fantasy === true,
+        fantasyWeights: weights(data.fantasyWeights, FANTASY_WEIGHTS),
         step: legacy && (step === 1 || step === 2) ? step + 1 : step,
         sampleSize,
         sampleSeed,
@@ -89,16 +97,16 @@ export class RunningCatMedian {
     }
 }
 
-export function catPopulation(weights: number[]) {
+export function catPopulation(weights: number[], origin = 0) {
     const total = weights.reduce((a, b) => a + b, 0);
     const average = (fn: (value: number) => number) => weights.reduce((s, w, i) => s + w * fn(i * KM), 0) / total;
     const first = weights.findIndex((weight) => weight > 0);
     const mean = weights[first] === total ? first * KM : average((x) => x);
     const sd = Math.sqrt(average((x) => (x - mean) ** 2));
-    const moments: Moments = { mean, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
-    const median = medianFromCounts(weights, total, KM);
-    const maximum = weights.findLastIndex((weight) => weight > 0) * KM;
-    return { moments, zero: weights[0] / total, median, maximum };
+    const moments: Moments = { mean: mean + origin, sd, skewness: sd ? average((x) => ((x - mean) / sd) ** 3) : 0 };
+    const median = medianFromCounts(weights, total, KM) + origin;
+    const maximum = weights.findLastIndex((weight) => weight > 0) * KM + origin;
+    return { moments, zero: weights[-origin / KM] / total, median, maximum };
 }
 
 export function sampleCats(weights: number[], seed: number, n: number, count: number, start = 0) {
@@ -201,11 +209,12 @@ export function catStatistics(
     return values;
 }
 
-export function meanCurve({ mean, sd }: Moments, n: number, means: Float64Array) {
+export function meanCurve({ mean, sd }: Moments, n: number, min: number, max: number) {
     const spread = sd / Math.sqrt(n);
     if (!spread) return undefined;
-    const lo = Math.min(mean - 4 * spread, Math.min(...means));
-    const hi = Math.max(mean + 4 * spread, Math.max(...means));
+    const step = KM / n;
+    const lo = Math.floor(Math.min(mean - 4 * spread, min) / step) * step;
+    const hi = Math.ceil(Math.max(mean + 4 * spread, max) / step) * step;
     const xs = Float64Array.from({ length: 201 }, (_, i) => lo + ((hi - lo) * i) / 200);
     const density = xs.map((x) => Math.exp(-0.5 * ((x - mean) / spread) ** 2) / (spread * Math.sqrt(2 * Math.PI)));
     return { mean, sd: spread, xs, density };

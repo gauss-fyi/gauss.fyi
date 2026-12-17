@@ -569,6 +569,11 @@
             "body": "SD of sample {{value1}}"
         },
         {
+            "key": "inline-cat-fantasy",
+            "kind": "Text",
+            "body": "The Fantasy Land preset gives cats a symmetric distribution of distances that extends below zero. Simply shifting the original distances to the left would leave the shape unchanged."
+        },
+        {
             "key": "inline-cat-constant",
             "kind": "Text",
             "body": "Every cat travels the same distance, so every sample has the same mean."

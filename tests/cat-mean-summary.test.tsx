@@ -22,7 +22,7 @@ vi.mock('@inertiajs/react', () => ({
     }),
 }));
 
-function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', n = 1) {
+function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', n = 1, fantasy = false) {
     const noop = () => {};
     const playback = {
         playing: false,
@@ -36,7 +36,7 @@ function renderDraws(revealed: number, step = 2, statistic: Statistic = 'mean', 
     };
     return renderToStaticMarkup(
         <CatSamplingWalkthrough
-            state={parseCatState({ step, statistic, n })}
+            state={parseCatState({ step, statistic, n, fantasy })}
             seed={20260101}
             playback={playback}
             update={noop}
@@ -101,7 +101,7 @@ test('the population starts open and can collapse below the summary from page th
     }
 });
 
-test('the distribution waits for a draw and only the last page overlays the normal curve', () => {
+test('the distribution waits for a draw and the last page immediately overlays the normal curve', () => {
     const distribution = renderDraws(111, 3);
     expect(distribution).toContain('Draw samples');
     expect(distribution).toContain('0 samples of 5');
@@ -112,12 +112,26 @@ test('the distribution waits for a draw and only the last page overlays the norm
     expect(normal).toContain('normal curve');
     expect(normal).not.toContain('Draw samples');
     expect(normal).not.toContain('aria-label="Statistic"');
+    for (const page of [distribution, normal]) {
+        expect(page).toContain('Negative Miles Fantasy Land');
+        expect(page).toContain('>2</button>');
+    }
     for (const page of [renderDraws(1, 1), renderDraws(1, 2), distribution, normal]) {
         expect(page).toContain('>20</button>');
         expect(page).not.toContain('>200</button>');
         expect(page).not.toContain('>500</button>');
         expect(page).toContain('>1K</button>');
     }
+});
+
+test('the fantasy toggle is limited to the distribution and normal approximation steps', () => {
+    const normal = renderDraws(1, 4, 'mean', 2, true);
+    expect(normal).toContain('μ = 0.466');
+    expect(normal).toContain('normal curve');
+    expect(normal).toContain('0.4660 mi');
+    const many = renderDraws(1, 2, 'mean', 2, true);
+    expect(many).not.toContain('Negative Miles Fantasy Land');
+    expect(many).toContain('μ = 0.4469');
 });
 
 test('maximum compares only the maxima of draws already shown with the population maximum', () => {
