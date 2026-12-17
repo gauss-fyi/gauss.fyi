@@ -225,8 +225,6 @@ export function CatInference({ sample, custom }: { sample: Sample; custom: boole
     const gap = Math.abs(sample.average - nullMean);
     const z = gap / sample.se;
     const p = stats && 2 * stats.normal_cdf_grid(Float64Array.of(-z))[0];
-    const result =
-        p === undefined ? '…' : p < 0.001 ? 'p < 0.001' : p > 0.999 && p < 1 ? 'p > 0.999' : 'p = ' + p.toFixed(3);
     const proportion =
         p === undefined
             ? '…'
@@ -255,11 +253,7 @@ export function CatInference({ sample, custom }: { sample: Sample; custom: boole
             </LessonText>
             <LessonText name="cat-inference-p">
                 Suppose we wanted to test whether the cats travel an average of <>{distance.format(nullMean, 3)}</> per
-                day. Using the same normal approximation, our two-sided test gives us{' '}
-                <>
-                    <strong>{result}</strong>
-                </>
-                .
+                day.
             </LessonText>
             <LessonText name="cat-inference-tail">
                 Our sample mean of <>{distance.format(sample.average, 4)}</> is{' '}

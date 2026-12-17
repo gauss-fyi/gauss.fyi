@@ -506,7 +506,7 @@
         {
             "key": "inline-cat-inference-p",
             "kind": "Text",
-            "body": "Suppose we wanted to test whether the cats travel an average of {{value1}} per day. Using the same normal approximation, our two-sided test gives us {{value2}}."
+            "body": "Suppose we wanted to test whether the cats travel an average of {{value1}} per day."
         },
         {
             "key": "inline-cat-inference-tail",

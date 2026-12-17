@@ -1263,7 +1263,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                     .contains("{{ranges}}\n\n### How close is the normal approximation?\n\n{{coverage}}")
             );
             assert_eq!(block.body.matches("### Step ").count(), 5);
-            assert!(block.body.contains("{{inference}}\n\n### What’s missing here?"));
+            assert!(block.body.trim_end().ends_with("{{inference}}"));
             assert!(
                 block
                     .body
