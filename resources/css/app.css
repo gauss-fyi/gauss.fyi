@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/geist-mono';
 
 @source '../js';
 
@@ -6,9 +7,18 @@
 @source not '../../storage';
 @source not '../../target';
 
+/* Use the same font file as font-mono for digits embedded in ordinary text. */
+@font-face {
+    font-family: 'Geist Digits';
+    src: url('@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+0030-0039;
+}
+
 @theme {
-    --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
-    --font-mono: 'Geist Mono', ui-monospace, monospace;
+    --font-sans: 'Geist Digits', 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
     /* Near-white paper and warm ink. Dark values are redefined below, so every utility follows the color scheme. */
     --color-paper: #fbfbf9;
