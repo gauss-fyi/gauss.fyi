@@ -20,7 +20,7 @@ vi.mock('@inertiajs/react', () => ({
                         },
                         'step-quantifying-uncertainty': {
                             title: 'Quantifying uncertainty',
-                            body: '{{ranges}}\n\n{{coverage}}\n\n{{samples}}\n\n{{statistics}}\n\n{{standardError}}\n\n{{estimatedCurve}}\n\n{{proportions}}',
+                            body: '{{ranges}}\n\n{{coverage}}\n\n{{samples}}\n\n{{statistics}}\n\n{{standardError}}\n\n{{estimatedCurve}}\n\n{{proportions}}\n\n{{inference}}',
                         },
                         'step-normal-approximation': { title: 'Shape', body: '{{shape}}' },
                     },
@@ -226,6 +226,12 @@ test('normal coverage comes before estimating uncertainty from a single sample',
     expect(html).toContain('s =</annotation>');
     expect(html).toContain('Sample SD');
     expect(html).toContain('Distance for cat 10');
+    expect(html).toContain('99% confidence interval');
+    expect(html).toContain('average of 2 mi per day');
+    const lastRow = html.split('<tbody').at(-1)!.split('</tbody>')[0].split('<tr').at(-1)!;
+    const limits = [...lastRow.matchAll(/<td>([-.\d]+ mi)<\/td>/g)].map((m) => m[1]);
+    expect(limits).toHaveLength(2);
+    for (const limit of limits) expect(html.split('</table>').at(-1)).toContain(limit);
     expect(html).toContain(String.raw`\frac{s}{\sqrt{n}}`);
     expect(html.match(/Estimated normal curve/g)).toHaveLength(2);
     for (const pct of ['68.27%', '95.45%', '99.00%']) expect(html).toContain(pct);

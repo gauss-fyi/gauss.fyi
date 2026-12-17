@@ -489,6 +489,26 @@
             "body": "These percentages describe the fitted normal curve. With a small sample, the actual proportions can differ."
         },
         {
+            "key": "inline-cat-inference-zero",
+            "kind": "Text",
+            "body": "All the sampled distances are equal. Draw another sample to see the confidence interval and p-value."
+        },
+        {
+            "key": "inline-cat-inference-interval",
+            "kind": "Text",
+            "body": "But look at the last row of the table above. Using the normal approximation, we already have a **99% confidence interval** for the population mean, from {{value1}} to {{value2}}."
+        },
+        {
+            "key": "inline-cat-inference-p",
+            "kind": "Text",
+            "body": "Suppose we wanted to test whether the cats travel an average of {{value1}} per day. Using the same normal approximation, our two-sided test gives us {{value2}}."
+        },
+        {
+            "key": "inline-cat-inference-custom",
+            "kind": "Text",
+            "body": "With hand-picked cats, these numbers only illustrate the calculation."
+        },
+        {
             "key": "inline-cat-population-distribution",
             "kind": "Text",
             "body": "Population distribution"

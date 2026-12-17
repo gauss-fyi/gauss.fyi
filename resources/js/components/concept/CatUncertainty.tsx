@@ -3,6 +3,7 @@ import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { CritterIcon } from '@/components/viz/Critters';
 import { DotPile } from '@/components/viz/DotPile';
+import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import { KM, MAX_CATS, meanCurve, type catSampleStats, type parseCatState } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
@@ -201,6 +202,54 @@ export function EstimateCurve({ sample, coverage = false }: { sample: Sample; co
                         can differ.
                     </LessonText>
                 </>
+            )}
+        </div>
+    );
+}
+
+// Keep the hypothesis fixed when the reader switches units.
+const nullMean = measurement('us', 'km').source(2);
+
+export function CatInference({ sample, custom }: { sample: Sample; custom: boolean }) {
+    const distance = measurement(useUnits(), 'km');
+    const stats = useStats();
+    if (!sample.se) {
+        return (
+            <LessonText name="cat-inference-zero">
+                All the sampled distances are equal. Draw another sample to see the confidence interval and p-value.
+            </LessonText>
+        );
+    }
+    const { lower, upper } = normalBands(sample.average, sample.se, distance)[0];
+    const z = (sample.average - nullMean) / sample.se;
+    const p = stats && 2 * stats.normal_cdf_grid(Float64Array.of(-Math.abs(z)))[0];
+    const result = p === undefined ? '…' : p < 0.001 ? 'p < 0.001' : 'p = ' + p.toFixed(3);
+    return (
+        <div className="flex flex-col gap-4">
+            <LessonText name="cat-inference-interval">
+                But look at the last row of the table above. Using the normal approximation, we already have a{' '}
+                <strong>99% confidence interval</strong> for the population mean, from{' '}
+                <>
+                    <strong>{distance.format(lower, 3)}</strong>
+                </>{' '}
+                to{' '}
+                <>
+                    <strong>{distance.format(upper, 3)}</strong>
+                </>
+                .
+            </LessonText>
+            <LessonText name="cat-inference-p">
+                Suppose we wanted to test whether the cats travel an average of <>{distance.format(nullMean, 3)}</> per
+                day. Using the same normal approximation, our two-sided test gives us{' '}
+                <>
+                    <strong>{result}</strong>
+                </>
+                .
+            </LessonText>
+            {custom && (
+                <LessonText name="cat-inference-custom" className="text-sm text-ink-2">
+                    With hand-picked cats, these numbers only illustrate the calculation.
+                </LessonText>
             )}
         </div>
     );

@@ -1193,6 +1193,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
                 "standardError",
                 "estimatedCurve",
                 "proportions",
+                "inference",
             ],
         ),
     ] {
