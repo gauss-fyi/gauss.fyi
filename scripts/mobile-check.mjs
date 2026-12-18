@@ -439,10 +439,13 @@ async function checkPage(page, path, failures) {
             const sampleSizes = page.getByRole('group', { name: 'Cats per sample presets' });
             await sampleSizes.getByRole('button', { name: '20', exact: true, pressed: true }).waitFor();
             await checkInterval(20, 95, 2.093024);
-            await page
-                .getByRole('group', { name: 'Confidence level (%) presets' })
-                .getByRole('button', { name: '99', exact: true })
-                .tap();
+            const levels = page.getByRole('group', { name: 'Confidence level (%) presets' });
+            const curveBox = await estimate.boundingBox();
+            const levelBox = await levels.boundingBox();
+            const boundsBox = await page.locator('dl').filter({ hasText: 'Lower bound' }).boundingBox();
+            assert.ok(levelBox.y >= curveBox.y + curveBox.height);
+            assert.ok(levelBox.y + levelBox.height <= boundsBox.y);
+            await levels.getByRole('button', { name: '99', exact: true }).tap();
             await checkInterval(20, 99, 2.860935);
             assert.match(await reference.getAttribute('aria-label'), /19 df.*±2 SE \(94.00%\)/);
             await page.getByText(/With 19 degrees of freedom, 94.00% of the area/).waitFor();
