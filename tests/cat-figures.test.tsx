@@ -7,7 +7,8 @@ import {
     useCatMeans,
     useCatPrecision,
 } from '../resources/js/components/concept/CatPrecision';
-import { catPopulation, catStatistics, middle95, parseCatState } from '../resources/js/lib/catSampling';
+import { IntervalCurve } from '../resources/js/components/concept/ConfidenceIntervalsWalkthrough';
+import { catSampleStats, catPopulation, catStatistics, middle95, parseCatState } from '../resources/js/lib/catSampling';
 
 vi.mock('@/hooks/useSimulation', () => ({
     useDraws: ({ weights, sampleSize }: { weights: number[]; sampleSize: number }, count: number, seed: number) => ({
@@ -129,4 +130,20 @@ test('confidence interval brackets use the actual middle ranks without a normal 
     expect(html).toContain(`${miles(means[194])} mi`);
     expect(html).toContain(`95% · Width = ${miles(means[194] - means[5])} mi`);
     expect(html).not.toMatch(/normal curve|±|1 SD =|68%|99%|LL =|UL =/);
+});
+
+test('the standard and estimated curves use the same probabilities with different units', () => {
+    const standard = renderToStaticMarkup(<IntervalCurve />);
+    const sample = catSampleStats(Float64Array.of(1, 2, 3));
+    const estimated = renderToStaticMarkup(<IntervalCurve sample={sample} />);
+    for (const [index, percent] of ['68.27%', '95.45%', '99.73%'].entries()) {
+        expect(standard).toContain('±' + (index + 1) + ' SD (' + percent + ')');
+        expect(estimated).toContain('±' + (index + 1) + ' SE (' + percent + ')');
+    }
+    expect(estimated).toContain('x̄ = 1.2427 mi');
+    expect(estimated).toContain('1 SE = 0.3587 mi');
+    const constant = catSampleStats(Float64Array.of(2, 2));
+    const collapsed = renderToStaticMarkup(<IntervalCurve sample={constant} />);
+    expect(collapsed).toContain('estimated standard error is zero');
+    expect(collapsed).not.toMatch(/<svg|NaN|Infinity/);
 });

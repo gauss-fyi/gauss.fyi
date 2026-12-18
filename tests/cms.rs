@@ -509,7 +509,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "diffusion", 8),
         ("sampling-distribution", "sample-means", 7),
         ("central-limit-theorem", "sample-means", 3),
-        ("confidence-intervals", "mean", 3),
+        ("confidence-intervals", "mean", 2),
         ("p-values", "null-hypothesis", 3),
         ("sampling-distributions", "averages", 13),
         ("linear-regression", "heights", 10),
@@ -1204,8 +1204,7 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
         .assert_inertia()
         .component("Concepts/ConfidenceIntervals")
         .equals("content.mean.blocks.step-1.label", "Sampling distribution")
-        .equals("content.mean.blocks.step-2.body", "")
-        .equals("content.mean.blocks.step-3.body", "");
+        .equals("content.mean.blocks.step-2.label", "Confidence intervals");
 
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let step: Value = app
@@ -1238,6 +1237,39 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
             "width",
             "quarterWidth",
             "sd"
+        ]
+    );
+
+    let intervals: Value = app
+        .get("/admin/concepts/confidence-intervals/mean/steps/step-2")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    let body = intervals["body"].as_str().unwrap();
+    assert!(!body.contains("[["));
+    assert!(body.contains(":::details Why do we divide the SD"));
+    assert!(body.contains("/concepts/degrees-of-freedom/free-values#variance-bias"));
+    assert!(body.contains("of those intervals to contain the population mean"));
+    assert_eq!(
+        app::cms::extract_slots(body),
+        [
+            "standardNormal",
+            "sampleSize",
+            "sample",
+            "statistics",
+            "standardError",
+            "sampleMean",
+            "estimatedCurve",
+            "calculation",
+            "level",
+            "lowerBound",
+            "upperBound",
+            "level",
+            "lowerBound",
+            "upperBound",
+            "sampleSize",
+            "level",
         ]
     );
 }

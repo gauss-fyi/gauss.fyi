@@ -28,11 +28,15 @@ export function areaRange({ mean, sd }: AreaState) {
     return { min: Math.min(-4, Math.floor(mean - 4 * sd)), max: Math.max(4, Math.ceil(mean + 4 * sd)), step: X.step };
 }
 
+export function centralNormalCutoff(stats: Stats, percent: number) {
+    return stats.quantile_grid(DistKind.Normal, [0, 1], [(1 + percent / 100) / 2])[0];
+}
+
 export function selectedArea(stats: Stats, state: AreaState) {
     const { mean, sd, middle } = state;
     let { lower, upper } = state;
     if (middle) {
-        const [z] = stats.quantile_grid(DistKind.Normal, [0, 1], [(1 + middle / 100) / 2]);
+        const z = centralNormalCutoff(stats, middle);
         lower = mean - sd * z;
         upper = mean + sd * z;
     }

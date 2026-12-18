@@ -640,6 +640,11 @@
             "key": "inline-cat-draw",
             "kind": "Text",
             "body": "Drag across the graph to reshape the population."
+        },
+        {
+            "key": "inline-interval-zero-spread",
+            "kind": "Text",
+            "body": "All the sampled distances are equal. The estimated standard error is zero, so the interval collapses to a single value. Draw another sample or increase the sample size."
         }
     ],
     "p-values/null-hypothesis": [],

@@ -335,7 +335,7 @@ async function checkPage(page, path, failures) {
             await draws.waitFor();
             await page.getByText('10,000 samples of size 20').waitFor();
             const reveal = page.locator('details').filter({ hasText: 'divide the width by 4' });
-            await reveal.locator('summary').tap();
+            if (await reveal.count()) await reveal.locator('summary').tap();
             const checkRanges = async () => {
                 const plot = page.getByRole('img', { name: /^Sample means for / });
                 const label = await plot.getAttribute('aria-label');
@@ -344,7 +344,11 @@ async function checkPage(page, path, failures) {
                     /95% · Width = ([\d.]+) (mi|km), ([\d.]+) \2, ([\d.]+) \2/,
                 );
                 assert.ok(Math.abs(upper - lower - Number(width)) < 0.00016);
-                const values = await reveal.locator('strong').allTextContents();
+                const values = await page
+                    .locator('p')
+                    .filter({ hasText: /÷ 4 ≈|standard deviation of the sampling distribution in our simulation is/i })
+                    .locator('strong')
+                    .allTextContents();
                 assert.equal(values.length, 2);
                 assert.ok(Math.abs(parseFloat(values[0]) - width / 4) < 0.00007);
                 assert.ok(values.every((v) => v.endsWith(unit)));
@@ -394,6 +398,41 @@ async function checkPage(page, path, failures) {
             await checkRanges();
             await page.getByRole('button', { name: 'Redraw', exact: true }).tap();
             await draws.waitFor();
+        }
+        if (path === '/concepts/confidence-intervals' && id === 'confidence-intervals') {
+            const normal = page.getByRole('img', { name: /^Standard normal curve by z-score/ });
+            await normal.waitFor();
+            assert.match(
+                await normal.getAttribute('aria-label'),
+                /±3 SD \(99.73%\).*±2 SD \(95.45%\).*±1 SD \(68.27%\)/,
+            );
+            const estimate = page.getByRole('img', { name: /^Normal approximation centered on the sample mean/ });
+            await estimate.waitFor();
+            const sample = page.locator('dl').filter({ hasText: 'Sample SD' }).locator('dd');
+            const checkInterval = async (n, level, z) => {
+                const [mean, sd] = (await sample.allTextContents()).map(parseFloat);
+                const interval = await page.getByText('Here, the ' + level + '% confidence interval is').innerText();
+                const [, low, high] = interval.match(/\(([\d.-]+) km, ([\d.-]+) km\)/);
+                const margin = (z * sd) / Math.sqrt(n);
+                assert.ok(Math.abs(mean - margin - low) < 0.0002);
+                assert.ok(Math.abs(mean + margin - high) < 0.0002);
+            };
+            await checkInterval(50, 95, 1.959964);
+            const initial = await sample.allTextContents();
+            await page.getByRole('button', { name: 'Draw Sample', exact: true }).tap();
+            assert.notDeepEqual(await sample.allTextContents(), initial);
+            await checkInterval(50, 95, 1.959964);
+            await page
+                .getByRole('group', { name: 'Cats per sample presets' })
+                .getByRole('button', { name: '20', exact: true })
+                .tap();
+            await page
+                .getByRole('group', { name: 'Confidence level (%) presets' })
+                .getByRole('button', { name: '99', exact: true })
+                .tap();
+            await checkInterval(20, 99, 2.575829);
+            await page.locator('summary').filter({ hasText: 'Why do we divide the SD' }).tap();
+            assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{/);
         }
         if (path === '/concepts/normal-distribution') {
             await page.getByText('Probability between', { exact: true }).waitFor();

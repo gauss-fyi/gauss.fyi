@@ -10,8 +10,18 @@ import type { ConceptPageProps } from '@/types/concept';
 
 export default function ConfidenceIntervals({ concept, content, exploration, previewingDraft }: ConceptPageProps) {
     const [state, setState] = useState(() => {
-        const { weights, precisionSize, precisionSeed, precisionDraws, step } = parseCatState(exploration?.state);
-        return { weights, precisionSize, precisionSeed, precisionDraws, step: step <= 2 ? step : 0 };
+        const saved = exploration?.state;
+        const { weights, precisionSize, precisionSeed, precisionDraws, uncertaintySeed, step } = parseCatState(saved);
+        const level = saved && typeof saved === 'object' && 'level' in saved ? saved.level : undefined;
+        return {
+            weights,
+            precisionSize,
+            precisionSeed,
+            precisionDraws,
+            uncertaintySeed,
+            level: typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 99 ? level : 95,
+            step: step === 1 || step === 2 ? 1 : 0,
+        };
     });
     const [seed] = useState(() => (exploration ? parseSeed(exploration.seed) : randomSeed()));
     return (
