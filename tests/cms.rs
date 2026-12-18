@@ -510,7 +510,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("sampling-distribution", "sample-means", 7),
         ("central-limit-theorem", "sample-means", 3),
         ("confidence-intervals", "mean", 2),
-        ("p-values", "null-hypothesis", 2),
+        ("p-values", "null-hypothesis", 3),
         ("sampling-distributions", "averages", 13),
         ("linear-regression", "heights", 10),
         ("interaction-effects", "blood-pressure", 6),
@@ -1282,19 +1282,21 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
 }
 
 #[laravel::test(app = cms_app)]
-async fn p_values_has_two_editable_steps_with_live_calculations(app: Application) {
+async fn p_values_separates_the_question_simulation_and_calculation(app: Application) {
     app.get("/concepts/p-values")
         .await
         .assert_ok()
         .assert_inertia()
         .component("Concepts/PValues")
-        .equals("content.null-hypothesis.blocks.step-1.label", "Null hypotheses")
-        .equals("content.null-hypothesis.blocks.step-2.label", "Calculating a p-value")
-        .missing("content.null-hypothesis.blocks.step-3");
+        .equals("content.null-hypothesis.blocks.step-1.label", "Hypothesis testing")
+        .equals("content.null-hypothesis.blocks.step-2.label", "Sampling distribution")
+        .equals("content.null-hypothesis.blocks.step-3.label", "Calculating p-values")
+        .missing("content.null-hypothesis.blocks.step-4");
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     for (step, slots) in [
-        ("step-1", ["population", "sample", "distribution", "count"]),
-        ("step-2", ["sample", "hypothesis", "calculation", "tails"]),
+        ("step-1", ["population", "sample", "populationMean", "sampleMean"]),
+        ("step-2", ["sample", "sampleSize", "distribution", "count"]),
+        ("step-3", ["sample", "hypothesis", "calculation", "tails"]),
     ] {
         let url = format!("/admin/concepts/p-values/null-hypothesis/steps/{step}");
         let data: Value = app.get(url).with_cookies_from(&login).await.assert_ok().json();
@@ -1304,9 +1306,12 @@ async fn p_values_has_two_editable_steps_with_live_calculations(app: Application
             assert!(intro.contains("{{population}}"));
             let (hypotheses, question) = test.split_once("{{sample}}").unwrap();
             assert!(hypotheses.contains("H_0") && hypotheses.contains("H_a"));
+            assert!(question.contains("How unusual is our sample mean"));
+            assert!(!body.contains("{{distribution}}") && !body.contains("{{count}}"));
+        } else if step == "step-2" {
             assert!(!body.contains("{{samplingDistribution}}"));
             assert_eq!(body.matches("{{distribution}}").count(), 1);
-            let (setup, results) = question.split_once("{{distribution}}").unwrap();
+            let (setup, results) = body.split_once("{{distribution}}").unwrap();
             assert!(setup.contains("{{sampleMean}}") && setup.contains("10,000 samples of size {{sampleSize}}"));
             let (counts, comparison) = results.split_once("{{count}}").unwrap();
             assert!(counts.contains("{{extremeCount}}") && counts.contains("{{percentage}}"));

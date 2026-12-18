@@ -348,7 +348,7 @@ async function checkPage(page, path, failures) {
             await checkEmpty();
             await sizes.getByRole('button', { name: '20', exact: true }).tap();
             await draw.tap();
-            await count.waitFor();
+            await page.getByText(/How unusual is our sample mean/).waitFor();
             const dots = page
                 .getByRole('img', { name: /Each orange dot represents one sampled cat/ })
                 .locator('.fill-series-2');
@@ -361,9 +361,16 @@ async function checkPage(page, path, failures) {
                 firstDraw,
             );
             await sizes.getByText('50', { exact: true }).tap();
+            assert.equal(await dots.count(), 50);
+            assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
+            assert.equal(await count.count(), 0);
+            observedSample = await page.locator('dl').filter({ hasText: 'Sample SD' }).innerText();
+        }
+        if (path === '/concepts/p-values' && id === 'sampling-distribution') {
+            const count = page.getByText(/^Of our 10,000 simulated samples, [0-9,]+ had a mean/);
             await page.getByText(/10,000 samples of size 50/).waitFor();
             await count.waitFor();
-            assert.equal(await dots.count(), 50);
+            assert.equal(await page.getByRole('button', { name: 'Draw sample', exact: true }).count(), 0);
             assert.equal(await page.getByRole('img', { name: /^Sampling distribution of the mean/ }).count(), 0);
             const shaded = page.getByRole('img', { name: /^Simulated sample means under the null hypothesis/ });
             assert.equal(await shaded.locator('line.stroke-ink').count(), 2);
@@ -378,7 +385,8 @@ async function checkPage(page, path, failures) {
             await checkResult();
             await page.locator('a[href="/concepts/sampling-distribution/sample-means#many-samples"]').waitFor();
             assert.equal(await shaded.getByText(/^x̄ = /).count(), 1);
-            observedSample = await page.locator('dl').filter({ hasText: 'Sample SD' }).innerText();
+            const observed = await shaded.getByText(/^x̄ = /).textContent();
+            assert.ok(observedSample.includes(observed.slice('x̄ = '.length)));
             await page.getByRole('button', { name: 'Simulate again' }).tap();
             await checkResult();
         }
@@ -617,6 +625,13 @@ async function checkPage(page, path, failures) {
         assert.equal(await page.locator('dl').filter({ hasText: 'Sample SD' }).count(), 0);
         await page.getByRole('button', { name: 'Draw sample', exact: true }).tap();
         await page.getByRole('img', { name: /^Two-sided t test with 19 degrees/ }).waitFor();
+        await page.getByRole('button', { name: 'Back', exact: true }).tap();
+        await page.locator('h2#sampling-distribution').waitFor();
+        await page.reload();
+        await page.locator('h2#sampling-distribution').waitFor();
+        assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
+        await page.getByRole('button', { name: 'Draw sample', exact: true }).tap();
+        await page.getByRole('img', { name: /^Simulated sample means/ }).waitFor();
     }
     if (path === '/concepts/confidence-intervals') {
         await page.goto(

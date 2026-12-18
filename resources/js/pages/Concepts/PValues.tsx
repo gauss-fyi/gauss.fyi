@@ -15,13 +15,16 @@ export default function PValues({ concept, content, exploration, previewingDraft
         const saved = exploration?.state ?? catDefaults(url);
         const { weights, precisionSize, precisionSeed, uncertaintySeed, step } = parseCatState(saved);
         const nullMean = saved && typeof saved === 'object' && 'nullMean' in saved ? saved.nullMean : undefined;
+        // In older shares, step 1 and step 2 both opened the calculation.
+        const sampling =
+            step === 1 && saved && typeof saved === 'object' && 'samplingStep' in saved && saved.samplingStep;
         return {
             weights: weights === CAT_WEIGHTS ? village : weights,
             precisionSize: Math.max(2, precisionSize),
             precisionSeed,
             uncertaintySeed,
             nullMean: typeof nullMean === 'number' && nullMean >= 0 && nullMean <= MAX_KM ? nullMean : null,
-            step: step === 1 || step === 2 ? 1 : 0,
+            step: sampling ? 1 : step === 1 || step === 2 ? 2 : 0,
         };
     });
     const [seed] = useState(() => (exploration ? parseSeed(exploration.seed) : randomSeed()));
@@ -33,7 +36,13 @@ export default function PValues({ concept, content, exploration, previewingDraft
                 simulation="null-hypothesis"
                 pageContent={content?.['null-hypothesis']}
                 previewingDraft={previewingDraft}
-                actions={<ShareButton conceptSlug={concept.slug} state={state} seed={seed} />}
+                actions={
+                    <ShareButton
+                        conceptSlug={concept.slug}
+                        state={{ ...state, samplingStep: state.step === 1 }}
+                        seed={seed}
+                    />
+                }
             />
             <Stage label={concept.title}>
                 <PValuesWalkthrough

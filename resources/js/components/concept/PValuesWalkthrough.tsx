@@ -86,7 +86,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     const model = useCatMeans(
         { ...state, precisionDraws: COMPARISON_DRAWS },
         (seed ^ 0x9e3779b9) >>> 0,
-        state.step === 0 && !!sample,
+        state.step === 1 && !!sample,
     );
     const { values, draws } = model;
     const { lower, upper, tails } = useMemo(
@@ -142,14 +142,14 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     };
     const stats = useStats();
     const test =
-        stats && sample && state.step === 1
+        stats && sample && state.step === 2
             ? twoSidedMeanTest(stats, sample.average, sample.se, n, nullMean)
             : undefined;
     const steps = [
         {
             anchor: 'null-hypotheses',
-            previousAnchor: ['step-1', 'null-hypothesis'],
-            label: 'Null hypotheses',
+            previousAnchor: ['step-1', 'null-hypothesis', 'hypothesis-testing'],
+            label: 'Hypothesis testing',
             title: 'The logic of a p-value',
             figure: null,
             slots: {
@@ -165,6 +165,18 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 sampleSize: number(n),
                 sampleMean: sample && format(sample.average),
                 sample: samplePanel,
+            },
+        },
+        {
+            anchor: 'sampling-distribution',
+            label: 'Sampling distribution',
+            title: 'The sampling distribution under the null hypothesis',
+            figure: null,
+            slots: {
+                sample: sample ? null : samplePanel,
+                sampleSize: number(n),
+                sampleMean: sample && format(sample.average),
+                populationMean: format(mean),
                 distribution: histogram(),
                 extremeCount: ready ? <span className="text-red">{number(tails.length)}</span> : '…',
                 percentage: ready ? (100 * proportion).toFixed(2) + '%' : '…',
@@ -192,8 +204,8 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
         },
         {
             anchor: 'calculating-a-p-value',
-            previousAnchor: ['step-2', 'step-3', 'the-tails', 'interpretation'],
-            label: 'Calculating a p-value',
+            previousAnchor: ['step-2', 'step-3', 'the-tails', 'interpretation', 'calculating-p-values'],
+            label: 'Calculating p-values',
             title: 'Calculating and interpreting a p-value',
             figure: null,
             slots: {
