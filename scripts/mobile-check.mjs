@@ -412,9 +412,17 @@ async function checkPage(page, path, failures) {
                     return heights;
                 });
             const first = await histogram();
+            await page.getByRole('button', { name: 'Km', exact: true }).tap();
+            const alternatives = page.getByRole('radiogroup', { name: 'Alternative hypothesis' });
+            assert.deepEqual(await alternatives.getByRole('radio').allTextContents(), [
+                'One-sided test (< 3.2187 km)',
+                'Two-sided test (≠ 3.2187 km)',
+                'One-sided test (> 3.2187 km)',
+            ]);
+            await page.getByRole('button', { name: 'Miles', exact: true }).tap();
             for (const [label, description] of [
-                ['Less than', 'at or below'],
-                ['Greater than', 'at or above'],
+                ['One-sided test (< 2 mi)', 'at or below'],
+                ['One-sided test (> 2 mi)', 'at or above'],
             ]) {
                 await page.getByRole('radio', { name: label, exact: true }).tap();
                 await checkResult(description);
@@ -422,7 +430,7 @@ async function checkPage(page, path, failures) {
                 assert.equal(await shaded.getByText(/^x̄ = /).textContent(), observed);
                 await page.getByText('one-sided p-value', { exact: true }).waitFor();
             }
-            await page.getByRole('radio', { name: 'Two-sided', exact: true }).tap();
+            await page.getByRole('radio', { name: 'Two-sided test (≠ 2 mi)', exact: true }).tap();
             await checkResult();
             assert.deepEqual(await histogram(), first);
             await page.getByRole('button', { name: 'Simulate again' }).tap();

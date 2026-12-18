@@ -137,6 +137,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 </>
             );
         }
+        const nullValue = format(mean);
         const sampleLabel = 'x̄ = ' + observed;
         const cutoffs = {
             less: { lower: sample.average, upper: domain[1], lowerLabel: sampleLabel },
@@ -165,7 +166,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                     showTooltip={false}
                     redrawKey={String(dark)}
                     item={{ one: 'sample mean', many: 'samples' }}
-                    markers={[{ tone: 'gold', value: mean, label: 'μ = ' + format(mean) }]}
+                    markers={[{ tone: 'gold', value: mean, label: 'μ = ' + nullValue }]}
                     bands={[{ ...cutoffs[side], highlightTails: true, tailValues: tails }]}
                     unit={distance.symbol}
                     digits={4}
@@ -173,13 +174,13 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                     description={`Simulated sample means under the null hypothesis, ${number(tails.length)} ${tailDescription}`}
                 />
                 {ready && (
-                    <div className="flex justify-center [&_[role=radiogroup]]:justify-center">
+                    <div className="@container flex justify-center [&_[role=radiogroup]]:justify-center @max-2xl:[&_[role=radiogroup]]:flex-col">
                         <Choices
                             label="Alternative hypothesis"
                             options={[
-                                { key: 'less', label: 'Less than' },
-                                { key: 'two-sided', label: 'Two-sided' },
-                                { key: 'greater', label: 'Greater than' },
+                                { key: 'less', label: `One-sided test (< ${nullValue})` },
+                                { key: 'two-sided', label: `Two-sided test (≠ ${nullValue})` },
+                                { key: 'greater', label: `One-sided test (> ${nullValue})` },
                             ]}
                             selected={side}
                             onSelect={(value) => update({ side: alternative(value) })}
