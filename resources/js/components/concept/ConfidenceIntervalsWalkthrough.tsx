@@ -1,6 +1,6 @@
 import type { parseCatState } from '@/lib/catSampling';
 import { PopulationEditor } from './CatPopulation';
-import { CatPrecision, useCatPrecision } from './CatPrecision';
+import { CatPrecision, MeanCoverageTable, useCatPrecision } from './CatPrecision';
 import { Walkthrough } from './Walkthrough';
 
 type State = Pick<ReturnType<typeof parseCatState>, 'weights' | 'precisionSize' | 'precisionSeed' | 'step'>;
@@ -24,6 +24,8 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                     <PopulationEditor compact weights={state.weights} onChange={(weights) => update({ weights })} />
                 ),
                 samples: <CatPrecision model={model} update={update} coverage fitSamples />,
+                simulatedCoverage: <MeanCoverageTable simulation={model} />,
+                normalCoverage: <MeanCoverageTable />,
             },
         },
         {

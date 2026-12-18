@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vite-plus/test';
 import { CatFigures } from '../resources/js/components/concept/CatFigures';
-import { CatCoverage, useCatPrecision } from '../resources/js/components/concept/CatPrecision';
+import { CatCoverage, MeanCoverageTable, useCatPrecision } from '../resources/js/components/concept/CatPrecision';
 import { catPopulation, catStatistics, parseCatState } from '../resources/js/lib/catSampling';
 
 vi.mock('@/hooks/useSimulation', () => ({
@@ -108,5 +108,29 @@ test('the simulated SD and theoretical SE are compared before rounding', () => {
         const sd = Math.sqrt(means.reduce((sum, v) => sum + (v - average) ** 2, 0) / (means.length - 1));
         const html = renderToStaticMarkup(<Difference seed={seed} />);
         expect(Number(html)).toBeCloseTo(Math.abs(sd - se), 10);
+    }
+});
+
+test('confidence intervals compares the plotted draws with fixed standard normal areas', () => {
+    function Tables({ size }: { size: number }) {
+        const model = useCatPrecision(parseCatState({ precisionSize: size }), 123, true);
+        return (
+            <>
+                <MeanCoverageTable simulation={model} />
+                <MeanCoverageTable />
+            </>
+        );
+    }
+    const { weights } = parseCatState({});
+    const { mean, sd } = catPopulation(weights).moments;
+    for (const size of [5, 20]) {
+        const [, simulated, normal] = renderToStaticMarkup(<Tables size={size} />).split('<tbody');
+        const means = catStatistics(weights, 123, size, 'mean', 0, 10000);
+        for (const [i, z] of [1, 2, 2.576].entries()) {
+            const inside = means.filter((x) => Math.abs(x - mean) <= (z * sd) / Math.sqrt(size)).length;
+            expect(simulated.split('</tr>')[i]).toContain(inside.toLocaleString('en-US'));
+            expect(simulated.split('</tr>')[i]).toContain((inside / 100).toFixed(2) + '%');
+            expect(normal.split('</tr>')[i]).toContain(['68.27%', '95.45%', '99.00%'][i]);
+        }
     }
 });

@@ -333,6 +333,11 @@ async function checkPage(page, path, failures) {
             const chart = page.getByRole('img', { name: /^Sample means for 20 cats/ });
             const draws = page.getByText('10,000 samples', { exact: true });
             await draws.waitFor();
+            const simulated = page.getByRole('table', { name: 'Simulated sample means' });
+            const normal = page.getByRole('table', { name: 'Standard normal curve' });
+            const percentages = (table) => table.locator('tbody td:last-child').allTextContents();
+            assert.deepEqual(await percentages(normal), ['68.27%', '95.45%', '99.00%']);
+            assert.equal((await percentages(simulated)).filter((p) => p.endsWith('%')).length, 3);
             const original = await chart.getAttribute('aria-label');
             assert.match(original, /99%.*95%.*68%/);
             assert.equal(await page.getByRole('group', { name: 'Population shape presets' }).count(), 0);

@@ -32,6 +32,13 @@ interface Props {
 
 const row = 'flex flex-wrap items-center justify-center gap-2';
 
+// Central areas under the standard normal curve, rounded to two decimal places.
+const normalRanges = [
+    { z: 1, percent: 68.27 },
+    { z: 2, percent: 95.45 },
+    { z: Z99, percent: 99 },
+];
+
 export function useCatPrecision(state: State, seed: number, active: boolean) {
     const size = state.precisionSize;
     const n = useDeferredValue(size);
@@ -45,8 +52,7 @@ export function useCatPrecision(state: State, seed: number, active: boolean) {
     );
     const values = useMemo(() => run.values.subarray(0, run.received), [run.values, run.received]);
     const ranges = useMemo(() => {
-        const multiples = [1, 2, Z99];
-        return multiples.map((z) => ({ z, ...meanBand(moments, n, z, values) }));
+        return normalRanges.map(({ z }) => ({ z, ...meanBand(moments, n, z, values) }));
     }, [moments, n, values]);
     const simulatedSD = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
     const difference = simulatedSD === undefined ? undefined : Math.abs(simulatedSD - ranges[0].se);
@@ -146,18 +152,66 @@ export function seBracket(mean: number, se: number, distance: ReturnType<typeof 
 }
 
 export function normalBands(mean: number, se: number, distance: ReturnType<typeof measurement>) {
-    return [
-        [Z99, 99],
-        [2, 95.45],
-        [1, 68.27],
-    ].map(([z, percent]) => ({
-        z,
-        percent,
-        lower: mean - z * se,
-        upper: mean + z * se,
-        label: `±${z} SE (≈${Math.round(percent)}%)`,
-        halfWidthLabel: z === 1 ? '1 SE = ' + distance.format(se, 4) : undefined,
-    }));
+    return normalRanges
+        .slice()
+        .reverse()
+        .map(({ z, percent }) => ({
+            z,
+            percent,
+            lower: mean - z * se,
+            upper: mean + z * se,
+            label: `±${z} SE (≈${Math.round(percent)}%)`,
+            halfWidthLabel: z === 1 ? '1 SE = ' + distance.format(se, 4) : undefined,
+        }));
+}
+
+export function MeanCoverageTable({ simulation }: { simulation?: Props['model'] }) {
+    const count = simulation?.values.length;
+    return (
+        <div className="@container min-w-0 text-ink">
+            <table
+                aria-label={simulation ? 'Simulated sample means' : 'Standard normal curve'}
+                className="w-full text-right text-xs @min-[22rem]:text-sm"
+            >
+                <thead className="text-ink-2">
+                    <tr>
+                        <th scope="col" className="text-left">
+                            {simulation ? 'Range' : 'z-score range'}
+                        </th>
+                        {simulation && <th scope="col">Means inside</th>}
+                        <th scope="col">Percentage</th>
+                    </tr>
+                </thead>
+                <tbody className="font-mono tabular-nums">
+                    {normalRanges.map(({ z, percent }, index) => {
+                        const inside = simulation?.ranges[index].inside;
+                        const percentage = inside === undefined ? percent : count ? (100 * inside) / count : undefined;
+                        return (
+                            <tr key={z} className="border-t border-rule">
+                                <th scope="row" className="py-2 text-left whitespace-nowrap">
+                                    {simulation ? `±${z} SE` : `−${z} to +${z}`}
+                                </th>
+                                {simulation && (
+                                    <td>
+                                        {count ? inside?.toLocaleString('en-US') : '—'}
+                                        {count ? (
+                                            <span className="hidden text-ink-2 @min-[25rem]:inline">
+                                                {' '}
+                                                of {count.toLocaleString('en-US')}
+                                            </span>
+                                        ) : null}
+                                    </td>
+                                )}
+                                <td className="font-semibold text-series-1">
+                                    {percentage === undefined ? '—' : percentage.toFixed(2) + '%'}
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
 }
 
 export function CatCoverage({ model }: Pick<Props, 'model'>) {
