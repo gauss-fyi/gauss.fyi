@@ -156,7 +156,6 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
     const { n, totals, columns, phi, v, expected } = association(table);
     const labels = split ? rows : ['Indoor only (0)', 'Goes outside (1)'];
     const codes = reverse ? ['Yes', 'No'] : ['No', 'Yes'];
-    const [[a, b], [c, d]] = table;
     return (
         <div className="@container flex min-w-0 flex-col gap-3">
             <table className="w-full table-fixed border-separate border-spacing-1 text-center text-sm">
@@ -191,7 +190,11 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                         key={j}
                                         className={`rounded-xl py-2 ${difference > 1e-10 ? 'bg-series-1/10' : difference < -1e-10 ? 'bg-series-2/10' : 'bg-paper-2'}`}
                                     >
-                                        {!split && <div className="mb-1 font-mono text-xs">{'abcd'[2 * i + j]}</div>}
+                                        {!split && (
+                                            <div className="mb-1">
+                                                <Tex>{'abcd'[2 * i + j]}</Tex>
+                                            </div>
+                                        )}
                                         <Count
                                             name={`${labels[i]}, ${codes[j]}`}
                                             value={value}
@@ -218,6 +221,13 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                     </tr>
                 </tfoot>
             </table>
+            {!split && (
+                <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-ink">
+                    {table.flat().map((count, i) => (
+                        <Tex key={i}>{`${'abcd'[i]} = ${count}`}</Tex>
+                    ))}
+                </div>
+            )}
             <div className="flex flex-wrap justify-center gap-x-4 text-xs">
                 <span className="flex items-center gap-1">
                     <span className="size-3 rounded-sm bg-series-1/30" /> Above expected
@@ -249,20 +259,24 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                         Undefined · We need observations in at least two rows and two columns.
                     </output>
                 ) : (
-                    <>
-                        <output className="flex flex-wrap justify-center gap-x-6 font-mono text-lg font-bold text-ink">
-                            {phi !== null ? <span>φ = {format(phi)}</span> : <span>V = {format(v)}</span>}
-                        </output>
-                        {phi !== null && (
-                            <Tex
-                                display
-                                className="overflow-x-auto text-sm"
-                            >{String.raw`\phi=\frac{${a}\cdot ${d}-${b}\cdot ${c}}{\sqrt{${totals[0]}\cdot ${totals[1]}\cdot ${columns[0]}\cdot ${columns[1]}}}`}</Tex>
-                        )}
-                    </>
+                    <output className="font-mono text-lg font-bold text-ink">
+                        {phi !== null ? `φ = ${format(phi)}` : `V = ${format(v)}`}
+                    </output>
                 )}
             </div>
         </div>
+    );
+}
+
+export function PhiCalculation({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
+    const table = catTable(counts, false, reverse);
+    const { totals, columns, phi } = association(table);
+    if (phi === null) return null;
+    const [[a, b], [c, d]] = table;
+    return (
+        <Tex display className="overflow-x-auto text-base text-ink">
+            {String.raw`\phi=\frac{${a}\cdot ${d}-${b}\cdot ${c}}{\sqrt{${totals[0]}\cdot ${totals[1]}\cdot ${columns[0]}\cdot ${columns[1]}}}\approx ${phi.toFixed(3)}`}
+        </Tex>
     );
 }
 

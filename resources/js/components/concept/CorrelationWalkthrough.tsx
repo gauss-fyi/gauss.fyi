@@ -18,7 +18,7 @@ import {
 import { axesOf } from '@/lib/covariance';
 import { snap } from '@/lib/spread';
 import { displayAxis, measurement } from '@/lib/units';
-import { CatCounts, CatData, ExpectedCounts, PearsonCalculation, RankTable } from './CorrelationTables';
+import { CatCounts, CatData, ExpectedCounts, PearsonCalculation, PhiCalculation, RankTable } from './CorrelationTables';
 import { LessonText } from './LessonText';
 import { Walkthrough } from './Walkthrough';
 
@@ -230,6 +230,7 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     slots: {
                         cats: <CatData {...categories} pairs={pairs} unit={xAxis.unit} />,
                         counts: <CatCounts {...categories} />,
+                        phiCalculation: <PhiCalculation counts={counts} reverse={reverse} />,
                     },
                 },
                 {

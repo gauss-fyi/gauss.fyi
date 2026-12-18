@@ -206,6 +206,12 @@ async function checkPage(page, path, failures) {
             const sums = () => cats.locator('tfoot td').allTextContents();
             const original = await sums();
             assert.deepEqual(original.slice(2), ['3', '6']);
+            const counts = () =>
+                page
+                    .locator('.katex annotation')
+                    .filter({ hasText: /^[abcd] = \d+$/ })
+                    .allTextContents();
+            assert.deepEqual(await counts(), ['a = 1', 'b = 5', 'c = 2', 'd = 1']);
             assert.equal(await outside.isChecked(), false);
             assert.equal(await spayed.isChecked(), true);
             await outside.tap();
@@ -217,12 +223,14 @@ async function checkPage(page, path, failures) {
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
             assert.equal(await spayed.isChecked(), true);
+            assert.deepEqual(await counts(), ['a = 5', 'b = 1', 'c = 1', 'd = 2']);
             assert.equal(await page.getByText('φ = 0.500', { exact: true }).count(), 2);
             assert.deepEqual((await sums()).slice(2), ['3', '3']);
             const add = page.getByRole('button', { name: 'Add one to Indoor only (0), Yes', exact: true });
             const remove = page.getByRole('button', { name: 'Remove one from Indoor only (0), Yes', exact: true });
             await add.tap();
             assert.equal(await add.isDisabled(), true);
+            assert.deepEqual(await counts(), ['a = 6', 'b = 0', 'c = 1', 'd = 2']);
             assert.equal(await cats.locator('tbody tr').count(), 9);
             assert.equal(await cats.getByRole('checkbox', { name: /Spayed or neutered/, checked: true }).count(), 7);
             assert.deepEqual(await sums(), [...original.slice(0, 2), '3', '2']);
