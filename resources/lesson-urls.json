@@ -1,4 +1,16 @@
 {
+    "confidence-intervals/mean": {
+        "path": "/concepts/confidence-intervals",
+        "redirects": ["/concepts/confidence-intervals/mean"]
+    },
+    "central-limit-theorem/sample-means": {
+        "path": "/concepts/central-limit-theorem",
+        "redirects": ["/concepts/central-limit-theorem/sample-means"]
+    },
+    "p-values/null-hypothesis": {
+        "path": "/concepts/p-values",
+        "redirects": ["/concepts/p-values/null-hypothesis"]
+    },
     "correlation/pearson": {
         "path": "/concepts/correlation",
         "redirects": ["/concepts/correlation/pearson"]

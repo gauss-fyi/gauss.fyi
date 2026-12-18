@@ -148,7 +148,9 @@ async function checkPage(page, path, failures) {
             for (const el of document.querySelectorAll('button, input, select')) {
                 if (!el.offsetWidth || el.closest('.sr-only')) continue;
                 if (Math.min(el.offsetWidth, el.offsetHeight) < 24)
-                    issues.push(`small target: ${el.ariaLabel || el.textContent || el.type}`);
+                    issues.push(
+                        `small target: ${el.ariaLabel || el.textContent || el.type} (${el.offsetWidth}×${el.offsetHeight})`,
+                    );
             }
             return { id, issues: [...new Set(issues)] };
         });
@@ -326,6 +328,24 @@ async function checkPage(page, path, failures) {
         }
         if (path === '/concepts/correlation' && id === 'other-methods') {
             assert.equal(await page.locator('a[href^="https://en.wikipedia.org/wiki/"]').count(), 8);
+        }
+        if (path === '/concepts/confidence-intervals' && id === 'sampling-distribution') {
+            const chart = page.getByRole('img', { name: /^Sample means for 20 cats/ });
+            const draws = page.getByText('10,000 samples', { exact: true });
+            await draws.waitFor();
+            const original = await chart.getAttribute('aria-label');
+            assert.match(original, /99%.*95%.*68%/);
+            await page.getByRole('button', { name: 'Indoor and outdoor cats' }).tap();
+            await page.getByText(/^60.0% at 0 /).waitFor();
+            await page.getByRole('img', { name: original, exact: true }).waitFor({ state: 'detached' });
+            await draws.waitFor();
+            assert.notEqual(await chart.getAttribute('aria-label'), original);
+            const sizes = page.getByRole('group', { name: 'Cats per sample presets' });
+            await sizes.getByRole('button', { name: '50', exact: true }).tap();
+            await page.getByRole('img', { name: /^Sample means for 50 cats/ }).waitFor();
+            await draws.waitFor();
+            await page.getByRole('button', { name: 'Redraw', exact: true }).tap();
+            await draws.waitFor();
         }
         if (path === '/concepts/normal-distribution') {
             await page.getByText('Probability between', { exact: true }).waitFor();

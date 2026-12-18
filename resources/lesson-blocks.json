@@ -504,6 +504,16 @@
     "normal-distributions-in-nature/diffusion": [],
     "sampling-distribution/sample-means": [
         {
+            "key": "inline-cat-population",
+            "kind": "Heading",
+            "body": "Population · {{value1}} per day"
+        },
+        {
+            "key": "inline-cat-draw",
+            "kind": "Text",
+            "body": "Drag across the graph to reshape the population or pick a shape."
+        },
+        {
             "key": "inline-cat-coverage-difference",
             "kind": "Text",
             "body": "Difference = observed − normal, in percentage points (pp)."
@@ -564,16 +574,6 @@
             "body": "Sampling error is the sample value minus the population value. The population mean is {{value1}} and the population SD is {{value2}}."
         },
         {
-            "key": "inline-cat-population",
-            "kind": "Heading",
-            "body": "Population · {{value1}} per day"
-        },
-        {
-            "key": "inline-cat-draw",
-            "kind": "Text",
-            "body": "Drag across the graph to reshape the population or pick a shape."
-        },
-        {
             "key": "inline-cat-reference-mean",
             "kind": "Text",
             "body": "Population mean (truth)"
@@ -630,7 +630,18 @@
         }
     ],
     "central-limit-theorem/sample-means": [],
-    "confidence-intervals/mean": [],
+    "confidence-intervals/mean": [
+        {
+            "key": "inline-cat-population",
+            "kind": "Heading",
+            "body": "Population · {{value1}} per day"
+        },
+        {
+            "key": "inline-cat-draw",
+            "kind": "Text",
+            "body": "Drag across the graph to reshape the population or pick a shape."
+        }
+    ],
     "p-values/null-hypothesis": [],
     "sampling-distributions/averages": [
         {

@@ -83,7 +83,7 @@ export function CatUncertainty({ sample, state, update, children }: Props) {
                             <CritterIcon id="cats" />
                             <select
                                 aria-label={`Distance for cat ${start + i + 1}`}
-                                className="min-w-0 cursor-pointer bg-transparent"
+                                className="h-7 min-w-0 cursor-pointer bg-transparent"
                                 value={value}
                                 onChange={(event) => {
                                     const chosen = Array.from(sample.values);

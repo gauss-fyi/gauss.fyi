@@ -103,7 +103,7 @@ export function NumberControl(props: Props) {
                             type="button"
                             onClick={() => set(preset)}
                             aria-pressed={preset === value}
-                            className={`rounded-full border-2 px-2.5 py-0.5 font-mono text-xs tabular-nums ${preset === value ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3'}`}
+                            className={`min-h-6 min-w-6 rounded-full border-2 px-2.5 py-0.5 font-mono text-xs tabular-nums ${preset === value ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3'}`}
                         >
                             {compact(preset)}
                         </button>

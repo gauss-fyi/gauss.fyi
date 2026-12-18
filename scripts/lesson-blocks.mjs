@@ -22,7 +22,7 @@ const pages = {
     'normal-distributions-in-nature/diffusion': 'Diffusion',
     'sampling-distribution/sample-means': 'CatSampling',
     'central-limit-theorem/sample-means': 'Outline',
-    'confidence-intervals/mean': 'Outline',
+    'confidence-intervals/mean': 'ConfidenceIntervals',
     'p-values/null-hypothesis': 'Outline',
     'sampling-distributions/averages': 'Averages',
     'linear-regression/heights': 'Regression',
@@ -76,6 +76,7 @@ function child(node) {
 function collect(page, walkthrough) {
     const blocks = [];
     let stepCount = 0;
+    const components = new Set();
     function add(name, children, kind) {
         const { source } = lessonTemplate(children, 'Tex');
         if (!name || !source.trim() || blocks.some((b) => b.key === 'inline-' + name))
@@ -120,7 +121,11 @@ function collect(page, walkthrough) {
             if (!inSeededBody) throw Error(page + ': wrap lesson prose in LessonText: ' + node.getText().slice(0, 110));
         }
         if (tag === 'CatUncertainty') visit(parse('CatUncertainty'));
-        if (tag === 'CatPrecision') visit(parse('CatPrecision'));
+        if (tag === 'CatCoverage') visit(parse('CatPrecision'));
+        if (tag === 'PopulationEditor' && !components.has(tag)) {
+            components.add(tag);
+            visit(parse('CatPopulation'));
+        }
         if (tag === 'VarianceExperiment') {
             visit(parse('VarianceExample'));
             visit(parse('VarianceExperiment'));

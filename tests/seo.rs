@@ -38,16 +38,29 @@ async fn a_bare_concept_url_points_at_its_first_simulation(app: Application) {
 }
 
 #[laravel::test]
-async fn the_sitemap_lists_every_simulation(app: Application) {
-    let response = app.get("/sitemap.xml").await;
-
-    response
+async fn every_listed_lesson_has_a_unique_canonical_path_in_the_sitemap(app: Application) -> laravel::Result<()> {
+    let sitemap = app.get("/sitemap.xml").await;
+    sitemap
         .assert_ok()
         .assert_header("content-type", "application/xml; charset=utf-8");
-    for simulation in ["genetics", "measurement", "diffusion"] {
-        let location = url::to(&format!("/concepts/normal-distributions-in-nature/{simulation}"));
-        response.assert_see(&format!("<loc>{location}</loc>"));
+    let mut paths = std::collections::HashSet::new();
+    for concept in app::features::visible_concepts().await? {
+        for simulation in concept.simulations.iter() {
+            let path = app::routes::lesson_urls::path(&concept.slug, simulation);
+            assert!(paths.insert(path.clone()), "duplicate lesson URL {path}");
+            let canonical = url::to(&path);
+            sitemap.assert_see(&format!("<loc>{canonical}</loc>"));
+            let page = app.get(&path).await;
+            page.assert_ok()
+                .assert_inertia()
+                .equals("concept.slug", &concept.slug)
+                .equals("simulation", simulation);
+            page.assert_head()
+                .link("canonical", &canonical)
+                .meta("og:url", &canonical);
+        }
     }
+    Ok(())
 }
 
 #[laravel::test]

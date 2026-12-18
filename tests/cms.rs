@@ -1197,15 +1197,34 @@ async fn publishing_one_step_protects_widgets_and_drafts(app: Application) {
 }
 
 #[laravel::test(app = cms_app)]
+async fn confidence_intervals_opens_with_an_editable_population_and_sampling_distribution(app: Application) {
+    app.get("/concepts/confidence-intervals")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/ConfidenceIntervals")
+        .equals("content.mean.blocks.step-1.label", "Sampling distribution")
+        .equals("content.mean.blocks.step-2.body", "")
+        .equals("content.mean.blocks.step-3.body", "");
+
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let step: Value = app
+        .get("/admin/concepts/confidence-intervals/mean/steps/step-1")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    let body = step["body"].as_str().unwrap();
+    assert!(body.contains("/concepts/sampling-distribution/sample-means"));
+    assert_eq!(app::cms::extract_slots(body), ["population", "samples"]);
+}
+
+#[laravel::test(app = cms_app)]
 async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
-    for path in [
-        "central-limit-theorem/sample-means",
-        "confidence-intervals/mean",
-        "p-values/null-hypothesis",
-    ] {
-        let (_, page) = path.split_once('/').unwrap();
-        app.get(format!("/concepts/{path}"))
+    for path in ["central-limit-theorem/sample-means", "p-values/null-hypothesis"] {
+        let (slug, page) = path.split_once('/').unwrap();
+        app.get(format!("/concepts/{slug}"))
             .await
             .assert_ok()
             .assert_inertia()
@@ -1223,7 +1242,7 @@ async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Ap
             .json(json!({"previous": original, "step": step}))
             .await
             .assert_ok();
-        app.get(format!("/concepts/{path}"))
+        app.get(format!("/concepts/{slug}"))
             .await
             .assert_inertia()
             .equals(&format!("content.{page}.blocks.step-1.body"), "First paragraph");

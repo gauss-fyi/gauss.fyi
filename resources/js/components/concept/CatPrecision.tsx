@@ -22,16 +22,17 @@ import { RunningMoments, randomSeed } from '@/lib/examples';
 import { measurement } from '@/lib/units';
 import { LessonText } from './LessonText';
 
-type State = ReturnType<typeof parseCatState>;
+type State = Pick<ReturnType<typeof parseCatState>, 'weights' | 'precisionSize' | 'precisionSeed'>;
 interface Props {
     update: (changes: Partial<State>) => void;
     model: ReturnType<typeof useCatPrecision>;
     coverage?: boolean;
+    fitSamples?: boolean;
 }
 
 const row = 'flex flex-wrap items-center justify-center gap-2';
 
-export function useCatPrecision(state: State, seed: number) {
+export function useCatPrecision(state: State, seed: number, active: boolean) {
     const size = state.precisionSize;
     const n = useDeferredValue(size);
     const weights = useDeferredValue(state.weights);
@@ -39,7 +40,7 @@ export function useCatPrecision(state: State, seed: number) {
     const runSeed = state.precisionSeed < 0 ? seed : state.precisionSeed;
     const run = useDraws(
         { kind: 'cat-statistic', weights, sampleSize: n, statistic: 'mean' },
-        state.step === 5 || state.step === 6 ? COMPARISON_DRAWS : 0,
+        active ? COMPARISON_DRAWS : 0,
         runSeed,
     );
     const values = useMemo(() => run.values.subarray(0, run.received), [run.values, run.received]);
@@ -52,12 +53,25 @@ export function useCatPrecision(state: State, seed: number) {
     return { n, size, moments, values, ranges, simulatedSD, difference, error: run.error };
 }
 
-export function CatPrecision({ update, model, coverage = false }: Props) {
+export function CatPrecision({ update, model, coverage = false, fitSamples = false }: Props) {
     const { n, size, moments, values, ranges, error } = model;
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
     const band = ranges[0];
-    const scale = useMemo(() => (moments.sd > 0 ? standardErrorScale(moments, n) : undefined), [moments, n]);
+    const scale = useMemo(() => {
+        if (!moments.sd) return undefined;
+        const result = standardErrorScale(moments, n);
+        if (fitSamples) {
+            // Include the full simulated tails, even for small samples from a skewed population.
+            const { binWidth } = result;
+            for (const value of values) {
+                result.domain[0] = Math.min(result.domain[0], value - binWidth);
+                result.domain[1] = Math.max(result.domain[1], value + binWidth);
+            }
+            result.pixelsPerDensity = 350 * band.se;
+        }
+        return result;
+    }, [moments, n, values, fitSamples, band.se]);
     const curve = useMemo(() => meanCurve(moments, n), [moments, n]);
 
     return (

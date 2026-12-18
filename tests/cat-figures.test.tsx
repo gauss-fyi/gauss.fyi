@@ -67,7 +67,7 @@ test('all four read-only presets have a normal curve, zooming in on the narrow s
 
 test('coverage counts the same 10,000 means as the plot, including draws outside the visible axis', () => {
     function Coverage() {
-        const model = useCatPrecision(parseCatState({ step: 6, precisionSize: 10 }), 123);
+        const model = useCatPrecision(parseCatState({ precisionSize: 10 }), 123, true);
         return <CatCoverage model={model} />;
     }
     const html = renderToStaticMarkup(<Coverage />);
@@ -97,7 +97,7 @@ test('quadrupling n twice halves the standard error twice on matching axes', () 
 
 test('the simulated SD and theoretical SE are compared before rounding', () => {
     function Difference({ seed }: { seed: number }) {
-        const { difference } = useCatPrecision(parseCatState({ step: 5 }), seed);
+        const { difference } = useCatPrecision(parseCatState({}), seed, true);
         return <>{difference}</>;
     }
     const { weights, precisionSize } = parseCatState({});

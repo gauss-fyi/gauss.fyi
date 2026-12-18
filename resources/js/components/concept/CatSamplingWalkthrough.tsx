@@ -11,7 +11,6 @@ import { useDraws } from '@/hooks/useSimulation';
 import type { Playback } from '@/hooks/usePlayback';
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import {
-    CAT_SHAPES,
     CAT_WEIGHTS,
     withIndoorCats,
     DRAWS,
@@ -35,6 +34,7 @@ import {
 } from '@/lib/catSampling';
 import { RunningMoments, randomSeed } from '@/lib/examples';
 import { LessonText } from './LessonText';
+import { PopulationEditor, catAxis as axis } from './CatPopulation';
 import { CatFigures } from './CatFigures';
 import { CatCoverage, CatPrecision, SEFormula, useCatPrecision } from './CatPrecision';
 import { CatUncertainty, EstimateCurve, EstimateSE, SampleStatistics } from './CatUncertainty';
@@ -48,12 +48,6 @@ interface Props {
     redraw: () => void;
     playback: Playback;
 }
-const axis = {
-    lo: -KM / 2,
-    hi: MAX_KM + KM / 2,
-    digits: 2,
-    format: (value: number, places = 2) => String(+value.toFixed(places)),
-};
 const row = 'flex flex-wrap items-center justify-center gap-2';
 const sizeRow = row + ' max-[25rem]:[&_[role=group]_button]:px-2 max-[23rem]:[&_[role=group]_button]:px-1';
 const options = [...STATISTICS];
@@ -77,7 +71,7 @@ export function CatSamplingWalkthrough(props: Props) {
     };
     const population = <PopulationEditor weights={state.weights} onChange={changePopulation} intro />;
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
-    const model = useCatPrecision(state, props.seed);
+    const model = useCatPrecision(state, props.seed, state.step === 5 || state.step === 6);
     const distance = measurement(useUnits(), 'km');
     const precision = <CatPrecision model={model} update={update} coverage={state.step === 6} />;
     const { uncertaintyCats, uncertaintySeed, uncertaintySize, weights } = state;
@@ -389,92 +383,6 @@ function SingleSample({ state, update }: Pick<Props, 'state' | 'update'>) {
     );
 }
 
-interface PopulationProps {
-    weights: number[];
-    onChange?: (weights: number[]) => void;
-    intro?: boolean;
-    showPresets?: boolean;
-    original?: number[];
-    sample?: { values: ArrayLike<number>; average?: number };
-}
-
-function PopulationEditor({ weights, onChange, intro, showPresets, sample, original = CAT_WEIGHTS }: PopulationProps) {
-    const distance = measurement(useUnits(), 'km');
-    const { moments, zero } = catPopulation(weights);
-    const matches = (shape: number[]) => shape.every((height, i) => height === weights[i]);
-    const restore = onChange && (
-        <button className="btn btn-sm" type="button" disabled={matches(original)} onClick={() => onChange(original)}>
-            Restore population
-        </button>
-    );
-    return (
-        <div className="flex min-w-0 flex-col gap-3 text-ink">
-            <div>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <LessonText as="h3" name="cat-population" className="font-bold">
-                        Population · <>{distance.symbol}</> per day
-                    </LessonText>
-                    <span className="font-mono text-xs text-ink-2">
-                        {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
-                    </span>
-                </div>
-                {onChange && (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
-                            Drag across the graph to reshape the population or pick a shape.
-                        </LessonText>
-                        {!showPresets && restore}
-                    </div>
-                )}
-            </div>
-            {onChange && showPresets && (
-                <div role="group" aria-label="Population shape presets" className="flex flex-wrap items-center gap-1.5">
-                    {CAT_SHAPES.map(({ label, weights: shape }) => (
-                        <button
-                            className="rounded-full border-2 border-rule bg-card px-3 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
-                            type="button"
-                            key={label}
-                            aria-pressed={matches(shape)}
-                            onClick={() => onChange(shape)}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                    {restore}
-                </div>
-            )}
-            <PopulationChart
-                population={{ ...axis, format: distance.number }}
-                discrete
-                heights={weights}
-                onChange={onChange}
-                moments={moments}
-                sample={sample}
-                height={intro ? 280 : 175}
-                description={`Daily distance outdoors per cat in ${distance.symbol}.${sample ? ' Each orange dot represents one sampled cat.' : ''}`}
-            />
-            {intro && (
-                <div className={row}>
-                    <dl className="flex flex-wrap justify-center gap-x-5 gap-y-1 rounded-xl border-2 border-ink bg-card px-3 py-1.5 font-mono text-sm text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
-                        <div className="flex gap-2">
-                            <dt>Mean μ</dt>
-                            <dd className="text-ink">
-                                {distance.value(moments.mean).toFixed(2)} {distance.symbol}
-                            </dd>
-                        </div>
-                        <div className="flex gap-2">
-                            <dt>SD σ</dt>
-                            <dd className="text-ink">
-                                {distance.value(moments.sd).toFixed(2)} {distance.symbol}
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-            )}
-        </div>
-    );
-}
-
 function StatisticSummary({
     statistic,
     reference,
@@ -569,7 +477,7 @@ function Experiment({
     redraw,
     playback,
     onChange,
-}: Props & Pick<PopulationProps, 'onChange'>) {
+}: Props & { onChange: (weights: number[]) => void }) {
     const { step } = state;
     const distribution = step === 3;
     const comparison = step === 4;
