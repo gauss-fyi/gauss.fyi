@@ -510,7 +510,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("sampling-distribution", "sample-means", 7),
         ("central-limit-theorem", "sample-means", 3),
         ("confidence-intervals", "mean", 2),
-        ("p-values", "null-hypothesis", 3),
+        ("p-values", "null-hypothesis", 2),
         ("sampling-distributions", "averages", 13),
         ("linear-regression", "heights", 10),
         ("interaction-effects", "blood-pressure", 6),
@@ -1282,33 +1282,57 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
 }
 
 #[laravel::test(app = cms_app)]
-async fn inference_outlines_start_blank_and_accept_the_first_inline_edit(app: Application) {
+async fn p_values_has_two_editable_steps_with_live_calculations(app: Application) {
+    app.get("/concepts/p-values")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/PValues")
+        .equals("content.null-hypothesis.blocks.step-1.label", "Null hypotheses")
+        .equals("content.null-hypothesis.blocks.step-2.label", "Calculating a p-value")
+        .missing("content.null-hypothesis.blocks.step-3");
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
-    for path in ["central-limit-theorem/sample-means", "p-values/null-hypothesis"] {
-        let (slug, page) = path.split_once('/').unwrap();
-        app.get(format!("/concepts/{slug}"))
-            .await
-            .assert_ok()
-            .assert_inertia()
-            .component("Concepts/Outline")
-            .has_count(&format!("content.{page}.blocks"), 3)
-            .equals(&format!("content.{page}.blocks.step-1.body"), "")
-            .equals(&format!("content.{page}.blocks.step-2.body"), "")
-            .equals(&format!("content.{page}.blocks.step-3.body"), "");
-        let url = format!("/admin/concepts/{path}/steps/step-1");
-        let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
-        let mut step = original.clone();
-        step["body"] = json!("First paragraph");
-        app.put(&url)
-            .with_cookies_from(&login)
-            .json(json!({"previous": original, "step": step}))
-            .await
-            .assert_ok();
-        app.get(format!("/concepts/{slug}"))
-            .await
-            .assert_inertia()
-            .equals(&format!("content.{page}.blocks.step-1.body"), "First paragraph");
+    for (step, slots) in [
+        ("step-1", ["population", "sample", "distribution", "count"]),
+        ("step-2", ["sample", "hypothesis", "calculation", "tails"]),
+    ] {
+        let url = format!("/admin/concepts/p-values/null-hypothesis/steps/{step}");
+        let data: Value = app.get(url).with_cookies_from(&login).await.assert_ok().json();
+        let body = data["body"].as_str().unwrap();
+        assert!(!body.contains("[["));
+        for slot in slots {
+            assert!(body.contains(&format!("{{{{{slot}}}}}")));
+        }
     }
+}
+
+#[laravel::test(app = cms_app)]
+async fn central_limit_outline_accepts_the_first_inline_edit(app: Application) {
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let path = "central-limit-theorem/sample-means";
+    let (slug, page) = path.split_once('/').unwrap();
+    app.get(format!("/concepts/{slug}"))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/Outline")
+        .has_count(&format!("content.{page}.blocks"), 3)
+        .equals(&format!("content.{page}.blocks.step-1.body"), "")
+        .equals(&format!("content.{page}.blocks.step-2.body"), "")
+        .equals(&format!("content.{page}.blocks.step-3.body"), "");
+    let url = format!("/admin/concepts/{path}/steps/step-1");
+    let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
+    let mut step = original.clone();
+    step["body"] = json!("First paragraph");
+    app.put(&url)
+        .with_cookies_from(&login)
+        .json(json!({"previous": original, "step": step}))
+        .await
+        .assert_ok();
+    app.get(format!("/concepts/{slug}"))
+        .await
+        .assert_inertia()
+        .equals(&format!("content.{page}.blocks.step-1.body"), "First paragraph");
 }
 
 #[laravel::test(app = cms_app)]

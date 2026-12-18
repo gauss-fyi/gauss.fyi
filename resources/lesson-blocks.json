@@ -657,7 +657,38 @@
             "body": "All the sampled distances are equal. The estimated standard error is zero, so the interval collapses to a single value. Draw another sample or increase the sample size."
         }
     ],
-    "p-values/null-hypothesis": [],
+    "p-values/null-hypothesis": [
+        {
+            "key": "inline-cat-population",
+            "kind": "Heading",
+            "body": "Population · {{value1}} per day"
+        },
+        {
+            "key": "inline-cat-draw",
+            "kind": "Text",
+            "body": "Drag across the graph to reshape the population."
+        },
+        {
+            "key": "inline-no-extreme-draws",
+            "kind": "Text",
+            "body": "No simulated mean was this extreme. The true probability can still be positive."
+        },
+        {
+            "key": "inline-undefined-t",
+            "kind": "Text",
+            "body": "All sampled distances are equal. The estimated standard error is zero, so we can’t calculate a t-statistic. Draw another sample or increase the sample size."
+        },
+        {
+            "key": "inline-interpret-p",
+            "kind": "Text",
+            "body": "If the true population mean were {{value1}}, we’d expect a t-statistic at least as far from zero as ours in {{value2}} of repeated samples of {{value3}} cats, according to this model."
+        },
+        {
+            "key": "inline-offscale-tails",
+            "kind": "Text",
+            "body": "Both tails begin beyond the edges of the graph."
+        }
+    ],
     "sampling-distributions/averages": [
         {
             "key": "inline-averages-this-sample",

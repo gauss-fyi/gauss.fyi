@@ -34,32 +34,32 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
             "Learn about statistical correlation and explore different ways of measuring it.",
         )
         .equals("concepts.3.slug", "degrees-of-freedom")
-        .equals("concepts.4.slug", "sampling-distribution")
-        .equals("concepts.4.title", "What is the sampling distribution?")
+        .equals("concepts.4.slug", "normal-distribution")
+        .equals("concepts.4.title", "What is the normal distribution?")
         .equals(
             "concepts.4.summary",
-            "Learn what sampling distributions are and how they make frequentist statistical inference possible.",
-        )
-        .equals("concepts.5.slug", "normal-distribution")
-        .equals("concepts.5.title", "What is the normal distribution?")
-        .equals(
-            "concepts.5.summary",
             "A brief explanation of the normal distribution and its properties.",
         )
-        .equals("concepts.6.slug", "normal-curve")
-        .equals("concepts.6.title", "What is the formula for the normal distribution?")
-        .equals("concepts.7.slug", "normal-distributions-in-nature")
-        .equals("concepts.8.slug", "confidence-intervals")
+        .equals("concepts.5.slug", "sampling-distribution")
+        .equals("concepts.5.title", "What is the sampling distribution?")
         .equals(
-            "concepts.8.summary",
+            "concepts.5.summary",
+            "Learn what sampling distributions are and how they make frequentist statistical inference possible.",
+        )
+        .equals("concepts.6.slug", "confidence-intervals")
+        .equals(
+            "concepts.6.summary",
             "Learn how the sampling distribution is used to construct confidence intervals.",
         )
+        .equals("concepts.7.slug", "normal-curve")
+        .equals("concepts.7.title", "What is the formula for the normal distribution?")
+        .equals("concepts.8.slug", "normal-distributions-in-nature")
         .has_count("topics", 9)
         .equals("topics.2.slug", "correlation")
-        .equals("topics.4.slug", "sampling-distribution")
-        .equals("topics.5.slug", "normal-distribution")
-        .equals("topics.6.slug", "normal-curve")
-        .equals("topics.8.slug", "confidence-intervals");
+        .equals("topics.4.slug", "normal-distribution")
+        .equals("topics.5.slug", "sampling-distribution")
+        .equals("topics.6.slug", "confidence-intervals")
+        .equals("topics.7.slug", "normal-curve");
 
     app.get("/concepts/confidence-intervals")
         .await

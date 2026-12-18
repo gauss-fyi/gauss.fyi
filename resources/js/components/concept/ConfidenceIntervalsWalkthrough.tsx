@@ -6,8 +6,8 @@ import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import { MAX_CATS, middle95, oneCatSample, type parseCatState } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
-import { DistKind, type Stats } from '@/lib/stats';
-import { studentMeanInterval } from '@/lib/studentT';
+import type { Stats } from '@/lib/stats';
+import { studentCurve, studentMeanInterval } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
 import { PopulationEditor } from './CatPopulation';
 import { CatPrecision, useCatMeans } from './CatPrecision';
@@ -161,14 +161,6 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
         },
     ];
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
-}
-
-// DotPile uses the location and scale to position the curve and its guides.
-function studentCurve(stats: Stats, df: number, center = 0, scale = 1, edge = 4) {
-    const scores = Float64Array.from({ length: 401 }, (_, i) => (edge * (i - 200)) / 200);
-    const xs = scores.map((score) => center + score * scale);
-    const density = stats.pdf_grid(DistKind.StudentT, [df], scores).map((value) => value / scale);
-    return { mean: center, sd: scale, xs, density };
 }
 
 export function studentReference(stats: Stats, df: number) {

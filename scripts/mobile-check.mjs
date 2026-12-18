@@ -125,6 +125,7 @@ async function checkPage(page, path, failures) {
     if (path.startsWith('/concepts/')) await page.locator('h2[id]').first().waitFor();
 
     const seen = new Set();
+    let observedSample;
     while (true) {
         // Wait for the current step's fonts and ResizeObserver redraw.
         const { id, issues } = await page.evaluate(async () => {
@@ -328,6 +329,29 @@ async function checkPage(page, path, failures) {
         }
         if (path === '/concepts/correlation' && id === 'other-methods') {
             assert.equal(await page.locator('a[href^="https://en.wikipedia.org/wiki/"]').count(), 8);
+        }
+        if (path === '/concepts/p-values' && id === 'null-hypotheses') {
+            const count = page.getByText(/^[0-9,]+ \/ 10,000$/);
+            await count.waitFor();
+            await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('50', { exact: true }).tap();
+            await page.getByText(/10,000 samples of size 50/).waitFor();
+            await count.waitFor();
+            observedSample = await page.locator('dl').filter({ hasText: 'Sample SD' }).innerText();
+            await page.getByRole('button', { name: 'Simulate again' }).tap();
+            await count.waitFor();
+        }
+        if (path === '/concepts/p-values' && id === 'calculating-a-p-value') {
+            const sample = page.locator('dl').filter({ hasText: 'Sample SD' });
+            assert.equal(await sample.innerText(), observedSample);
+            const plot = page.getByRole('img', { name: /^Two-sided t test with 49 degrees/ });
+            await plot.waitFor();
+            const before = await plot.getAttribute('aria-label');
+            const slider = page.getByRole('slider', { name: 'Hypothesized mean' });
+            await slider.press('End');
+            await page.getByText('p < 0.0001', { exact: true }).waitFor();
+            assert.equal(await sample.innerText(), observedSample);
+            await page.getByRole('button', { name: 'Reset mean' }).tap();
+            assert.equal(await plot.getAttribute('aria-label'), before);
         }
         if (path === '/concepts/confidence-intervals' && id === 'sampling-distribution') {
             const chart = page.getByRole('img', { name: /^Sample means for 20 cats/ });

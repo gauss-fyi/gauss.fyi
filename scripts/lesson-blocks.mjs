@@ -23,7 +23,7 @@ const pages = {
     'sampling-distribution/sample-means': 'CatSampling',
     'central-limit-theorem/sample-means': 'Outline',
     'confidence-intervals/mean': 'ConfidenceIntervals',
-    'p-values/null-hypothesis': 'Outline',
+    'p-values/null-hypothesis': 'PValues',
     'sampling-distributions/averages': 'Averages',
     'linear-regression/heights': 'Regression',
     'interaction-effects/blood-pressure': 'Interaction',

@@ -1,4 +1,4 @@
-import { type ReactNode, type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type PointerEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { Moments, SampleMoments } from '@/lib/examples';
 import { binCount, binCounts, binOf } from '@/lib/histogram';
@@ -57,6 +57,8 @@ interface Plot {
         lowerLabel?: string;
         upperLabel?: string;
         highlightTails?: boolean;
+        // For discrete tests, count ties and split boundary bins by the actual observations in each tail.
+        tailValues?: Float64Array;
     }[];
     unit: string;
     digits: number;
@@ -168,6 +170,12 @@ export function DotPile(
     const binX = (bin: number) => firstBinX + bin * binPx;
     const pileTop = (count: number) => base - dotStep * count;
     const highlighted = bands.find((band) => band.highlightTails);
+    const clipId = useId();
+    const tailValues = highlighted?.tailValues;
+    const tailCounts = useMemo(
+        () => tailValues && binCounts(tailValues, tailValues.length, domain, binWidth, center, fixedAxis),
+        [tailValues, domain, binWidth, center, fixedAxis],
+    );
     const lowerX = highlighted && x(highlighted.lower);
     const upperX = highlighted && x(highlighted.upper);
 
@@ -209,7 +217,15 @@ export function DotPile(
             }
 
             // Recolor only the painted portions beyond the guides, including partial bars.
-            if (lowerX !== undefined && upperX !== undefined && lowerX < upperX) {
+            if (tailCounts) {
+                context.save();
+                context.globalCompositeOperation = 'source-atop';
+                context.fillStyle = red;
+                tailCounts.forEach((count, bin) => {
+                    if (count) context.fillRect(binX(bin) - binPx / 2, pileTop(count), binPx, dotStep * count);
+                });
+                context.restore();
+            } else if (lowerX !== undefined && upperX !== undefined && lowerX < upperX) {
                 context.save();
                 context.globalCompositeOperation = 'source-atop';
                 context.fillStyle = red;
@@ -225,7 +241,7 @@ export function DotPile(
 
         // binX and pileTop depend only on the values listed here.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [counts, width, dotStep, radius, firstBinX, binPx, shown, redrawKey, height, lowerX, upperX]);
+    }, [counts, width, dotStep, radius, firstBinX, binPx, shown, redrawKey, height, lowerX, upperX, tailCounts]);
 
     // The normal curve in pile units: expected dots per bin = shown · width · density.
     const densityHeight = curveOnly ? (base - top) * 0.93 * sd * Math.sqrt(2 * Math.PI) : dotStep * shown * binWidth;
@@ -346,6 +362,19 @@ export function DotPile(
                             <line x1={MARGIN.left + 26} x2={width - MARGIN.right} className="stroke-rule" />
                         </g>
                     ))}
+                    {curveOnly && lowerX !== undefined && upperX !== undefined && (
+                        <>
+                            <clipPath id={clipId}>
+                                <rect width={lowerX} height={base} />
+                                <rect x={upperX} width={width - upperX} height={base} />
+                            </clipPath>
+                            <path
+                                d={'M' + curvePoints.join(' L') + ' V' + base + ' H' + curvePoints[0][0] + ' Z'}
+                                clipPath={'url(#' + clipId + ')'}
+                                className="fill-red opacity-60"
+                            />
+                        </>
+                    )}
                     {curve && (curveOnly || shown >= 20) && (
                         <Sketch
                             drawable={sketch.curve(
@@ -370,7 +399,7 @@ export function DotPile(
                                     y={top}
                                     width={right - left}
                                     height={base - top}
-                                    className="fill-series-1 opacity-10"
+                                    className={curveOnly && highlighted ? 'fill-none' : 'fill-series-1 opacity-10'}
                                 />
                                 {[left, right].map((at, i) => (
                                     <line

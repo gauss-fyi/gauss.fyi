@@ -1,0 +1,19 @@
+import type { Stats } from './stats';
+
+export function simulatedTails(values: Float64Array, mean: number, observed: number) {
+    const difference = Math.abs(observed - mean);
+    const lower = mean - difference;
+    const upper = mean + difference;
+    // Include ties even if reflecting the observed mean across the null changes the last bit.
+    const tolerance = Number.EPSILON * 8 * Math.max(1, Math.abs(mean), Math.abs(observed));
+    const tails = values.filter((value) => value <= lower + tolerance || value >= upper - tolerance);
+    return { lower, upper, tails };
+}
+
+export function twoSidedMeanTest(stats: Stats, mean: number, se: number, n: number, nullMean: number) {
+    if (!se) return undefined;
+    const t = (mean - nullMean) / se;
+    // The smaller tail avoids subtracting a probability near one from one.
+    const p = Math.min(1, 2 * stats.t_cdf_grid(n - 1, [-Math.abs(t)])[0]);
+    return { t, p };
+}

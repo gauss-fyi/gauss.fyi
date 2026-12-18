@@ -1,6 +1,14 @@
 import { snap } from './normalCurve';
 import { DistKind, type Stats } from './stats';
 
+// DotPile uses the location and scale to position the curve and its guides.
+export function studentCurve(stats: Stats, df: number, center = 0, scale = 1, edge = 4) {
+    const scores = Float64Array.from({ length: 401 }, (_, i) => (edge * (i - 200)) / 200);
+    const xs = scores.map((score) => center + score * scale);
+    const density = stats.pdf_grid(DistKind.StudentT, [df], scores).map((value) => value / scale);
+    return { mean: center, sd: scale, xs, density };
+}
+
 export function studentMeanInterval(stats: Stats, mean: number, se: number, n: number, level: number) {
     const df = n - 1;
     const critical = stats.quantile_grid(DistKind.StudentT, [df], [(1 + level / 100) / 2])[0];
