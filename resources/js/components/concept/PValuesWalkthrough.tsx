@@ -52,27 +52,31 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     const nullMean = state.nullMean ?? mean;
     const sampleSeed = state.uncertaintySeed < 0 ? seed : state.uncertaintySeed;
     const sample = useMemo(() => oneCatSample(weights, sampleSeed, n), [weights, sampleSeed, n]);
-    const sizeControl = (
-        <NumberControl
-            label="Cats per sample"
-            min={2}
-            max={MAX_CATS}
-            log
-            step={1}
-            format={compact}
-            value={n}
-            presets={[5, 10, 20, 50, 100, MAX_CATS]}
-            onChange={(precisionSize) => update({ precisionSize })}
-        />
-    );
-    const drawSample = (
-        <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => update({ uncertaintySeed: randomSeed() })}
-        >
-            Draw sample
-        </button>
+    const samplePanel = (
+        <div className="flex flex-col gap-3">
+            <div className={row}>
+                <NumberControl
+                    label="Cats per sample"
+                    min={2}
+                    max={MAX_CATS}
+                    log
+                    step={1}
+                    format={compact}
+                    value={n}
+                    presets={[5, 10, 20, 50, 100, MAX_CATS]}
+                    onChange={(precisionSize) => update({ precisionSize })}
+                />
+                <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => update({ uncertaintySeed: randomSeed() })}
+                >
+                    Draw sample
+                </button>
+            </div>
+            <PopulationEditor compact weights={weights} sample={sample} />
+            <SampleStatistics sample={sample} />
+        </div>
     );
 
     // Keep the observed sample independent of the simulation under the null.
@@ -176,15 +180,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 populationMean: format(mean),
                 sampleSize: number(n),
                 sampleMean: format(sample.average),
-                sample: (
-                    <div className="flex flex-col gap-3">
-                        <div className={row}>
-                            {sizeControl}
-                            {drawSample}
-                        </div>
-                        <SampleStatistics sample={sample} />
-                    </div>
-                ),
+                sample: samplePanel,
                 distribution: histogram(true),
                 lower: format(lower),
                 upper: format(upper),
@@ -229,16 +225,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
             title: 'Calculating and interpreting a p-value',
             figure: null,
             slots: {
-                sample: (
-                    <div className="flex flex-col gap-3">
-                        <div className={row}>
-                            {sizeControl}
-                            {drawSample}
-                        </div>
-                        <PopulationEditor compact weights={weights} sample={sample} />
-                        <SampleStatistics sample={sample} />
-                    </div>
-                ),
+                sample: samplePanel,
                 sampleMean: format(sample.average),
                 nullMean: format(nullMean),
                 hypothesis: (

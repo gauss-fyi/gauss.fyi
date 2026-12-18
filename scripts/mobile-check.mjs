@@ -333,9 +333,21 @@ async function checkPage(page, path, failures) {
         if (path === '/concepts/p-values' && id === 'null-hypotheses') {
             const count = page.getByText(/^[0-9,]+ \/ 10,000$/);
             await count.waitFor();
+            const dots = page
+                .getByRole('img', { name: /Each orange dot represents one sampled cat/ })
+                .locator('.fill-series-2');
+            assert.equal(await dots.count(), 20);
+            const firstDraw = await dots.evaluateAll((points) => points.map((point) => point.getAttribute('d')));
+            await page.getByRole('button', { name: 'Draw sample', exact: true }).tap();
+            assert.equal(await dots.count(), 20);
+            assert.notDeepEqual(
+                await dots.evaluateAll((points) => points.map((point) => point.getAttribute('d'))),
+                firstDraw,
+            );
             await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('50', { exact: true }).tap();
             await page.getByText(/10,000 samples of size 50/).waitFor();
             await count.waitFor();
+            assert.equal(await dots.count(), 50);
             const unshaded = page.getByRole('img', {
                 name: /^Sampling distribution of the mean for samples of 50 cats/,
             });
