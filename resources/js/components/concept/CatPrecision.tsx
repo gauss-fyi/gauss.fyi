@@ -26,7 +26,7 @@ type State = Pick<ReturnType<typeof parseCatState>, 'weights' | 'precisionSize' 
 interface Props {
     update: (changes: Partial<State>) => void;
     model: ReturnType<typeof useCatPrecision>;
-    coverage?: boolean;
+    coverage?: 'SE' | 'SD';
     fitSamples?: boolean;
 }
 
@@ -59,7 +59,7 @@ export function useCatPrecision(state: State, seed: number, active: boolean) {
     return { n, size, moments, values, ranges, simulatedSD, difference, error: run.error };
 }
 
-export function CatPrecision({ update, model, coverage = false, fitSamples = false }: Props) {
+export function CatPrecision({ update, model, coverage, fitSamples = false }: Props) {
     const { n, size, moments, values, ranges, error } = model;
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
@@ -117,7 +117,7 @@ export function CatPrecision({ update, model, coverage = false, fitSamples = fal
                     resolution={KM / n}
                     curve={curve}
                     bracket={curve && !coverage ? seBracket(moments.mean, band.se, distance) : undefined}
-                    bands={curve && coverage ? normalBands(moments.mean, band.se, distance) : undefined}
+                    bands={curve && coverage ? normalBands(moments.mean, band.se, distance, coverage) : undefined}
                     markers={[{ tone: 'gold', value: moments.mean, label: 'μ = ' + distance.format(moments.mean, 4) }]}
                     unit={distance.symbol}
                     digits={3}
@@ -151,7 +151,12 @@ export function seBracket(mean: number, se: number, distance: ReturnType<typeof 
     return { from: mean, to: mean + se, label: '1 SE = ' + distance.format(se, 4) };
 }
 
-export function normalBands(mean: number, se: number, distance: ReturnType<typeof measurement>) {
+export function normalBands(
+    mean: number,
+    se: number,
+    distance: ReturnType<typeof measurement>,
+    label: 'SE' | 'SD' = 'SE',
+) {
     return normalRanges
         .slice()
         .reverse()
@@ -160,8 +165,8 @@ export function normalBands(mean: number, se: number, distance: ReturnType<typeo
             percent,
             lower: mean - z * se,
             upper: mean + z * se,
-            label: `±${z} SE (≈${Math.round(percent)}%)`,
-            halfWidthLabel: z === 1 ? '1 SE = ' + distance.format(se, 4) : undefined,
+            label: `±${z} ${label} (≈${Math.round(percent)}%)`,
+            halfWidthLabel: z === 1 ? `1 ${label} = ${distance.format(se, 4)}` : undefined,
         }));
 }
 

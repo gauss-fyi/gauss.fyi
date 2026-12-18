@@ -73,7 +73,7 @@ export function CatSamplingWalkthrough(props: Props) {
     const experiment = <Experiment key={state.step} {...props} onChange={changePopulation} />;
     const model = useCatPrecision(state, props.seed, state.step === 5 || state.step === 6);
     const distance = measurement(useUnits(), 'km');
-    const precision = <CatPrecision model={model} update={update} coverage={state.step === 6} />;
+    const precision = <CatPrecision model={model} update={update} coverage={state.step === 6 ? 'SE' : undefined} />;
     const { uncertaintyCats, uncertaintySeed, uncertaintySize, weights } = state;
     const sample = useMemo(
         () =>

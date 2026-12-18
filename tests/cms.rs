@@ -1226,7 +1226,6 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
             "normalCoverage",
             "sd",
             "se",
-            "se",
             "mean",
             "twoSE",
             "mean",
