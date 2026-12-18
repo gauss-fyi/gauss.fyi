@@ -64,6 +64,39 @@ function Count({ name, value, max, set }: { name: string; value: number; max: nu
 
 const heightsCm = [22, 24, 23, 26, 25, 24, 27, 26, 28];
 
+function CatControls({ cats, reverse, update, split = false }: Omit<Props, 'counts'> & { split?: boolean }) {
+    const setCounts = (counts: number[]) => update({ cats: catsForCounts(cats, counts) });
+    return (
+        <div className="flex flex-wrap justify-center gap-2">
+            {!split && (
+                <>
+                    <button type="button" className="btn btn-sm" onClick={() => update({ reverse: !reverse })}>
+                        Reverse 0 and 1
+                    </button>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setCounts(reverse ? [0, 6, 2, 0, 1, 0] : [6, 0, 0, 2, 0, 1])}
+                        >
+                            Phi = 1
+                        </button>
+                        <button type="button" className="btn btn-sm" onClick={() => setCounts([4, 2, 1, 1, 1, 0])}>
+                            Phi = 0
+                        </button>
+                    </div>
+                </>
+            )}
+            <button type="button" className="btn btn-sm" onClick={() => setCounts([1, 2, 1, 2, 1, 2])}>
+                Equal proportions
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => update({ cats: initialCats, reverse: false })}>
+                Reset
+            </button>
+        </div>
+    );
+}
+
 export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & { pairs: Pair[]; unit: string }) {
     const height = measurement(useUnits(), 'cm');
     const { phi, totals, columns } = association(catTable(counts, false, reverse));
@@ -87,7 +120,7 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
         </label>
     );
     return (
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-3">
             <div className="max-h-[26rem] overflow-auto">
                 <table aria-label="Individual cats" className="w-full text-center text-xs text-ink sm:text-sm">
                     <thead className="sticky top-0 bg-card leading-tight">
@@ -143,7 +176,8 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
                     </tfoot>
                 </table>
             </div>
-            <output className="mt-2 block text-center font-mono text-lg font-bold text-ink">
+            <CatControls cats={cats} reverse={reverse} update={update} />
+            <output className="block text-center font-mono text-lg font-bold text-ink">
                 φ = {phi === null ? 'undefined' : format(phi)}
             </output>
         </div>
@@ -151,7 +185,6 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
 }
 
 export function CatCounts({ cats, counts, reverse, update, split = false }: Props & { split?: boolean }) {
-    const setCounts = (next: number[]) => update({ cats: catsForCounts(cats, next) });
     const table = catTable(counts, split, reverse);
     const { n, totals, columns, phi, v, expected } = association(table);
     const labels = split ? rows : ['Indoor only (0)', 'Goes outside (1)'];
@@ -236,23 +269,7 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                     <span className="size-3 rounded-sm bg-series-2/30" /> Below expected
                 </span>
             </div>
-            <div className="flex flex-wrap justify-center gap-2">
-                {!split && (
-                    <button type="button" className="btn btn-sm" onClick={() => update({ reverse: !reverse })}>
-                        Reverse 0 and 1
-                    </button>
-                )}
-                <button type="button" className="btn btn-sm" onClick={() => setCounts([1, 2, 1, 2, 1, 2])}>
-                    Equal proportions
-                </button>
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => update({ cats: initialCats, reverse: false })}
-                >
-                    Reset
-                </button>
-            </div>
+            {split && <CatControls cats={cats} reverse={reverse} update={update} split />}
             <div className="rounded-2xl bg-paper-2 p-3 text-center">
                 {v === null ? (
                     <output className="text-sm">

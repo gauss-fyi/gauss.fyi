@@ -220,6 +220,23 @@ async function checkPage(page, path, failures) {
             assert.deepEqual((await sums()).slice(2), ['4', '5']);
             assert.equal(await page.getByLabel('Goes outside (1), No', { exact: true }).inputValue(), '3');
             assert.equal(await page.getByText('φ = −0.550', { exact: true }).count(), 2);
+            for (const reversed of [false, true]) {
+                if (reversed) await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
+                for (const phi of [1, 0]) {
+                    await page.getByRole('button', { name: `Phi = ${phi}`, exact: true }).tap();
+                    assert.equal(await page.getByText(`φ = ${phi}.000`, { exact: true }).count(), 2);
+                    assert.equal(await cats.getByRole('checkbox').count(), 18);
+                    assert.deepEqual((await sums()).slice(0, 2), original.slice(0, 2));
+                    const rows = await cats
+                        .locator('tbody tr')
+                        .evaluateAll((rows) =>
+                            rows.map((row) => Array.from(row.querySelectorAll('input'), (input) => input.checked)),
+                        );
+                    const matching = rows.filter(([outside, fixed]) => outside === (fixed !== reversed)).length;
+                    if (phi === 1) assert.equal(matching, 9);
+                    else assert.ok(matching < 9);
+                }
+            }
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
             assert.equal(await spayed.isChecked(), true);
