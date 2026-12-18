@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { CatSamplingWalkthrough } from '@/components/concept/CatSamplingWalkthrough';
 import { ConceptHeader } from '@/components/concept/ConceptHeader';
@@ -5,12 +6,13 @@ import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { usePlayback } from '@/hooks/usePlayback';
 import { SiteLayout } from '@/layouts/SiteLayout';
-import { DRAWS, parseCatState } from '@/lib/catSampling';
+import { catDefaults, DRAWS, parseCatState } from '@/lib/catSampling';
 import { parseSeed, randomSeed } from '@/lib/examples';
 import type { ConceptPageProps } from '@/types/concept';
 
 export default function CatSampling({ concept, content, exploration, previewingDraft }: ConceptPageProps) {
-    const [state, setState] = useState(() => parseCatState(exploration?.state));
+    const { url } = usePage();
+    const [state, setState] = useState(() => parseCatState(exploration?.state ?? catDefaults(url)));
     const [seed, setSeed] = useState(() => (exploration ? parseSeed(exploration.seed) : randomSeed()));
     const playback = usePlayback(DRAWS, DRAWS, false, 4, state.count);
     const page = concept.simulations[0];

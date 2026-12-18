@@ -1,16 +1,18 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { ConfidenceIntervalsWalkthrough } from '@/components/concept/ConfidenceIntervalsWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { SiteLayout } from '@/layouts/SiteLayout';
-import { parseCatState } from '@/lib/catSampling';
+import { catDefaults, parseCatState } from '@/lib/catSampling';
 import { parseSeed, randomSeed } from '@/lib/examples';
 import type { ConceptPageProps } from '@/types/concept';
 
 export default function ConfidenceIntervals({ concept, content, exploration, previewingDraft }: ConceptPageProps) {
+    const { url } = usePage();
     const [state, setState] = useState(() => {
-        const saved = exploration?.state;
+        const saved = exploration?.state ?? catDefaults(url);
         const { weights, precisionSize, precisionSeed, precisionDraws, uncertaintySeed, step } = parseCatState(saved);
         const level = saved && typeof saved === 'object' && 'level' in saved ? saved.level : undefined;
         return {

@@ -47,6 +47,29 @@ export const STATISTICS = [
 export type Statistic = (typeof STATISTICS)[number]['key'];
 export const DISTRIBUTION_STATS = STATISTICS.filter(({ key }) => key !== 'variance');
 
+// Only seed visible controls. The same bounds as saved explorations apply in parseCatState.
+export function catDefaults(url: string) {
+    const query = new URL(url, 'https://gauss.fyi').searchParams;
+    const number = (key: string) => {
+        const value = query.get(key);
+        return value && /^\d+$/.test(value) ? Number(value) : undefined;
+    };
+    const n = number('n');
+    return {
+        n,
+        sampleSize: n,
+        manySize: n,
+        distributionSize: n,
+        precisionSize: n,
+        uncertaintySize: n,
+        includeIndoor: query.get('indoor') === '1',
+        statistic: query.get('statistic'),
+        distributionStatistic: query.get('statistic'),
+        precisionDraws: number('draws'),
+        level: number('level'),
+    };
+}
+
 export function parseCatState(raw: unknown) {
     const data = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     const integer = (value: unknown, min: number, max: number, fallback: number) =>

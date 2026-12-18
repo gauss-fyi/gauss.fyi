@@ -107,7 +107,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                             onChange={(level) => update({ level })}
                         />
                         {z !== undefined && margin !== undefined && (
-                            <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl bg-paper-2 px-2 py-4">
+                            <div className="flex w-full flex-col items-center gap-2 rounded-2xl bg-paper-2 px-2 py-4 text-center">
                                 <Tex>{String.raw`\bar x \pm z^* \times \widehat{\mathrm{SE}}`}</Tex>
                                 <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${+z.toFixed(4)} \times ${distance.number(sample.se, 4)}`}</Tex>
                                 <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${distance.number(margin, 4)}\,\mathrm{${distance.symbol}}`}</Tex>
@@ -147,6 +147,7 @@ export function IntervalCurve({ sample }: { sample?: ReturnType<typeof oneCatSam
     return (
         <DotPile
             curveOnly
+            meanGuide={!sample}
             curve={curve}
             domain={[curve.xs[0], curve.xs[curve.xs.length - 1]]}
             height={sample ? 355 : 300}

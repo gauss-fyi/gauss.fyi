@@ -47,6 +47,7 @@ interface Plot {
     height?: number;
     showLatest?: boolean;
     showTooltip?: boolean;
+    meanGuide?: boolean;
     bracket?: { from: number; to: number; label: string };
     bands?: {
         lower: number;
@@ -108,6 +109,7 @@ export function DotPile(
     if (props.bracket) brackets.push({ ...props.bracket, half: true });
     const limits = bands.find((band) => band.lowerLabel && band.upperLabel);
     const markerOffset = MARGIN.top * (brackets.length + (limits ? 1 : 0));
+    const guide = props.bracket?.to ?? (props.meanGuide ? curve?.mean : undefined);
     const top = Math.max(MARGIN.top, markerOffset + (markers.length ? MARGIN.top : 0));
     const { plotWidth, binWidth, bins, binPx, x } = pileScale(
         domain,
@@ -387,10 +389,10 @@ export function DotPile(
                             </g>
                         );
                     })}
-                    {props.bracket && (
+                    {guide !== undefined && (
                         <line
-                            x1={x(props.bracket.to)}
-                            x2={x(props.bracket.to)}
+                            x1={x(guide)}
+                            x2={x(guide)}
                             y1={markerOffset}
                             y2={base}
                             className="stroke-ink"

@@ -402,6 +402,11 @@ async function checkPage(page, path, failures) {
         if (path === '/concepts/confidence-intervals' && id === 'confidence-intervals') {
             const normal = page.getByRole('img', { name: /^Standard normal curve by z-score/ });
             await normal.waitFor();
+            const guides = await normal
+                .locator('line[stroke-dasharray="0.5 4"]')
+                .evaluateAll((lines) => lines.map((line) => line.x1.baseVal.value).sort((a, b) => a - b));
+            assert.equal(guides.length, 7);
+            assert.ok(Math.abs(guides[3] - (guides[0] + guides[6]) / 2) < 0.01);
             assert.match(
                 await normal.getAttribute('aria-label'),
                 /±3 SD \(99.73%\).*±2 SD \(95.45%\).*±1 SD \(68.27%\)/,
@@ -524,6 +529,23 @@ async function checkPage(page, path, failures) {
             const top = document.querySelector('h2[id]').getBoundingClientRect().top;
             return top >= document.querySelector('header').getBoundingClientRect().bottom && top < innerHeight;
         });
+    }
+    if (path === '/concepts/confidence-intervals') {
+        await page
+            .getByRole('link', { name: /See here for an example of where the normal approximation can fail/ })
+            .tap();
+        await page.locator('h2#normal-approximation').waitFor();
+        await page.getByRole('button', { name: 'Include indoor cats', pressed: true }).waitFor();
+        const sizes = page.getByRole('group', { name: 'Cats per sample presets' });
+        await sizes.getByRole('button', { name: '5', exact: true, pressed: true }).waitFor();
+        await sizes.getByRole('button', { name: '10', exact: true }).tap();
+        await page.getByText('10,000 samples of 10', { exact: true }).waitFor();
+        await page.goto(new URL(path + '?n=10&level=90&draws=200#confidence-intervals', base).href);
+        await page.locator('h2#confidence-intervals').waitFor();
+        await sizes.getByRole('button', { name: '10', exact: true, pressed: true }).waitFor();
+        await page.getByText('Here, the 90% confidence interval is').waitFor();
+        await page.getByRole('button', { name: 'Back', exact: true }).last().tap();
+        await page.getByText('200 samples of size 10').waitFor();
     }
     if (path === '/concepts/correlation') {
         for (const [link, anchor] of [

@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vite-plus/test';
 import { parseSeed, randomSeed } from '../resources/js/lib/examples';
 import {
     CAT_WEIGHTS,
+    catDefaults,
     catSampleStats,
     withIndoorCats,
     DRAWS,
@@ -19,6 +20,22 @@ import {
     parseCatState,
     sampleCats,
 } from '../resources/js/lib/catSampling';
+
+test('cat walkthrough links initialize controls and ignore invalid or unrelated settings', () => {
+    const defaults = catDefaults('/example?n=5&indoor=1&statistic=median&level=90&draws=200#normal-approximation');
+    expect(defaults.level).toBe(90);
+    expect(parseCatState(defaults)).toMatchObject({
+        n: 5,
+        includeIndoor: true,
+        sampleSize: 5,
+        statistic: 'median',
+        precisionSize: 5,
+        precisionDraws: 200,
+    });
+    const invalid = catDefaults('/example?n=1001&indoor=false&draws=7&statistic=foo&step=4&count=400');
+    expect(parseCatState(invalid)).toEqual(parseCatState({}));
+    expect(parseCatState(catDefaults('/example?n=5.9')).n).toBe(20);
+});
 
 test('sample mean annotations account for negative axis space, median midpoints and tied modes', () => {
     expect(meanLocations(new Uint32Array([0, 0, 4, 1, 1, 4]), -0.5, 0.25)).toEqual({
