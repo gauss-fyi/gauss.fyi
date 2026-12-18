@@ -1251,6 +1251,8 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     assert!(body.contains(":::details Why do we divide the SD"));
     assert!(body.contains("/concepts/degrees-of-freedom/free-values#variance-bias"));
     assert!(body.contains("of those intervals to contain the population mean"));
+    assert!(body.contains("Student’s $t$-distribution with $n-1$ degrees of freedom"));
+    assert!(!body.contains("$z^*$"));
     assert!(body.contains("/concepts/sampling-distribution/sample-means?n=5&indoor=1#normal-approximation"));
     assert_eq!(
         app::cms::extract_slots(body),
@@ -1260,6 +1262,10 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
             "sample",
             "statistics",
             "standardError",
+            "confidenceLevel",
+            "df",
+            "level",
+            "criticalValue",
             "sampleMean",
             "estimatedCurve",
             "calculation",

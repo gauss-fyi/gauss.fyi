@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vite-plus/test';
 import { CatFigures } from '../resources/js/components/concept/CatFigures';
@@ -7,8 +9,16 @@ import {
     useCatMeans,
     useCatPrecision,
 } from '../resources/js/components/concept/CatPrecision';
-import { IntervalCurve } from '../resources/js/components/concept/ConfidenceIntervalsWalkthrough';
+import {
+    StandardNormalCurve,
+    StudentIntervalCurve,
+} from '../resources/js/components/concept/ConfidenceIntervalsWalkthrough';
 import { catSampleStats, catPopulation, catStatistics, middle95, parseCatState } from '../resources/js/lib/catSampling';
+
+import { studentMeanInterval } from '../resources/js/lib/studentT';
+import * as stats from '../resources/js/wasm/stats_wasm.js';
+
+stats.initSync({ module: readFileSync('resources/js/wasm/stats_wasm_bg.wasm') });
 
 vi.mock('@/hooks/useSimulation', () => ({
     useDraws: ({ weights, sampleSize }: { weights: number[]; sampleSize: number }, count: number, seed: number) => ({
@@ -132,18 +142,36 @@ test('confidence interval brackets use the actual middle ranks without a normal 
     expect(html).not.toMatch(/normal curve|±|1 SD =|68%|99%|LL =|UL =/);
 });
 
-test('the standard and estimated curves use the same probabilities with different units', () => {
-    const standard = renderToStaticMarkup(<IntervalCurve />);
-    const sample = catSampleStats(Float64Array.of(1, 2, 3));
-    const estimated = renderToStaticMarkup(<IntervalCurve sample={sample} />);
+test('the standard normal reference stays fixed while the interval uses Student’s t', () => {
+    const standard = renderToStaticMarkup(<StandardNormalCurve />);
     for (const [index, percent] of ['68.27%', '95.45%', '99.73%'].entries()) {
         expect(standard).toContain('±' + (index + 1) + ' SD (' + percent + ')');
-        expect(estimated).toContain('±' + (index + 1) + ' SE (' + percent + ')');
     }
+    const sample = catSampleStats(Float64Array.of(1, 2, 3));
+    const interval = studentMeanInterval(stats, sample.average, sample.se, sample.values.length, 95);
+    const estimated = renderToStaticMarkup(<StudentIntervalCurve stats={stats} interval={interval} />);
+    expect(estimated).toContain('Student’s t curve with 2 df');
+    expect(estimated).toContain('95% CI (±4.3027 SE)');
     expect(estimated).toContain('x̄ = 1.2427 mi');
     expect(estimated).toContain('1 SE = 0.3587 mi');
-    const constant = catSampleStats(Float64Array.of(2, 2));
-    const collapsed = renderToStaticMarkup(<IntervalCurve sample={constant} />);
+    expect(estimated).not.toMatch(/NaN|Infinity|95.45%/);
+    const constant = studentMeanInterval(stats, 2, 0, 2, 95);
+    const collapsed = renderToStaticMarkup(<StudentIntervalCurve stats={stats} interval={constant} />);
     expect(collapsed).toContain('estimated standard error is zero');
     expect(collapsed).not.toMatch(/<svg|NaN|Infinity/);
+});
+
+test('two-sided intervals use n − 1 degrees of freedom and unrounded critical values', () => {
+    for (const [n, level, expected] of [
+        [2, 99, 63.656741],
+        [5, 95, 2.776445],
+        [20, 95, 2.093024],
+        [20, 90, 1.729133],
+        [1000, 95, 1.962341],
+    ]) {
+        const interval = studentMeanInterval(stats, 3, 0.25, n, level);
+        expect(interval.critical).toBeCloseTo(expected, 5);
+        expect(interval.lower).toBeCloseTo(3 - 0.25 * expected, 6);
+        expect(interval.upper).toBeCloseTo(3 + 0.25 * expected, 6);
+    }
 });

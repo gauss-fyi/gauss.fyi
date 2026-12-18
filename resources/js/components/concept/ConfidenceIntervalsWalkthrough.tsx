@@ -6,7 +6,8 @@ import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import { MAX_CATS, meanCurve, middle95, oneCatSample, type parseCatState } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
-import { centralNormalCutoff } from '@/lib/normalArea';
+import { DistKind, type Stats } from '@/lib/stats';
+import { studentMeanInterval } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
 import { PopulationEditor } from './CatPopulation';
 import { CatPrecision, useCatMeans } from './CatPrecision';
@@ -34,8 +35,9 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     const sampleSeed = state.uncertaintySeed < 0 ? seed : state.uncertaintySeed;
     const sample = useMemo(() => oneCatSample(state.weights, sampleSeed, n), [state.weights, sampleSeed, n]);
     const stats = useStats();
-    const z = stats && centralNormalCutoff(stats, state.level);
-    const margin = z === undefined ? undefined : z * sample.se;
+    const ci =
+        stats && state.step === 1 ? studentMeanInterval(stats, sample.average, sample.se, n, state.level) : undefined;
+    const criticalValue = ci ? +ci.critical.toFixed(4) : '—';
     const steps = [
         {
             anchor: 'sampling-distribution',
@@ -66,7 +68,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
             title: 'Using the standard error of a sample to construct confidence intervals',
             figure: null,
             slots: {
-                standardNormal: <IntervalCurve />,
+                standardNormal: <StandardNormalCurve />,
                 sampleSize: n.toLocaleString('en-US'),
                 sample: (
                     <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -95,9 +97,8 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                 ),
                 statistics: <SampleStatistics sample={sample} />,
                 standardError: <EstimateSE sample={sample} />,
-                estimatedCurve: <IntervalCurve sample={sample} />,
-                calculation: (
-                    <div className="flex min-w-0 flex-col items-center gap-4 text-ink">
+                confidenceLevel: (
+                    <div className="flex justify-center text-ink">
                         <NumberControl
                             label="Confidence level (%)"
                             min={1}
@@ -106,31 +107,61 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                             presets={[68, 90, 95, 99]}
                             onChange={(level) => update({ level })}
                         />
-                        {z !== undefined && margin !== undefined && (
-                            <div className="flex w-full flex-col items-center gap-2 rounded-2xl bg-paper-2 px-2 py-4 text-center">
-                                <Tex>{String.raw`\bar x \pm z^* \times \widehat{\mathrm{SE}}`}</Tex>
-                                <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${+z.toFixed(4)} \times ${distance.number(sample.se, 4)}`}</Tex>
-                                <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${distance.number(margin, 4)}\,\mathrm{${distance.symbol}}`}</Tex>
-                            </div>
-                        )}
+                    </div>
+                ),
+                df: n - 1,
+                criticalValue,
+                estimatedCurve: stats && ci && <StudentIntervalCurve stats={stats} interval={ci} />,
+                calculation: ci && (
+                    <div className="flex w-full flex-col items-center gap-2 rounded-2xl bg-paper-2 px-2 py-4 text-center text-ink">
+                        <Tex>{String.raw`\bar x \pm t^* \times \widehat{\mathrm{SE}}`}</Tex>
+                        <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${criticalValue} \times ${distance.number(sample.se, 4)}`}</Tex>
+                        <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${distance.number(ci.margin, 4)}\,\mathrm{${distance.symbol}}`}</Tex>
                     </div>
                 ),
                 level: state.level,
                 sampleMean: endpoint(sample.average),
-                lowerBound: endpoint(margin === undefined ? undefined : sample.average - margin),
-                upperBound: endpoint(margin === undefined ? undefined : sample.average + margin),
+                lowerBound: endpoint(ci?.lower),
+                upperBound: endpoint(ci?.upper),
             },
         },
     ];
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
 }
 
-export function IntervalCurve({ sample }: { sample?: ReturnType<typeof oneCatSample> }) {
+export function StandardNormalCurve() {
+    const curve = meanCurve({ mean: 0, sd: 1 }, 1)!;
+    return (
+        <DotPile
+            curveOnly
+            meanGuide
+            curve={curve}
+            domain={[-4, 4]}
+            height={300}
+            bands={[3, 2, 1].map((k, i) => ({
+                lower: -k,
+                upper: k,
+                label: '±' + k + ' SD (' + [99.73, 95.45, 68.27][i] + '%)',
+            }))}
+            unit=""
+            digits={0}
+            ticks={[-3, -2, -1, 0, 1, 2, 3]}
+            format={(v) => String(v).replace('-', '−')}
+            description="Standard normal curve by z-score"
+        />
+    );
+}
+
+export function StudentIntervalCurve({
+    stats,
+    interval,
+}: {
+    stats: Stats;
+    interval: ReturnType<typeof studentMeanInterval>;
+}) {
     const distance = measurement(useUnits(), 'km');
-    const mean = sample?.average ?? 0;
-    const spread = sample?.se ?? 1;
-    const curve = meanCurve({ mean, sd: sample?.sd ?? 1 }, sample?.values.length ?? 1);
-    if (!curve) {
+    const { df, level, mean, se, critical, lower, upper } = interval;
+    if (!se) {
         return (
             <LessonText name="interval-zero-spread" className="rounded-xl bg-paper-2 p-3 text-sm">
                 All the sampled distances are equal. The estimated standard error is zero, so the interval collapses to
@@ -138,31 +169,33 @@ export function IntervalCurve({ sample }: { sample?: ReturnType<typeof oneCatSam
             </LessonText>
         );
     }
-    const bands = [3, 2, 1].map((k, i) => ({
-        lower: mean - k * spread,
-        upper: mean + k * spread,
-        label: `±${k} ${sample ? 'SE' : 'SD'} (${[99.73, 95.45, 68.27][i]}%)`,
-        halfWidthLabel: sample && k === 1 ? '1 SE = ' + distance.format(spread, 4) : undefined,
-    }));
+    // Map t scores back to distances and keep both endpoints visible even at one degree of freedom.
+    const edge = Math.max(4, critical * 1.2);
+    const scores = Float64Array.from({ length: 401 }, (_, i) => (edge * (i - 200)) / 200);
+    const xs = scores.map((score) => mean + score * se);
+    const density = stats.pdf_grid(DistKind.StudentT, [df], scores).map((value) => value / se);
     return (
         <DotPile
             curveOnly
-            meanGuide={!sample}
-            curve={curve}
-            domain={[curve.xs[0], curve.xs[curve.xs.length - 1]]}
-            height={sample ? 355 : 300}
-            bands={bands}
-            markers={sample ? [{ tone: 'gold', value: mean, label: 'x̄ = ' + distance.format(mean, 4) }] : []}
-            unit={sample ? distance.symbol : ''}
+            curve={{ mean, sd: se, xs, density }}
+            domain={[xs[0], xs[xs.length - 1]]}
+            height={325}
+            bands={[
+                {
+                    lower,
+                    upper,
+                    label: level + '% CI (±' + +critical.toFixed(4) + ' SE)',
+                    lowerLabel: distance.format(lower, 4),
+                    upperLabel: distance.format(upper, 4),
+                },
+            ]}
+            bracket={{ from: mean, to: mean + se, label: '1 SE = ' + distance.format(se, 4) }}
+            markers={[{ tone: 'gold', value: mean, label: 'x̄ = ' + distance.format(mean, 4) }]}
+            unit={distance.symbol}
             digits={3}
-            ticks={sample ? undefined : [-3, -2, -1, 0, 1, 2, 3]}
-            format={
-                sample ? (v, digits) => distance.format(v, Math.max(2, digits)) : (v) => String(v).replace('-', '−')
-            }
+            format={(v, digits) => distance.format(v, Math.max(2, digits))}
             description={
-                sample
-                    ? 'Normal approximation centered on the sample mean of ' + distance.format(mean, 4)
-                    : 'Standard normal curve by z-score'
+                'Student’s t curve with ' + df + ' df centered on the sample mean of ' + distance.format(mean, 4)
             }
         />
     );

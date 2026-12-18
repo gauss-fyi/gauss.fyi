@@ -1,4 +1,12 @@
 import { snap } from './normalCurve';
+import { DistKind, type Stats } from './stats';
+
+export function studentMeanInterval(stats: Stats, mean: number, se: number, n: number, level: number) {
+    const df = n - 1;
+    const critical = stats.quantile_grid(DistKind.StudentT, [df], [(1 + level / 100) / 2])[0];
+    const margin = critical * se;
+    return { df, level, mean, se, critical, margin, lower: mean - margin, upper: mean + margin };
+}
 
 export const DF = { min: 1, max: 200, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };

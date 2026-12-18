@@ -411,22 +411,26 @@ async function checkPage(page, path, failures) {
                 await normal.getAttribute('aria-label'),
                 /±3 SD \(99.73%\).*±2 SD \(95.45%\).*±1 SD \(68.27%\)/,
             );
-            const estimate = page.getByRole('img', { name: /^Normal approximation centered on the sample mean/ });
+            const estimate = page.getByRole('img', { name: /^Student’s t curve with / });
             await estimate.waitFor();
             const sample = page.locator('dl').filter({ hasText: 'Sample SD' }).locator('dd');
-            const checkInterval = async (n, level, z) => {
+            const checkInterval = async (n, level, critical) => {
+                const label = await estimate.getAttribute('aria-label');
+                assert.ok(label.includes('with ' + (n - 1) + ' df'));
+                assert.ok(label.includes(level + '% CI (±' + +critical.toFixed(4) + ' SE)'));
                 const [mean, sd] = (await sample.allTextContents()).map(parseFloat);
                 const interval = await page.getByText('Here, the ' + level + '% confidence interval is').innerText();
                 const [, low, high] = interval.match(/\(([\d.-]+) km, ([\d.-]+) km\)/);
-                const margin = (z * sd) / Math.sqrt(n);
+                assert.ok(label.includes(low + ' km, ' + high + ' km'));
+                const margin = (critical * sd) / Math.sqrt(n);
                 assert.ok(Math.abs(mean - margin - low) < 0.0002);
                 assert.ok(Math.abs(mean + margin - high) < 0.0002);
             };
-            await checkInterval(50, 95, 1.959964);
+            await checkInterval(50, 95, 2.009575);
             const initial = await sample.allTextContents();
             await page.getByRole('button', { name: 'Draw Sample', exact: true }).tap();
             assert.notDeepEqual(await sample.allTextContents(), initial);
-            await checkInterval(50, 95, 1.959964);
+            await checkInterval(50, 95, 2.009575);
             await page
                 .getByRole('group', { name: 'Cats per sample presets' })
                 .getByRole('button', { name: '20', exact: true })
@@ -435,7 +439,7 @@ async function checkPage(page, path, failures) {
                 .getByRole('group', { name: 'Confidence level (%) presets' })
                 .getByRole('button', { name: '99', exact: true })
                 .tap();
-            await checkInterval(20, 99, 2.575829);
+            await checkInterval(20, 99, 2.860935);
             await page.locator('summary').filter({ hasText: 'Why do we divide the SD' }).tap();
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{/);
         }
