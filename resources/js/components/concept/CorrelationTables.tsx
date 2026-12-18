@@ -1,12 +1,24 @@
 import { useSyncExternalStore } from 'react';
 import { isDark, subscribeToTheme } from '@/lib/theme';
 import { Tex } from '@/components/math/Tex';
-import { type Pair, pearsonCalculation, association, catTable, editCount, initialCounts } from '@/lib/correlation';
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
+import {
+    type CatCells,
+    type Pair,
+    pearsonCalculation,
+    association,
+    catTable,
+    catsForCounts,
+    editCount,
+    initialCats,
+} from '@/lib/correlation';
 
 interface Props {
+    cats: CatCells;
     counts: number[];
     reverse: boolean;
-    update: (change: { counts?: number[]; reverse?: boolean }) => void;
+    update: (change: { cats?: CatCells; reverse?: boolean }) => void;
 }
 
 const format = (value: number) => value.toFixed(3).replace('-', '−');
@@ -50,7 +62,83 @@ function Count({ name, value, max, set }: { name: string; value: number; max: nu
     );
 }
 
-export function CatCounts({ counts, reverse, update, split = false }: Props & { split?: boolean }) {
+const heightsCm = [22, 24, 23, 26, 25, 24, 27, 26, 28];
+
+export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & { pairs: Pair[]; unit: string }) {
+    const height = measurement(useUnits(), 'cm');
+    const { phi } = association(catTable(counts, false, reverse));
+    const checkbox = (i: number, label: string, checked: boolean, destination: number, inverted = false) => (
+        <label className="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 px-1">
+            <input
+                type="checkbox"
+                className="size-6 cursor-pointer accent-series-1 disabled:cursor-default"
+                aria-label={`Cat ${i + 1}, ${label}`}
+                checked={checked}
+                disabled={counts[destination] >= 99}
+                onChange={() => {
+                    const next = [...cats];
+                    next[i] = destination;
+                    update({ cats: next });
+                }}
+            />
+            <span className="font-mono">{Number(checked !== inverted)}</span>
+        </label>
+    );
+    return (
+        <div className="min-w-0">
+            <div className="max-h-[26rem] overflow-auto">
+                <table aria-label="Individual cats" className="w-full text-center text-xs text-ink sm:text-sm">
+                    <thead className="sticky top-0 bg-card leading-tight">
+                        <tr>
+                            <th scope="col" className="pb-2 text-left">
+                                Cat
+                            </th>
+                            <th scope="col" className="px-1 pb-2">
+                                Height <span className="font-normal">({height.symbol})</span>
+                            </th>
+                            <th scope="col" className="px-1 pb-2">
+                                Weight <span className="font-normal">({unit})</span>
+                            </th>
+                            <th scope="col" className="px-1 pb-2">
+                                Goes outside
+                            </th>
+                            <th scope="col" className="px-1 pb-2">
+                                Spayed or neutered
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {cats.map((cell, i) => {
+                            if (cell === null) return null;
+                            const outside = cell >= 2;
+                            const fixed = cell % 2;
+                            const outdoorCell = (initialCats[i] ?? 0) >= 4 ? 4 : 2;
+                            return (
+                                <tr key={i} className="border-t border-rule font-mono hover:bg-paper-2">
+                                    <th scope="row" className="text-left text-ink-2">
+                                        {i + 1}
+                                    </th>
+                                    <td>{heightsCm[i] === undefined ? '—' : height.value(heightsCm[i]).toFixed(1)}</td>
+                                    <td>{pairs[i] ? decimal(pairs[i].x) : '—'}</td>
+                                    <td>
+                                        {checkbox(i, 'Goes outside', outside, outside ? fixed : outdoorCell + fixed)}
+                                    </td>
+                                    <td>{checkbox(i, 'Spayed or neutered', Boolean(fixed), cell ^ 1, reverse)}</td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            <output className="mt-2 block text-center font-mono text-lg font-bold text-ink">
+                φ = {phi === null ? 'undefined' : format(phi)}
+            </output>
+        </div>
+    );
+}
+
+export function CatCounts({ cats, counts, reverse, update, split = false }: Props & { split?: boolean }) {
+    const setCounts = (next: number[]) => update({ cats: catsForCounts(cats, next) });
     const table = catTable(counts, split, reverse);
     const { n, totals, columns, phi, v, expected } = association(table);
     const labels = split ? rows : ['Indoor only (0)', 'Goes outside (1)'];
@@ -95,7 +183,7 @@ export function CatCounts({ counts, reverse, update, split = false }: Props & { 
                                             name={`${labels[i]}, ${codes[j]}`}
                                             value={value}
                                             max={!split && i === 1 ? 198 : 99}
-                                            set={(next) => update({ counts: editCount(counts, split, i, col, next) })}
+                                            set={(next) => setCounts(editCount(counts, split, i, col, next))}
                                         />
                                     </td>
                                 );
@@ -129,13 +217,13 @@ export function CatCounts({ counts, reverse, update, split = false }: Props & { 
                         Reverse 0 and 1
                     </button>
                 )}
-                <button type="button" className="btn btn-sm" onClick={() => update({ counts: [8, 8, 4, 4, 4, 4] })}>
+                <button type="button" className="btn btn-sm" onClick={() => setCounts([1, 2, 1, 2, 1, 2])}>
                     Equal proportions
                 </button>
                 <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => update({ counts: initialCounts, reverse: false })}
+                    onClick={() => update({ cats: initialCats, reverse: false })}
                 >
                     Reset
                 </button>

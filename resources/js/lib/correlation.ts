@@ -6,7 +6,7 @@ export type CorrelationState = {
     step: number;
     pairs: Pair[];
     target?: number;
-    counts?: number[];
+    cats?: CatCells;
     reverse?: boolean;
 };
 
@@ -146,12 +146,12 @@ export function pairsAtCorrelation({ pairs, target }: CorrelationState): Pair[] 
     return pairs.map((p, i) => ({ x: p.x, y: my + scale * z[i] }));
 }
 
-export function serializeCorrelation({ step, pairs, target, counts, reverse }: CorrelationState) {
+export function serializeCorrelation({ step, pairs, target, cats, reverse }: CorrelationState) {
     return {
         step,
-        version: 4,
+        version: 5,
         points: pairs.flatMap(({ x, y }) => [x, y]),
-        counts: counts ?? initialCounts,
+        cats: (cats ?? initialCats).map((cell) => cell ?? -1),
         reverse: reverse ?? false,
         target: target ?? null,
     };
@@ -173,6 +173,7 @@ export function correlationState(saved: unknown): CorrelationState {
         spearmanPoints,
         curved: useCurve,
         target,
+        cats,
         counts,
         reverse,
         version,
@@ -187,12 +188,7 @@ export function correlationState(saved: unknown): CorrelationState {
     return {
         step:
             typeof selected === 'number' && Number.isInteger(selected) && selected >= 0 && selected <= 5 ? selected : 0,
-        counts:
-            Array.isArray(counts) &&
-            counts.length === 6 &&
-            counts.every((n) => Number.isInteger(n) && n >= 0 && n <= 99)
-                ? counts
-                : initialCounts,
+        cats: restoreCats(cats, counts),
         reverse: reverse === true,
         target: !rankData && pairs && typeof target === 'number' && Math.abs(target) <= 1 ? target : undefined,
         pairs: rankData ?? pairs ?? initial,
@@ -231,8 +227,46 @@ export const rankExamples = [
     { label: 'Ties', pairs: paired([10, 11, 11, 13, 15, 14, 17, 16, 19]) },
 ];
 
-// Each row stores counts for no and yes. Both tables describe the same cats.
-export const initialCounts = [4, 12, 5, 3, 7, 1];
+// Indices identify cats across plots. Each value is a cell in the 3 × 2 table
+// (indoor, both, outdoor × no, yes). A removed cat leaves its index vacant.
+export type CatCells = (number | null)[];
+export const initialCats: CatCells = [1, 2, 1, 0, 3, 1, 4, 1, 1];
+
+export function catCounts(cats: CatCells) {
+    const counts = [0, 0, 0, 0, 0, 0];
+    for (const cell of cats) if (cell !== null) counts[cell]++;
+    return counts;
+}
+
+export function catsForCounts(cats: CatCells, counts: number[]): CatCells {
+    const remaining = [...counts];
+    const next = cats.map((cell) => {
+        if (cell === null || !remaining[cell]) return null;
+        remaining[cell]--;
+        return cell;
+    });
+    const additions = remaining.flatMap((n, cell) => Array<number>(n).fill(cell));
+    let added = 0;
+    for (let i = 0; i < next.length && added < additions.length; i++) {
+        if (next[i] === null) next[i] = additions[added++];
+    }
+    return next.concat(additions.slice(added));
+}
+
+function restoreCats(cats: unknown, counts: unknown) {
+    if (
+        Array.isArray(cats) &&
+        cats.length <= 6 * 99 &&
+        cats.every((cell) => Number.isInteger(cell) && cell >= -1 && cell < 6)
+    ) {
+        const restored: CatCells = cats.map((cell) => (cell === -1 ? null : cell));
+        if (catCounts(restored).every((n) => n <= 99)) return restored;
+    }
+    // Older links saved only the six counts.
+    if (Array.isArray(counts) && counts.length === 6 && counts.every((n) => Number.isInteger(n) && n >= 0 && n <= 99))
+        return catsForCounts(initialCats, counts);
+    return initialCats;
+}
 
 export function catTable(counts: number[], split: boolean, reverse: boolean) {
     const [a, b, c, d, e, f] = counts;

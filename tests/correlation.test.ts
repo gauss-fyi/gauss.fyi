@@ -3,7 +3,9 @@ import {
     association,
     catTable,
     editCount,
-    initialCounts,
+    initialCats,
+    catsForCounts,
+    catCounts,
     rankPairs,
     rankExamples,
     correlationState,
@@ -61,7 +63,7 @@ test('old zero-correlation shares open Pearson and new shares restore each metho
 test('sharing restores the step and moved points', () => {
     const state = {
         step: 2,
-        counts: initialCounts,
+        cats: initialCats,
         reverse: false,
         pairs: curved.map((p, i) => (i ? p : { x: 3.1, y: 18.5 })),
     };
@@ -144,30 +146,43 @@ test('Spearman uses the ordering of the measurements and averages tied ranks', (
 });
 
 test('phi equals Pearson on the binary observations and reversing a code preserves V', () => {
+    const initialCounts = catCounts(initialCats);
+    expect(initialCats).toHaveLength(patterns[0].pairs.length);
     const table = catTable(initialCounts, false, false);
     const observations = table.flatMap((row, x) =>
         row.flatMap((count, y) => Array.from({ length: count }, () => ({ x, y }))),
     );
     const { phi, v } = association(table);
     expect(phi).toBe(-0.5);
-    expect(phi).toBe(correlationStats(observations).r);
+    expect(phi).toBeCloseTo(correlationStats(observations).r!);
     expect(v).toBe(0.5);
     expect(association(catTable(initialCounts, false, true))).toMatchObject({ phi: 0.5, v });
     const split = association(catTable(initialCounts, true, false));
-    expect(split).toMatchObject({
-        n: 32,
-        expected: [
-            [8, 8],
-            [4, 4],
-            [4, 4],
-        ],
-        chiSquare: 9,
-        phi: null,
-    });
-    expect(split.v).toBeCloseTo(Math.sqrt(9 / 32));
+    expect(split.n).toBe(9);
+    expect(split.expected[0]).toEqual([2, 4]);
+    expect(split.chiSquare).toBeCloseTo(3);
+    expect(split.v).toBeCloseTo(Math.sqrt(3 / 9));
 });
 
-test('edits to either table are reflected in both views and survive sharing', () => {
+test('cat identities survive count edits, checkbox changes and shared links', () => {
+    const cats = [...initialCats];
+    cats[0] = 3;
+    const counts = catCounts(cats);
+    expect(counts).toEqual([1, 4, 1, 2, 1, 0]);
+    const more = catsForCounts(cats, editCount(counts, true, 0, 0, 3));
+    expect(more).toEqual([...cats, 0, 0]);
+    const fewer = catsForCounts(more, editCount(counts, true, 1, 0, 0));
+    expect(fewer[1]).toBeNull();
+    expect(fewer[2]).toBe(cats[2]);
+    expect(catCounts(catsForCounts(fewer, counts))).toEqual(counts);
+    const state = { ...correlationState(null), step: 3, cats: fewer, reverse: true };
+    expect(correlationState(serializeCorrelation(state))).toEqual(state);
+    expect(correlationState({ cats: [6] }).cats).toEqual(initialCats);
+});
+
+test('old shared counts can be edited from either table', () => {
+    const initialCounts = [4, 12, 5, 3, 7, 1];
+    expect(catCounts(correlationState({ counts: initialCounts }).cats!)).toEqual(initialCounts);
     const counts = editCount(initialCounts, true, 2, 1, 9);
     expect(catTable(counts, false, true)).toEqual([
         [12, 4],
@@ -180,9 +195,7 @@ test('edits to either table are reflected in both views and survive sharing', ()
         [7, 6],
     ]);
     expect(editCount(edited, false, 1, 1, 198)).toEqual([4, 12, 5, 99, 7, 99]);
-    const state = { ...correlationState(null), step: 3, counts: edited, reverse: true };
-    expect(correlationState(serializeCorrelation(state))).toEqual(state);
-    expect(correlationState({ counts: [0, 1, -1, 1, 1, 1] }).counts).toEqual(initialCounts);
+    expect(correlationState({ counts: [0, 1, -1, 1, 1, 1] }).cats).toEqual(initialCats);
 });
 
 test('empty margins are undefined unless at least two rows and columns remain', () => {

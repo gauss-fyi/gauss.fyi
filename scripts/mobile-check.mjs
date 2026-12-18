@@ -198,12 +198,27 @@ async function checkPage(page, path, failures) {
             assert.equal(await table.getByRole('cell', { name: '2.5', exact: true }).count(), 2);
         }
         if (path === '/concepts/correlation' && id === 'phi') {
+            const cats = page.getByRole('table', { name: 'Individual cats' });
+            const outside = cats.getByRole('checkbox', { name: 'Cat 1, Goes outside', exact: true });
+            const spayed = cats.getByRole('checkbox', { name: 'Cat 1, Spayed or neutered', exact: true });
+            await outside.waitFor();
+            assert.equal(await cats.getByRole('checkbox').count(), 18);
+            assert.equal(await outside.isChecked(), false);
+            assert.equal(await spayed.isChecked(), true);
+            await outside.tap();
+            assert.equal(await page.getByLabel('Goes outside (1), Yes', { exact: true }).inputValue(), '2');
+            await spayed.tap();
+            assert.equal(await page.getByLabel('Goes outside (1), No', { exact: true }).inputValue(), '3');
+            assert.equal(await page.getByText('φ = −0.550', { exact: true }).count(), 2);
+            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
-            await page.getByText('φ = 0.500', { exact: true }).waitFor();
+            assert.equal(await spayed.isChecked(), true);
+            assert.equal(await page.getByText('φ = 0.500', { exact: true }).count(), 2);
             await page.getByRole('button', { name: 'Add one to Indoor only (0), Yes', exact: true }).tap();
+            assert.equal(await cats.locator('tbody tr').count(), 10);
         }
         if (path === '/concepts/correlation' && id === 'cramers-v') {
-            assert.equal(await page.getByLabel('Indoor only, Yes', { exact: true }).inputValue(), '13');
+            assert.equal(await page.getByLabel('Indoor only, Yes', { exact: true }).inputValue(), '6');
             await page.getByRole('button', { name: 'Add one to Both, Yes', exact: true }).tap();
             await page.getByText('Cramér’s V calculation', { exact: true }).tap();
             await page.getByRole('table', { name: 'Observed / expected counts' }).waitFor();

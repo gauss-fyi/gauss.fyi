@@ -5,7 +5,8 @@ import {
     type Pair,
     rankExamples,
     rankPairs,
-    initialCounts,
+    initialCats,
+    catCounts,
     directionDraw,
     correlationStats,
     curved,
@@ -17,7 +18,7 @@ import {
 import { axesOf } from '@/lib/covariance';
 import { snap } from '@/lib/spread';
 import { displayAxis, measurement } from '@/lib/units';
-import { CatCounts, ExpectedCounts, PearsonCalculation, RankTable } from './CorrelationTables';
+import { CatCounts, CatData, ExpectedCounts, PearsonCalculation, RankTable } from './CorrelationTables';
 import { LessonText } from './LessonText';
 import { Walkthrough } from './Walkthrough';
 
@@ -188,7 +189,9 @@ export function CorrelationWalkthrough({ state, update }: Props) {
             </div>
         </div>
     );
-    const { counts = initialCounts, reverse = false } = state;
+    const { cats = initialCats, reverse = false } = state;
+    const counts = catCounts(cats);
+    const categories = { cats, counts, reverse, update };
     return (
         <Walkthrough
             steps={[
@@ -224,7 +227,10 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     previousAnchor: 'two-categories',
                     title: 'Phi (φ)',
                     figure: null,
-                    slots: { counts: <CatCounts counts={counts} reverse={reverse} update={update} /> },
+                    slots: {
+                        cats: <CatData {...categories} pairs={pairs} unit={xAxis.unit} />,
+                        counts: <CatCounts {...categories} />,
+                    },
                 },
                 {
                     label: 'Cramér’s V',
@@ -232,7 +238,7 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     title: 'Cramér’s V',
                     figure: null,
                     slots: {
-                        split: <CatCounts counts={counts} reverse={reverse} update={update} split />,
+                        split: <CatCounts {...categories} split />,
                         chiSquare: <ExpectedCounts counts={counts} reverse={reverse} />,
                     },
                 },
