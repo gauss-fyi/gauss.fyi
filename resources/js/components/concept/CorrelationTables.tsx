@@ -236,12 +236,17 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                 return (
                                     <td
                                         key={j}
-                                        className={`rounded-xl py-2 ${difference > 1e-10 ? 'bg-series-1/10' : difference < -1e-10 ? 'bg-series-2/10' : 'bg-paper-2'}`}
+                                        className={`relative rounded-xl py-2 ${difference > 1e-10 ? 'bg-series-1/10' : difference < -1e-10 ? 'bg-series-2/10' : 'bg-paper-2'}`}
                                     >
                                         {!split && (
-                                            <div className="mb-1 text-xs @max-xs:text-[11px]">
-                                                Observed <Tex>{'abcd'[2 * i + j]}</Tex>:
-                                            </div>
+                                            <>
+                                                <Tex className="absolute top-1 left-2 text-sm text-ink">
+                                                    {'abcd'[2 * i + j]}
+                                                </Tex>
+                                                <div className="mb-1 text-xs @max-sm:pt-4 @max-xs:text-[11px]">
+                                                    Observed:
+                                                </div>
+                                            </>
                                         )}
                                         <Count
                                             name={`${labels[i]}, ${codes[j]}`}
