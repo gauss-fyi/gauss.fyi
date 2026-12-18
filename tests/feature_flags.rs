@@ -25,7 +25,7 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 9)
+        .has_count("concepts", 10)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "correlation")
@@ -51,15 +51,25 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
             "concepts.6.summary",
             "Learn how the sampling distribution is used to construct confidence intervals.",
         )
-        .equals("concepts.7.slug", "normal-curve")
-        .equals("concepts.7.title", "What is the formula for the normal distribution?")
-        .equals("concepts.8.slug", "normal-distributions-in-nature")
-        .has_count("topics", 9)
+        .equals("concepts.7.slug", "p-values")
+        .equals("concepts.7.title", "What is a p-value?")
+        .equals("concepts.8.slug", "normal-curve")
+        .equals("concepts.8.title", "What is the formula for the normal distribution?")
+        .equals("concepts.9.slug", "normal-distributions-in-nature")
+        .has_count("topics", 10)
         .equals("topics.2.slug", "correlation")
         .equals("topics.4.slug", "normal-distribution")
         .equals("topics.5.slug", "sampling-distribution")
         .equals("topics.6.slug", "confidence-intervals")
-        .equals("topics.7.slug", "normal-curve");
+        .equals("topics.7.slug", "p-values")
+        .equals("topics.8.slug", "normal-curve");
+
+    app.get("/concepts/p-values")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/PValues")
+        .equals("content.null-hypothesis.title", "What is a p-value?");
 
     app.get("/concepts/confidence-intervals")
         .await
@@ -123,7 +133,6 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         "why-t",
         "why-t-draft",
         "central-limit-theorem",
-        "p-values",
         "sampling-distributions",
         "linear-regression",
         "interaction-effects",
@@ -153,6 +162,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&url::to("/concepts/covariance"))
         .assert_see(&url::to("/concepts/correlation"))
         .assert_see(&url::to("/concepts/confidence-intervals"))
+        .assert_see(&url::to("/concepts/p-values"))
         .assert_see(&url::to("/concepts/degrees-of-freedom/free-values"))
         .assert_see(&format!("<loc>{}</loc>", url::to("/concepts/normal-distribution")))
         .assert_dont_see("/concepts/standard-error")

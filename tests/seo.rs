@@ -14,8 +14,19 @@ async fn correlation_shares_the_cat_marker_artwork(app: Application) {
 }
 
 #[laravel::test]
+async fn p_values_shares_the_two_tails_artwork(app: Application) {
+    let image = url::to("/og/p-values/null-hypothesis.png?v=b2d117cb");
+    app.get("/concepts/p-values")
+        .await
+        .assert_head()
+        .meta("og:description", "Learn how to calculate and interpret a p-value.")
+        .meta("og:image", &image)
+        .meta("twitter:image", &image);
+}
+
+#[laravel::test]
 async fn confidence_intervals_shares_the_updated_summary_and_artwork(app: Application) {
-    let image = url::to("/og/confidence-intervals/mean.png?v=90afbc87");
+    let image = url::to("/og/confidence-intervals/mean.png?v=b17a3ac1");
     app.get("/concepts/confidence-intervals")
         .await
         .assert_head()
