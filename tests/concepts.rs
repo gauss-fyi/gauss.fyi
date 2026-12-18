@@ -515,6 +515,16 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
             assert!(explanation.contains("four observed counts $a$, $b$, $c$, and $d$"));
             assert!(explanation.contains(r"$$\phi="));
         }
+        if key == "step-6" {
+            let sections = step.body.split("### ").skip(1).collect::<Vec<_>>();
+            assert_eq!(sections.len(), 3);
+            for (section, count) in sections.iter().zip([4, 2, 2]) {
+                assert_eq!(section.matches("en.wikipedia.org/wiki/").count(), count);
+                for method in section.lines().filter(|line| line.starts_with("- [")) {
+                    assert!(method.contains(") "), "Missing usage note for {method}");
+                }
+            }
+        }
         assert_eq!(step.body.contains("en.wikipedia.org/wiki/"), key == "step-6");
     }
     Ok(())
