@@ -36,7 +36,7 @@ async fn a_simulation_page_has_search_and_sharing_tags(app: Application) {
         .link("canonical", &url::to(GENETICS))
         .meta(
             "og:image",
-            &url::to("/og/normal-distributions-in-nature/genetics.png?v=935f3c63"),
+            &url::to("/og/normal-distributions-in-nature/genetics.png?v=18163452"),
         )
         .meta("twitter:card", "summary_large_image")
         .meta("og:url", &url::to(GENETICS))

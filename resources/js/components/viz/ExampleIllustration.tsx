@@ -14,7 +14,7 @@ export function ExampleIllustration({ id }: { id: ExampleId }) {
     );
 }
 
-function People() {
+export function People() {
     const people: [number, number, string][] = [
         [60, 44, 'pink'],
         [95, 30, 'series-1'],

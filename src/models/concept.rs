@@ -53,9 +53,9 @@ impl Concept {
             ("confidence-intervals", "mean") => image.push_str("?v=90afbc87"),
             ("sampling-distribution", "sample-means") => image.push_str("?v=e647cef1"),
             ("normal-distribution", "bell-curve") => image.push_str("?v=4f527963"),
-            ("normal-distributions-in-nature", "genetics") => image.push_str("?v=935f3c63"),
-            ("normal-distributions-in-nature", "measurement") => image.push_str("?v=fcb9597e"),
-            ("normal-distributions-in-nature", "diffusion") => image.push_str("?v=a5440abb"),
+            ("normal-distributions-in-nature", "genetics") => image.push_str("?v=18163452"),
+            ("normal-distributions-in-nature", "measurement") => image.push_str("?v=0112afdb"),
+            ("normal-distributions-in-nature", "diffusion") => image.push_str("?v=effbe866"),
             _ => {}
         }
 
