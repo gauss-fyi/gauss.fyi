@@ -215,7 +215,7 @@ async function checkPage(page, path, failures) {
             const contingency = page.getByRole('table', { name: 'Spayed or neutered?' });
             const expected = () =>
                 contingency
-                    .getByText(/^Expected\s*\d/)
+                    .getByText(/^Expected:\s*\d/)
                     .locator('span')
                     .allTextContents();
             const margins = () => contingency.locator('td > span').allTextContents();

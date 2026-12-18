@@ -239,8 +239,8 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                         className={`rounded-xl py-2 ${difference > 1e-10 ? 'bg-series-1/10' : difference < -1e-10 ? 'bg-series-2/10' : 'bg-paper-2'}`}
                                     >
                                         {!split && (
-                                            <div className="mb-1 flex flex-wrap items-center justify-center gap-x-1 text-xs">
-                                                Observed <Tex>{'abcd'[2 * i + j]}</Tex>
+                                            <div className="mb-1 text-xs @max-xs:text-[11px]">
+                                                Observed <Tex>{'abcd'[2 * i + j]}</Tex>:
                                             </div>
                                         )}
                                         <Count
@@ -252,8 +252,8 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                             }
                                         />
                                         {!split && (
-                                            <div className="mt-1 flex flex-wrap justify-center gap-x-1 text-xs">
-                                                Expected{' '}
+                                            <div className="mt-2 text-xs @max-xs:text-[11px]">
+                                                Expected:{' '}
                                                 <span className="font-mono">{expectedCount(expected[i][j])}</span>
                                             </div>
                                         )}
