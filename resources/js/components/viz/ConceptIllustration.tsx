@@ -543,47 +543,42 @@ function Spread() {
     );
 }
 
+// A cat's face is the marker for each observation. Keep the ears and eyes
+// legible at the card's native size, where each point is only 16 pixels wide.
+function CatPoint({ x, y, positive }: { x: number; y: number; positive: boolean }) {
+    return (
+        <g transform={`translate(${x} ${y})`} className="stroke-ink" strokeWidth={1.35}>
+            <path
+                className={positive ? 'fill-series-1' : 'fill-series-2'}
+                d="M-7 -1 Q-8 -5 -7 -9 L-3 -5 Q0 -6 3 -5 L7 -9 Q8 -5 7 -1 C10 10 -10 10 -7 -1Z"
+            />
+            <path d="M-5 -1 Q-3.5 2 -2 -1 M2 -1 Q3.5 2 5 -1 M-0.6 2 L0 2.5 L0.6 2" fill="none" />
+        </g>
+    );
+}
+
 function Correlation() {
     return (
         <g strokeLinecap="round" strokeLinejoin="round">
             {[1, -1].map((direction, index) => {
-                const x = 13 + index * 115;
-                const y = (i: number) => 60 - direction * (i - 3) * 13;
-                const tone = index === 0 ? 'series-1' : 'series-2';
+                const x = 14 + index * 112;
+                const y = (i: number) => 60 - direction * (i - 2) * 17;
+                const offsets = index === 0 ? [2, -11, 8, -6, 1] : [-4, 9, -7, 10, -1];
                 return (
                     <g key={direction}>
                         <Sketch
-                            drawable={sketch.line(x - 5, y(-0.4), x + 83, y(6.4), {
+                            drawable={sketch.line(x - 6, y(-0.3), x + 86, y(4.3), {
                                 strokeWidth: 2,
                                 seed: 702 + index,
                             })}
-                            stroke={tone}
+                            stroke={index === 0 ? 'series-1' : 'series-2'}
                         />
-                        {[3, -7, 5, -3, 8, -6, 1].map((offset, i) => dot(x + 13 * i, y(i) + offset, 9, tone, 710 + i))}
+                        {offsets.map((offset, i) => (
+                            <CatPoint key={i} x={x + 20 * i} y={y(i) + offset} positive={direction === 1} />
+                        ))}
                     </g>
                 );
             })}
-            <g transform="translate(92 112) scale(-1.95 1.95)">
-                <Critter id="cats" />
-            </g>
-            <g transform="translate(130 112) scale(1.35)">
-                <Critter id="cats" />
-            </g>
-            {[1, 1.4].map((size, i) => (
-                <g key={size} transform={`translate(${123 - i * 9} ${54 - i * 16}) scale(${size})`}>
-                    <Sketch
-                        drawable={sketch.path(
-                            [
-                                [0, 0],
-                                [6, -1],
-                                [1, 6],
-                                [7, 5],
-                            ],
-                            { seed: 730 + i, strokeWidth: 1.4, roughness: 0.45, disableMultiStroke: true },
-                        )}
-                    />
-                </g>
-            ))}
             {axis(701)}
         </g>
     );
