@@ -1304,11 +1304,14 @@ async fn p_values_has_two_editable_steps_with_live_calculations(app: Application
             assert!(intro.contains("{{population}}"));
             let (hypotheses, question) = test.split_once("{{sample}}").unwrap();
             assert!(hypotheses.contains("H_0") && hypotheses.contains("H_a"));
-            let (setup, results) = question.split_once("{{samplingDistribution}}").unwrap();
+            assert!(!body.contains("{{samplingDistribution}}"));
+            assert_eq!(body.matches("{{distribution}}").count(), 1);
+            let (setup, results) = question.split_once("{{distribution}}").unwrap();
             assert!(setup.contains("{{sampleMean}}") && setup.contains("10,000 samples of size {{sampleSize}}"));
-            let (tails, comparison) = results.split_once("{{count}}").unwrap();
-            assert!(tails.contains("{{distribution}}"));
-            assert!(comparison.contains("two-sided p-value") && comparison.contains("one-sided test"));
+            let (counts, comparison) = results.split_once("{{count}}").unwrap();
+            assert!(counts.contains("{{extremeCount}}") && counts.contains("{{percentage}}"));
+            assert!(comparison.contains("/concepts/sampling-distribution/sample-means#many-samples"));
+            assert!(counts.contains("two-sided p-value") && comparison.contains("one-sided test"));
         }
         assert!(!body.contains("[["));
         for slot in slots {

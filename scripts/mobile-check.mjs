@@ -331,7 +331,7 @@ async function checkPage(page, path, failures) {
             assert.equal(await page.locator('a[href^="https://en.wikipedia.org/wiki/"]').count(), 8);
         }
         if (path === '/concepts/p-values' && id === 'null-hypotheses') {
-            const count = page.getByText(/^[0-9,]+ \/ 10,000$/);
+            const count = page.getByText(/^Of our 10,000 simulated samples, [0-9,]+ had a mean/);
             const draw = page.getByRole('button', { name: 'Draw sample', exact: true });
             const sizes = page.getByRole('group', { name: 'Cats per sample presets' });
             const checkEmpty = async () => {
@@ -364,23 +364,23 @@ async function checkPage(page, path, failures) {
             await page.getByText(/10,000 samples of size 50/).waitFor();
             await count.waitFor();
             assert.equal(await dots.count(), 50);
-            const unshaded = page.getByRole('img', {
-                name: /^Sampling distribution of the mean for samples of 50 cats/,
-            });
+            assert.equal(await page.getByRole('img', { name: /^Sampling distribution of the mean/ }).count(), 0);
             const shaded = page.getByRole('img', { name: /^Simulated sample means under the null hypothesis/ });
-            assert.equal(await unshaded.locator('line.stroke-ink').count(), 0);
             assert.equal(await shaded.locator('line.stroke-ink').count(), 2);
-            const axis = (chart) => chart.locator('text.fill-ink-2').allTextContents();
-            assert.ok((await axis(unshaded)).length > 1);
-            assert.deepEqual(await axis(unshaded), await axis(shaded));
-            assert.equal(
-                await unshaded.getByText(/^μ = /).textContent(),
-                await shaded.getByText(/^μ = /).textContent(),
-            );
+            const checkResult = async () => {
+                await count.waitFor();
+                const extreme = await count.locator('strong').first().innerText();
+                const hits = Number(extreme.replaceAll(',', ''));
+                assert.ok((await shaded.getAttribute('aria-label')).includes(extreme + ' in both tails'));
+                await page.getByText('That proportion, ' + (hits / 100).toFixed(2) + '%').waitFor();
+                if (hits) await page.getByText('p ≈ ' + (hits / 10000).toFixed(4)).waitFor();
+            };
+            await checkResult();
+            await page.locator('a[href="/concepts/sampling-distribution/sample-means#many-samples"]').waitFor();
             assert.equal(await shaded.getByText(/^x̄ = /).count(), 1);
             observedSample = await page.locator('dl').filter({ hasText: 'Sample SD' }).innerText();
             await page.getByRole('button', { name: 'Simulate again' }).tap();
-            await count.waitFor();
+            await checkResult();
         }
         if (path === '/concepts/p-values' && id === 'calculating-a-p-value') {
             const sample = page.locator('dl').filter({ hasText: 'Sample SD' });

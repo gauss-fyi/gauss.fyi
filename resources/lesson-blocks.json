@@ -669,11 +669,6 @@
             "body": "Drag across the graph to reshape the population."
         },
         {
-            "key": "inline-p-sampling-distribution",
-            "kind": "Heading",
-            "body": "Sampling distribution · {{value1}} sample means"
-        },
-        {
             "key": "inline-no-extreme-draws",
             "kind": "Text",
             "body": "No simulated mean was this extreme. The true probability can still be positive."

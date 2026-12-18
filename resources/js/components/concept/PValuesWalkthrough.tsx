@@ -102,7 +102,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
         Math.min(lower, mean - 4 * spread, ...values) - pad,
         Math.max(upper, mean + 4 * spread, ...values) + pad,
     ];
-    const histogram = (showTails: boolean) => {
+    const histogram = () => {
         if (!sample) return null;
         if (model.error) return <div role="alert">{model.error}</div>;
         const observed = format(sample.average);
@@ -114,8 +114,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 shown={values.length}
                 total={draws}
                 center={0}
-                // Leave room for the cutoff labels without shrinking the second histogram.
-                height={showTails ? 328 : 300}
+                height={328}
                 spread={spread}
                 resolution={KM / n}
                 domain={domain}
@@ -124,33 +123,20 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 redrawKey={String(dark)}
                 item={{ one: 'sample mean', many: 'samples' }}
                 markers={[{ tone: 'gold', value: mean, label: 'μ = ' + format(mean) }]}
-                bands={
-                    showTails
-                        ? [
-                              {
-                                  lower,
-                                  upper,
-                                  lowerLabel: sample.average < mean ? 'x̄ = ' + observed : format(lower),
-                                  upperLabel: sample.average >= mean ? 'x̄ = ' + observed : format(upper),
-                                  highlightTails: true,
-                                  tailValues: tails,
-                              },
-                          ]
-                        : undefined
-                }
+                bands={[
+                    {
+                        lower,
+                        upper,
+                        lowerLabel: sample.average < mean ? 'x̄ = ' + observed : format(lower),
+                        upperLabel: sample.average >= mean ? 'x̄ = ' + observed : format(upper),
+                        highlightTails: true,
+                        tailValues: tails,
+                    },
+                ]}
                 unit={distance.symbol}
                 digits={4}
                 format={distance.format}
-                description={
-                    showTails
-                        ? 'Simulated sample means under the null hypothesis, ' +
-                          number(tails.length) +
-                          ' in both tails combined'
-                        : 'Sampling distribution of the mean for samples of ' +
-                          number(n) +
-                          ' cats, population mean ' +
-                          format(mean)
-                }
+                description={`Simulated sample means under the null hypothesis, ${number(tails.length)} in both tails combined`}
             />
         );
     };
@@ -175,43 +161,23 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                         onChange={(weights) => update({ weights, nullMean: null })}
                     />
                 ),
-                samplingDistribution: (
-                    <div className="flex min-w-0 flex-col gap-3 text-ink">
-                        <LessonText as="h3" name="p-sampling-distribution" className="font-bold">
-                            Sampling distribution · <>{number(draws)}</> sample means
-                        </LessonText>
-                        {histogram(false)}
-                    </div>
-                ),
                 populationMean: format(mean),
                 sampleSize: number(n),
                 sampleMean: sample && format(sample.average),
                 sample: samplePanel,
-                distribution: histogram(true),
-                lower: format(lower),
-                upper: format(upper),
+                distribution: histogram(),
+                extremeCount: ready ? <span className="text-red">{number(tails.length)}</span> : '…',
+                percentage: ready ? (100 * proportion).toFixed(2) + '%' : '…',
                 count: (
                     <div className={row + ' rounded-2xl bg-paper-2 p-3 font-mono font-semibold'} aria-live="polite">
-                        {ready ? (
-                            <>
-                                <span className="text-red">
-                                    {number(tails.length)} / {number(draws)}
-                                </span>
-                                <span>= {+(100 * proportion).toFixed(2)}%</span>
-                                {tails.length ? (
-                                    <span>· p ≈ {proportion.toFixed(4)}</span>
-                                ) : (
-                                    <LessonText
-                                        name="no-extreme-draws"
-                                        as="span"
-                                        className="font-sans text-sm font-normal"
-                                    >
-                                        No simulated mean was this extreme. The true probability can still be positive.
-                                    </LessonText>
-                                )}
-                            </>
-                        ) : (
+                        {!ready ? (
                             '…'
+                        ) : tails.length ? (
+                            <span>p ≈ {proportion.toFixed(4)}</span>
+                        ) : (
+                            <LessonText name="no-extreme-draws" as="span" className="font-sans text-sm font-normal">
+                                No simulated mean was this extreme. The true probability can still be positive.
+                            </LessonText>
                         )}
                         <button
                             type="button"
