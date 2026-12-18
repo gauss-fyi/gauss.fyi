@@ -1,3 +1,7 @@
+import { fraction, type Fraction } from './fraction';
+
+export { fraction, type Fraction } from './fraction';
+
 // The librarian-or-farmer page's state and its arithmetic. Everything is a
 // whole number: groups are whole columns of ten people and each share is a
 // number of tenths, so every count, fraction, and probability is exact.
@@ -60,18 +64,6 @@ export function serializeBayesState(state: BayesState): Record<string, number> {
     return { version: BAYES_STATE_VERSION, ...state };
 }
 
-// A fraction in lowest terms.
-export interface Fraction {
-    n: number;
-    d: number;
-}
-
-export function fraction(n: number, d: number): Fraction {
-    const divisor = gcd(n, d) || 1;
-
-    return { n: n / divisor, d: d / divisor };
-}
-
 export const valueOf = ({ n, d }: Fraction) => n / d;
 
 // The counts behind every number on the page.
@@ -131,10 +123,6 @@ export function posteriorAt(prior: number, likelihoodLibrarians: number, likelih
     const librarians = prior * likelihoodLibrarians;
 
     return librarians / (librarians + (1 - prior) * likelihoodFarmers);
-}
-
-function gcd(a: number, b: number): number {
-    return b === 0 ? Math.abs(a) : gcd(b, a % b);
 }
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {

@@ -22,7 +22,8 @@ import {
     CatCounts,
     CatData,
     ExpectedA,
-    ExpectedCounts,
+    CellCalculations,
+    CramersVCalculation,
     PearsonCalculation,
     PhiCalculation,
     RankTable,
@@ -250,7 +251,8 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     slots: {
                         cats: <CatData {...categories} pairs={pairs} unit={xAxis.unit} split />,
                         split: <CatCounts {...categories} split />,
-                        chiSquare: <ExpectedCounts counts={counts} reverse={reverse} />,
+                        chiSquare: <CellCalculations counts={counts} reverse={reverse} />,
+                        cramersV: <CramersVCalculation counts={counts} reverse={reverse} />,
                     },
                 },
                 {

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { isDark, subscribeToTheme } from '@/lib/theme';
 import { Tex } from '@/components/math/Tex';
 import { useUnits } from '@/hooks/useUnits';
+import { fraction } from '@/lib/fraction';
 import { measurement } from '@/lib/units';
 import {
     type CatCells,
@@ -353,8 +354,8 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
     );
 }
 
-export function ExpectedA({ counts, reverse, split = false }: Pick<Props, 'counts' | 'reverse'> & { split?: boolean }) {
-    const { totals, columns, n, expected } = association(catTable(counts, split, reverse));
+export function ExpectedA({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
+    const { totals, columns, n, expected } = association(catTable(counts, false, reverse));
     if (!n) return null;
     const value = expected[0][0];
     const rounded = expectedCount(value);
@@ -377,18 +378,98 @@ export function PhiCalculation({ counts, reverse }: Pick<Props, 'counts' | 'reve
     );
 }
 
-export function ExpectedCounts({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
+function ratio(numerator: number, denominator: number) {
+    const { n, d } = fraction(numerator, denominator);
+    return d === 1 ? String(n) : `${n}/${d}`;
+}
+
+function rounded(value: number) {
+    const number = Number(value.toFixed(3));
+    return { number, sign: Math.abs(value - number) < 1e-10 ? '=' : '\\approx' };
+}
+
+export function CellCalculations({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
     const observed = catTable(counts, true, reverse);
-    const { n, chiSquare, v } = association(observed);
-    if (v === null) return <output>V is undefined for these counts.</output>;
+    const { totals, columns, n, chiSquare, v } = association(observed);
+    if (v === null) return null;
+    const sum = rounded(chiSquare);
     return (
-        <div className="min-w-0">
-            <ExpectedA counts={counts} reverse={reverse} split />
-            <Tex
-                display
-                className="overflow-x-auto"
-            >{String.raw`V\approx\sqrt{\frac{${chiSquare.toFixed(3)}}{${n}\cdot1}}\approx ${v.toFixed(3)}`}</Tex>
+        <div className="@container overflow-x-auto">
+            <table aria-label="Cell calculations" className="w-full text-center text-xs text-ink @md:text-base">
+                <thead>
+                    <tr>
+                        <th scope="col" className="text-left">
+                            Cell
+                        </th>
+                        <th scope="col">
+                            Expected <Tex>E</Tex>
+                        </th>
+                        <th scope="col" className="py-2">
+                            <Tex>{String.raw`\dfrac{(O-E)^2}{E}`}</Tex>
+                        </th>
+                        <th scope="col" className="text-right">
+                            Result
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {observed.map((row, i) =>
+                        row.map((count, j) => {
+                            const label = 'abcdef'[i * columns.length + j];
+                            const product = totals[i] * columns[j];
+                            const e = ratio(product, n);
+                            // With E = product / n, keep each contribution exact until the final sum.
+                            const contribution = product ? ratio((count * n - product) ** 2, n * product) : null;
+                            return (
+                                <tr key={label} className="border-t border-rule">
+                                    <th scope="row" className="text-left">
+                                        <Tex>{label}</Tex>
+                                    </th>
+                                    <td className="px-1 py-3">
+                                        <Tex>{String.raw`\dfrac{${totals[i]}\times ${columns[j]}}{${n}}=${e}`}</Tex>
+                                    </td>
+                                    <td className="px-1">
+                                        {contribution === null ? (
+                                            '—'
+                                        ) : (
+                                            <Tex>{String.raw`\dfrac{(${count}-${e})^2}{${e}}`}</Tex>
+                                        )}
+                                    </td>
+                                    <td className="text-right font-mono font-bold">{contribution ?? '—'}</td>
+                                </tr>
+                            );
+                        }),
+                    )}
+                </tbody>
+                <tfoot className="border-t-2 border-ink-3 bg-paper-2 font-bold">
+                    <tr>
+                        <th colSpan={3} scope="row" className="py-2 text-left">
+                            Sum
+                        </th>
+                        <td className="text-right font-mono">
+                            {sum.sign === '=' ? '' : '≈ '}
+                            {sum.number}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
         </div>
+    );
+}
+
+export function CramersVCalculation({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
+    const { n, totals, columns, chiSquare, v } = association(catTable(counts, true, reverse));
+    if (v === null) return <output>V is undefined for these counts.</output>;
+    const sum = rounded(chiSquare);
+    const result = rounded(v);
+    const r = totals.filter(Boolean).length;
+    const c = columns.filter(Boolean).length;
+    const scale = Math.min(r - 1, c - 1);
+    return (
+        <Tex display className="overflow-x-auto text-base text-ink">{String.raw`\begin{aligned}
+            V &${sum.sign} \sqrt{\frac{${sum.number}}{${n}\times\min(${r}-1,${c}-1)}}\\[6pt]
+              &= \sqrt{\frac{${sum.number}}{${n}\times ${scale}}} ${result.sign} ${v.toFixed(3)}
+        \end{aligned}`}</Tex>
     );
 }
 

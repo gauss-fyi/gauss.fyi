@@ -296,15 +296,31 @@ async function checkPage(page, path, failures) {
             await cats.getByRole('combobox').first().selectOption({ label: 'Outdoor only' });
             assert.equal(await indoor.inputValue(), '5');
             assert.equal(await table.getByLabel('Outdoor only, Yes', { exact: true }).inputValue(), '1');
-            await page.getByText('Cramér’s V calculation', { exact: true }).tap();
-            await page.locator('.katex-display annotation').filter({ hasText: /^E_a=/ }).waitFor({ state: 'attached' });
+            const details = page.getByText('Cramér’s V calculation', { exact: true });
+            if (await details.isVisible()) await details.tap();
+            const calculations = page.getByRole('table', { name: 'Cell calculations' });
+            const sum = calculations.locator('tfoot td');
+            assert.equal(await calculations.locator('tbody tr').count(), 6);
             for (const v of [0, 1]) {
                 await page.getByRole('button', { name: `V = ${v}`, exact: true }).tap();
                 assert.equal(await page.getByText(`V = ${v}.000`, { exact: true }).count(), 2);
+                assert.equal(await sum.textContent(), String(9 * v));
                 await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
                 assert.equal(await page.getByText(`V = ${v}.000`, { exact: true }).count(), 2);
             }
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            assert.deepEqual(await calculations.locator('tbody td:last-child').allTextContents(), [
+                '1/2',
+                '1/6',
+                '4/3',
+                '1/4',
+                '1/12',
+                '2/3',
+            ]);
+            assert.equal(await sum.textContent(), '3');
+            const substitution = page.locator('.katex-display annotation').filter({ hasText: /V &/ });
+            assert.match(await substitution.textContent(), /9\\times\\min\(2-1,3-1\)/);
+            assert.match(await substitution.textContent(), /\\approx 0\.577/);
             assert.equal(await page.getByText('V = 0.577', { exact: true }).count(), 2);
         }
         if (path === '/concepts/correlation' && id === 'other-methods') {
