@@ -218,7 +218,8 @@ async function checkPage(page, path, failures) {
                     .getByText(/^Expected:\s*\d/)
                     .locator('span')
                     .allTextContents();
-            const margins = () => contingency.locator('td > span').allTextContents();
+            const margins = () => contingency.getByText(/^\d+(?:\.\d+)?%$/).allTextContents();
+            assert.equal(await contingency.getByText('Observed:', { exact: true }).count(), 4);
             assert.deepEqual(await expected(), ['2', '4', '1', '2']);
             assert.deepEqual(await margins(), ['66.7%', '33.3%', '33.3%', '66.7%', '100%']);
             const example = page.locator('.katex-display annotation').filter({ hasText: /^E_a=/ });
