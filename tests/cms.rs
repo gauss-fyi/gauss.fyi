@@ -1225,18 +1225,18 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
             "drawCount",
             "sampleSize",
             "samples",
-            "sd",
             "drawCount",
             "tail95",
             "tail95",
             "kept95",
-            "simulatedCoverage",
-            "lower68",
-            "upper68",
             "lower95",
             "upper95",
-            "lower99",
-            "upper99"
+            "upper95",
+            "lower95",
+            "width",
+            "width",
+            "quarterWidth",
+            "sd"
         ]
     );
 }

@@ -48,7 +48,14 @@ interface Plot {
     showLatest?: boolean;
     showTooltip?: boolean;
     bracket?: { from: number; to: number; label: string };
-    bands?: { lower: number; upper: number; halfWidthLabel?: string; label?: string }[];
+    bands?: {
+        lower: number;
+        upper: number;
+        halfWidthLabel?: string;
+        label?: string;
+        lowerLabel?: string;
+        upperLabel?: string;
+    }[];
     unit: string;
     digits: number;
     // Formats a value with its unit, for units that are not a plain suffix (such as dollars).
@@ -98,7 +105,8 @@ export function DotPile(
         return spans;
     });
     if (props.bracket) brackets.push({ ...props.bracket, half: true });
-    const markerOffset = MARGIN.top * brackets.length;
+    const limits = bands.find((band) => band.lowerLabel && band.upperLabel);
+    const markerOffset = MARGIN.top * (brackets.length + (limits ? 1 : 0));
     const top = Math.max(MARGIN.top, markerOffset + (markers.length ? MARGIN.top : 0));
     const { plotWidth, binWidth, bins, binPx, x } = pileScale(
         domain,
@@ -273,7 +281,9 @@ export function DotPile(
                     height={height}
                     className="absolute inset-0 overflow-visible"
                     role="img"
-                    aria-label={[description, ...brackets.map((b) => b.label)].join(', ')}
+                    aria-label={[description, ...brackets.map((b) => b.label), limits?.lowerLabel, limits?.upperLabel]
+                        .filter(Boolean)
+                        .join(', ')}
                 >
                     <Sketch
                         drawable={sketch.line(MARGIN.left, base + 3, width - MARGIN.right, base + 3, {
@@ -396,6 +406,27 @@ export function DotPile(
                             </g>
                         );
                     })}
+                    {limits && (
+                        <g className="fill-ink font-mono text-xs font-semibold [paint-order:stroke] stroke-card stroke-[5px]">
+                            {[limits.lowerLabel, limits.upperLabel].map((label, index) => {
+                                if (!label) return null;
+                                // Reserve half a row for each endpoint, even if the limits coincide.
+                                const half = (label.length * LABEL_CHAR) / 2 + 2;
+                                const start = (index * width) / 2;
+                                const at = x(index === 0 ? limits.lower : limits.upper);
+                                return (
+                                    <text
+                                        key={index}
+                                        textAnchor="middle"
+                                        y={markerOffset - 10}
+                                        x={Math.max(start + half, Math.min(start + width / 2 - half, at))}
+                                    >
+                                        {label}
+                                    </text>
+                                );
+                            })}
+                        </g>
+                    )}
                     <g
                         transform={`translate(0 ${markerOffset})`}
                         className={

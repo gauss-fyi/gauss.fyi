@@ -34,7 +34,7 @@ export function withIndoorCats(outdoor: number[]) {
 export const DRAWS = 10_000_000;
 export const MAX_CATS = 1000;
 export const COMPARISON_DRAWS = 10_000;
-// Multiples of 200 give whole ranks even for the two 0.5% tails.
+// Each draw count can be split into two 2.5% tails and a middle 95%.
 export const MEAN_DRAW_COUNTS = [200, 1_000, COMPARISON_DRAWS, 100_000, 1_000_000];
 const DEFAULT_SAMPLE_SIZE = 20;
 export const STATISTICS = [
@@ -265,19 +265,13 @@ export function catStatistics(
 }
 
 // Trim by rank so a tied distance at a cutoff doesn't change the number retained.
-export function middleMeanRanges(values: Float64Array) {
-    if (!values.length) return [];
+export function middle95(values: Float64Array) {
+    if (!values.length) return undefined;
     const sorted = values.slice().sort();
-    return [68, 95, 99].map((percent) => {
-        const tail = Math.round((sorted.length * (100 - percent)) / 200);
-        return {
-            percent,
-            tail,
-            kept: sorted.length - 2 * tail,
-            lower: sorted[tail],
-            upper: sorted[sorted.length - 1 - tail],
-        };
-    });
+    const tail = Math.round(sorted.length / 40);
+    const lower = sorted[tail];
+    const upper = sorted[sorted.length - 1 - tail];
+    return { tail, kept: sorted.length - 2 * tail, lower, upper, width: upper - lower };
 }
 
 export const Z99 = 2.576;

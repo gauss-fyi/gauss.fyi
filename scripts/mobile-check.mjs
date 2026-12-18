@@ -334,24 +334,24 @@ async function checkPage(page, path, failures) {
             const draws = page.getByText('10,000 samples', { exact: true });
             await draws.waitFor();
             await page.getByText('10,000 samples of size 20').waitFor();
-            const table = page.getByRole('table', { name: 'Sorted sample means' });
-            const middle95 = table.getByRole('row').filter({ hasText: '95%' });
-            const ranges = page.getByRole('listitem').filter({ hasText: /middle .* of our sample means/ });
+            const reveal = page.locator('details').filter({ hasText: 'divide the width by 4' });
+            await reveal.locator('summary').tap();
             const checkRanges = async () => {
                 const plot = page.getByRole('img', { name: /^Sample means for / });
                 const label = await plot.getAttribute('aria-label');
-                assert.doesNotMatch(label, /normal curve|±|1 SD/);
-                const limits = [...label.matchAll(/(\d+)% \(([\d.]+), ([\d.]+) (mi|km)\)/g)];
-                assert.equal(limits.length, 3);
-                for (const [, percent, lower, upper, unit] of limits) {
-                    const line = await ranges.filter({ hasText: percent + '%' }).textContent();
-                    assert.ok(line.includes(lower + ' ' + unit) && line.includes(upper + ' ' + unit));
-                }
+                assert.doesNotMatch(label, /normal curve|±|1 SD|99%|68%/);
+                const [, width, unit, lower, upper] = label.match(
+                    /95% · Width = ([\d.]+) (mi|km), LL = ([\d.]+) \2, UL = ([\d.]+) \2/,
+                );
+                assert.ok(Math.abs(upper - lower - Number(width)) < 0.00016);
+                const values = await reveal.locator('strong').allTextContents();
+                assert.equal(values.length, 2);
+                assert.ok(Math.abs(parseFloat(values[0]) - width / 4) < 0.00007);
+                assert.ok(values.every((v) => v.endsWith(unit)));
             };
-            assert.deepEqual(await middle95.locator('td').allTextContents(), ['250', '9,500', '250']);
+            await page.getByText('remaining 9,500 sample means').waitFor();
             await checkRanges();
             const original = await chart.getAttribute('aria-label');
-            assert.match(original, /99%.*95%.*68%/);
             assert.equal(await page.getByRole('group', { name: 'Population shape presets' }).count(), 0);
             assert.equal(await page.locator('a[href="https://www.youtube.com/watch?v=8ImtbHTX9gc"]').count(), 1);
             await page.getByRole('slider', { name: 'Population shape' }).press('ArrowUp');
@@ -370,7 +370,7 @@ async function checkPage(page, path, failures) {
             await counts.getByRole('radio', { name: '200', exact: true }).tap();
             await page.getByText('200 samples of size 50').waitFor();
             await page.getByText('200 samples', { exact: true }).waitFor();
-            assert.deepEqual(await middle95.locator('td').allTextContents(), ['5', '190', '5']);
+            await page.getByText('remaining 190 sample means').waitFor();
             await checkRanges();
             await counts.getByRole('radio', { name: '10K', exact: true }).tap();
             await draws.waitFor();

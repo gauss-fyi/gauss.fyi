@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useUnits } from '@/hooks/useUnits';
-import { middleMeanRanges, type parseCatState } from '@/lib/catSampling';
+import { middle95, type parseCatState } from '@/lib/catSampling';
 import { measurement } from '@/lib/units';
 import { PopulationEditor } from './CatPopulation';
 import { CatPrecision, useCatMeans } from './CatPrecision';
@@ -19,10 +19,9 @@ interface Props {
 export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     const model = useCatMeans(state, seed, state.step === 0, state.precisionDraws);
     const { values, draws } = model;
-    const ranges = useMemo(() => (values.length === draws ? middleMeanRanges(values) : []), [values, draws]);
+    const interval = useMemo(() => (values.length === draws ? middle95(values) : undefined), [values, draws]);
     const distance = measurement(useUnits(), 'km');
     const endpoint = (value?: number) => (value === undefined ? '—' : distance.format(value, 4));
-    const [middle68, middle95, middle99] = ranges;
     const steps = [
         {
             anchor: 'sampling-distribution',
@@ -36,17 +35,14 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                 population: (
                     <PopulationEditor compact weights={state.weights} onChange={(weights) => update({ weights })} />
                 ),
-                samples: <CatPrecision model={model} update={update} coverage={ranges} />,
-                simulatedCoverage: <TrimCounts ranges={ranges} />,
-                sd: endpoint(model.simulatedSD),
-                tail95: middle95?.tail.toLocaleString('en-US') ?? '—',
-                kept95: middle95?.kept.toLocaleString('en-US') ?? '—',
-                lower68: endpoint(middle68?.lower),
-                upper68: endpoint(middle68?.upper),
-                lower95: endpoint(middle95?.lower),
-                upper95: endpoint(middle95?.upper),
-                lower99: endpoint(middle99?.lower),
-                upper99: endpoint(middle99?.upper),
+                samples: <CatPrecision model={model} update={update} coverage="simulated" interval={interval} />,
+                sd: endpoint(interval && model.simulatedSD),
+                tail95: interval?.tail.toLocaleString('en-US') ?? '—',
+                kept95: interval?.kept.toLocaleString('en-US') ?? '—',
+                lower95: endpoint(interval?.lower),
+                upper95: endpoint(interval?.upper),
+                width: endpoint(interval?.width),
+                quarterWidth: endpoint(interval && interval.width / 4),
             },
         },
         {
@@ -65,48 +61,4 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
         },
     ];
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
-}
-
-export function TrimCounts({ ranges }: { ranges: ReturnType<typeof middleMeanRanges> }) {
-    return (
-        <div className="@container min-w-0 text-ink">
-            <table
-                aria-label="Sorted sample means"
-                className="w-full table-fixed text-center text-xs @min-[22rem]:text-sm"
-            >
-                <thead className="text-ink-2">
-                    <tr>
-                        <th scope="col" className="text-left">
-                            Middle
-                        </th>
-                        <th scope="col">
-                            Set aside
-                            <br />
-                            lowest
-                        </th>
-                        <th scope="col">Keep</th>
-                        <th scope="col">
-                            Set aside
-                            <br />
-                            highest
-                        </th>
-                    </tr>
-                </thead>
-                <tbody className="font-mono tabular-nums">
-                    {ranges.map(({ percent, tail, kept }) => (
-                        <tr key={percent} className="border-t border-rule">
-                            <th scope="row" className="py-2 text-left">
-                                {percent}%
-                            </th>
-                            <td>{tail.toLocaleString('en-US')}</td>
-                            <td className="bg-series-1/10 font-semibold text-series-1">
-                                {kept.toLocaleString('en-US')}
-                            </td>
-                            <td>{tail.toLocaleString('en-US')}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
 }

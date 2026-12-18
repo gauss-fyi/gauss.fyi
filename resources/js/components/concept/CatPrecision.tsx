@@ -13,7 +13,7 @@ import {
     MAX_CATS,
     MAX_KM,
     MEAN_DRAW_COUNTS,
-    type middleMeanRanges,
+    type middle95,
     Z99,
     catPopulation,
     meanBand,
@@ -29,7 +29,8 @@ type State = Pick<ReturnType<typeof parseCatState>, 'weights' | 'precisionSize' 
 interface Props {
     update: (changes: Partial<State>) => void;
     model: ReturnType<typeof useCatMeans>;
-    coverage?: 'SE' | ReturnType<typeof middleMeanRanges>;
+    coverage?: 'SE' | 'simulated';
+    interval?: ReturnType<typeof middle95>;
 }
 
 const row = 'flex flex-wrap items-center justify-center gap-2';
@@ -69,11 +70,11 @@ export function useCatPrecision(state: State, seed: number, active: boolean) {
     return { ...model, ranges, difference };
 }
 
-export function CatPrecision({ update, model, coverage }: Props) {
+export function CatPrecision({ update, model, coverage, interval }: Props) {
     const { n, size, moments, values, draws, error } = model;
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
-    const empirical = Array.isArray(coverage);
+    const empirical = coverage === 'simulated';
     const se = moments.sd / Math.sqrt(n);
     const scale = useMemo(() => {
         if (!moments.sd) return undefined;
@@ -90,15 +91,16 @@ export function CatPrecision({ update, model, coverage }: Props) {
         return result;
     }, [moments, n, values, empirical, se]);
     const curve = useMemo(() => (empirical ? undefined : meanCurve(moments, n)), [empirical, moments, n]);
-    const bands = empirical
-        ? coverage
-              .slice()
-              .reverse()
-              .map(({ percent, lower, upper }) => ({
-                  lower,
-                  upper,
-                  label: `${percent}% (${distance.number(lower, 4)}, ${distance.format(upper, 4)})`,
-              }))
+    const bands = interval
+        ? [
+              {
+                  lower: interval.lower,
+                  upper: interval.upper,
+                  label: `95% · Width = ${distance.format(interval.width, 4)}`,
+                  lowerLabel: 'LL = ' + distance.format(interval.lower, 4),
+                  upperLabel: 'UL = ' + distance.format(interval.upper, 4),
+              },
+          ]
         : curve && coverage
           ? normalBands(moments.mean, se, distance)
           : undefined;

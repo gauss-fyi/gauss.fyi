@@ -7,7 +7,7 @@ import {
     useCatMeans,
     useCatPrecision,
 } from '../resources/js/components/concept/CatPrecision';
-import { catPopulation, catStatistics, middleMeanRanges, parseCatState } from '../resources/js/lib/catSampling';
+import { catPopulation, catStatistics, middle95, parseCatState } from '../resources/js/lib/catSampling';
 
 vi.mock('@/hooks/useSimulation', () => ({
     useDraws: ({ weights, sampleSize }: { weights: number[]; sampleSize: number }, count: number, seed: number) => ({
@@ -120,17 +120,13 @@ test('confidence interval brackets use the actual middle ranks without a normal 
     function Chart() {
         const state = parseCatState({ precisionSize: 5, precisionDraws: 200 });
         const model = useCatMeans(state, 123, true, state.precisionDraws);
-        return <CatPrecision model={model} update={() => {}} coverage={middleMeanRanges(model.values)} />;
+        return <CatPrecision model={model} update={() => {}} coverage="simulated" interval={middle95(model.values)} />;
     }
     const html = renderToStaticMarkup(<Chart />);
     const means = catStatistics(parseCatState({}).weights, 123, 5, 'mean', 0, 200).sort();
     const miles = (v: number) => +(v / 1.609344).toFixed(4);
-    for (const [pct, tail] of [
-        [68, 32],
-        [95, 5],
-        [99, 1],
-    ]) {
-        expect(html).toContain(`${pct}% (${miles(means[tail])}, ${miles(means[199 - tail])} mi)`);
-    }
-    expect(html).not.toMatch(/normal curve|±|1 SD =/);
+    expect(html).toContain(`LL = ${miles(means[5])} mi`);
+    expect(html).toContain(`UL = ${miles(means[194])} mi`);
+    expect(html).toContain(`95% · Width = ${miles(means[194] - means[5])} mi`);
+    expect(html).not.toMatch(/normal curve|±|1 SD =|68%|99%/);
 });
