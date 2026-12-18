@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
-import { usePrefersDark } from '@/hooks/useMediaQuery';
+import { usePrefersDark, usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import {
@@ -40,6 +40,7 @@ interface Props {
 // Shift a fraction of each bin one step left so the opening hypothesis is exactly two miles.
 const shift = (catPopulation(CAT_WEIGHTS).moments.mean - measurement('us', 'km').source(2)) / KM;
 export const village = CAT_WEIGHTS.map((weight, i) => weight * (1 - shift) + (CAT_WEIGHTS[i + 1] ?? 0) * shift);
+const primaryButton = 'btn btn-primary my-1 min-h-12 w-full max-w-60 self-center text-base! font-bold!';
 const row = 'flex flex-wrap items-center justify-center gap-2 text-ink';
 const panel = 'flex flex-col items-center gap-3 rounded-2xl bg-paper-2 px-2 py-4 text-ink';
 const number = (value: number) => value.toLocaleString('en-US');
@@ -67,13 +68,13 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                     format={compact}
                     value={n}
                     presets={[5, 10, 20, 50, 100, MAX_CATS]}
-                    onChange={(precisionSize) => update({ precisionSize })}
+                    onChange={(precisionSize) => update({ precisionSize, precisionSeed: -1 })}
                 />
             </div>
             <button
                 type="button"
-                className="btn btn-primary my-1 min-h-12 w-full max-w-60 self-center text-base! font-bold!"
-                onClick={() => update({ uncertaintySeed: randomSeed() })}
+                className={primaryButton}
+                onClick={() => update({ uncertaintySeed: randomSeed(), precisionSeed: -1 })}
             >
                 Draw sample
             </button>
@@ -83,17 +84,33 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     );
 
     // Keep the observed sample independent of the simulation under the null.
-    const model = useCatMeans(
-        { ...state, precisionDraws: COMPARISON_DRAWS },
-        (seed ^ 0x9e3779b9) >>> 0,
-        state.step === 1 && !!sample,
-    );
+    const started = state.precisionSeed >= 0 && !!sample;
+    const active = state.step === 1 && started;
+    const model = useCatMeans({ ...state, precisionDraws: COMPARISON_DRAWS }, (seed ^ 0x9e3779b9) >>> 0, active);
     const { values, draws } = model;
+    const reducedMotion = usePrefersReducedMotion();
+    const [revealed, setRevealed] = useState(draws);
+    const simulate = () => {
+        setRevealed(reducedMotion ? draws : 0);
+        update({ precisionSeed: randomSeed() });
+    };
+    const filling = active && !reducedMotion && revealed < draws && values.length === draws;
+    useEffect(() => {
+        if (!filling) return;
+        const start = performance.now();
+        let frame = requestAnimationFrame(function fill(now) {
+            const fraction = Math.min(1, Math.max(0, now - start) / 1000);
+            setRevealed(Math.floor(draws * fraction));
+            if (fraction < 1) frame = requestAnimationFrame(fill);
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [filling, draws]);
+    const shown = Math.min(values.length, reducedMotion ? draws : revealed);
     const { lower, upper, tails } = useMemo(
-        () => simulatedTails(values, mean, sample?.average ?? mean),
-        [values, mean, sample],
+        () => simulatedTails(values.subarray(0, shown), mean, sample?.average ?? mean),
+        [values, shown, mean, sample],
     );
-    const ready = model.n === n && model.moments.mean === mean && values.length === draws;
+    const ready = active && model.n === n && model.moments.mean === mean && shown === draws;
     const proportion = tails.length / draws;
     const dark = usePrefersDark();
     const spread = sd / Math.sqrt(n) || KM / n;
@@ -104,14 +121,23 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     ];
     const histogram = () => {
         if (!sample) return null;
-        if (model.error) return <div role="alert">{model.error}</div>;
+        if (!started || model.error) {
+            return (
+                <>
+                    {model.error && <div role="alert">{model.error}</div>}
+                    <button type="button" className={primaryButton} onClick={simulate}>
+                        Simulate {number(draws)} samples
+                    </button>
+                </>
+            );
+        }
         const observed = format(sample.average);
         return (
             <DotPile
                 plain
                 values={values}
                 received={values.length}
-                shown={values.length}
+                shown={shown}
                 total={draws}
                 center={0}
                 height={328}
@@ -158,7 +184,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                         compact
                         weights={weights}
                         original={village}
-                        onChange={(weights) => update({ weights, nullMean: null })}
+                        onChange={(weights) => update({ weights, nullMean: null, precisionSeed: -1 })}
                     />
                 ),
                 populationMean: format(mean),
@@ -182,20 +208,14 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 percentage: ready ? (100 * proportion).toFixed(2) + '%' : '…',
                 count: (
                     <div className={row + ' rounded-2xl bg-paper-2 p-3 font-mono font-semibold'} aria-live="polite">
-                        {!ready ? (
-                            '…'
-                        ) : tails.length ? (
+                        {tails.length ? (
                             <span>p ≈ {proportion.toFixed(4)}</span>
                         ) : (
                             <LessonText name="no-extreme-draws" as="span" className="font-sans text-sm font-normal">
                                 No simulated mean was this extreme. The true probability can still be positive.
                             </LessonText>
                         )}
-                        <button
-                            type="button"
-                            className="btn btn-sm font-sans"
-                            onClick={() => update({ precisionSeed: randomSeed() })}
-                        >
+                        <button type="button" className="btn btn-sm font-sans" onClick={simulate}>
                             Simulate again
                         </button>
                     </div>
@@ -274,13 +294,18 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
             },
         },
     ];
-    // Reveal the sample-dependent paragraphs only after a draw. The editor keeps the full step.
+    // Keep the full text in the editor, revealing each result only after its action.
+    const stopAfter = !sample
+        ? /(\{\{\s*sample\s*\}\})[\s\S]*$/
+        : state.step === 1 && !ready
+          ? /(\{\{\s*distribution\s*\}\})[\s\S]*$/
+          : null;
     const visibleSteps = steps.map((step) => ({
         ...step,
         renderBody: (text: string) => (
             <Prose
                 className="flex max-w-2xl flex-col gap-4"
-                text={sample ? text : text.replace(/(\{\{\s*sample\s*\}\})[\s\S]*$/, '$1')}
+                text={stopAfter ? text.replace(stopAfter, '$1') : text}
                 slots={step.slots}
             />
         ),

@@ -369,6 +369,13 @@ async function checkPage(page, path, failures) {
         if (path === '/concepts/p-values' && id === 'sampling-distribution') {
             const count = page.getByText(/^Of our 10,000 simulated samples, [0-9,]+ had a mean/);
             await page.getByText(/10,000 samples of size 50/).waitFor();
+            const simulate = page.getByRole('button', { name: 'Simulate 10,000 samples', exact: true });
+            await simulate.waitFor();
+            assert.equal(await count.count(), 0);
+            assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
+            assert.equal(await page.getByText(/That proportion,/).count(), 0);
+            assert.equal(await page.getByRole('button', { name: 'Simulate again' }).count(), 0);
+            await simulate.tap();
             await count.waitFor();
             assert.equal(await page.getByRole('button', { name: 'Draw sample', exact: true }).count(), 0);
             assert.equal(await page.getByRole('img', { name: /^Sampling distribution of the mean/ }).count(), 0);
@@ -389,6 +396,7 @@ async function checkPage(page, path, failures) {
             assert.ok(observedSample.includes(observed.slice('x̄ = '.length)));
             await page.getByRole('button', { name: 'Simulate again' }).tap();
             await checkResult();
+            assert.equal(await shaded.getByText(/^x̄ = /).textContent(), observed);
         }
         if (path === '/concepts/p-values' && id === 'calculating-a-p-value') {
             const sample = page.locator('dl').filter({ hasText: 'Sample SD' });
@@ -631,7 +639,16 @@ async function checkPage(page, path, failures) {
         await page.locator('h2#sampling-distribution').waitFor();
         assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
         await page.getByRole('button', { name: 'Draw sample', exact: true }).tap();
-        await page.getByRole('img', { name: /^Simulated sample means/ }).waitFor();
+        const simulate = page.getByRole('button', { name: 'Simulate 10,000 samples', exact: true });
+        await simulate.waitFor();
+        assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
+        await simulate.tap();
+        await page.getByRole('button', { name: 'Simulate again' }).waitFor();
+        await page.getByRole('button', { name: 'Back', exact: true }).tap();
+        await page.getByRole('button', { name: 'Draw sample', exact: true }).tap();
+        await page.getByRole('button', { name: 'Next', exact: true }).tap();
+        await simulate.waitFor();
+        assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
     }
     if (path === '/concepts/confidence-intervals') {
         await page.goto(
