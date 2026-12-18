@@ -335,8 +335,9 @@ async function checkPage(page, path, failures) {
             await draws.waitFor();
             const original = await chart.getAttribute('aria-label');
             assert.match(original, /99%.*95%.*68%/);
-            await page.getByRole('button', { name: 'Indoor and outdoor cats' }).tap();
-            await page.getByText(/^60.0% at 0 /).waitFor();
+            assert.equal(await page.getByRole('group', { name: 'Population shape presets' }).count(), 0);
+            assert.equal(await page.locator('a[href="https://www.youtube.com/watch?v=8ImtbHTX9gc"]').count(), 1);
+            await page.getByRole('slider', { name: 'Population shape' }).press('ArrowUp');
             await page.getByRole('img', { name: original, exact: true }).waitFor({ state: 'detached' });
             await draws.waitFor();
             assert.notEqual(await chart.getAttribute('aria-label'), original);

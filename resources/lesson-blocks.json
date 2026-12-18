@@ -511,7 +511,7 @@
         {
             "key": "inline-cat-draw",
             "kind": "Text",
-            "body": "Drag across the graph to reshape the population or pick a shape."
+            "body": "Drag across the graph to reshape the population."
         },
         {
             "key": "inline-cat-coverage-difference",
@@ -639,7 +639,7 @@
         {
             "key": "inline-cat-draw",
             "kind": "Text",
-            "body": "Drag across the graph to reshape the population or pick a shape."
+            "body": "Drag across the graph to reshape the population."
         }
     ],
     "p-values/null-hypothesis": [],

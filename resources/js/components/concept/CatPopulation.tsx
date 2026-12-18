@@ -16,7 +16,7 @@ interface PopulationProps {
     onChange?: (weights: number[]) => void;
     intro?: boolean;
     showPresets?: boolean;
-    populations?: { label: string; weights: number[] }[];
+    compact?: boolean;
     original?: number[];
     sample?: { values: ArrayLike<number>; average?: number };
 }
@@ -26,7 +26,7 @@ export function PopulationEditor({
     onChange,
     intro,
     showPresets,
-    populations,
+    compact,
     sample,
     original = CAT_WEIGHTS,
 }: PopulationProps) {
@@ -45,22 +45,24 @@ export function PopulationEditor({
                     <LessonText as="h3" name="cat-population" className="font-bold">
                         Population · <>{distance.symbol}</> per day
                     </LessonText>
-                    <span className="font-mono text-xs text-ink-2">
-                        {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
-                    </span>
+                    {!compact && (
+                        <span className="font-mono text-xs text-ink-2">
+                            {(100 * zero).toFixed(1)}% at 0 {distance.symbol}
+                        </span>
+                    )}
                 </div>
                 {onChange && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <LessonText as="span" name="cat-draw" className="text-sm text-ink-2">
-                            Drag across the graph to reshape the population or pick a shape.
+                            Drag across the graph to reshape the population.
                         </LessonText>
-                        {!showPresets && !populations && restore}
+                        {!showPresets && restore}
                     </div>
                 )}
             </div>
-            {onChange && (showPresets || populations) && (
+            {onChange && showPresets && (
                 <div role="group" aria-label="Population shape presets" className="flex flex-wrap items-center gap-1.5">
-                    {(populations ?? CAT_SHAPES).map(({ label, weights: shape }) => (
+                    {CAT_SHAPES.map(({ label, weights: shape }) => (
                         <button
                             className="rounded-full border-2 border-rule bg-card px-3 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card"
                             type="button"
@@ -71,7 +73,7 @@ export function PopulationEditor({
                             {label}
                         </button>
                     ))}
-                    {!populations && restore}
+                    {restore}
                 </div>
             )}
             <PopulationChart
@@ -81,7 +83,7 @@ export function PopulationEditor({
                 onChange={onChange}
                 moments={moments}
                 sample={sample}
-                height={intro ? 280 : populations ? 135 : 175}
+                height={intro ? 280 : compact ? 135 : 175}
                 description={`Daily distance outdoors per cat in ${distance.symbol}.${sample ? ' Each orange dot represents one sampled cat.' : ''}`}
             />
             {intro && (

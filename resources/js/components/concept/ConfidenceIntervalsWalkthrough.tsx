@@ -1,4 +1,4 @@
-import { CAT_WEIGHTS, withIndoorCats, type parseCatState } from '@/lib/catSampling';
+import type { parseCatState } from '@/lib/catSampling';
 import { PopulationEditor } from './CatPopulation';
 import { CatPrecision, useCatPrecision } from './CatPrecision';
 import { Walkthrough } from './Walkthrough';
@@ -9,11 +9,6 @@ interface Props {
     seed: number;
     update: (changes: Partial<State>) => void;
 }
-
-const populations = [
-    { label: 'Outdoor cats', weights: CAT_WEIGHTS },
-    { label: 'Indoor and outdoor cats', weights: withIndoorCats(CAT_WEIGHTS) },
-];
 
 export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     const model = useCatPrecision(state, seed, state.step === 0);
@@ -26,11 +21,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
             figure: null,
             slots: {
                 population: (
-                    <PopulationEditor
-                        weights={state.weights}
-                        populations={populations}
-                        onChange={(weights) => update({ weights })}
-                    />
+                    <PopulationEditor compact weights={state.weights} onChange={(weights) => update({ weights })} />
                 ),
                 samples: <CatPrecision model={model} update={update} coverage fitSamples />,
             },

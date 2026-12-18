@@ -25,6 +25,18 @@ export interface Reference {
 }
 
 export const REFERENCES = {
+    novaCatTales2020: {
+        authors: 'NOVA',
+        year: 2020,
+        title: 'Cat Tales',
+        venue: 'PBS',
+        url: 'https://www.youtube.com/watch?v=8ImtbHTX9gc',
+        verify: {
+            at: 'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=8ImtbHTX9gc&format=json',
+            text: 'Cat Tales | Full Documentary | NOVA | PBS',
+        },
+        supports: ['The documentary that inspired the simulated village in the confidence interval example.'],
+    },
     catHorizon2013: {
         authors: 'University of Bristol',
         year: 2013,
