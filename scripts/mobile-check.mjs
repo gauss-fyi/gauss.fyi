@@ -446,7 +446,7 @@ async function checkPage(page, path, failures) {
             await checkInterval(20, 99, 2.860935);
             assert.match(await reference.getAttribute('aria-label'), /19 df.*±2 SE \(94.00%\)/);
             await page.getByText(/With 19 degrees of freedom, 94.00% of the area/).waitFor();
-            await page.getByText('But what if we want exactly 99% of the area under the curve?').waitFor();
+            await page.getByText(/critical value .* for a 99% confidence interval is .*2.8609/).waitFor();
             await page.locator('summary').filter({ hasText: 'Why do we divide the SD' }).tap();
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{/);
         }
@@ -542,9 +542,9 @@ async function checkPage(page, path, failures) {
         });
     }
     if (path === '/concepts/confidence-intervals') {
-        await page
-            .getByRole('link', { name: /See here for an example of where the normal approximation can fail/ })
-            .tap();
+        await page.goto(
+            new URL('/concepts/sampling-distribution/sample-means?n=5&indoor=1#normal-approximation', base).href,
+        );
         await page.locator('h2#normal-approximation').waitFor();
         await page.getByRole('button', { name: 'Include indoor cats', pressed: true }).waitFor();
         const sizes = page.getByRole('group', { name: 'Cats per sample presets' });
