@@ -485,7 +485,7 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
         .component("Concepts/Correlation")
         .equals("concept.title", "What is correlation and how is it measured?")
         .equals("content.pearson.title", "What is correlation and how is it measured?")
-        .equals("content.pearson.blocks.step-1.label", "Direction and strength")
+        .equals("content.pearson.blocks.step-1.label", "What is correlation?")
         .equals("content.pearson.blocks.step-2.label", "Pearson’s r")
         .equals("content.pearson.blocks.step-3.label", "Spearman’s rho")
         .equals("content.pearson.blocks.step-4.label", "Phi")

@@ -5,6 +5,7 @@ use laravel::config::app::Environment;
 pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
     "standard-deviation",
     "covariance",
+    "correlation",
     "degrees-of-freedom",
     "sampling-distribution",
     "normal-distribution",
@@ -58,6 +59,7 @@ mod tests {
 
         assert!(topics.is_published_in(&Environment::Production, "standard-deviation"));
         assert!(topics.is_published_in(&Environment::Production, "covariance"));
+        assert!(topics.is_published_in(&Environment::Production, "correlation"));
         assert!(topics.is_published_in(&Environment::Production, "degrees-of-freedom"));
         assert!(topics.is_published_in(&Environment::Production, "sampling-distribution"));
         assert!(topics.is_published_in(&Environment::Production, "normal-distribution"));
