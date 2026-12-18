@@ -240,6 +240,44 @@ function decimal(value: number) {
     return value.toFixed(3).replace(/^-0\.000$/, '0.000');
 }
 
+export function RankTable({ pairs, ranks, unit }: { pairs: Pair[]; ranks: Pair[]; unit: string }) {
+    return (
+        <div className="overflow-x-auto">
+            <table
+                className="mx-auto w-full max-w-md text-right font-mono text-xs text-ink sm:text-sm"
+                aria-label="Spearman’s ranks"
+            >
+                <thead>
+                    <tr>
+                        <th scope="col" className="px-2 pb-2">
+                            <Tex>x</Tex> ({unit})
+                        </th>
+                        <th scope="col" className="px-2 pb-2">
+                            x-rank
+                        </th>
+                        <th scope="col" className="border-l border-rule px-2 pb-2">
+                            <Tex>y</Tex> (h)
+                        </th>
+                        <th scope="col" className="px-2 pb-2">
+                            y-rank
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {pairs.map(({ x, y }, i) => (
+                        <tr key={i} className="border-t border-rule hover:bg-paper-2">
+                            <td className="px-2 py-1.5">{decimal(x)}</td>
+                            <td className="px-2 font-bold">{ranks[i].x}</td>
+                            <td className="border-l border-rule px-2">{decimal(y)}</td>
+                            <td className="px-2 font-bold">{ranks[i].y}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
 export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: string }) {
     const dark = useSyncExternalStore(subscribeToTheme, isDark, () => false);
     const colors = dark ? pearsonColors.dark : pearsonColors.light;

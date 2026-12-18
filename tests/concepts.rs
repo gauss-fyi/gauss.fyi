@@ -503,6 +503,11 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
         assert_eq!(app::cms::extract_slots(&step.body), slots);
         assert_eq!(step.slots.0, slots);
         assert_eq!(step.body.contains(r"$$\rho="), key == "step-3");
+        if key == "step-3" {
+            let (_, after_table) = step.body.split_once("{{rankCalculation}}").unwrap();
+            assert!(after_table.contains("/concepts/correlation#pearsons-r"));
+            assert!(after_table.contains(r"$$\rho="));
+        }
         assert_eq!(step.body.contains("en.wikipedia.org/wiki/"), key == "step-6");
     }
     Ok(())

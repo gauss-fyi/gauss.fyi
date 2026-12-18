@@ -1,4 +1,3 @@
-import { Tex } from '@/components/math/Tex';
 import { PairPlot } from '@/components/viz/PairPlot';
 import { useUnits } from '@/hooks/useUnits';
 import {
@@ -15,10 +14,10 @@ import {
     pairsAtCorrelation,
     pairsAroundLine,
 } from '@/lib/correlation';
-import { axesOf, meanOf } from '@/lib/covariance';
+import { axesOf } from '@/lib/covariance';
 import { snap } from '@/lib/spread';
 import { displayAxis, measurement } from '@/lib/units';
-import { CatCounts, ExpectedCounts, PearsonCalculation } from './CorrelationTables';
+import { CatCounts, ExpectedCounts, PearsonCalculation, RankTable } from './CorrelationTables';
 import { LessonText } from './LessonText';
 import { Walkthrough } from './Walkthrough';
 
@@ -222,7 +221,10 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     anchor: 'spearmans-rho',
                     title: 'Spearman’s ρ',
                     figure: null,
-                    slots: { plot: dataPlot, rankCalculation: <RankCalculation pairs={ranked} /> },
+                    slots: {
+                        plot: dataPlot,
+                        rankCalculation: <RankTable pairs={pairs} ranks={ranked} unit={xAxis.unit} />,
+                    },
                 },
                 {
                     label: 'Phi',
@@ -250,62 +252,5 @@ export function CorrelationWalkthrough({ state, update }: Props) {
             current={state.step}
             onChange={(step) => update({ step })}
         />
-    );
-}
-
-function RankCalculation({ pairs }: { pairs: Pair[] }) {
-    const { sdx, sdy, covariance, r } = correlationStats(pairs);
-    const mx = meanOf(pairs.map((p) => p.x));
-    const my = meanOf(pairs.map((p) => p.y));
-    const fixed = (v: number) => String(+v.toFixed(3));
-    const n = pairs.length;
-    return (
-        <div className="min-w-0 rounded-2xl bg-paper-2 px-3 py-3 text-center">
-            <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-sm">
-                <span>Cov ≈ {fixed(covariance)}</span>
-                <span>SDₓ ≈ {fixed(sdx)}</span>
-                <span>SDᵧ ≈ {fixed(sdy)}</span>
-            </div>
-            {r === null ? (
-                <output>Undefined · A standard deviation is zero.</output>
-            ) : (
-                <Tex display className="overflow-x-auto">
-                    {String.raw`\rho\approx\frac{${fixed(covariance)}}{${fixed(sdx)}\times ${fixed(sdy)}}\approx ${fixed(r)}`}
-                </Tex>
-            )}
-            <details className="text-sm">
-                <summary className="cursor-pointer py-1 font-semibold">Show the ranks and their covariance</summary>
-                <div className="overflow-x-auto">
-                    <table className="mx-auto w-full text-right font-mono text-xs sm:text-sm">
-                        <thead>
-                            <tr>
-                                <th scope="col">#</th>
-                                <th scope="col">Rₓ</th>
-                                <th scope="col">Rᵧ</th>
-                                <th scope="col">Rₓ − {mx}</th>
-                                <th scope="col">Rᵧ − {my}</th>
-                                <th scope="col">Product</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {pairs.map(({ x, y }, i) => (
-                                <tr className="border-t border-rule" key={i}>
-                                    <th scope="row">{i + 1}</th>
-                                    {[x, y, x - mx, y - my, (x - mx) * (y - my)].map((v, j) => (
-                                        <td key={j} className="py-1 pl-2">
-                                            {fixed(v)}
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-                <Tex
-                    display
-                    className="overflow-x-auto"
-                >{String.raw`\operatorname{Cov}\approx\frac{${fixed(n * covariance)}}{${n}}\approx ${fixed(covariance)}`}</Tex>
-            </details>
-        </div>
     );
 }
