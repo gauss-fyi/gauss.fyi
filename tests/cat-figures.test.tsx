@@ -133,8 +133,9 @@ test('confidence intervals compares the plotted draws with fixed standard normal
             const normalRow = normal.split('</tr>')[i];
             const expected = [6827, 9545, 9900][i];
             expect(normalRow).toContain((expected / 100).toFixed(2) + '%');
-            const difference = (expected - inside) / 100;
-            expect(normalRow).toContain((difference > 0 ? '+' : '') + difference.toFixed(2) + ' pp');
+            expect(normalRow).not.toContain(' pp');
+            const difference = (inside - expected) / 100;
+            expect(simulated.split('</tr>')[i]).toContain((difference > 0 ? '+' : '') + difference.toFixed(2) + ' pp');
         }
     }
 });

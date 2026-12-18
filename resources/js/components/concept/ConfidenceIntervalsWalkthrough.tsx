@@ -24,6 +24,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
             title: 'How do we get from the sampling distribution to confidence intervals?',
             figure: null,
             slots: {
+                sampleSize: model.size.toLocaleString('en-US'),
                 population: (
                     <PopulationEditor compact weights={state.weights} onChange={(weights) => update({ weights })} />
                 ),

@@ -333,11 +333,13 @@ async function checkPage(page, path, failures) {
             const chart = page.getByRole('img', { name: /^Sample means for 20 cats/ });
             const draws = page.getByText('10,000 samples', { exact: true });
             await draws.waitFor();
+            await page.getByText('10,000 samples of size 20').waitFor();
             const simulated = page.getByRole('table', { name: 'Simulated sample means' });
             const normal = page.getByRole('table', { name: 'Standard normal curve' });
             const percentages = (table) => table.locator('tbody td.text-series-1').allTextContents();
-            await normal.getByRole('columnheader', { name: 'Difference vs. simulation' }).waitFor();
-            assert.equal(await normal.locator('td.text-red').count(), 3);
+            await simulated.getByRole('columnheader', { name: 'Difference vs. normal curve' }).waitFor();
+            assert.equal(await simulated.locator('td.text-red').count(), 3);
+            assert.equal(await normal.getByRole('columnheader').count(), 2);
             assert.deepEqual(await percentages(normal), ['68.27%', '95.45%', '99.00%']);
             assert.equal((await percentages(simulated)).filter((p) => p.endsWith('%')).length, 3);
             const ranges = page.getByRole('listitem').filter({ hasText: /We expect .* of sample means/ });
@@ -363,6 +365,7 @@ async function checkPage(page, path, failures) {
             const sizes = page.getByRole('group', { name: 'Cats per sample presets' });
             await sizes.getByRole('button', { name: '50', exact: true }).tap();
             await page.getByRole('img', { name: /^Sample means for 50 cats/ }).waitFor();
+            await page.getByText('10,000 samples of size 50').waitFor();
             await draws.waitFor();
             await checkRanges();
             await page.getByRole('button', { name: 'Km', exact: true }).tap();

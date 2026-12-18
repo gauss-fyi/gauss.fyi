@@ -185,9 +185,9 @@ export function MeanCoverageTable({ model, normal = false }: { model: Props['mod
                         </th>
                         {!normal && <th scope="col">Means inside</th>}
                         <th scope="col">Percentage</th>
-                        {normal && (
+                        {!normal && (
                             <th scope="col" className="pl-2">
-                                Difference vs. simulation
+                                Difference vs. normal curve
                             </th>
                         )}
                     </tr>
@@ -197,7 +197,7 @@ export function MeanCoverageTable({ model, normal = false }: { model: Props['mod
                         const { inside } = model.ranges[index];
                         const observed = count ? (100 * inside) / count : undefined;
                         const percentage = normal ? percent : observed;
-                        const difference = observed === undefined ? undefined : +(percent - observed).toFixed(2);
+                        const difference = observed === undefined ? undefined : +(observed - percent).toFixed(2);
                         return (
                             <tr key={z} className="border-t border-rule">
                                 <th scope="row" className="py-2 text-left whitespace-nowrap">
@@ -217,10 +217,10 @@ export function MeanCoverageTable({ model, normal = false }: { model: Props['mod
                                 <td className="font-semibold text-series-1">
                                     {percentage === undefined ? '—' : percentage.toFixed(2) + '%'}
                                 </td>
-                                {normal && (
+                                {!normal && (
                                     <td
                                         className="font-semibold whitespace-nowrap text-red"
-                                        title="Normal minus simulated, in percentage points"
+                                        title="Simulated minus normal, in percentage points"
                                     >
                                         {difference === undefined
                                             ? '—'

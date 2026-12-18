@@ -1221,6 +1221,7 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
         app::cms::extract_slots(body),
         [
             "population",
+            "sampleSize",
             "samples",
             "simulatedCoverage",
             "normalCoverage",
