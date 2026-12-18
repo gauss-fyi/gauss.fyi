@@ -422,6 +422,8 @@ async function checkPage(page, path, failures) {
                 const interval = await page.getByText('Here, the ' + level + '% confidence interval is').innerText();
                 const [, low, high] = interval.match(/\(([\d.-]+) km, ([\d.-]+) km\)/);
                 assert.ok(label.includes(low + ' km, ' + high + ' km'));
+                const bounds = page.locator('dl').filter({ hasText: 'Lower bound' });
+                assert.deepEqual(await bounds.locator('dd').allTextContents(), [low + ' km', high + ' km']);
                 const margin = (critical * sd) / Math.sqrt(n);
                 assert.ok(Math.abs(mean - margin - low) < 0.0002);
                 assert.ok(Math.abs(mean + margin - high) < 0.0002);

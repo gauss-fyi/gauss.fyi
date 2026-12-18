@@ -122,6 +122,24 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                         <Tex>{String.raw`\bar x \pm t^* \times \widehat{\mathrm{SE}}`}</Tex>
                         <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${criticalValue} \times ${distance.number(sample.se, 4)}`}</Tex>
                         <Tex>{String.raw`\approx ${distance.number(sample.average, 4)} \pm ${distance.number(ci.margin, 4)}\,\mathrm{${distance.symbol}}`}</Tex>
+                        <dl className="mt-1 flex max-w-full flex-wrap justify-center gap-x-8 gap-y-2 border-t border-rule pt-3 text-sm">
+                            <div>
+                                <dt className="text-ink-2">
+                                    <LessonText as="span" name="interval-lower-bound">
+                                        Lower bound
+                                    </LessonText>
+                                </dt>
+                                <dd className="font-mono font-semibold whitespace-nowrap">{endpoint(ci.lower)}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-ink-2">
+                                    <LessonText as="span" name="interval-upper-bound">
+                                        Upper bound
+                                    </LessonText>
+                                </dt>
+                                <dd className="font-mono font-semibold whitespace-nowrap">{endpoint(ci.upper)}</dd>
+                            </div>
+                        </dl>
                     </div>
                 ),
                 level: state.level,
