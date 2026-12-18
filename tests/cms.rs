@@ -1300,10 +1300,15 @@ async fn p_values_has_two_editable_steps_with_live_calculations(app: Application
         let data: Value = app.get(url).with_cookies_from(&login).await.assert_ok().json();
         let body = data["body"].as_str().unwrap();
         if step == "step-1" {
-            assert!(body.contains("{{population}}\n\n{{samplingDistribution}}"));
             let (intro, test) = body.split_once("### Null hypothesis significance testing").unwrap();
-            assert!(intro.contains("10,000 samples of size {{sampleSize}}"));
-            assert!(test.contains("{{distribution}}"));
+            assert!(intro.contains("{{population}}"));
+            let (hypotheses, question) = test.split_once("{{sample}}").unwrap();
+            assert!(hypotheses.contains("H_0") && hypotheses.contains("H_a"));
+            let (setup, results) = question.split_once("{{samplingDistribution}}").unwrap();
+            assert!(setup.contains("{{sampleMean}}") && setup.contains("10,000 samples of size {{sampleSize}}"));
+            let (tails, comparison) = results.split_once("{{count}}").unwrap();
+            assert!(tails.contains("{{distribution}}"));
+            assert!(comparison.contains("two-sided p-value") && comparison.contains("one-sided test"));
         }
         assert!(!body.contains("[["));
         for slot in slots {

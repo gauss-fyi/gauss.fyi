@@ -154,7 +154,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
             anchor: 'null-hypotheses',
             previousAnchor: ['step-1', 'null-hypothesis'],
             label: 'Null hypotheses',
-            title: 'Sampling distributions, null hypothesis significance testing, and p-values',
+            title: 'The logic of a p-value',
             figure: null,
             slots: {
                 population: (
@@ -170,7 +170,6 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                         <LessonText as="h3" name="p-sampling-distribution" className="font-bold">
                             Sampling distribution · <>{number(draws)}</> sample means
                         </LessonText>
-                        <div className={row}>{sizeControl}</div>
                         {histogram(false)}
                     </div>
                 ),
@@ -179,7 +178,10 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 sampleMean: format(sample.average),
                 sample: (
                     <div className="flex flex-col gap-3">
-                        <div className={row}>{drawSample}</div>
+                        <div className={row}>
+                            {sizeControl}
+                            {drawSample}
+                        </div>
                         <SampleStatistics sample={sample} />
                     </div>
                 ),
