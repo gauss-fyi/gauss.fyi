@@ -336,6 +336,20 @@ async function checkPage(page, path, failures) {
             await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('50', { exact: true }).tap();
             await page.getByText(/10,000 samples of size 50/).waitFor();
             await count.waitFor();
+            const unshaded = page.getByRole('img', {
+                name: /^Sampling distribution of the mean for samples of 50 cats/,
+            });
+            const shaded = page.getByRole('img', { name: /^Simulated sample means under the null hypothesis/ });
+            assert.equal(await unshaded.locator('line.stroke-ink').count(), 0);
+            assert.equal(await shaded.locator('line.stroke-ink').count(), 2);
+            const axis = (chart) => chart.locator('text.fill-ink-2').allTextContents();
+            assert.ok((await axis(unshaded)).length > 1);
+            assert.deepEqual(await axis(unshaded), await axis(shaded));
+            assert.equal(
+                await unshaded.getByText(/^μ = /).textContent(),
+                await shaded.getByText(/^μ = /).textContent(),
+            );
+            assert.equal(await shaded.getByText(/^x̄ = /).count(), 1);
             observedSample = await page.locator('dl').filter({ hasText: 'Sample SD' }).innerText();
             await page.getByRole('button', { name: 'Simulate again' }).tap();
             await count.waitFor();

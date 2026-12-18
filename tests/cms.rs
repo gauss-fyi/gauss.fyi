@@ -1299,6 +1299,12 @@ async fn p_values_has_two_editable_steps_with_live_calculations(app: Application
         let url = format!("/admin/concepts/p-values/null-hypothesis/steps/{step}");
         let data: Value = app.get(url).with_cookies_from(&login).await.assert_ok().json();
         let body = data["body"].as_str().unwrap();
+        if step == "step-1" {
+            assert!(body.contains("{{population}}\n\n{{samplingDistribution}}"));
+            let (intro, test) = body.split_once("### Null hypothesis significance testing").unwrap();
+            assert!(intro.contains("10,000 samples of size {{sampleSize}}"));
+            assert!(test.contains("{{distribution}}"));
+        }
         assert!(!body.contains("[["));
         for slot in slots {
             assert!(body.contains(&format!("{{{{{slot}}}}}")));

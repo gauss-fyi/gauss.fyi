@@ -52,27 +52,27 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     const nullMean = state.nullMean ?? mean;
     const sampleSeed = state.uncertaintySeed < 0 ? seed : state.uncertaintySeed;
     const sample = useMemo(() => oneCatSample(weights, sampleSeed, n), [weights, sampleSeed, n]);
-    const controls = (
-        <div className={row}>
-            <NumberControl
-                label="Cats per sample"
-                min={2}
-                max={MAX_CATS}
-                log
-                step={1}
-                format={compact}
-                value={n}
-                presets={[5, 10, 20, 50, 100, MAX_CATS]}
-                onChange={(precisionSize) => update({ precisionSize })}
-            />
-            <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => update({ uncertaintySeed: randomSeed() })}
-            >
-                Draw sample
-            </button>
-        </div>
+    const sizeControl = (
+        <NumberControl
+            label="Cats per sample"
+            min={2}
+            max={MAX_CATS}
+            log
+            step={1}
+            format={compact}
+            value={n}
+            presets={[5, 10, 20, 50, 100, MAX_CATS]}
+            onChange={(precisionSize) => update({ precisionSize })}
+        />
+    );
+    const drawSample = (
+        <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => update({ uncertaintySeed: randomSeed() })}
+        >
+            Draw sample
+        </button>
     );
 
     // Keep the observed sample independent of the simulation under the null.
@@ -91,6 +91,61 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     const dark = usePrefersDark();
     const spread = sd / Math.sqrt(n) || KM / n;
     const pad = Math.max(spread / 4, KM / n);
+    const domain: [number, number] = [
+        Math.min(lower, mean - 4 * spread, ...values) - pad,
+        Math.max(upper, mean + 4 * spread, ...values) + pad,
+    ];
+    const histogram = (showTails: boolean) => {
+        if (model.error) return <div role="alert">{model.error}</div>;
+        const observed = format(sample.average);
+        return (
+            <DotPile
+                plain
+                values={values}
+                received={values.length}
+                shown={values.length}
+                total={draws}
+                center={0}
+                // Leave room for the cutoff labels without shrinking the second histogram.
+                height={showTails ? 328 : 300}
+                spread={spread}
+                resolution={KM / n}
+                domain={domain}
+                showLatest={false}
+                showTooltip={false}
+                redrawKey={String(dark)}
+                item={{ one: 'sample mean', many: 'samples' }}
+                markers={[{ tone: 'gold', value: mean, label: 'μ = ' + format(mean) }]}
+                bands={
+                    showTails
+                        ? [
+                              {
+                                  lower,
+                                  upper,
+                                  lowerLabel: sample.average < mean ? 'x̄ = ' + observed : format(lower),
+                                  upperLabel: sample.average >= mean ? 'x̄ = ' + observed : format(upper),
+                                  highlightTails: true,
+                                  tailValues: tails,
+                              },
+                          ]
+                        : undefined
+                }
+                unit={distance.symbol}
+                digits={4}
+                format={distance.format}
+                description={
+                    showTails
+                        ? 'Simulated sample means under the null hypothesis, ' +
+                          number(tails.length) +
+                          ' in both tails combined'
+                        : 'Sampling distribution of the mean for samples of ' +
+                          number(n) +
+                          ' cats, population mean ' +
+                          format(mean)
+                }
+            />
+        );
+    };
     const stats = useStats();
     const test =
         stats && state.step === 1 ? twoSidedMeanTest(stats, sample.average, sample.se, n, nullMean) : undefined;
@@ -110,60 +165,25 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                         onChange={(weights) => update({ weights, nullMean: null })}
                     />
                 ),
+                samplingDistribution: (
+                    <div className="flex min-w-0 flex-col gap-3 text-ink">
+                        <LessonText as="h3" name="p-sampling-distribution" className="font-bold">
+                            Sampling distribution · <>{number(draws)}</> sample means
+                        </LessonText>
+                        <div className={row}>{sizeControl}</div>
+                        {histogram(false)}
+                    </div>
+                ),
                 populationMean: format(mean),
                 sampleSize: number(n),
                 sampleMean: format(sample.average),
                 sample: (
                     <div className="flex flex-col gap-3">
-                        {controls}
+                        <div className={row}>{drawSample}</div>
                         <SampleStatistics sample={sample} />
                     </div>
                 ),
-                distribution: (
-                    <div className="min-w-0 text-ink">
-                        {model.error ? (
-                            <div role="alert">{model.error}</div>
-                        ) : (
-                            <DotPile
-                                plain
-                                values={values}
-                                received={values.length}
-                                shown={values.length}
-                                total={draws}
-                                center={0}
-                                spread={spread}
-                                resolution={KM / n}
-                                domain={[
-                                    Math.min(lower, mean - 4 * spread, ...values) - pad,
-                                    Math.max(upper, mean + 4 * spread, ...values) + pad,
-                                ]}
-                                showLatest={false}
-                                showTooltip={false}
-                                redrawKey={String(dark)}
-                                item={{ one: 'sample mean', many: 'samples' }}
-                                markers={[{ tone: 'gold', value: mean, label: 'μ = ' + format(mean) }]}
-                                bands={[
-                                    {
-                                        lower,
-                                        upper,
-                                        lowerLabel: format(lower),
-                                        upperLabel: format(upper),
-                                        highlightTails: true,
-                                        tailValues: tails,
-                                    },
-                                ]}
-                                unit={distance.symbol}
-                                digits={4}
-                                format={distance.format}
-                                description={
-                                    'Simulated sample means under the null hypothesis, ' +
-                                    number(tails.length) +
-                                    ' in both tails combined'
-                                }
-                            />
-                        )}
-                    </div>
-                ),
+                distribution: histogram(true),
                 lower: format(lower),
                 upper: format(upper),
                 count: (
@@ -209,7 +229,10 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
             slots: {
                 sample: (
                     <div className="flex flex-col gap-3">
-                        {controls}
+                        <div className={row}>
+                            {sizeControl}
+                            {drawSample}
+                        </div>
                         <PopulationEditor compact weights={weights} sample={sample} />
                         <SampleStatistics sample={sample} />
                     </div>
