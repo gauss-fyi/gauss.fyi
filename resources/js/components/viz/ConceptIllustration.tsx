@@ -31,6 +31,44 @@ const dot = (x: number, y: number, size: number, tone: string, seed: number) => 
     />
 );
 
+function SeatedCat({ x, y, size, tilt, coat }: { x: number; y: number; size: number; tilt: number; coat: string }) {
+    return (
+        <g transform={`translate(${x} ${y}) scale(${size})`} className="stroke-ink" strokeWidth={2}>
+            {tilt !== 0 && (
+                <g transform={tilt < 0 ? 'scale(-1 1)' : undefined}>
+                    <path d="M12 -6 C39 -2 27 -30 38 -28" fill="none" strokeWidth={7} />
+                    <path
+                        d="M12 -6 C39 -2 27 -30 38 -28"
+                        className={
+                            coat === 'fill-gold' ? 'stroke-gold' : tilt < 0 ? 'stroke-series-2' : 'stroke-series-1'
+                        }
+                        fill="none"
+                        strokeWidth={3.5}
+                    />
+                </g>
+            )}
+            <path className={coat} d="M-11 -31 Q-22 -18 -15 -3 Q-12 1 0 0 Q16 1 16 -7 Q19 -20 10 -31Z" />
+            <path fill="none" strokeWidth={1.5} d="M-7 -15 L-6 -5 Q-10 -4 -9 -1 M0 -12 V-1 M7 -15 L6 -5 Q10 -4 9 -1" />
+            <g transform={`translate(0 -39) rotate(${tilt})`}>
+                <path
+                    className={coat}
+                    d="M-16 -4 Q-17 -11 -15 -21 L-6 -13 Q0 -15 7 -13 L16 -21 Q17 -13 16 -4 C21 19 -21 19 -16 -4Z"
+                />
+                <path
+                    fill="none"
+                    strokeWidth={1.5}
+                    d="M-10 3 L-21 1 M-10 6 L-21 8 M10 3 L21 1 M10 6 L21 8 M-2 2 L0 3.5 L2 2"
+                />
+                {tilt === 0 ? (
+                    <path fill="none" d="M-10 -2 Q-7 3 -4 -2 M4 -2 Q7 3 10 -2 M-5 -12 L-4 -9 M0 -13 V-8 M5 -12 L4 -9" />
+                ) : (
+                    <path d="M-7 -3 V-1 M7 -3 V-1" strokeWidth={3} />
+                )}
+            </g>
+        </g>
+    );
+}
+
 function ConfidenceIntervals() {
     const cats = [
         { x: 61, size: 0.83, tilt: -7, coat: 'fill-series-2' },
@@ -41,50 +79,12 @@ function ConfidenceIntervals() {
     return (
         <g strokeLinecap="round" strokeLinejoin="round">
             {cats.map(({ x, size, tilt, coat }) => (
-                <g key={x} transform={`translate(${x} 85) scale(${size})`} className="stroke-ink" strokeWidth={2}>
-                    {tilt !== 0 && (
-                        <g transform={tilt < 0 ? 'scale(-1 1)' : undefined}>
-                            <path d="M12 -6 C39 -2 27 -30 38 -28" fill="none" strokeWidth={7} />
-                            <path
-                                d="M12 -6 C39 -2 27 -30 38 -28"
-                                className={tilt < 0 ? 'stroke-series-2' : 'stroke-series-1'}
-                                fill="none"
-                                strokeWidth={3.5}
-                            />
-                        </g>
-                    )}
-                    <path className={coat} d="M-11 -31 Q-22 -18 -15 -3 Q-12 1 0 0 Q16 1 16 -7 Q19 -20 10 -31Z" />
-                    <path
-                        fill="none"
-                        strokeWidth={1.5}
-                        d="M-7 -15 L-6 -5 Q-10 -4 -9 -1 M0 -12 V-1 M7 -15 L6 -5 Q10 -4 9 -1"
-                    />
-                    <g transform={`translate(0 -39) rotate(${tilt})`}>
-                        <path
-                            className={coat}
-                            d="M-16 -4 Q-17 -11 -15 -21 L-6 -13 Q0 -15 7 -13 L16 -21 Q17 -13 16 -4 C21 19 -21 19 -16 -4Z"
-                        />
-                        <path
-                            fill="none"
-                            strokeWidth={1.5}
-                            d="M-10 3 L-21 1 M-10 6 L-21 8 M10 3 L21 1 M10 6 L21 8 M-2 2 L0 3.5 L2 2"
-                        />
-                        {tilt === 0 ? (
-                            <path
-                                fill="none"
-                                d="M-10 -2 Q-7 3 -4 -2 M4 -2 Q7 3 10 -2 M-5 -12 L-4 -9 M0 -13 V-8 M5 -12 L4 -9"
-                            />
-                        ) : (
-                            <path d="M-7 -3 V-1 M7 -3 V-1" strokeWidth={3} />
-                        )}
-                    </g>
-                </g>
+                <SeatedCat key={x} x={x} y={85} size={size} tilt={tilt} coat={coat} />
             ))}
             <Sketch drawable={sketch.line(18, 93, 202, 93, { ...bar, seed: 751 })} stroke="series-1" />
             {[18, 202].map((x) => (
                 <Sketch key={x} drawable={sketch.line(x, 73, x, 113, { ...bar, seed: 752 })} stroke="series-1" />
             ))}
-            {dot(110, 93, 11, 'series-2', 753)}
         </g>
     );
 }
@@ -138,11 +138,40 @@ function WhyT() {
     );
 }
 
+const bellCurve = Array.from({ length: 51 }, (_, i): [number, number] => [
+    10 + 4 * i,
+    BASE - 96 * normal((i - 25) / 8),
+]);
+
+function PValues() {
+    const tails = [bellCurve.slice(0, 16).reverse(), bellCurve.slice(35)];
+    return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+            {tails.map((tail, i) => {
+                const [x, y] = tail[0];
+                const side = i === 0 ? -1 : 1;
+                const points: [number, number][] = [[x, BASE], ...tail];
+                return (
+                    <g key={x}>
+                        <polygon points={points.join(' ')} className="fill-red/20" />
+                        <Sketch
+                            drawable={sketch.polygon(points, { fill: 'red', hachureGap: 4, seed: 761 + i })}
+                            fill="red"
+                            stroke="red"
+                        />
+                        <Sketch drawable={sketch.line(x, y, x, BASE, { strokeWidth: 2, seed: 763 })} stroke="red" />
+                        <SeatedCat x={x + side * 16} y={y - 3} size={0.83} tilt={side * 7} coat="fill-gold" />
+                    </g>
+                );
+            })}
+            <Sketch drawable={sketch.curve(bellCurve, { strokeWidth: 2.7, seed: 12 })} stroke="series-1" />
+            {axis(7)}
+        </g>
+    );
+}
+
 function NormalCurve({ showArea = false }: { showArea?: boolean } = {}) {
-    const curve = Array.from({ length: 51 }, (_, i): [number, number] => [
-        10 + 4 * i,
-        BASE - 96 * normal((i - 25) / 8),
-    ]);
+    const curve = bellCurve;
     if (showArea) {
         const center = curve.slice(17, 34);
         return (
@@ -803,6 +832,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'normal-distributions-in-nature': NormalInNature,
     'sampling-distribution': CatSampling,
     'confidence-intervals': ConfidenceIntervals,
+    'p-values': PValues,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,
     'interaction-effects': Interaction,
