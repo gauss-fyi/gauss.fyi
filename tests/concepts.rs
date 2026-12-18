@@ -516,6 +516,9 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
             assert!(explanation.contains(r"$$\phi="));
         }
         if key == "step-6" {
+            assert!(!step.body.contains("cat "));
+            assert!(!step.body.contains("cats"));
+            assert!(step.body.contains("a binary variable and a continuous variable"));
             let sections = step.body.split("### ").skip(1).collect::<Vec<_>>();
             assert_eq!(sections.len(), 3);
             for (section, count) in sections.iter().zip([4, 2, 2]) {
