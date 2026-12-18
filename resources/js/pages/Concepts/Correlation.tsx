@@ -12,7 +12,7 @@ export default function Correlation({ concept, exploration, content, previewingD
     return (
         <SiteLayout>
             <ConceptHeader
-                units={state.step === 3 ? ['cm', 'kg'] : state.step < 3 ? ['kg'] : undefined}
+                units={state.step === 3 || state.step === 4 ? ['cm', 'kg'] : state.step < 3 ? ['kg'] : undefined}
                 concept={concept}
                 simulation="pearson"
                 pageContent={content?.pearson}

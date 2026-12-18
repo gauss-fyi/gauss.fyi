@@ -158,12 +158,19 @@ test('phi equals Pearson on the binary observations and reversing a code preserv
     expect(association(catTable(initialCounts, false, true))).toMatchObject({ phi: 0.5, v });
     const split = association(catTable(initialCounts, true, false));
     expect(split.n).toBe(9);
-    expect(split.expected[0]).toEqual([2, 4]);
+    expect(split.phi).toBeNull();
+    expect(split.columns).toEqual([6, 2, 1]);
+    expect(split.totals).toEqual([3, 6]);
+    expect(split.expected).toEqual([
+        [2, 2 / 3, 1 / 3],
+        [4, 4 / 3, 2 / 3],
+    ]);
+    expect(association(catTable(initialCounts, true, true)).v).toBeCloseTo(split.v!);
     expect(split.chiSquare).toBeCloseTo(3);
     expect(split.v).toBeCloseTo(Math.sqrt(3 / 9));
 });
 
-test('count edits switch only spay status in the selected row and survive sharing', () => {
+test('count edits switch only spay status in the selected group and survive sharing', () => {
     const cats = [...initialCats];
     cats[0] = 3;
     const more = editCount(cats, false, 1, 1, 1);
@@ -179,13 +186,14 @@ test('the two count tables keep each cat in its original residence at both limit
     for (const split of [false, true]) {
         const table = catTable(catCounts(initialCats), split, false);
         table.forEach((row, i) => {
-            for (const column of [0, 1]) {
+            for (const [j, value] of row.entries()) {
                 for (const delta of [-1, 1]) {
-                    const next = editCount(initialCats, split, i, column, delta);
+                    const next = editCount(initialCats, split, split ? j : i, split ? i : j, delta);
                     expect(next.map((c) => c! >> 1)).toEqual(initialCats.map((c) => c! >> 1));
-                    const n = delta > 0 ? row[1 - column] : row[column];
+                    const other = split ? table[1 - i][j] : row[1 - j];
+                    const n = delta > 0 ? other : value;
                     expect(next.filter((cell, k) => cell !== initialCats[k])).toHaveLength(n ? 1 : 0);
-                    expect(catTable(catCounts(next), split, false)[i][column]).toBe(row[column] + (n ? delta : 0));
+                    expect(catTable(catCounts(next), split, false)[i][j]).toBe(value + (n ? delta : 0));
                 }
             }
         });

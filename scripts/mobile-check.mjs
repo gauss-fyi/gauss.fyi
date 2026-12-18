@@ -277,11 +277,35 @@ async function checkPage(page, path, failures) {
             await add.tap();
         }
         if (path === '/concepts/correlation' && id === 'cramers-v') {
-            assert.equal(await page.getByLabel('Indoor only, Yes', { exact: true }).inputValue(), '6');
-            await page.getByRole('button', { name: 'Add one to Both, Yes', exact: true }).tap();
+            const cats = page.getByRole('table', { name: 'Individual cats' });
+            const table = page.getByRole('table', { name: 'Where they live' });
+            const indoor = table.getByLabel('Indoor only, Yes', { exact: true });
+            const fixed = cats.getByRole('checkbox', { checked: true });
+            assert.equal(await indoor.inputValue(), '6');
+            assert.equal(await cats.getByRole('combobox').count(), 9);
+            assert.equal(await fixed.count(), 7);
+            assert.equal(await table.getByText('Observed:', { exact: true }).count(), 6);
+            assert.deepEqual(await table.locator('tfoot td span').allTextContents(), [
+                '66.7%',
+                '22.2%',
+                '11.1%',
+                '100%',
+            ]);
+            await table.getByRole('button', { name: 'Add one to Both, Yes', exact: true }).tap();
+            assert.equal(await fixed.count(), 8);
+            await cats.getByRole('combobox').first().selectOption({ label: 'Outdoor only' });
+            assert.equal(await indoor.inputValue(), '5');
+            assert.equal(await table.getByLabel('Outdoor only, Yes', { exact: true }).inputValue(), '1');
             await page.getByText('Cramér’s V calculation', { exact: true }).tap();
-            await page.getByRole('table', { name: 'Observed / expected counts' }).waitFor();
-            await page.getByRole('button', { name: 'Reset', exact: true }).first().tap();
+            await page.locator('.katex-display annotation').filter({ hasText: /^E_a=/ }).waitFor({ state: 'attached' });
+            for (const v of [0, 1]) {
+                await page.getByRole('button', { name: `V = ${v}`, exact: true }).tap();
+                assert.equal(await page.getByText(`V = ${v}.000`, { exact: true }).count(), 2);
+                await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
+                assert.equal(await page.getByText(`V = ${v}.000`, { exact: true }).count(), 2);
+            }
+            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            assert.equal(await page.getByText('V = 0.577', { exact: true }).count(), 2);
         }
         if (path === '/concepts/correlation' && id === 'other-methods') {
             assert.equal(await page.locator('a[href^="https://en.wikipedia.org/wiki/"]').count(), 8);

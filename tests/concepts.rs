@@ -496,7 +496,7 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
         ("step-2", vec!["plot", "calculation"]),
         ("step-3", vec!["plot", "rankCalculation"]),
         ("step-4", vec!["cats", "counts", "expectedA", "phiCalculation"]),
-        ("step-5", vec!["split", "chiSquare"]),
+        ("step-5", vec!["cats", "split", "chiSquare"]),
         ("step-6", vec![]),
     ] {
         let step = app::cms::editable_step("correlation", "pearson", key).await?;

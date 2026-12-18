@@ -22,13 +22,13 @@ interface Props {
 }
 
 const format = (value: number) => value.toFixed(3).replace('-', '−');
-const rows = ['Indoor only', 'Both', 'Outdoor only'];
+const residences = ['Indoor only', 'Both', 'Outdoor only'];
 const stepButton =
-    'grid size-7 shrink-0 place-items-center rounded-full border border-ink-3 bg-card font-bold text-ink disabled:opacity-30';
+    'grid size-7 shrink-0 place-items-center rounded-full border border-ink-3 bg-card font-bold text-ink disabled:opacity-30 @max-sm:size-6';
 
 function Count({ name, value, max, set }: { name: string; value: number; max: number; set: (value: number) => void }) {
     return (
-        <div className="grid grid-cols-[1.75rem_2.5rem_1.75rem] items-center justify-center gap-1 @max-md:grid-cols-[1.75rem_1.75rem]">
+        <div className="grid grid-cols-[1.75rem_2.5rem_1.75rem] items-center justify-center gap-1 @max-md:grid-cols-[1.75rem_1.75rem] @max-sm:grid-cols-2 @max-sm:justify-items-center @max-sm:gap-0.5">
             <button
                 type="button"
                 aria-label={`Remove one from ${name}`}
@@ -68,25 +68,27 @@ function CatControls({ cats, reverse, update, split = false }: Omit<Props, 'coun
     const setCounts = (counts: number[]) => update({ cats: catsForCounts(cats, counts) });
     return (
         <div className="flex flex-wrap justify-center gap-2">
-            {!split && (
-                <>
-                    <button type="button" className="btn btn-sm" onClick={() => update({ reverse: !reverse })}>
-                        Reverse 0 and 1
-                    </button>
-                    <div className="flex gap-2">
-                        <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => setCounts(reverse ? [0, 6, 2, 0, 1, 0] : [6, 0, 0, 2, 0, 1])}
-                        >
-                            Phi = 1
-                        </button>
-                        <button type="button" className="btn btn-sm" onClick={() => setCounts([4, 2, 1, 1, 1, 0])}>
-                            Phi = 0
-                        </button>
-                    </div>
-                </>
-            )}
+            <button type="button" className="btn btn-sm" onClick={() => update({ reverse: !reverse })}>
+                Reverse 0 and 1
+            </button>
+            <div className="flex gap-2">
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() =>
+                        setCounts(split ? [3, 0, 0, 3, 0, 3] : reverse ? [0, 6, 2, 0, 1, 0] : [6, 0, 0, 2, 0, 1])
+                    }
+                >
+                    {split ? 'V' : 'Phi'} = 1
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setCounts(split ? [2, 1, 2, 1, 2, 1] : [4, 2, 1, 1, 1, 0])}
+                >
+                    {split ? 'V' : 'Phi'} = 0
+                </button>
+            </div>
             <button type="button" className="btn btn-sm" onClick={() => setCounts([1, 2, 1, 2, 1, 2])}>
                 Equal proportions
             </button>
@@ -97,9 +99,23 @@ function CatControls({ cats, reverse, update, split = false }: Omit<Props, 'coun
     );
 }
 
-export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & { pairs: Pair[]; unit: string }) {
+export function CatData({
+    cats,
+    counts,
+    reverse,
+    update,
+    pairs,
+    unit,
+    split = false,
+}: Props & { pairs: Pair[]; unit: string; split?: boolean }) {
     const height = measurement(useUnits(), 'cm');
-    const { phi, totals, columns } = association(catTable(counts, false, reverse));
+    const { phi, v, totals, columns } = association(catTable(counts, split, reverse));
+    const coefficient = split ? v : phi;
+    const move = (i: number, destination: number) => {
+        const next = [...cats];
+        next[i] = destination;
+        update({ cats: next });
+    };
     const measured = pairs.filter((_, i) => cats[i] != null);
     const totalWeight = measured.reduce((sum, pair) => sum + pair.x, 0);
     const totalHeight = heightsCm.reduce((sum, cm, i) => (cats[i] == null ? sum : sum + cm), 0);
@@ -110,19 +126,18 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
                 className="size-6 cursor-pointer accent-series-1"
                 aria-label={`Cat ${i + 1}, ${label}`}
                 checked={checked}
-                onChange={() => {
-                    const next = [...cats];
-                    next[i] = destination;
-                    update({ cats: next });
-                }}
+                onChange={() => move(i, destination)}
             />
             <span className="font-mono">{Number(checked !== inverted)}</span>
         </label>
     );
     return (
         <div className="flex min-w-0 flex-col gap-3">
-            <div className="max-h-[26rem] overflow-auto">
-                <table aria-label="Individual cats" className="w-full text-center text-xs text-ink sm:text-sm">
+            <div className="@container max-h-[26rem] overflow-auto">
+                <table
+                    aria-label="Individual cats"
+                    className="w-full text-center text-xs text-ink sm:text-sm @max-xs:text-[11px] @max-xs:[&_th]:px-0"
+                >
                     <thead className="sticky top-0 bg-card leading-tight">
                         <tr>
                             <th scope="col" className="pb-2 text-left">
@@ -135,7 +150,7 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
                                 Weight <span className="font-normal">({unit})</span>
                             </th>
                             <th scope="col" className="px-1 pb-2">
-                                Goes outside
+                                {split ? 'Where they live' : 'Goes outside'}
                             </th>
                             <th scope="col" className="px-1 pb-2">
                                 Spayed or neutered
@@ -156,7 +171,22 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
                                     <td>{heightsCm[i] === undefined ? '—' : height.value(heightsCm[i]).toFixed(1)}</td>
                                     <td>{pairs[i] ? decimal(pairs[i].x) : '—'}</td>
                                     <td>
-                                        {checkbox(i, 'Goes outside', outside, outside ? fixed : outdoorCell + fixed)}
+                                        {split ? (
+                                            <select
+                                                aria-label={`Cat ${i + 1}, Where they live`}
+                                                value={Math.floor(cell / 2)}
+                                                onChange={(e) => move(i, Number(e.target.value) * 2 + fixed)}
+                                                className="h-8 max-w-full cursor-pointer rounded-md border border-rule bg-card px-1 font-sans text-ink @max-xs:px-0"
+                                            >
+                                                {residences.map((name, j) => (
+                                                    <option key={name} value={j}>
+                                                        {name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        ) : (
+                                            checkbox(i, 'Goes outside', outside, outside ? fixed : outdoorCell + fixed)
+                                        )}
                                     </td>
                                     <td>{checkbox(i, 'Spayed or neutered', Boolean(fixed), cell ^ 1, reverse)}</td>
                                 </tr>
@@ -170,15 +200,15 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
                             </th>
                             <td>{measured.length ? height.value(totalHeight).toFixed(1) : '—'}</td>
                             <td>{measured.length ? decimal(totalWeight) : '—'}</td>
-                            <td>{totals[1]}</td>
-                            <td>{columns[1]}</td>
+                            <td>{split ? '—' : totals[1]}</td>
+                            <td>{split ? totals[1] : columns[1]}</td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
-            <CatControls cats={cats} reverse={reverse} update={update} />
+            <CatControls cats={cats} reverse={reverse} update={update} split={split} />
             <output className="block text-center font-mono text-lg font-bold text-ink">
-                φ = {phi === null ? 'undefined' : format(phi)}
+                {split ? 'V' : 'φ'} = {coefficient === null ? 'undefined' : format(coefficient)}
             </output>
         </div>
     );
@@ -202,24 +232,32 @@ function Margin({ count, n }: { count: number; n: number }) {
 export function CatCounts({ cats, counts, reverse, update, split = false }: Props & { split?: boolean }) {
     const table = catTable(counts, split, reverse);
     const { n, totals, columns, phi, v, expected } = association(table);
-    const labels = split ? rows : ['Indoor only (0)', 'Goes outside (1)'];
     const codes = reverse ? ['Yes', 'No'] : ['No', 'Yes'];
+    const labels = split ? codes : ['Indoor only (0)', 'Goes outside (1)'];
+    const headers = split ? residences : codes;
     return (
         <div className="@container flex min-w-0 flex-col gap-3">
-            <table className="w-full table-fixed border-separate border-spacing-1 text-center text-sm">
-                <caption className="mb-1 font-semibold text-ink">Spayed or neutered?</caption>
+            <table className="w-full table-fixed border-separate border-spacing-1 text-center text-sm @max-sm:border-spacing-0.5 @max-sm:text-[11px]">
+                <caption className="mb-1 font-semibold text-ink">
+                    {split ? 'Where they live' : 'Spayed or neutered?'}
+                </caption>
                 <thead>
                     <tr>
-                        <th scope="col" className="w-[24%] text-left">
-                            Where they live
+                        <th
+                            scope="col"
+                            className={
+                                split ? 'w-[17%] text-left @max-xs:w-[21%] @max-xs:text-[10px]' : 'w-[24%] text-left'
+                            }
+                        >
+                            {split ? 'Spayed or neutered?' : 'Where they live'}
                         </th>
-                        {codes.map((code, j) => (
+                        {headers.map((code, j) => (
                             <th key={code} scope="col">
                                 {code}
                                 {!split && ` (${j})`}
                             </th>
                         ))}
-                        <th scope="col" className="w-[18%]">
+                        <th scope="col" className={split ? 'w-[15%]' : 'w-[18%]'}>
                             Total
                         </th>
                     </tr>
@@ -231,37 +269,37 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                 {labels[i]}
                             </th>
                             {row.map((value, j) => {
-                                const col = reverse ? 1 - j : j;
+                                const housing = split ? j : i;
+                                const status = split ? i : j;
                                 const difference = value - expected[i][j];
                                 return (
                                     <td
                                         key={j}
                                         className={`relative rounded-xl py-2 ${difference > 1e-10 ? 'bg-series-1/10' : difference < -1e-10 ? 'bg-series-2/10' : 'bg-paper-2'}`}
                                     >
-                                        {!split && (
-                                            <>
-                                                <Tex className="absolute top-1 left-2 text-sm text-ink">
-                                                    {'abcd'[2 * i + j]}
-                                                </Tex>
-                                                <div className="mb-1 text-xs @max-sm:pt-4 @max-xs:text-[11px]">
-                                                    Observed:
-                                                </div>
-                                            </>
-                                        )}
+                                        <Tex className="absolute top-1 left-2 text-sm text-ink">
+                                            {'abcdef'[headers.length * i + j]}
+                                        </Tex>
+                                        <div className="mb-1 text-xs @max-md:pt-4 @max-sm:text-[10px]">Observed:</div>
                                         <Count
-                                            name={`${labels[i]}, ${codes[j]}`}
+                                            name={`${split ? residences[housing] : labels[housing]}, ${codes[status]}`}
                                             value={value}
-                                            max={totals[i]}
+                                            max={split ? columns[j] : totals[i]}
                                             set={(next) =>
-                                                update({ cats: editCount(cats, split, i, col, next - value) })
+                                                update({
+                                                    cats: editCount(
+                                                        cats,
+                                                        split,
+                                                        housing,
+                                                        reverse ? 1 - status : status,
+                                                        next - value,
+                                                    ),
+                                                })
                                             }
                                         />
-                                        {!split && (
-                                            <div className="mt-2 text-xs @max-xs:text-[11px]">
-                                                Expected:{' '}
-                                                <span className="font-mono">{expectedCount(expected[i][j])}</span>
-                                            </div>
-                                        )}
+                                        <div className="mt-2 text-xs @max-sm:text-[10px] @max-md:[&>span]:block">
+                                            Expected: <span className="font-mono">{expectedCount(expected[i][j])}</span>
+                                        </div>
                                     </td>
                                 );
                             })}
@@ -274,19 +312,24 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                         <th scope="row" className="text-left font-sans">
                             Total
                         </th>
-                        <Margin count={columns[0]} n={n} />
-                        <Margin count={columns[1]} n={n} />
+                        {columns.map((count, j) => (
+                            <Margin key={j} count={count} n={n} />
+                        ))}
                         <Margin count={n} n={n} />
                     </tr>
                 </tfoot>
             </table>
-            {!split && (
-                <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-ink">
-                    {table.flat().map((count, i) => (
-                        <Tex key={i}>{`${'abcd'[i]} = ${count}`}</Tex>
-                    ))}
-                </div>
-            )}
+            <div
+                className={
+                    split
+                        ? 'mx-auto grid grid-cols-3 gap-x-5 gap-y-1 text-ink @md:grid-cols-6'
+                        : 'flex flex-wrap justify-center gap-x-5 gap-y-1 text-ink'
+                }
+            >
+                {table.flat().map((count, i) => (
+                    <Tex key={i}>{`${'abcdef'[i]} = ${count}`}</Tex>
+                ))}
+            </div>
             <div className="flex flex-wrap justify-center gap-x-4 text-xs">
                 <span className="flex items-center gap-1">
                     <span className="size-3 rounded-sm bg-series-1/30" /> Above expected
@@ -295,7 +338,6 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                     <span className="size-3 rounded-sm bg-series-2/30" /> Below expected
                 </span>
             </div>
-            {split && <CatControls cats={cats} reverse={reverse} update={update} split />}
             <div className="rounded-2xl bg-paper-2 p-3 text-center">
                 {v === null ? (
                     <output className="text-sm">
@@ -311,8 +353,8 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
     );
 }
 
-export function ExpectedA({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
-    const { totals, columns, n, expected } = association(catTable(counts, false, reverse));
+export function ExpectedA({ counts, reverse, split = false }: Pick<Props, 'counts' | 'reverse'> & { split?: boolean }) {
+    const { totals, columns, n, expected } = association(catTable(counts, split, reverse));
     if (!n) return null;
     const value = expected[0][0];
     const rounded = expectedCount(value);
@@ -337,34 +379,11 @@ export function PhiCalculation({ counts, reverse }: Pick<Props, 'counts' | 'reve
 
 export function ExpectedCounts({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
     const observed = catTable(counts, true, reverse);
-    const { n, expected, chiSquare, v } = association(observed);
+    const { n, chiSquare, v } = association(observed);
     if (v === null) return <output>V is undefined for these counts.</output>;
     return (
         <div className="min-w-0">
-            <table className="w-full text-right text-sm">
-                <caption className="mb-2 text-left font-semibold">Observed / expected counts</caption>
-                <thead>
-                    <tr>
-                        <th className="text-left">Where they live</th>
-                        <th>{reverse ? 'Yes' : 'No'}</th>
-                        <th>{reverse ? 'No' : 'Yes'}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {observed.map((row, i) => (
-                        <tr className="border-t border-rule" key={rows[i]}>
-                            <th scope="row" className="py-2 text-left font-medium">
-                                {rows[i]}
-                            </th>
-                            {row.map((value, j) => (
-                                <td key={j} className="font-mono">
-                                    {value} / {expected[i][j].toFixed(2)}
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <ExpectedA counts={counts} reverse={reverse} split />
             <Tex
                 display
                 className="overflow-x-auto"

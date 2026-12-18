@@ -248,6 +248,7 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                     title: 'Cramér’s V',
                     figure: null,
                     slots: {
+                        cats: <CatData {...categories} pairs={pairs} unit={xAxis.unit} split />,
                         split: <CatCounts {...categories} split />,
                         chiSquare: <ExpectedCounts counts={counts} reverse={reverse} />,
                     },

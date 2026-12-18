@@ -269,38 +269,36 @@ function restoreCats(cats: unknown, counts: unknown) {
 
 export function catTable(counts: number[], split: boolean, reverse: boolean) {
     const [a, b, c, d, e, f] = counts;
-    const rows = split
-        ? [
-              [a, b],
-              [c, d],
-              [e, f],
-          ]
-        : [
-              [a, b],
-              [c + e, d + f],
-          ];
-    return reverse ? rows.map(([no, yes]) => [yes, no]) : rows;
+    const rows = [
+        [a, b],
+        [c, d],
+        [e, f],
+    ];
+    const [indoor, both, outdoor] = reverse ? rows.map(([no, yes]) => [yes, no]) : rows;
+    return split
+        ? [0, 1].map((status) => [indoor[status], both[status], outdoor[status]])
+        : [indoor, [both[0] + outdoor[0], both[1] + outdoor[1]]];
 }
 
-export function editCount(cats: CatCells, split: boolean, row: number, column: number, delta: number): CatCells {
-    const source = delta > 0 ? 1 - column : column;
+export function editCount(cats: CatCells, split: boolean, housing: number, status: number, delta: number): CatCells {
+    const source = delta > 0 ? 1 - status : status;
     let remaining = Math.abs(delta);
     // Flipping the low bit changes only the spay/neuter status, even in the combined outdoor row.
     return cats.map((cell) => {
         if (!remaining || cell === null || cell % 2 !== source) return cell;
         const residence = Math.floor(cell / 2);
-        if ((split ? residence : Math.min(residence, 1)) !== row) return cell;
+        if ((split ? residence : Math.min(residence, 1)) !== housing) return cell;
         remaining--;
         return cell ^ 1;
     });
 }
 
 export function association(rows: number[][]) {
-    const totals = rows.map(([a, b]) => a + b);
-    const columns = [0, 1].map((j) => rows.reduce((sum, row) => sum + row[j], 0));
-    const n = columns[0] + columns[1];
+    const totals = rows.map((row) => row.reduce((sum, count) => sum + count, 0));
+    const columns = rows[0].map((_, j) => rows.reduce((sum, row) => sum + row[j], 0));
+    const n = totals.reduce((sum, total) => sum + total, 0);
     const expected = totals.map((total) => columns.map((column) => (n ? (total * column) / n : 0)));
-    const margins = totals.filter((t) => t > 0).length >= 2 && columns.every((t) => t > 0);
+    const dimension = Math.min(totals.filter((t) => t > 0).length, columns.filter((t) => t > 0).length) - 1;
     let chiSquare = 0;
     rows.forEach((row, i) =>
         row.forEach((count, j) => {
@@ -310,10 +308,9 @@ export function association(rows: number[][]) {
     );
     const [[a, b], [c, d]] = rows;
     const phi =
-        rows.length === 2 && margins
+        rows.length === 2 && columns.length === 2 && dimension > 0
             ? (a * d - b * c) / Math.sqrt(totals[0] * totals[1] * columns[0] * columns[1])
             : null;
-    // Both tables have two columns, so min(R-1, C-1) is always one.
-    const v = margins ? Math.sqrt(chiSquare / n) : null;
+    const v = dimension > 0 ? Math.sqrt(chiSquare / (n * dimension)) : null;
     return { totals, columns, n, expected, phi, v, chiSquare };
 }
