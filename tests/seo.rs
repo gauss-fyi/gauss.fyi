@@ -5,7 +5,7 @@ const GENETICS: &str = "/concepts/normal-distributions-in-nature/genetics";
 
 #[laravel::test]
 async fn correlation_shares_the_cat_marker_artwork(app: Application) {
-    let image = url::to("/og/correlation/pearson.png?v=26d287bc");
+    let image = url::to("/og/correlation/pearson.png?v=37108613");
     app.get("/concepts/correlation")
         .await
         .assert_head()

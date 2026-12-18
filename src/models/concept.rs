@@ -49,8 +49,10 @@ impl Concept {
         let description = intro.unwrap_or(&self.summary);
         let mut image = format!("/og/{}/{simulation}.png", self.slug);
         match (self.slug.as_str(), simulation) {
-            ("correlation", "pearson") => image.push_str("?v=26d287bc"),
+            ("correlation", "pearson") => image.push_str("?v=37108613"),
             ("confidence-intervals", "mean") => image.push_str("?v=90afbc87"),
+            ("sampling-distribution", "sample-means") => image.push_str("?v=e647cef1"),
+            ("normal-distribution", "bell-curve") => image.push_str("?v=4f527963"),
             _ => {}
         }
 
