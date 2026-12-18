@@ -124,9 +124,16 @@ test('each direction click redraws the points, with the requested sign and optio
     }
 });
 
+test('Spearman shares preserve their own points and restore the displayed points from older links', () => {
+    const state = { ...correlationState(null), step: 2, target: -0.55, spearmanPairs: rankExamples[2].pairs };
+    expect(correlationState(serializeCorrelation(state))).toEqual(state);
+    const legacy = { version: 2, step: 2, points: serializeCorrelation(state).points, target: state.target };
+    expect(correlationState(legacy).spearmanPairs).toEqual(pairsAtCorrelation(state));
+});
+
 test('Spearman uses the ordering of the measurements and averages tied ranks', () => {
     const [increasing, decreasing, tied] = rankExamples;
-    expect(correlationStats(increasing.pairs).r).toBeLessThan(1);
+    expect(correlationStats(increasing.pairs).r).toBeLessThan(0.85);
     expect(correlationStats(rankPairs(increasing.pairs)).r).toBe(1);
     expect(correlationStats(rankPairs(decreasing.pairs)).r).toBe(-1);
     expect(rankPairs(tied.pairs).map(({ y }) => y)).toEqual([1, 2.5, 2.5, 4, 6, 5, 8, 7, 9]);

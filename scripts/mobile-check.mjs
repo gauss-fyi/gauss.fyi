@@ -176,6 +176,11 @@ async function checkPage(page, path, failures) {
             assert.equal(await mean.textContent(), '0.000');
         }
         if (path === '/concepts/correlation' && id === 'spearmans-rho') {
+            await page.getByText('Spearman’s ρ = 1.000', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Use Pearson’s data', exact: true }).tap();
+            await page.getByText('Pearson’s r = 0.000', { exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Reversed', exact: true }).tap();
+            await page.getByText('Spearman’s ρ = -1.000', { exact: true }).waitFor();
             await page.getByRole('button', { name: 'Curved', exact: true }).tap();
             await page.getByText('Spearman’s ρ = 1.000', { exact: true }).waitFor();
             await page.getByRole('button', { name: 'Ties', exact: true }).tap();

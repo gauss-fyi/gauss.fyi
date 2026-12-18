@@ -5,6 +5,7 @@ export type Pair = { x: number; y: number };
 export type CorrelationState = {
     step: number;
     pairs: Pair[];
+    spearmanPairs?: Pair[];
     target?: number;
     counts?: number[];
     reverse?: boolean;
@@ -146,21 +147,32 @@ export function pairsAtCorrelation({ pairs, target }: CorrelationState): Pair[] 
     return pairs.map((p, i) => ({ x: p.x, y: my + scale * z[i] }));
 }
 
-export function serializeCorrelation({ step, pairs, target, counts, reverse }: CorrelationState) {
+export function serializeCorrelation({ step, pairs, spearmanPairs, target, counts, reverse }: CorrelationState) {
     return {
         step,
-        version: 2,
+        version: 3,
         points: pairs.flatMap(({ x, y }) => [x, y]),
+        spearmanPoints: spearmanPairs?.flatMap(({ x, y }) => [x, y]) ?? null,
         counts: counts ?? initialCounts,
         reverse: reverse ?? false,
         target: target ?? null,
     };
 }
 
+function restorePairs(points: unknown) {
+    if (!Array.isArray(points) || points.length !== 2 * positive.length || !points.every(Number.isFinite)) return;
+    const clamp = (value: number, [lo, hi]: [number, number]) => Math.max(lo, Math.min(hi, value));
+    return positive.map((_, i) => ({
+        x: clamp(points[2 * i], weight.domain),
+        y: clamp(points[2 * i + 1], sleep.domain),
+    }));
+}
+
 export function correlationState(saved: unknown): CorrelationState {
     const {
         step,
         points,
+        spearmanPoints,
         curved: useCurve,
         target,
         counts,
@@ -170,11 +182,9 @@ export function correlationState(saved: unknown): CorrelationState {
     // Before the methods were split, step 2 was the zero-correlation example.
     const legacyZero = version === undefined && step === 2;
     const selected = legacyZero ? 1 : step;
-    const clamp = (value: number, [lo, hi]: [number, number]) => Math.max(lo, Math.min(hi, value));
     const initial = legacyZero ? (useCurve === false ? scattered : curved) : patterns[0].pairs;
-    const valid =
-        !legacyZero && Array.isArray(points) && points.length === 2 * initial.length && points.every(Number.isFinite);
-    return {
+    const pairs = legacyZero ? undefined : restorePairs(points);
+    const state: CorrelationState = {
         step:
             typeof selected === 'number' && Number.isInteger(selected) && selected >= 0 && selected <= 5 ? selected : 0,
         counts:
@@ -184,14 +194,13 @@ export function correlationState(saved: unknown): CorrelationState {
                 ? counts
                 : initialCounts,
         reverse: reverse === true,
-        target: valid && typeof target === 'number' && Math.abs(target) <= 1 ? target : undefined,
-        pairs: valid
-            ? initial.map((_, i) => ({
-                  x: clamp(points[2 * i], weight.domain),
-                  y: clamp(points[2 * i + 1], sleep.domain),
-              }))
-            : initial,
+        target: pairs && typeof target === 'number' && Math.abs(target) <= 1 ? target : undefined,
+        pairs: pairs ?? initial,
+        spearmanPairs: restorePairs(spearmanPoints),
     };
+    // Older Spearman links used the same points and strength slider as Pearson.
+    if (version === 2 && step === 2 && pairs) state.spearmanPairs = pairsAtCorrelation(state);
+    return state;
 }
 
 // Midranks give every tied observation the average of the positions it occupies.
@@ -205,11 +214,25 @@ export function rankPairs(pairs: Pair[]) {
     return x.map((v, i) => ({ x: v, y: y[i] }));
 }
 
+const increasingCurve = [
+    { x: 2.8, y: 10 },
+    { x: 3.8, y: 10.1 },
+    { x: 4.7, y: 10.3 },
+    { x: 5.5, y: 10.7 },
+    { x: 6.2, y: 11.4 },
+    { x: 6.7, y: 12.5 },
+    { x: 7, y: 14.5 },
+    { x: 7.2, y: 17 },
+    { x: 7.3, y: 20 },
+];
+
 export const rankExamples = [
-    { label: 'Curved', pairs: paired([10, 10.5, 11, 11.5, 12, 12.5, 13, 15, 20.5]) },
-    { label: 'Reversed', pairs: paired([20.5, 15, 13, 12.5, 12, 11.5, 11, 10.5, 10]) },
+    { label: 'Curved', pairs: increasingCurve },
+    {
+        label: 'Reversed',
+        pairs: increasingCurve.map(({ x, y }) => ({ x: weight.domain[0] + weight.domain[1] - x, y })),
+    },
     { label: 'Ties', pairs: paired([10, 11, 11, 13, 15, 14, 17, 16, 19]) },
-    { label: 'Reset', pairs: patterns[0].pairs },
 ];
 
 // Each row stores counts for no and yes. Both tables describe the same cats.

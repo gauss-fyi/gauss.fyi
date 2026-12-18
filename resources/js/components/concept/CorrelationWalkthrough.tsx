@@ -71,17 +71,20 @@ export function CorrelationWalkthrough({ state, update }: Props) {
     const xAxis = displayAxis(units, weight);
     const scale = measurement(units, weight.unit);
     const showRanks = state.step === 2;
-    const source = pairsAtCorrelation(state);
+    const pearsonPairs = pairsAtCorrelation(state);
+    const source = showRanks ? (state.spearmanPairs ?? rankExamples[0].pairs) : pearsonPairs;
+    const setPairs = (points: Pair[]) =>
+        update(showRanks ? { spearmanPairs: points } : { pairs: points, target: undefined });
     const pairs = source.map(({ x, y }) => ({ x: scale.value(x), y }));
     const { r } = correlationStats(pairs);
     const move = (index: number, point: Pair) => {
         const next = [...source];
         next[index] = { x: snap(weight, scale.source(point.x)), y: snap(sleep, point.y) };
-        update({ pairs: next, target: undefined });
+        setPairs(next);
     };
     const draw = (from: Pair, to: Pair) => {
         const points = pairsAroundLine({ ...from, x: scale.source(from.x) }, { ...to, x: scale.source(to.x) });
-        update({ pairs: points, target: undefined });
+        setPairs(points);
     };
     const plot = (
         <div className="flex min-w-0 flex-col items-center gap-3">
@@ -135,7 +138,7 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                 <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => update(directionDraw(Math.random() < 0.5 ? -1 : 1))}
+                    onClick={() => setPairs(directionDraw(Math.random() < 0.5 ? -1 : 1).pairs)}
                 >
                     Generate data
                 </button>
@@ -144,11 +147,16 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                         type="button"
                         className="btn btn-sm"
                         key={example.label}
-                        onClick={() => update({ pairs: example.pairs, target: undefined })}
+                        onClick={() => setPairs(example.pairs)}
                     >
                         {example.label}
                     </button>
                 ))}
+                {showRanks && (
+                    <button type="button" className="btn btn-sm" onClick={() => setPairs(pearsonPairs)}>
+                        Use Pearson’s data
+                    </button>
+                )}
             </div>
             {showRanks && (
                 <LessonText name="hint-drag-ranks" className="text-center text-sm text-ink-2">
