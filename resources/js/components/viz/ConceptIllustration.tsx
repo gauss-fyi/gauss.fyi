@@ -545,11 +545,10 @@ function Spread() {
 
 function Correlation() {
     return (
-        <>
-            {axis(701)}
+        <g strokeLinecap="round" strokeLinejoin="round">
             {[1, -1].map((direction, index) => {
-                const x = 13 + index * 105;
-                const y = (i: number) => 66 - direction * (i - 3) * 11;
+                const x = 13 + index * 115;
+                const y = (i: number) => 60 - direction * (i - 3) * 13;
                 const tone = index === 0 ? 'series-1' : 'series-2';
                 return (
                     <g key={direction}>
@@ -564,7 +563,29 @@ function Correlation() {
                     </g>
                 );
             })}
-        </>
+            <g transform="translate(92 112) scale(-1.95 1.95)">
+                <Critter id="cats" />
+            </g>
+            <g transform="translate(130 112) scale(1.35)">
+                <Critter id="cats" />
+            </g>
+            {[1, 1.4].map((size, i) => (
+                <g key={size} transform={`translate(${123 - i * 9} ${54 - i * 16}) scale(${size})`}>
+                    <Sketch
+                        drawable={sketch.path(
+                            [
+                                [0, 0],
+                                [6, -1],
+                                [1, 6],
+                                [7, 5],
+                            ],
+                            { seed: 730 + i, strokeWidth: 1.4, roughness: 0.45, disableMultiStroke: true },
+                        )}
+                    />
+                </g>
+            ))}
+            {axis(701)}
+        </g>
     );
 }
 
