@@ -433,10 +433,12 @@ async function checkPage(page, path, failures) {
             await page.getByRole('button', { name: 'Draw Sample', exact: true }).tap();
             assert.notDeepEqual(await sample.allTextContents(), initial);
             await checkInterval(50, 95, 2.009575);
-            await page
-                .getByRole('group', { name: 'Cats per sample presets' })
-                .getByRole('button', { name: '20', exact: true })
-                .tap();
+            const curveSizes = page.getByRole('group', { name: 'Cats per sample for the t curve' });
+            await curveSizes.getByRole('button', { name: '50', exact: true, pressed: true }).waitFor();
+            await curveSizes.getByRole('button', { name: '20', exact: true }).tap();
+            const sampleSizes = page.getByRole('group', { name: 'Cats per sample presets' });
+            await sampleSizes.getByRole('button', { name: '20', exact: true, pressed: true }).waitFor();
+            await checkInterval(20, 95, 2.093024);
             await page
                 .getByRole('group', { name: 'Confidence level (%) presets' })
                 .getByRole('button', { name: '99', exact: true })

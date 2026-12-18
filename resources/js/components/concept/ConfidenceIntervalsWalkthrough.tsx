@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { compact, NumberControl } from '@/components/controls/NumberControl';
+import { compact, NumberControl, NumberPresets } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
 import { useStats } from '@/hooks/useStats';
@@ -32,6 +32,11 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     const distance = measurement(useUnits(), 'km');
     const endpoint = (value?: number) => (value === undefined ? '—' : distance.format(value, 4));
     const n = Math.max(2, state.precisionSize);
+    const sampleSizes = {
+        presets: [5, 10, 20, 50, 100, MAX_CATS],
+        value: n,
+        onChange: (precisionSize: number) => update({ precisionSize }),
+    };
     const sampleSeed = state.uncertaintySeed < 0 ? seed : state.uncertaintySeed;
     const sample = useMemo(() => oneCatSample(state.weights, sampleSeed, n), [state.weights, sampleSeed, n]);
     const stats = useStats();
@@ -83,9 +88,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                                 log
                                 step={1}
                                 format={compact}
-                                presets={[5, 10, 20, 50, 100, MAX_CATS]}
-                                value={n}
-                                onChange={(precisionSize) => update({ precisionSize })}
+                                {...sampleSizes}
                             />
                             <button
                                 type="button"
@@ -100,7 +103,15 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                 ),
                 statistics: <SampleStatistics sample={sample} />,
                 standardError: <EstimateSE sample={sample} />,
-                studentReference: reference && <StudentReferenceCurve reference={reference} />,
+                studentReference: reference && (
+                    <div className="flex min-w-0 flex-col gap-3">
+                        <StudentReferenceCurve reference={reference} />
+                        <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold text-ink-2">
+                            Cats per sample
+                            <NumberPresets label="Cats per sample for the t curve" {...sampleSizes} />
+                        </div>
+                    </div>
+                ),
                 withinTwo: reference?.withinTwo ?? '—',
                 confidenceLevel: (
                     <div className="flex justify-center text-ink">

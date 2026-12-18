@@ -96,20 +96,31 @@ export function NumberControl(props: Props) {
                 )}
             </div>
             {presets.length > 0 && (
-                <div className="flex flex-wrap gap-1" role="group" aria-label={`${label} presets`}>
-                    {presets.map((preset) => (
-                        <button
-                            key={preset}
-                            type="button"
-                            onClick={() => set(preset)}
-                            aria-pressed={preset === value}
-                            className={`min-h-6 min-w-6 rounded-full border-2 px-2.5 py-0.5 font-mono text-xs tabular-nums ${preset === value ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3'}`}
-                        >
-                            {compact(preset)}
-                        </button>
-                    ))}
-                </div>
+                <NumberPresets label={`${label} presets`} presets={presets} value={value} onChange={set} />
             )}
+        </div>
+    );
+}
+
+export function NumberPresets({
+    label,
+    presets,
+    value,
+    onChange,
+}: Pick<Props, 'label' | 'value' | 'onChange'> & { presets: number[] }) {
+    return (
+        <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
+            {presets.map((preset) => (
+                <button
+                    key={preset}
+                    type="button"
+                    onClick={() => onChange(preset)}
+                    aria-pressed={preset === value}
+                    className={`min-h-6 min-w-6 rounded-full border-2 px-2.5 py-0.5 font-mono text-xs tabular-nums ${preset === value ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3'}`}
+                >
+                    {compact(preset)}
+                </button>
+            ))}
         </div>
     );
 }
