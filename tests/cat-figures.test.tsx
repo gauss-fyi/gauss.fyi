@@ -116,8 +116,8 @@ test('confidence intervals compares the plotted draws with fixed standard normal
         const model = useCatPrecision(parseCatState({ precisionSize: size }), 123, true);
         return (
             <>
-                <MeanCoverageTable simulation={model} />
-                <MeanCoverageTable />
+                <MeanCoverageTable model={model} />
+                <MeanCoverageTable model={model} normal />
             </>
         );
     }
@@ -130,7 +130,11 @@ test('confidence intervals compares the plotted draws with fixed standard normal
             const inside = means.filter((x) => Math.abs(x - mean) <= (z * sd) / Math.sqrt(size)).length;
             expect(simulated.split('</tr>')[i]).toContain(inside.toLocaleString('en-US'));
             expect(simulated.split('</tr>')[i]).toContain((inside / 100).toFixed(2) + '%');
-            expect(normal.split('</tr>')[i]).toContain(['68.27%', '95.45%', '99.00%'][i]);
+            const normalRow = normal.split('</tr>')[i];
+            const expected = [6827, 9545, 9900][i];
+            expect(normalRow).toContain((expected / 100).toFixed(2) + '%');
+            const difference = (expected - inside) / 100;
+            expect(normalRow).toContain((difference > 0 ? '+' : '') + difference.toFixed(2) + ' pp');
         }
     }
 });

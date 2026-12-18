@@ -165,35 +165,42 @@ export function normalBands(mean: number, se: number, distance: ReturnType<typeo
         }));
 }
 
-export function MeanCoverageTable({ simulation }: { simulation?: Props['model'] }) {
-    const count = simulation?.values.length;
+export function MeanCoverageTable({ model, normal = false }: { model: Props['model']; normal?: boolean }) {
+    const count = model.values.length;
     return (
         <div className="@container min-w-0 text-ink">
             <table
-                aria-label={simulation ? 'Simulated sample means' : 'Standard normal curve'}
+                aria-label={normal ? 'Standard normal curve' : 'Simulated sample means'}
                 className="w-full text-right text-xs @min-[22rem]:text-sm"
             >
                 <thead className="text-ink-2">
                     <tr>
                         <th scope="col" className="text-left">
-                            {simulation ? 'Range' : 'z-score range'}
+                            {normal ? 'z-score range' : 'Range'}
                         </th>
-                        {simulation && <th scope="col">Means inside</th>}
+                        {!normal && <th scope="col">Means inside</th>}
                         <th scope="col">Percentage</th>
+                        {normal && (
+                            <th scope="col" className="pl-2">
+                                Difference vs. simulation
+                            </th>
+                        )}
                     </tr>
                 </thead>
                 <tbody className="font-mono tabular-nums">
                     {normalRanges.map(({ z, percent }, index) => {
-                        const inside = simulation?.ranges[index].inside;
-                        const percentage = inside === undefined ? percent : count ? (100 * inside) / count : undefined;
+                        const { inside } = model.ranges[index];
+                        const observed = count ? (100 * inside) / count : undefined;
+                        const percentage = normal ? percent : observed;
+                        const difference = observed === undefined ? undefined : +(percent - observed).toFixed(2);
                         return (
                             <tr key={z} className="border-t border-rule">
                                 <th scope="row" className="py-2 text-left whitespace-nowrap">
-                                    {simulation ? `±${z} SE` : `−${z} to +${z}`}
+                                    {normal ? `−${z} to +${z}` : `±${z} SE`}
                                 </th>
-                                {simulation && (
+                                {!normal && (
                                     <td>
-                                        {count ? inside?.toLocaleString('en-US') : '—'}
+                                        {count ? inside.toLocaleString('en-US') : '—'}
                                         {count ? (
                                             <span className="hidden text-ink-2 @min-[25rem]:inline">
                                                 {' '}
@@ -205,6 +212,16 @@ export function MeanCoverageTable({ simulation }: { simulation?: Props['model'] 
                                 <td className="font-semibold text-series-1">
                                     {percentage === undefined ? '—' : percentage.toFixed(2) + '%'}
                                 </td>
+                                {normal && (
+                                    <td
+                                        className="font-semibold whitespace-nowrap text-red"
+                                        title="Normal minus simulated, in percentage points"
+                                    >
+                                        {difference === undefined
+                                            ? '—'
+                                            : (difference > 0 ? '+' : '') + difference.toFixed(2) + ' pp'}
+                                    </td>
+                                )}
                             </tr>
                         );
                     })}

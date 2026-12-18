@@ -335,7 +335,9 @@ async function checkPage(page, path, failures) {
             await draws.waitFor();
             const simulated = page.getByRole('table', { name: 'Simulated sample means' });
             const normal = page.getByRole('table', { name: 'Standard normal curve' });
-            const percentages = (table) => table.locator('tbody td:last-child').allTextContents();
+            const percentages = (table) => table.locator('tbody td.text-series-1').allTextContents();
+            await normal.getByRole('columnheader', { name: 'Difference vs. simulation' }).waitFor();
+            assert.equal(await normal.locator('td.text-red').count(), 3);
             assert.deepEqual(await percentages(normal), ['68.27%', '95.45%', '99.00%']);
             assert.equal((await percentages(simulated)).filter((p) => p.endsWith('%')).length, 3);
             const original = await chart.getAttribute('aria-label');

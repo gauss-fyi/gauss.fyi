@@ -24,8 +24,8 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                     <PopulationEditor compact weights={state.weights} onChange={(weights) => update({ weights })} />
                 ),
                 samples: <CatPrecision model={model} update={update} coverage fitSamples />,
-                simulatedCoverage: <MeanCoverageTable simulation={model} />,
-                normalCoverage: <MeanCoverageTable />,
+                simulatedCoverage: <MeanCoverageTable model={model} />,
+                normalCoverage: <MeanCoverageTable model={model} normal />,
             },
         },
         {
