@@ -1305,6 +1305,7 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
             let (intro, test) = body.split_once("### Null hypothesis significance testing").unwrap();
             assert!(intro.contains("{{population}}"));
             let (hypotheses, question) = test.split_once("{{sample}}").unwrap();
+            assert!(hypotheses.contains("at least as extreme as ours if the null hypothesis is true"));
             assert!(hypotheses.contains("H_0") && hypotheses.contains("H_a"));
             assert!(question.contains("How unusual is our sample mean"));
             assert!(!body.contains("{{distribution}}") && !body.contains("{{count}}"));
@@ -1315,6 +1316,7 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
             assert!(setup.contains("{{sampleMean}}") && setup.contains("10,000 samples of size {{sampleSize}}"));
             let (counts, comparison) = results.split_once("{{count}}").unwrap();
             assert!(counts.contains("{{extremeCount}}") && counts.contains("{{percentage}}"));
+            assert!(!comparison.contains("To better understanding"));
             assert!(comparison.contains("/concepts/sampling-distribution/sample-means#many-samples"));
             assert!(setup.contains("{{criterion}}?"));
             assert!(counts.contains("{{comparison}}") && counts.contains("{{sided}} p-value"));
