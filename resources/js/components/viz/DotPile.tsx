@@ -55,6 +55,7 @@ interface Plot {
         label?: string;
         lowerLabel?: string;
         upperLabel?: string;
+        highlightTails?: boolean;
     }[];
     unit: string;
     digits: number;
@@ -164,6 +165,9 @@ export function DotPile(
     const firstBinX = x(domain[0]);
     const binX = (bin: number) => firstBinX + bin * binPx;
     const pileTop = (count: number) => base - dotStep * count;
+    const highlighted = bands.find((band) => band.highlightTails);
+    const lowerX = highlighted && x(highlighted.lower);
+    const upperX = highlighted && x(highlighted.upper);
 
     const latest = props.showLatest !== false && !histogram && shown > 0 ? values[shown - 1] + center : undefined;
     const latestBin = latest === undefined ? undefined : binOf(latest, domain, binWidth, fixedAxis ? bins : undefined);
@@ -173,31 +177,53 @@ export function DotPile(
         const context = element?.getContext('2d');
         if (!element || !context) return;
 
-        const ratio = window.devicePixelRatio || 1;
-        element.width = Math.round(width * ratio);
-        element.height = Math.round(height * ratio);
-        context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        context.clearRect(0, 0, width, height);
-
-        const styles = getComputedStyle(element);
-        const blue = styles.getPropertyValue('--color-series-1').trim();
-
-        context.fillStyle = blue;
-        for (let bin = 0; bin < counts.length; bin++) {
-            const count = counts[bin];
-            if (count === 0) continue;
-
-            if (radius >= 1.2 && shown <= MAX_DOTS) {
-                for (let i = 0; i < count; i++) dot(context, binX(bin), base - dotStep * (i + 0.5), radius);
-            } else {
-                // Too many to draw as dots: a thin column of the same height.
-                context.fillRect(binX(bin) - binPx * 0.4, pileTop(count), binPx * 0.8, dotStep * count);
+        // WebKit can run the first layout effect before the theme variables resolve.
+        let frame: number | undefined;
+        const paint = () => {
+            const styles = getComputedStyle(document.documentElement);
+            const blue = styles.getPropertyValue('--color-series-1').trim();
+            const red = styles.getPropertyValue('--color-red').trim();
+            if ((!blue || !red) && frame === undefined) {
+                frame = requestAnimationFrame(paint);
+                return;
             }
-        }
+            const ratio = window.devicePixelRatio || 1;
+            element.width = Math.round(width * ratio);
+            element.height = Math.round(height * ratio);
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            context.clearRect(0, 0, width, height);
+
+            context.fillStyle = blue;
+            for (let bin = 0; bin < counts.length; bin++) {
+                const count = counts[bin];
+                if (count === 0) continue;
+
+                if (radius >= 1.2 && shown <= MAX_DOTS) {
+                    for (let i = 0; i < count; i++) dot(context, binX(bin), base - dotStep * (i + 0.5), radius);
+                } else {
+                    // Too many to draw as dots: a thin column of the same height.
+                    context.fillRect(binX(bin) - binPx * 0.4, pileTop(count), binPx * 0.8, dotStep * count);
+                }
+            }
+
+            // Recolor only the painted portions beyond the guides, including partial bars.
+            if (lowerX !== undefined && upperX !== undefined && lowerX < upperX) {
+                context.save();
+                context.globalCompositeOperation = 'source-atop';
+                context.fillStyle = red;
+                context.fillRect(0, 0, lowerX, height);
+                context.fillRect(upperX, 0, width - upperX, height);
+                context.restore();
+            }
+        };
+        paint();
+        return () => {
+            if (frame !== undefined) cancelAnimationFrame(frame);
+        };
 
         // binX and pileTop depend only on the values listed here.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [counts, width, dotStep, radius, firstBinX, binPx, shown, redrawKey, height]);
+    }, [counts, width, dotStep, radius, firstBinX, binPx, shown, redrawKey, height, lowerX, upperX]);
 
     // The normal curve in pile units: expected dots per bin = shown · width · density.
     const densityHeight = curveOnly ? (base - top) * 0.93 * sd * Math.sqrt(2 * Math.PI) : dotStep * shown * binWidth;

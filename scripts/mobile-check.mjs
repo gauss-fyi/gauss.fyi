@@ -341,7 +341,7 @@ async function checkPage(page, path, failures) {
                 const label = await plot.getAttribute('aria-label');
                 assert.doesNotMatch(label, /normal curve|±|1 SD|99%|68%/);
                 const [, width, unit, lower, upper] = label.match(
-                    /95% · Width = ([\d.]+) (mi|km), LL = ([\d.]+) \2, UL = ([\d.]+) \2/,
+                    /95% · Width = ([\d.]+) (mi|km), ([\d.]+) \2, ([\d.]+) \2/,
                 );
                 assert.ok(Math.abs(upper - lower - Number(width)) < 0.00016);
                 const values = await reveal.locator('strong').allTextContents();
@@ -349,8 +349,25 @@ async function checkPage(page, path, failures) {
                 assert.ok(Math.abs(parseFloat(values[0]) - width / 4) < 0.00007);
                 assert.ok(values.every((v) => v.endsWith(unit)));
             };
-            await page.getByText('remaining 9,500 sample means').waitFor();
+            await page.getByText(/lowest 250 and the highest 250/).waitFor();
             await checkRanges();
+            const colors = await chart.evaluate((svg) => {
+                const canvas = svg.parentElement.querySelector('canvas');
+                const { width, height } = canvas;
+                const data = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+                const [lo, hi] = [...svg.querySelectorAll('line.stroke-ink')].map(
+                    (line) => (line.x1.baseVal.value * width) / svg.width.baseVal.value,
+                );
+                const regions = [new Set(), new Set(), new Set()];
+                for (let i = 0; i < data.length; i += 4) {
+                    if (data[i + 3] < 200) continue;
+                    const x = (i / 4) % width;
+                    if (Math.abs(x - lo) < 2 || Math.abs(x - hi) < 2) continue;
+                    regions[x < lo ? 0 : x < hi ? 1 : 2].add(data[i] > data[i + 2] ? 'red' : 'blue');
+                }
+                return regions.map((region) => [...region]);
+            });
+            assert.deepEqual(colors, [['red'], ['blue'], ['red']]);
             const original = await chart.getAttribute('aria-label');
             assert.equal(await page.getByRole('group', { name: 'Population shape presets' }).count(), 0);
             assert.equal(await page.locator('a[href="https://www.youtube.com/watch?v=8ImtbHTX9gc"]').count(), 1);
@@ -370,7 +387,7 @@ async function checkPage(page, path, failures) {
             await counts.getByRole('radio', { name: '200', exact: true }).tap();
             await page.getByText('200 samples of size 50').waitFor();
             await page.getByText('200 samples', { exact: true }).waitFor();
-            await page.getByText('remaining 190 sample means').waitFor();
+            await page.getByText(/lowest 5 and the highest 5/).waitFor();
             await checkRanges();
             await counts.getByRole('radio', { name: '10K', exact: true }).tap();
             await draws.waitFor();

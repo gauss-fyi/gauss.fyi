@@ -125,8 +125,8 @@ test('confidence interval brackets use the actual middle ranks without a normal 
     const html = renderToStaticMarkup(<Chart />);
     const means = catStatistics(parseCatState({}).weights, 123, 5, 'mean', 0, 200).sort();
     const miles = (v: number) => +(v / 1.609344).toFixed(4);
-    expect(html).toContain(`LL = ${miles(means[5])} mi`);
-    expect(html).toContain(`UL = ${miles(means[194])} mi`);
+    expect(html).toContain(`${miles(means[5])} mi`);
+    expect(html).toContain(`${miles(means[194])} mi`);
     expect(html).toContain(`95% · Width = ${miles(means[194] - means[5])} mi`);
-    expect(html).not.toMatch(/normal curve|±|1 SD =|68%|99%/);
+    expect(html).not.toMatch(/normal curve|±|1 SD =|68%|99%|LL =|UL =/);
 });

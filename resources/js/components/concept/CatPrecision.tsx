@@ -96,9 +96,10 @@ export function CatPrecision({ update, model, coverage, interval }: Props) {
               {
                   lower: interval.lower,
                   upper: interval.upper,
+                  highlightTails: true,
                   label: `95% · Width = ${distance.format(interval.width, 4)}`,
-                  lowerLabel: 'LL = ' + distance.format(interval.lower, 4),
-                  upperLabel: 'UL = ' + distance.format(interval.upper, 4),
+                  lowerLabel: distance.format(interval.lower, 4),
+                  upperLabel: distance.format(interval.upper, 4),
               },
           ]
         : curve && coverage

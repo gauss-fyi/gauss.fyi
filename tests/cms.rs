@@ -1218,6 +1218,7 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     assert!(body.contains("/concepts/sampling-distribution/sample-means"));
     assert!(body.contains("[NOVA’s *Cat Tales*](https://www.youtube.com/watch?v=8ImtbHTX9gc)"));
     assert!(!body.contains("{{normalCoverage}}"));
+    assert!(body.contains("between {{lower95}} and {{upper95}}."));
     assert_eq!(
         app::cms::extract_slots(body),
         [
