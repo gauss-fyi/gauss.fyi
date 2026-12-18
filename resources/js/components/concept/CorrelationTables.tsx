@@ -184,6 +184,21 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
     );
 }
 
+const expectedCount = (value: number) => String(Number(value.toFixed(2)));
+
+function Margin({ count, n }: { count: number; n: number }) {
+    return (
+        <td className="rounded-lg bg-paper-2 py-2 font-mono font-bold text-ink">
+            {count}
+            {n > 0 && (
+                <span className="block text-[11px] font-normal text-ink-2 @md:text-xs">
+                    {Number(((100 * count) / n).toFixed(1))}%
+                </span>
+            )}
+        </td>
+    );
+}
+
 export function CatCounts({ cats, counts, reverse, update, split = false }: Props & { split?: boolean }) {
     const table = catTable(counts, split, reverse);
     const { n, totals, columns, phi, v, expected } = association(table);
@@ -195,7 +210,7 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                 <caption className="mb-1 font-semibold text-ink">Spayed or neutered?</caption>
                 <thead>
                     <tr>
-                        <th scope="col" className="w-[26%] text-left">
+                        <th scope="col" className="w-[24%] text-left">
                             Where they live
                         </th>
                         {codes.map((code, j) => (
@@ -204,7 +219,7 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                 {!split && ` (${j})`}
                             </th>
                         ))}
-                        <th scope="col" className="w-[14%]">
+                        <th scope="col" className="w-[18%]">
                             Total
                         </th>
                     </tr>
@@ -224,8 +239,8 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                         className={`rounded-xl py-2 ${difference > 1e-10 ? 'bg-series-1/10' : difference < -1e-10 ? 'bg-series-2/10' : 'bg-paper-2'}`}
                                     >
                                         {!split && (
-                                            <div className="mb-1">
-                                                <Tex>{'abcd'[2 * i + j]}</Tex>
+                                            <div className="mb-1 flex flex-wrap items-center justify-center gap-x-1 text-xs">
+                                                Observed <Tex>{'abcd'[2 * i + j]}</Tex>
                                             </div>
                                         )}
                                         <Count
@@ -236,10 +251,16 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                                 update({ cats: editCount(cats, split, i, col, next - value) })
                                             }
                                         />
+                                        {!split && (
+                                            <div className="mt-1 flex flex-wrap justify-center gap-x-1 text-xs">
+                                                Expected{' '}
+                                                <span className="font-mono">{expectedCount(expected[i][j])}</span>
+                                            </div>
+                                        )}
                                     </td>
                                 );
                             })}
-                            <td className="font-mono">{totals[i]}</td>
+                            <Margin count={totals[i]} n={n} />
                         </tr>
                     ))}
                 </tbody>
@@ -248,9 +269,9 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                         <th scope="row" className="text-left font-sans">
                             Total
                         </th>
-                        <td>{columns[0]}</td>
-                        <td>{columns[1]}</td>
-                        <td className="font-bold">{n}</td>
+                        <Margin count={columns[0]} n={n} />
+                        <Margin count={columns[1]} n={n} />
+                        <Margin count={n} n={n} />
                     </tr>
                 </tfoot>
             </table>
@@ -282,6 +303,18 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                 )}
             </div>
         </div>
+    );
+}
+
+export function ExpectedA({ counts, reverse }: Pick<Props, 'counts' | 'reverse'>) {
+    const { totals, columns, n, expected } = association(catTable(counts, false, reverse));
+    if (!n) return null;
+    const value = expected[0][0];
+    const rounded = expectedCount(value);
+    return (
+        <Tex display className="overflow-x-auto text-base text-ink">
+            {String.raw`E_a=\frac{${totals[0]}\times ${columns[0]}}{${n}}${Number(rounded) === value ? '=' : '\\approx '}${rounded}`}
+        </Tex>
     );
 }
 

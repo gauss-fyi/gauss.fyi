@@ -212,9 +212,22 @@ async function checkPage(page, path, failures) {
                     .filter({ hasText: /^[abcd] = \d+$/ })
                     .allTextContents();
             assert.deepEqual(await counts(), ['a = 1', 'b = 5', 'c = 2', 'd = 1']);
+            const contingency = page.getByRole('table', { name: 'Spayed or neutered?' });
+            const expected = () =>
+                contingency
+                    .getByText(/^Expected\s*\d/)
+                    .locator('span')
+                    .allTextContents();
+            const margins = () => contingency.locator('td > span').allTextContents();
+            assert.deepEqual(await expected(), ['2', '4', '1', '2']);
+            assert.deepEqual(await margins(), ['66.7%', '33.3%', '33.3%', '66.7%', '100%']);
+            const example = page.locator('.katex-display annotation').filter({ hasText: /^E_a=/ });
+            assert.equal(await example.textContent(), String.raw`E_a=\frac{6\times 3}{9}=2`);
             assert.equal(await outside.isChecked(), false);
             assert.equal(await spayed.isChecked(), true);
             await outside.tap();
+            assert.deepEqual(await expected(), ['1.67', '3.33', '1.33', '2.67']);
+            assert.equal(await example.textContent(), String.raw`E_a=\frac{5\times 3}{9}\approx 1.67`);
             assert.equal(await page.getByLabel('Goes outside (1), Yes', { exact: true }).inputValue(), '2');
             await spayed.tap();
             assert.deepEqual((await sums()).slice(2), ['4', '5']);
@@ -234,13 +247,20 @@ async function checkPage(page, path, failures) {
                         );
                     const matching = rows.filter(([outside, fixed]) => outside === (fixed !== reversed)).length;
                     if (phi === 1) assert.equal(matching, 9);
-                    else assert.ok(matching < 9);
+                    else {
+                        assert.ok(matching < 9);
+                        const observed = await contingency
+                            .locator('input')
+                            .evaluateAll((inputs) => inputs.map((input) => input.value));
+                        assert.deepEqual(await expected(), observed);
+                    }
                 }
             }
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
             assert.equal(await spayed.isChecked(), true);
             assert.deepEqual(await counts(), ['a = 5', 'b = 1', 'c = 1', 'd = 2']);
+            assert.deepEqual(await expected(), ['4', '2', '2', '1']);
             assert.equal(await page.getByText('φ = 0.500', { exact: true }).count(), 2);
             assert.deepEqual((await sums()).slice(2), ['3', '3']);
             const add = page.getByRole('button', { name: 'Add one to Indoor only (0), Yes', exact: true });

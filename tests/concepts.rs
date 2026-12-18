@@ -495,7 +495,7 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
         ("step-1", vec!["plot"]),
         ("step-2", vec!["plot", "calculation"]),
         ("step-3", vec!["plot", "rankCalculation"]),
-        ("step-4", vec!["cats", "counts", "phiCalculation"]),
+        ("step-4", vec!["cats", "counts", "expectedA", "phiCalculation"]),
         ("step-5", vec!["split", "chiSquare"]),
         ("step-6", vec![]),
     ] {
@@ -511,7 +511,8 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
         if key == "step-4" {
             let (_, after_table) = step.body.split_once("{{counts}}").unwrap();
             let (explanation, _) = after_table.split_once("{{phiCalculation}}").unwrap();
-            assert!(explanation.contains("four counts $a$, $b$, $c$, and $d$"));
+            assert!(explanation.contains("marginal totals"));
+            assert!(explanation.contains("four observed counts $a$, $b$, $c$, and $d$"));
             assert!(explanation.contains(r"$$\phi="));
         }
         assert_eq!(step.body.contains("en.wikipedia.org/wiki/"), key == "step-6");
