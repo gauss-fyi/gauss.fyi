@@ -38,6 +38,10 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .equals("concepts.6.title", "What is the formula for the normal distribution?")
         .equals("concepts.7.slug", "normal-distributions-in-nature")
         .equals("concepts.8.slug", "confidence-intervals")
+        .equals(
+            "concepts.8.summary",
+            "Learn how the sampling distribution is used to construct confidence intervals.",
+        )
         .has_count("topics", 9)
         .equals("topics.2.slug", "correlation")
         .equals("topics.4.slug", "sampling-distribution")

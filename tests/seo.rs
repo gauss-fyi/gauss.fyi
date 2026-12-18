@@ -14,6 +14,20 @@ async fn correlation_shares_the_cat_marker_artwork(app: Application) {
 }
 
 #[laravel::test]
+async fn confidence_intervals_shares_the_updated_summary_and_artwork(app: Application) {
+    let image = url::to("/og/confidence-intervals/mean.png?v=90afbc87");
+    app.get("/concepts/confidence-intervals")
+        .await
+        .assert_head()
+        .meta(
+            "og:description",
+            "Learn how the sampling distribution is used to construct confidence intervals.",
+        )
+        .meta("og:image", &image)
+        .meta("twitter:image", &image);
+}
+
+#[laravel::test]
 async fn a_simulation_page_has_search_and_sharing_tags(app: Application) {
     app.get(GENETICS)
         .await
