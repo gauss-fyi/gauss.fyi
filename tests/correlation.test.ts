@@ -124,11 +124,14 @@ test('each direction click redraws the points, with the requested sign and optio
     }
 });
 
-test('Spearman shares preserve their own points and restore the displayed points from older links', () => {
-    const state = { ...correlationState(null), step: 2, target: -0.55, spearmanPairs: rankExamples[2].pairs };
-    expect(correlationState(serializeCorrelation(state))).toEqual(state);
-    const legacy = { version: 2, step: 2, points: serializeCorrelation(state).points, target: state.target };
-    expect(correlationState(legacy).spearmanPairs).toEqual(pairsAtCorrelation(state));
+test('Pearson and Spearman share one dataset and older links keep the points shown when shared', () => {
+    const state = { ...correlationState(null), step: 2, target: -0.55 };
+    const saved = serializeCorrelation(state);
+    expect(correlationState(saved)).toEqual(state);
+    const legacy = { ...saved, version: 3, spearmanPoints: rankExamples[2].pairs.flatMap(({ x, y }) => [x, y]) };
+    expect(pairsAtCorrelation(correlationState(legacy))).toEqual(rankExamples[2].pairs);
+    expect(pairsAtCorrelation(correlationState({ ...legacy, step: 1 }))).toEqual(pairsAtCorrelation(state));
+    expect(pairsAtCorrelation(correlationState({ ...legacy, spearmanPoints: null }))).toEqual(rankExamples[0].pairs);
 });
 
 test('Spearman uses the ordering of the measurements and averages tied ranks', () => {

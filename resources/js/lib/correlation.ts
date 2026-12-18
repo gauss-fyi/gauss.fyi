@@ -5,7 +5,6 @@ export type Pair = { x: number; y: number };
 export type CorrelationState = {
     step: number;
     pairs: Pair[];
-    spearmanPairs?: Pair[];
     target?: number;
     counts?: number[];
     reverse?: boolean;
@@ -147,12 +146,11 @@ export function pairsAtCorrelation({ pairs, target }: CorrelationState): Pair[] 
     return pairs.map((p, i) => ({ x: p.x, y: my + scale * z[i] }));
 }
 
-export function serializeCorrelation({ step, pairs, spearmanPairs, target, counts, reverse }: CorrelationState) {
+export function serializeCorrelation({ step, pairs, target, counts, reverse }: CorrelationState) {
     return {
         step,
-        version: 3,
+        version: 4,
         points: pairs.flatMap(({ x, y }) => [x, y]),
-        spearmanPoints: spearmanPairs?.flatMap(({ x, y }) => [x, y]) ?? null,
         counts: counts ?? initialCounts,
         reverse: reverse ?? false,
         target: target ?? null,
@@ -184,7 +182,9 @@ export function correlationState(saved: unknown): CorrelationState {
     const selected = legacyZero ? 1 : step;
     const initial = legacyZero ? (useCurve === false ? scattered : curved) : patterns[0].pairs;
     const pairs = legacyZero ? undefined : restorePairs(points);
-    const state: CorrelationState = {
+    // Version 3 stored separate points for Spearman. Keep the data visible when the link was shared.
+    const rankData = version === 3 && step === 2 ? (restorePairs(spearmanPoints) ?? rankExamples[0].pairs) : undefined;
+    return {
         step:
             typeof selected === 'number' && Number.isInteger(selected) && selected >= 0 && selected <= 5 ? selected : 0,
         counts:
@@ -194,13 +194,9 @@ export function correlationState(saved: unknown): CorrelationState {
                 ? counts
                 : initialCounts,
         reverse: reverse === true,
-        target: pairs && typeof target === 'number' && Math.abs(target) <= 1 ? target : undefined,
-        pairs: pairs ?? initial,
-        spearmanPairs: restorePairs(spearmanPoints),
+        target: !rankData && pairs && typeof target === 'number' && Math.abs(target) <= 1 ? target : undefined,
+        pairs: rankData ?? pairs ?? initial,
     };
-    // Older Spearman links used the same points and strength slider as Pearson.
-    if (version === 2 && step === 2 && pairs) state.spearmanPairs = pairsAtCorrelation(state);
-    return state;
 }
 
 // Midranks give every tied observation the average of the positions it occupies.

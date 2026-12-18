@@ -176,20 +176,25 @@ async function checkPage(page, path, failures) {
             assert.equal(await mean.textContent(), '0.000');
         }
         if (path === '/concepts/correlation' && id === 'spearmans-rho') {
-            await page.getByText('Spearman’s ρ = 1.000', { exact: true }).waitFor();
             const table = page.getByRole('table', { name: 'Spearman’s ranks' });
             await table.waitFor();
             assert.equal(await table.locator('tbody tr').count(), 9);
             const first = table.locator('tbody tr').first().getByRole('cell');
-            assert.deepEqual((await first.allTextContents()).slice(1), ['1', '10.000', '1']);
-            await page.getByRole('button', { name: 'Use Pearson’s data', exact: true }).tap();
             await page.getByText('Pearson’s r = 0.000', { exact: true }).waitFor();
             assert.deepEqual((await first.allTextContents()).slice(1), ['1', '13.000', '4.5']);
             await page.getByRole('button', { name: 'Reversed', exact: true }).tap();
             await page.getByText('Spearman’s ρ = -1.000', { exact: true }).waitFor();
             await page.getByRole('button', { name: 'Curved', exact: true }).tap();
             await page.getByText('Spearman’s ρ = 1.000', { exact: true }).waitFor();
+            assert.deepEqual((await first.allTextContents()).slice(1), ['1', '10.000', '1']);
             await page.getByRole('button', { name: 'Ties', exact: true }).tap();
+            assert.equal(await table.getByRole('cell', { name: '2.5', exact: true }).count(), 2);
+            const coefficient = await page.locator('output').first().textContent();
+            await page.locator('a[href$="#pearsons-r"]').tap();
+            await page.getByRole('table', { name: 'Pearson’s r calculation' }).waitFor();
+            assert.equal(await page.locator('output').first().textContent(), coefficient);
+            await next.tap();
+            await table.waitFor();
             assert.equal(await table.getByRole('cell', { name: '2.5', exact: true }).count(), 2);
         }
         if (path === '/concepts/correlation' && id === 'phi') {

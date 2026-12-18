@@ -1,8 +1,9 @@
 import { usePage } from '@inertiajs/react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 
 import { SourceList } from '@/components/cite/Cite';
 import { DifficultyLevel } from '@/components/site/DifficultyLevel';
+import { lessonUrl } from '@/lib/lessonUrl';
 import type { ReferenceId } from '@/lib/references';
 import type { Concept, ConceptPageProps, ResolvedPage } from '@/types/concept';
 
@@ -97,6 +98,18 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                 anchorOf(s) === slug ||
                 (Array.isArray(s.previousAnchor) ? s.previousAnchor.includes(slug) : s.previousAnchor === slug),
         );
+    };
+
+    // Follow links within this walkthrough like the step buttons, without reloading the simulation.
+    const followStep = (event: MouseEvent<HTMLDivElement>) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target instanceof Element ? event.target.closest('a') : null;
+        if (!link?.hash || !pageProps.concept || link.target || link.search || link.origin !== location.origin) return;
+        if (link.pathname !== lessonUrl(pageProps.concept.slug, activeSimulation)) return;
+        const named = stepAt(link.hash);
+        if (named < 0) return;
+        event.preventDefault();
+        onChange(named);
     };
 
     const scrollToStep = () => {
@@ -202,6 +215,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                         <DifficultyLevel level={levelOf(step)} />
                     </div>
                     <div
+                        onClickCapture={followStep}
                         className={
                             step.renderBody
                                 ? 'flex min-w-0 flex-col gap-4 text-[16px] leading-relaxed text-ink-2'

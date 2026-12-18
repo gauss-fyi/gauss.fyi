@@ -70,10 +70,8 @@ export function CorrelationWalkthrough({ state, update }: Props) {
     const xAxis = displayAxis(units, weight);
     const scale = measurement(units, weight.unit);
     const showRanks = state.step === 2;
-    const pearsonPairs = pairsAtCorrelation(state);
-    const source = showRanks ? (state.spearmanPairs ?? rankExamples[0].pairs) : pearsonPairs;
-    const setPairs = (points: Pair[]) =>
-        update(showRanks ? { spearmanPairs: points } : { pairs: points, target: undefined });
+    const source = pairsAtCorrelation(state);
+    const setPairs = (points: Pair[]) => update({ pairs: points, target: undefined });
     const pairs = source.map(({ x, y }) => ({ x: scale.value(x), y }));
     const { r } = correlationStats(pairs);
     const move = (index: number, point: Pair) => {
@@ -151,11 +149,6 @@ export function CorrelationWalkthrough({ state, update }: Props) {
                         {example.label}
                     </button>
                 ))}
-                {showRanks && (
-                    <button type="button" className="btn btn-sm" onClick={() => setPairs(pearsonPairs)}>
-                        Use Pearson’s data
-                    </button>
-                )}
             </div>
             {showRanks && (
                 <LessonText name="hint-drag-ranks" className="text-center text-sm text-ink-2">
