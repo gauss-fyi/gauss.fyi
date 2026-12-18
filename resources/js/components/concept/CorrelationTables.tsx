@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+import { isDark, subscribeToTheme } from '@/lib/theme';
 import { Tex } from '@/components/math/Tex';
 import { type Pair, pearsonCalculation, association, catTable, editCount, initialCounts } from '@/lib/correlation';
 
@@ -199,17 +201,23 @@ export function ExpectedCounts({ counts, reverse }: Pick<Props, 'counts' | 'reve
     );
 }
 
+// Each calculation keeps its color from the observations through the worked equations.
+const pearsonColors = {
+    light: { x: '#185ca5', y: '#a34410', covariance: '#7542a3', r: '#006d51', n: '#60544a' },
+    dark: { x: '#85bcff', y: '#ffac78', covariance: '#cfacff', r: '#65dcb3', n: '#d3c6b1' },
+};
+
 const columns = [
-    ['x', 'x'],
-    ['y', 'y'],
-    ['dx', 'd_x'],
-    ['dy', 'd_y'],
-    ['product', 'd_x d_y'],
-    ['xx', 'd_x^2'],
-    ['yy', 'd_y^2'],
-    ['zx', 'z_x'],
-    ['zy', 'z_y'],
-    ['zProduct', 'z_x z_y'],
+    ['x', 'x', 'x'],
+    ['y', 'y', 'y'],
+    ['dx', 'd_x', 'x'],
+    ['dy', 'd_y', 'y'],
+    ['product', 'd_x d_y', 'covariance'],
+    ['xx', 'd_x^2', 'x'],
+    ['yy', 'd_y^2', 'y'],
+    ['zx', 'z_x', 'x'],
+    ['zy', 'z_y', 'y'],
+    ['zProduct', 'z_x z_y', 'r'],
 ] as const;
 
 function decimal(value: number) {
@@ -217,22 +225,36 @@ function decimal(value: number) {
 }
 
 export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: string }) {
+    const dark = useSyncExternalStore(subscribeToTheme, isDark, () => false);
+    const colors = dark ? pearsonColors.dark : pearsonColors.light;
+    const colored = (role: keyof typeof colors, value: string | number) =>
+        String.raw`\textcolor{${colors[role]}}{${value}}`;
     const { rows, covariance, sdx, sdy, r } = pearsonCalculation(pairs);
     const n = rows.length;
+    const count = colored('n', n);
+    const cov = colored('covariance', decimal(covariance));
+    const result = r === null ? null : colored('r', decimal(r));
     const total = (key: (typeof columns)[number][0]) =>
         rows.reduce<number | null>((total, row) => {
             const value = row[key];
             return total === null || value === null ? null : total + value;
         }, 0);
     const totals = columns.map(([key]) => total(key));
-    const cells = (values: (number | null)[], mean = false) =>
-        columns.map(([key], i) => {
+    const cells = (values: (number | null)[], summary?: 'sum' | 'mean') =>
+        columns.map(([key, , role], i) => {
             const v = values[i];
-            const result = mean && (key === 'product' || key === 'zProduct');
+            const color = colors[role];
+            const highlight =
+                summary &&
+                (key === 'product' || key === 'zProduct' || (summary === 'sum' && (key === 'xx' || key === 'yy')));
             return (
                 <td
                     key={key}
-                    className={`whitespace-nowrap px-1 py-1.5 ${result ? 'font-bold text-series-1 bg-series-1/10' : ''}`}
+                    className={`whitespace-nowrap px-1 py-1.5 ${highlight ? 'font-bold' : ''}`}
+                    style={{
+                        color: summary ? color : `color-mix(in srgb, ${color} 70%, var(--color-ink))`,
+                        backgroundColor: highlight ? `${color}16` : undefined,
+                    }}
                 >
                     {v === null ? '—' : decimal(v).replace('-', '−')}
                 </td>
@@ -247,8 +269,13 @@ export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: strin
                             <th scope="col" className="text-left">
                                 #
                             </th>
-                            {columns.map(([key, label]) => (
-                                <th key={key} scope="col" className="whitespace-nowrap px-1 pb-2">
+                            {columns.map(([key, label, role]) => (
+                                <th
+                                    key={key}
+                                    scope="col"
+                                    style={{ color: colors[role] }}
+                                    className="whitespace-nowrap px-1 pb-2"
+                                >
                                     <Tex>{label}</Tex>
                                     {key === 'x' || key === 'y' ? (
                                         <span className="block text-xs font-normal text-ink-2">
@@ -262,7 +289,7 @@ export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: strin
                     <tbody>
                         {rows.map((row, i) => (
                             <tr key={i} className="border-t border-rule hover:bg-paper-2">
-                                <th scope="row" className="text-left text-ink-2">
+                                <th scope="row" className="text-left" style={{ color: colors.n }}>
                                     {i + 1}
                                 </th>
                                 {cells(columns.map(([key]) => row[key]))}
@@ -274,7 +301,7 @@ export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: strin
                             <th scope="row" className="text-left">
                                 Sum
                             </th>
-                            {cells(totals)}
+                            {cells(totals, 'sum')}
                         </tr>
                         <tr>
                             <th scope="row" className="text-left">
@@ -282,7 +309,7 @@ export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: strin
                             </th>
                             {cells(
                                 totals.map((t) => (t === null ? null : t / n)),
-                                true,
+                                'mean',
                             )}
                         </tr>
                     </tfoot>
@@ -292,7 +319,7 @@ export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: strin
                 <Tex
                     display
                     className="w-full overflow-x-auto"
-                >{String.raw`\operatorname{Cov}(x,y)\approx\frac{${decimal(total('product')!)}}{${n}}\approx ${decimal(covariance)}`}</Tex>
+                >{String.raw`\operatorname{Cov}(x,y)\approx\frac{${colored('covariance', decimal(total('product')!))}}{${count}}\approx ${cov}`}</Tex>
                 <div className="flex w-full flex-wrap justify-center gap-x-6 gap-y-2">
                     {(
                         [
@@ -304,7 +331,7 @@ export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: strin
                             key={label}
                             display
                             className="max-w-full overflow-x-auto"
-                        >{String.raw`\operatorname{SD}(${label})\approx\sqrt{\frac{${decimal(total(key)!)}}{${n}}}\approx ${decimal(sd)}`}</Tex>
+                        >{String.raw`\operatorname{SD}(${label})\approx\sqrt{\frac{${colored(label, decimal(total(key)!))}}{${count}}}\approx ${colored(label, decimal(sd))}`}</Tex>
                     ))}
                 </div>
                 {r === null ? (
@@ -313,13 +340,13 @@ export function PearsonCalculation({ pairs, unit }: { pairs: Pair[]; unit: strin
                     <Tex
                         display
                         className="w-full overflow-x-auto"
-                    >{String.raw`r\approx\frac{${decimal(covariance)}}{${decimal(sdx)}\times ${decimal(sdy)}}\approx ${decimal(r)}`}</Tex>
+                    >{String.raw`r\approx\frac{${cov}}{${colored('x', decimal(sdx))}\times ${colored('y', decimal(sdy))}}\approx ${result}`}</Tex>
                 )}
                 {r !== null && (
                     <Tex
                         display
                         className="w-full overflow-x-auto"
-                    >{String.raw`\frac{\sum z_x z_y}{${n}}\approx\frac{${decimal(total('zProduct')!)}}{${n}}\approx ${decimal(r)}`}</Tex>
+                    >{String.raw`\frac{\sum z_x z_y}{${count}}\approx\frac{${colored('r', decimal(total('zProduct')!))}}{${count}}\approx ${result}`}</Tex>
                 )}
             </div>
         </div>
