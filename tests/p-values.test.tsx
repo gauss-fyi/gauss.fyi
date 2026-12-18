@@ -23,6 +23,14 @@ test('the simulated null is two miles and both tails include ties in either dire
     expect(simulatedTails(means, mean, mean).tails).toEqual(means);
 });
 
+test('one-sided simulations count ties at the observed mean even on the opposite side of the null', () => {
+    const means = Float64Array.of(1, 1.5, 1.5, 2, 2.25, 3);
+    expect([...simulatedTails(means, 2, 1.5, 'less').tails]).toEqual([1, 1.5, 1.5]);
+    expect([...simulatedTails(means, 2, 1.5, 'greater').tails]).toEqual([1.5, 1.5, 2, 2.25, 3]);
+    expect([...simulatedTails(means, 2, 2.25, 'less').tails]).toEqual([1, 1.5, 1.5, 2, 2.25]);
+    expect([...simulatedTails(means, 2, 2.25, 'greater').tails]).toEqual([2.25, 3]);
+});
+
 test('two-sided t probabilities use n − 1 df and do not depend on distance units', () => {
     for (const factor of [1, 1.609344]) {
         for (const sign of [1, -1]) {

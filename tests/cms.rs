@@ -1316,7 +1316,9 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
             let (counts, comparison) = results.split_once("{{count}}").unwrap();
             assert!(counts.contains("{{extremeCount}}") && counts.contains("{{percentage}}"));
             assert!(comparison.contains("/concepts/sampling-distribution/sample-means#many-samples"));
-            assert!(counts.contains("two-sided p-value") && comparison.contains("one-sided test"));
+            assert!(setup.contains("{{criterion}}?"));
+            assert!(counts.contains("{{comparison}}") && counts.contains("{{sided}} p-value"));
+            assert!(comparison.contains("one-sided test"));
         }
         assert!(!body.contains("[["));
         for slot in slots {

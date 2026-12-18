@@ -1,12 +1,22 @@
 import type { Stats } from './stats';
 
-export function simulatedTails(values: Float64Array, mean: number, observed: number) {
+export type Alternative = 'less' | 'two-sided' | 'greater';
+
+export function alternative(value: unknown): Alternative {
+    return value === 'less' || value === 'greater' ? value : 'two-sided';
+}
+
+export function simulatedTails(values: Float64Array, mean: number, observed: number, side: Alternative = 'two-sided') {
     const difference = Math.abs(observed - mean);
     const lower = mean - difference;
     const upper = mean + difference;
     // Include ties even if reflecting the observed mean across the null changes the last bit.
     const tolerance = Number.EPSILON * 8 * Math.max(1, Math.abs(mean), Math.abs(observed));
-    const tails = values.filter((value) => value <= lower + tolerance || value >= upper - tolerance);
+    const tails = values.filter((value) => {
+        if (side === 'less') return value <= observed + tolerance;
+        if (side === 'greater') return value >= observed - tolerance;
+        return value <= lower + tolerance || value >= upper - tolerance;
+    });
     return { lower, upper, tails };
 }
 

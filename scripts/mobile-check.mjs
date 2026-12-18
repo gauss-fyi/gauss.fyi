@@ -126,6 +126,13 @@ async function checkPage(page, path, failures) {
 
     const seen = new Set();
     let observedSample;
+    let initialDots;
+    let repeatedMean;
+    const sampleDots = () =>
+        page
+            .getByRole('img', { name: /Each orange dot represents one sampled cat/ })
+            .locator('.fill-series-2')
+            .evaluateAll((dots) => dots.map((dot) => dot.getAttribute('d')));
     while (true) {
         // Wait for the current step's fonts and ResizeObserver redraw.
         const { id, issues } = await page.evaluate(async () => {
@@ -364,6 +371,7 @@ async function checkPage(page, path, failures) {
             assert.equal(await dots.count(), 50);
             assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
             assert.equal(await count.count(), 0);
+            initialDots = await sampleDots();
             observedSample = await page.locator('dl').filter({ hasText: 'Sample SD' }).innerText();
         }
         if (path === '/concepts/p-values' && id === 'sampling-distribution') {
@@ -381,11 +389,11 @@ async function checkPage(page, path, failures) {
             assert.equal(await page.getByRole('img', { name: /^Sampling distribution of the mean/ }).count(), 0);
             const shaded = page.getByRole('img', { name: /^Simulated sample means under the null hypothesis/ });
             assert.equal(await shaded.locator('line.stroke-ink').count(), 2);
-            const checkResult = async () => {
+            const checkResult = async (description = 'in both tails') => {
                 await count.waitFor();
                 const extreme = await count.locator('strong').first().innerText();
                 const hits = Number(extreme.replaceAll(',', ''));
-                assert.ok((await shaded.getAttribute('aria-label')).includes(extreme + ' in both tails'));
+                assert.ok((await shaded.getAttribute('aria-label')).includes(extreme + ' ' + description));
                 await page.getByText('That proportion, ' + (hits / 100).toFixed(2) + '%').waitFor();
                 if (hits) await page.getByText('p ≈ ' + (hits / 10000).toFixed(4)).waitFor();
             };
@@ -394,13 +402,39 @@ async function checkPage(page, path, failures) {
             assert.equal(await shaded.getByText(/^x̄ = /).count(), 1);
             const observed = await shaded.getByText(/^x̄ = /).textContent();
             assert.ok(observedSample.includes(observed.slice('x̄ = '.length)));
+            const histogram = () =>
+                page.locator('figure canvas').evaluate((canvas) => {
+                    const { width, height } = canvas;
+                    const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+                    // Ignore bar color when comparing the underlying simulated distribution.
+                    const heights = Array.from({ length: width }, () => 0);
+                    for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) heights[Math.floor(i / 4) % width]++;
+                    return heights;
+                });
+            const first = await histogram();
+            for (const [label, description] of [
+                ['Less than', 'at or below'],
+                ['Greater than', 'at or above'],
+            ]) {
+                await page.getByRole('radio', { name: label, exact: true }).tap();
+                await checkResult(description);
+                assert.equal(await shaded.locator('line.stroke-ink').count(), 1);
+                assert.equal(await shaded.getByText(/^x̄ = /).textContent(), observed);
+                await page.getByText('one-sided p-value', { exact: true }).waitFor();
+            }
+            await page.getByRole('radio', { name: 'Two-sided', exact: true }).tap();
+            await checkResult();
+            assert.deepEqual(await histogram(), first);
             await page.getByRole('button', { name: 'Simulate again' }).tap();
             await checkResult();
-            assert.equal(await shaded.getByText(/^x̄ = /).textContent(), observed);
+            assert.notDeepEqual(await histogram(), first);
+            repeatedMean = (await shaded.getByText(/^x̄ = /).textContent()).slice('x̄ = '.length);
         }
         if (path === '/concepts/p-values' && id === 'calculating-a-p-value') {
             const sample = page.locator('dl').filter({ hasText: 'Sample SD' });
-            assert.equal(await sample.innerText(), observedSample);
+            assert.notDeepEqual(await sampleDots(), initialDots);
+            assert.equal(await sample.locator('dd').first().innerText(), repeatedMean);
+            observedSample = await sample.innerText();
             const plot = page.getByRole('img', { name: /^Two-sided t test with 49 degrees/ });
             await plot.waitFor();
             const before = await plot.getAttribute('aria-label');

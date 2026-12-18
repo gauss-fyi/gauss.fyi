@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Choices } from '@/components/controls/Choices';
 import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
@@ -16,7 +17,7 @@ import {
     type parseCatState,
 } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
-import { simulatedTails, twoSidedMeanTest } from '@/lib/pValues';
+import { type Alternative, alternative, simulatedTails, twoSidedMeanTest } from '@/lib/pValues';
 import type { Stats } from '@/lib/stats';
 import { studentCurve } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
@@ -30,7 +31,7 @@ import { Walkthrough } from './Walkthrough';
 type State = Pick<
     ReturnType<typeof parseCatState>,
     'weights' | 'precisionSize' | 'precisionSeed' | 'uncertaintySeed' | 'step'
-> & { nullMean: number | null };
+> & { nullMean: number | null; side: Alternative };
 interface Props {
     state: State;
     seed: number;
@@ -49,7 +50,7 @@ const score = (t: number) => String(+t.toFixed(4)).replace('-', '−');
 export function PValuesWalkthrough({ state, seed, update }: Props) {
     const distance = measurement(useUnits(), 'km');
     const format = (km: number) => distance.format(km, 4);
-    const { weights, precisionSize: n, uncertaintySeed } = state;
+    const { weights, precisionSize: n, uncertaintySeed, side } = state;
     const { mean, sd } = useMemo(() => catPopulation(weights).moments, [weights]);
     const nullMean = state.nullMean ?? mean;
     const sample = useMemo(
@@ -68,13 +69,13 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                     format={compact}
                     value={n}
                     presets={[5, 10, 20, 50, 100, MAX_CATS]}
-                    onChange={(precisionSize) => update({ precisionSize, precisionSeed: -1 })}
+                    onChange={(precisionSize) => update({ precisionSize, precisionSeed: -1, side: 'two-sided' })}
                 />
             </div>
             <button
                 type="button"
                 className={primaryButton}
-                onClick={() => update({ uncertaintySeed: randomSeed(), precisionSeed: -1 })}
+                onClick={() => update({ uncertaintySeed: randomSeed(), precisionSeed: -1, side: 'two-sided' })}
             >
                 Draw sample
             </button>
@@ -92,7 +93,8 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     const [revealed, setRevealed] = useState(draws);
     const simulate = () => {
         setRevealed(reducedMotion ? draws : 0);
-        update({ precisionSeed: randomSeed() });
+        // The first run tests the sample from step 1. Repeating the experiment replaces both draws.
+        update({ precisionSeed: randomSeed(), uncertaintySeed: started ? randomSeed() : uncertaintySeed });
     };
     const filling = active && !reducedMotion && revealed < draws && values.length === draws;
     useEffect(() => {
@@ -107,8 +109,8 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     }, [filling, draws]);
     const shown = Math.min(values.length, reducedMotion ? draws : revealed);
     const { lower, upper, tails } = useMemo(
-        () => simulatedTails(values.subarray(0, shown), mean, sample?.average ?? mean),
-        [values, shown, mean, sample],
+        () => simulatedTails(values.subarray(0, shown), mean, sample?.average ?? mean, side),
+        [values, shown, mean, sample, side],
     );
     const ready = active && model.n === n && model.moments.mean === mean && shown === draws;
     const proportion = tails.length / draws;
@@ -119,6 +121,10 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
         Math.min(lower, mean - 4 * spread, ...values) - pad,
         Math.max(upper, mean + 4 * spread, ...values) + pad,
     ];
+    const observed = sample && format(sample.average);
+    const twoSided = side === 'two-sided';
+    const direction = side === 'less' ? 'at or below' : 'at or above';
+    const tailDescription = twoSided ? 'in both tails combined' : direction + ' ' + observed;
     const histogram = () => {
         if (!sample) return null;
         if (!started || model.error) {
@@ -131,39 +137,56 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 </>
             );
         }
-        const observed = format(sample.average);
+        const sampleLabel = 'x̄ = ' + observed;
+        const cutoffs = {
+            less: { lower: sample.average, upper: domain[1], lowerLabel: sampleLabel },
+            greater: { lower: domain[0], upper: sample.average, upperLabel: sampleLabel },
+            'two-sided': {
+                lower,
+                upper,
+                lowerLabel: sample.average < mean ? sampleLabel : format(lower),
+                upperLabel: sample.average >= mean ? sampleLabel : format(upper),
+            },
+        };
         return (
-            <DotPile
-                plain
-                values={values}
-                received={values.length}
-                shown={shown}
-                total={draws}
-                center={0}
-                height={328}
-                spread={spread}
-                resolution={KM / n}
-                domain={domain}
-                showLatest={false}
-                showTooltip={false}
-                redrawKey={String(dark)}
-                item={{ one: 'sample mean', many: 'samples' }}
-                markers={[{ tone: 'gold', value: mean, label: 'μ = ' + format(mean) }]}
-                bands={[
-                    {
-                        lower,
-                        upper,
-                        lowerLabel: sample.average < mean ? 'x̄ = ' + observed : format(lower),
-                        upperLabel: sample.average >= mean ? 'x̄ = ' + observed : format(upper),
-                        highlightTails: true,
-                        tailValues: tails,
-                    },
-                ]}
-                unit={distance.symbol}
-                digits={4}
-                format={distance.format}
-                description={`Simulated sample means under the null hypothesis, ${number(tails.length)} in both tails combined`}
-            />
+            <>
+                <DotPile
+                    plain
+                    values={values}
+                    received={values.length}
+                    shown={shown}
+                    total={draws}
+                    center={0}
+                    height={328}
+                    spread={spread}
+                    resolution={KM / n}
+                    domain={domain}
+                    showLatest={false}
+                    showTooltip={false}
+                    redrawKey={String(dark)}
+                    item={{ one: 'sample mean', many: 'samples' }}
+                    markers={[{ tone: 'gold', value: mean, label: 'μ = ' + format(mean) }]}
+                    bands={[{ ...cutoffs[side], highlightTails: true, tailValues: tails }]}
+                    unit={distance.symbol}
+                    digits={4}
+                    format={distance.format}
+                    description={`Simulated sample means under the null hypothesis, ${number(tails.length)} ${tailDescription}`}
+                />
+                {ready && (
+                    <div className="flex justify-center [&_[role=radiogroup]]:justify-center">
+                        <Choices
+                            label="Alternative hypothesis"
+                            options={[
+                                { key: 'less', label: 'Less than' },
+                                { key: 'two-sided', label: 'Two-sided' },
+                                { key: 'greater', label: 'Greater than' },
+                            ]}
+                            selected={side}
+                            onSelect={(value) => update({ side: alternative(value) })}
+                        />
+                    </div>
+                )}
+            </>
         );
     };
     const stats = useStats();
@@ -184,7 +207,9 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                         compact
                         weights={weights}
                         original={village}
-                        onChange={(weights) => update({ weights, nullMean: null, precisionSeed: -1 })}
+                        onChange={(weights) =>
+                            update({ weights, nullMean: null, precisionSeed: -1, side: 'two-sided' })
+                        }
                     />
                 ),
                 populationMean: format(mean),
@@ -204,6 +229,12 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 sampleMean: sample && format(sample.average),
                 populationMean: format(mean),
                 distribution: histogram(),
+                criterion: twoSided
+                    ? `at least as far from ${format(mean)} as our sample mean of ${observed}, in either direction`
+                    : `${direction} our sample mean of ${observed}`,
+                comparison: twoSided ? 'at least that far away' : `${direction} ${observed}`,
+                sided: twoSided ? 'two-sided' : 'one-sided',
+                extreme: twoSided ? 'at least as extreme as' : direction,
                 extremeCount: ready ? <span className="text-red">{number(tails.length)}</span> : '…',
                 percentage: ready ? (100 * proportion).toFixed(2) + '%' : '…',
                 count: (

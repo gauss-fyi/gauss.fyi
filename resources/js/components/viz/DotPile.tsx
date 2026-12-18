@@ -109,7 +109,7 @@ export function DotPile(
         return spans;
     });
     if (props.bracket) brackets.push({ ...props.bracket, half: true });
-    const limits = bands.find((band) => band.lowerLabel && band.upperLabel);
+    const limits = bands.find((band) => band.lowerLabel || band.upperLabel);
     const markerOffset = MARGIN.top * (brackets.length + (limits ? 1 : 0));
     const guide = props.bracket?.to ?? (props.meanGuide ? curve?.mean : undefined);
     const top = Math.max(MARGIN.top, markerOffset + (markers.length ? MARGIN.top : 0));
@@ -388,9 +388,11 @@ export function DotPile(
                             stroke="series-2"
                         />
                     )}
-                    {bands.map(({ lower, upper, label }, index) => {
+                    {bands.map(({ lower, upper, label, lowerLabel, upperLabel }, index) => {
                         const left = x(lower);
                         const right = x(upper);
+                        const boundaries =
+                            lowerLabel && !upperLabel ? [left] : upperLabel && !lowerLabel ? [right] : [left, right];
                         const start = label ? brackets.findIndex((b) => b.label === label) * MARGIN.top + 20 : top;
                         return (
                             <g key={index} pointerEvents="none">
@@ -401,7 +403,7 @@ export function DotPile(
                                     height={base - top}
                                     className={curveOnly && highlighted ? 'fill-none' : 'fill-series-1 opacity-10'}
                                 />
-                                {[left, right].map((at, i) => (
+                                {boundaries.map((at, i) => (
                                     <line
                                         key={i}
                                         x1={at}
@@ -469,14 +471,15 @@ export function DotPile(
                                 if (!label) return null;
                                 // Reserve half a row for each endpoint, even if the limits coincide.
                                 const half = (label.length * LABEL_CHAR) / 2 + 2;
-                                const start = (index * width) / 2;
+                                const span = limits.lowerLabel && limits.upperLabel ? width / 2 : width;
+                                const start = span === width ? 0 : index * span;
                                 const at = x(index === 0 ? limits.lower : limits.upper);
                                 return (
                                     <text
                                         key={index}
                                         textAnchor="middle"
                                         y={markerOffset - 10}
-                                        x={Math.max(start + half, Math.min(start + width / 2 - half, at))}
+                                        x={Math.max(start + half, Math.min(start + span - half, at))}
                                     >
                                         {label}
                                     </text>
