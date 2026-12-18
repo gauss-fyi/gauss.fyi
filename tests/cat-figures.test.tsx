@@ -1,8 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vite-plus/test';
 import { CatFigures } from '../resources/js/components/concept/CatFigures';
-import { CatCoverage, MeanCoverageTable, useCatPrecision } from '../resources/js/components/concept/CatPrecision';
-import { catPopulation, catStatistics, parseCatState } from '../resources/js/lib/catSampling';
+import {
+    CatCoverage,
+    CatPrecision,
+    useCatMeans,
+    useCatPrecision,
+} from '../resources/js/components/concept/CatPrecision';
+import { catPopulation, catStatistics, middleMeanRanges, parseCatState } from '../resources/js/lib/catSampling';
 
 vi.mock('@/hooks/useSimulation', () => ({
     useDraws: ({ weights, sampleSize }: { weights: number[]; sampleSize: number }, count: number, seed: number) => ({
@@ -111,31 +116,21 @@ test('the simulated SD and theoretical SE are compared before rounding', () => {
     }
 });
 
-test('confidence intervals compares the plotted draws with fixed standard normal areas', () => {
-    function Tables({ size }: { size: number }) {
-        const model = useCatPrecision(parseCatState({ precisionSize: size }), 123, true);
-        return (
-            <>
-                <MeanCoverageTable model={model} />
-                <MeanCoverageTable model={model} normal />
-            </>
-        );
+test('confidence interval brackets use the actual middle ranks without a normal overlay', () => {
+    function Chart() {
+        const state = parseCatState({ precisionSize: 5, precisionDraws: 200 });
+        const model = useCatMeans(state, 123, true, state.precisionDraws);
+        return <CatPrecision model={model} update={() => {}} coverage={middleMeanRanges(model.values)} />;
     }
-    const { weights } = parseCatState({});
-    const { mean, sd } = catPopulation(weights).moments;
-    for (const size of [5, 20]) {
-        const [, simulated, normal] = renderToStaticMarkup(<Tables size={size} />).split('<tbody');
-        const means = catStatistics(weights, 123, size, 'mean', 0, 10000);
-        for (const [i, z] of [1, 2, 2.576].entries()) {
-            const inside = means.filter((x) => Math.abs(x - mean) <= (z * sd) / Math.sqrt(size)).length;
-            expect(simulated.split('</tr>')[i]).toContain(inside.toLocaleString('en-US'));
-            expect(simulated.split('</tr>')[i]).toContain((inside / 100).toFixed(2) + '%');
-            const normalRow = normal.split('</tr>')[i];
-            const expected = [6827, 9545, 9900][i];
-            expect(normalRow).toContain((expected / 100).toFixed(2) + '%');
-            expect(normalRow).not.toContain(' pp');
-            const difference = (inside - expected) / 100;
-            expect(simulated.split('</tr>')[i]).toContain((difference > 0 ? '+' : '') + difference.toFixed(2) + ' pp');
-        }
+    const html = renderToStaticMarkup(<Chart />);
+    const means = catStatistics(parseCatState({}).weights, 123, 5, 'mean', 0, 200).sort();
+    const miles = (v: number) => +(v / 1.609344).toFixed(4);
+    for (const [pct, tail] of [
+        [68, 32],
+        [95, 5],
+        [99, 1],
+    ]) {
+        expect(html).toContain(`${pct}% (${miles(means[tail])}, ${miles(means[199 - tail])} mi)`);
     }
+    expect(html).not.toMatch(/normal curve|±|1 SD =/);
 });

@@ -34,6 +34,8 @@ export function withIndoorCats(outdoor: number[]) {
 export const DRAWS = 10_000_000;
 export const MAX_CATS = 1000;
 export const COMPARISON_DRAWS = 10_000;
+// Multiples of 200 give whole ranks even for the two 0.5% tails.
+export const MEAN_DRAW_COUNTS = [200, 1_000, COMPARISON_DRAWS, 100_000, 1_000_000];
 const DEFAULT_SAMPLE_SIZE = 20;
 export const STATISTICS = [
     { key: 'mean', label: 'Mean' },
@@ -94,6 +96,7 @@ export function parseCatState(raw: unknown) {
         distributionStatistic: DISTRIBUTION_STATS.find(({ key }) => key === data.distributionStatistic)?.key ?? 'mean',
         distributionSeed: integer(data.distributionSeed, 0, 0xffff_ffff, -1),
         n: integer(data.n, 1, MAX_CATS, DEFAULT_SAMPLE_SIZE),
+        precisionDraws: MEAN_DRAW_COUNTS.find((count) => count === data.precisionDraws) ?? COMPARISON_DRAWS,
         precisionSize: integer(data.precisionSize, 1, MAX_CATS, DEFAULT_SAMPLE_SIZE),
         uncertaintySize,
         uncertaintyCats,
@@ -259,6 +262,22 @@ export function catStatistics(
         }
     }
     return values;
+}
+
+// Trim by rank so a tied distance at a cutoff doesn't change the number retained.
+export function middleMeanRanges(values: Float64Array) {
+    if (!values.length) return [];
+    const sorted = values.slice().sort();
+    return [68, 95, 99].map((percent) => {
+        const tail = Math.round((sorted.length * (100 - percent)) / 200);
+        return {
+            percent,
+            tail,
+            kept: sorted.length - 2 * tail,
+            lower: sorted[tail],
+            upper: sorted[sorted.length - 1 - tail],
+        };
+    });
 }
 
 export const Z99 = 2.576;

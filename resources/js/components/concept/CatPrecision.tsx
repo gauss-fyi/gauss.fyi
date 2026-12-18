@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo } from 'react';
+import { Choices } from '@/components/controls/Choices';
 import { compact, NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
@@ -11,6 +12,8 @@ import {
     KM,
     MAX_CATS,
     MAX_KM,
+    MEAN_DRAW_COUNTS,
+    type middleMeanRanges,
     Z99,
     catPopulation,
     meanBand,
@@ -22,12 +25,11 @@ import { RunningMoments, randomSeed } from '@/lib/examples';
 import { measurement } from '@/lib/units';
 import { LessonText } from './LessonText';
 
-type State = Pick<ReturnType<typeof parseCatState>, 'weights' | 'precisionSize' | 'precisionSeed'>;
+type State = Pick<ReturnType<typeof parseCatState>, 'weights' | 'precisionSize' | 'precisionSeed' | 'precisionDraws'>;
 interface Props {
     update: (changes: Partial<State>) => void;
-    model: ReturnType<typeof useCatPrecision>;
-    coverage?: 'SE' | 'SD';
-    fitSamples?: boolean;
+    model: ReturnType<typeof useCatMeans>;
+    coverage?: 'SE' | ReturnType<typeof middleMeanRanges>;
 }
 
 const row = 'flex flex-wrap items-center justify-center gap-2';
@@ -39,7 +41,7 @@ const normalRanges = [
     { z: Z99, percent: 99 },
 ];
 
-export function useCatPrecision(state: State, seed: number, active: boolean) {
+export function useCatMeans(state: State, seed: number, active: boolean, draws = COMPARISON_DRAWS) {
     const size = state.precisionSize;
     const n = useDeferredValue(size);
     const weights = useDeferredValue(state.weights);
@@ -47,38 +49,59 @@ export function useCatPrecision(state: State, seed: number, active: boolean) {
     const runSeed = state.precisionSeed < 0 ? seed : state.precisionSeed;
     const run = useDraws(
         { kind: 'cat-statistic', weights, sampleSize: n, statistic: 'mean' },
-        active ? COMPARISON_DRAWS : 0,
+        active ? draws : 0,
         runSeed,
     );
-    const values = useMemo(() => run.values.subarray(0, run.received), [run.values, run.received]);
+    // The worker keeps its larger buffer when the user picks fewer draws.
+    const received = Math.min(draws, run.received);
+    const values = useMemo(() => run.values.subarray(0, received), [run.values, received]);
+    const simulatedSD = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
+    return { n, size, moments, values, draws, simulatedSD, error: run.error };
+}
+
+export function useCatPrecision(state: State, seed: number, active: boolean) {
+    const model = useCatMeans(state, seed, active);
+    const { moments, n, values, simulatedSD } = model;
     const ranges = useMemo(() => {
         return normalRanges.map(({ z }) => ({ z, ...meanBand(moments, n, z, values) }));
     }, [moments, n, values]);
-    const simulatedSD = useMemo(() => new RunningMoments().of(values, values.length)?.sd, [values]);
     const difference = simulatedSD === undefined ? undefined : Math.abs(simulatedSD - ranges[0].se);
-    return { n, size, moments, values, ranges, simulatedSD, difference, error: run.error };
+    return { ...model, ranges, difference };
 }
 
-export function CatPrecision({ update, model, coverage, fitSamples = false }: Props) {
-    const { n, size, moments, values, ranges, error } = model;
+export function CatPrecision({ update, model, coverage }: Props) {
+    const { n, size, moments, values, draws, error } = model;
     const distance = measurement(useUnits(), 'km');
     const dark = usePrefersDark();
-    const band = ranges[0];
+    const empirical = Array.isArray(coverage);
+    const se = moments.sd / Math.sqrt(n);
     const scale = useMemo(() => {
         if (!moments.sd) return undefined;
         const result = standardErrorScale(moments, n);
-        if (fitSamples) {
+        if (empirical) {
             // Include the full simulated tails, even for small samples from a skewed population.
             const { binWidth } = result;
             for (const value of values) {
                 result.domain[0] = Math.min(result.domain[0], value - binWidth);
                 result.domain[1] = Math.max(result.domain[1], value + binWidth);
             }
-            result.pixelsPerDensity = 350 * band.se;
+            result.pixelsPerDensity = 350 * se;
         }
         return result;
-    }, [moments, n, values, fitSamples, band.se]);
-    const curve = useMemo(() => meanCurve(moments, n), [moments, n]);
+    }, [moments, n, values, empirical, se]);
+    const curve = useMemo(() => (empirical ? undefined : meanCurve(moments, n)), [empirical, moments, n]);
+    const bands = empirical
+        ? coverage
+              .slice()
+              .reverse()
+              .map(({ percent, lower, upper }) => ({
+                  lower,
+                  upper,
+                  label: `${percent}% (${distance.number(lower, 4)}, ${distance.format(upper, 4)})`,
+              }))
+        : curve && coverage
+          ? normalBands(moments.mean, se, distance)
+          : undefined;
 
     return (
         <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -93,6 +116,17 @@ export function CatPrecision({ update, model, coverage, fitSamples = false }: Pr
                     presets={[1, 5, 10, 20, 50, 100, MAX_CATS]}
                     onChange={(v) => update({ precisionSize: v })}
                 />
+                {empirical && (
+                    <div className={row}>
+                        <span className="text-sm font-semibold text-ink-2">Samples to draw</span>
+                        <Choices
+                            label="Samples to draw"
+                            options={MEAN_DRAW_COUNTS.map((count) => ({ key: String(count), label: compact(count) }))}
+                            selected={String(draws)}
+                            onSelect={(v) => update({ precisionDraws: Number(v) })}
+                        />
+                    </div>
+                )}
                 <button type="button" className="btn btn-sm" onClick={() => update({ precisionSeed: randomSeed() })}>
                     Redraw
                 </button>
@@ -106,7 +140,7 @@ export function CatPrecision({ update, model, coverage, fitSamples = false }: Pr
                 <DotPile
                     values={values}
                     received={values.length}
-                    total={scale ? COMPARISON_DRAWS : Math.max(1, values.length)}
+                    total={scale ? draws : Math.max(1, values.length)}
                     shown={values.length}
                     height={coverage ? 345 : 215}
                     showLatest={false}
@@ -115,9 +149,10 @@ export function CatPrecision({ update, model, coverage, fitSamples = false }: Pr
                     domain={scale?.domain ?? [0, MAX_KM]}
                     densityScale={scale}
                     resolution={KM / n}
+                    spread={se || undefined}
                     curve={curve}
-                    bracket={curve && !coverage ? seBracket(moments.mean, band.se, distance) : undefined}
-                    bands={curve && coverage ? normalBands(moments.mean, band.se, distance, coverage) : undefined}
+                    bracket={curve && !coverage ? seBracket(moments.mean, se, distance) : undefined}
+                    bands={bands}
                     markers={[{ tone: 'gold', value: moments.mean, label: 'μ = ' + distance.format(moments.mean, 4) }]}
                     unit={distance.symbol}
                     digits={3}
@@ -151,12 +186,7 @@ export function seBracket(mean: number, se: number, distance: ReturnType<typeof 
     return { from: mean, to: mean + se, label: '1 SE = ' + distance.format(se, 4) };
 }
 
-export function normalBands(
-    mean: number,
-    se: number,
-    distance: ReturnType<typeof measurement>,
-    label: 'SE' | 'SD' = 'SE',
-) {
+export function normalBands(mean: number, se: number, distance: ReturnType<typeof measurement>) {
     return normalRanges
         .slice()
         .reverse()
@@ -165,78 +195,12 @@ export function normalBands(
             percent,
             lower: mean - z * se,
             upper: mean + z * se,
-            label: `±${z} ${label} (≈${Math.round(percent)}%)`,
-            halfWidthLabel: z === 1 ? `1 ${label} = ${distance.format(se, 4)}` : undefined,
+            label: `±${z} SE (≈${Math.round(percent)}%)`,
+            halfWidthLabel: z === 1 ? `1 SE = ${distance.format(se, 4)}` : undefined,
         }));
 }
 
-export function MeanCoverageTable({ model, normal = false }: { model: Props['model']; normal?: boolean }) {
-    const count = model.values.length;
-    return (
-        <div className="@container min-w-0 text-ink">
-            <table
-                aria-label={normal ? 'Standard normal curve' : 'Simulated sample means'}
-                className="w-full text-right text-xs @min-[22rem]:text-sm"
-            >
-                <thead className="text-ink-2">
-                    <tr>
-                        <th scope="col" className="text-left">
-                            {normal ? 'z-score range' : 'Range'}
-                        </th>
-                        {!normal && <th scope="col">Means inside</th>}
-                        <th scope="col">Percentage</th>
-                        {!normal && (
-                            <th scope="col" className="pl-2">
-                                Difference vs. normal curve
-                            </th>
-                        )}
-                    </tr>
-                </thead>
-                <tbody className="font-mono tabular-nums">
-                    {normalRanges.map(({ z, percent }, index) => {
-                        const { inside } = model.ranges[index];
-                        const observed = count ? (100 * inside) / count : undefined;
-                        const percentage = normal ? percent : observed;
-                        const difference = observed === undefined ? undefined : +(observed - percent).toFixed(2);
-                        return (
-                            <tr key={z} className="border-t border-rule">
-                                <th scope="row" className="py-2 text-left whitespace-nowrap">
-                                    {normal ? `−${z} to +${z}` : `±${z} SE`}
-                                </th>
-                                {!normal && (
-                                    <td>
-                                        {count ? inside.toLocaleString('en-US') : '—'}
-                                        {count ? (
-                                            <span className="hidden text-ink-2 @min-[25rem]:inline">
-                                                {' '}
-                                                of {count.toLocaleString('en-US')}
-                                            </span>
-                                        ) : null}
-                                    </td>
-                                )}
-                                <td className="font-semibold text-series-1">
-                                    {percentage === undefined ? '—' : percentage.toFixed(2) + '%'}
-                                </td>
-                                {!normal && (
-                                    <td
-                                        className="font-semibold whitespace-nowrap text-red"
-                                        title="Simulated minus normal, in percentage points"
-                                    >
-                                        {difference === undefined
-                                            ? '—'
-                                            : (difference > 0 ? '+' : '') + difference.toFixed(2) + ' pp'}
-                                    </td>
-                                )}
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
-        </div>
-    );
-}
-
-export function CatCoverage({ model }: Pick<Props, 'model'>) {
+export function CatCoverage({ model }: { model: ReturnType<typeof useCatPrecision> }) {
     const { values, ranges, n } = model;
     const stats = useStats();
     const count = values.length;

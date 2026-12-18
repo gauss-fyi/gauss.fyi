@@ -12,6 +12,8 @@ import {
     catStatistics,
     meanCurve,
     meanLocations,
+    middleMeanRanges,
+    MEAN_DRAW_COUNTS,
     meanBand,
     oneCatSample,
     parseCatState,
@@ -250,4 +252,30 @@ test('a manually chosen sample uses the sample SD and can be reproduced from sha
     expect(parseCatState({ ...sample, uncertaintySize: 8 }).uncertaintyCats).toBeNull();
     expect(parseCatState({ ...sample, uncertaintyCats: [1, 2, 3, 200] }).uncertaintyCats).toBeNull();
     expect(parseCatState({ uncertaintySize: 1 }).uncertaintySize).toBe(20);
+});
+
+test('trimming the sorted means keeps exact counts, even when endpoint values tie', () => {
+    const draws = Float64Array.from({ length: 200 }, (_, i) => 199 - i);
+    expect(middleMeanRanges(draws)).toEqual([
+        { percent: 68, lower: 32, upper: 167, kept: 136, tail: 32 },
+        { percent: 95, lower: 5, upper: 194, kept: 190, tail: 5 },
+        { percent: 99, lower: 1, upper: 198, kept: 198, tail: 1 },
+    ]);
+    expect(draws[0]).toBe(199);
+    expect(middleMeanRanges(new Float64Array(10000).fill(2))[1]).toEqual({
+        percent: 95,
+        lower: 2,
+        upper: 2,
+        kept: 9500,
+        tail: 250,
+    });
+    expect(middleMeanRanges(new Float64Array())).toEqual([]);
+});
+
+test('shared draw counts have whole ranks for all three middle ranges', () => {
+    for (const precisionDraws of MEAN_DRAW_COUNTS) {
+        expect(precisionDraws % 200).toBe(0);
+        expect(parseCatState({ precisionDraws }).precisionDraws).toBe(precisionDraws);
+    }
+    expect(parseCatState({ precisionDraws: 123 }).precisionDraws).toBe(10000);
 });
