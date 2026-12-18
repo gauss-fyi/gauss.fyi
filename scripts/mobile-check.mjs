@@ -320,6 +320,7 @@ async function checkPage(page, path, failures) {
             assert.equal(await sum.textContent(), '3');
             const substitution = page.locator('.katex-display annotation').filter({ hasText: /V &/ });
             assert.match(await substitution.textContent(), /9\\times\\min\(2-1,3-1\)/);
+            assert.match(await substitution.textContent(), /9\\times\\min\(1,2\)/);
             assert.match(await substitution.textContent(), /\\approx 0\.577/);
             assert.equal(await page.getByText('V = 0.577', { exact: true }).count(), 2);
         }

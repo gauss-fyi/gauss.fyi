@@ -468,6 +468,7 @@ export function CramersVCalculation({ counts, reverse }: Pick<Props, 'counts' | 
     return (
         <Tex display className="overflow-x-auto text-base text-ink">{String.raw`\begin{aligned}
             V &${sum.sign} \sqrt{\frac{${sum.number}}{${n}\times\min(${r}-1,${c}-1)}}\\[6pt]
+              &= \sqrt{\frac{${sum.number}}{${n}\times\min(${r - 1},${c - 1})}}\\[6pt]
               &= \sqrt{\frac{${sum.number}}{${n}\times ${scale}}} ${result.sign} ${v.toFixed(3)}
         \end{aligned}`}</Tex>
     );
