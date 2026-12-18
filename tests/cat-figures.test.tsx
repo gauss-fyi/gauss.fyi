@@ -10,7 +10,8 @@ import {
     useCatPrecision,
 } from '../resources/js/components/concept/CatPrecision';
 import {
-    StandardNormalCurve,
+    StudentReferenceCurve,
+    studentReference,
     StudentIntervalCurve,
 } from '../resources/js/components/concept/ConfidenceIntervalsWalkthrough';
 import { catSampleStats, catPopulation, catStatistics, middle95, parseCatState } from '../resources/js/lib/catSampling';
@@ -142,11 +143,25 @@ test('confidence interval brackets use the actual middle ranks without a normal 
     expect(html).not.toMatch(/normal curve|±|1 SD =|68%|99%|LL =|UL =/);
 });
 
-test('the standard normal reference stays fixed while the interval uses Student’s t', () => {
-    const standard = renderToStaticMarkup(<StandardNormalCurve />);
-    for (const [index, percent] of ['68.27%', '95.45%', '99.73%'].entries()) {
-        expect(standard).toContain('±' + (index + 1) + ' SD (' + percent + ')');
+test('the t reference curve and its central areas follow the sample degrees of freedom', () => {
+    for (const [df, areas] of [
+        [1, ['50.00%', '70.48%', '79.52%']],
+        [4, ['62.61%', '88.39%', '96.01%']],
+        [19, ['67.01%', '94.00%', '99.26%']],
+        [999, ['68.24%', '95.42%', '99.72%']],
+    ] as const) {
+        const reference = studentReference(stats, df);
+        const html = renderToStaticMarkup(<StudentReferenceCurve reference={reference} />);
+        expect(reference.withinTwo).toBe(areas[1]);
+        for (const [index, percent] of areas.entries()) {
+            expect(html).toContain('±' + (index + 1) + ' SE (' + percent + ')');
+        }
     }
+    const cauchy = studentReference(stats, 1).curve;
+    expect(cauchy.density[cauchy.xs.indexOf(0)]).toBeCloseTo(1 / Math.PI, 6);
+});
+
+test('the worked interval uses the sample mean and estimated standard error', () => {
     const sample = catSampleStats(Float64Array.of(1, 2, 3));
     const interval = studentMeanInterval(stats, sample.average, sample.se, sample.values.length, 95);
     const estimated = renderToStaticMarkup(<StudentIntervalCurve stats={stats} interval={interval} />);

@@ -400,16 +400,16 @@ async function checkPage(page, path, failures) {
             await draws.waitFor();
         }
         if (path === '/concepts/confidence-intervals' && id === 'confidence-intervals') {
-            const normal = page.getByRole('img', { name: /^Standard normal curve by z-score/ });
-            await normal.waitFor();
-            const guides = await normal
+            const reference = page.getByRole('img', { name: /^Student’s t reference curve with / });
+            await reference.waitFor();
+            const guides = await reference
                 .locator('line[stroke-dasharray="0.5 4"]')
                 .evaluateAll((lines) => lines.map((line) => line.x1.baseVal.value).sort((a, b) => a - b));
             assert.equal(guides.length, 7);
             assert.ok(Math.abs(guides[3] - (guides[0] + guides[6]) / 2) < 0.01);
             assert.match(
-                await normal.getAttribute('aria-label'),
-                /±3 SD \(99.73%\).*±2 SD \(95.45%\).*±1 SD \(68.27%\)/,
+                await reference.getAttribute('aria-label'),
+                /49 df.*±3 SE \(99.58%\).*±2 SE \(94.89%\).*±1 SE \(67.78%\)/,
             );
             const estimate = page.getByRole('img', { name: /^Student’s t curve with / });
             await estimate.waitFor();
@@ -440,6 +440,9 @@ async function checkPage(page, path, failures) {
                 .getByRole('button', { name: '99', exact: true })
                 .tap();
             await checkInterval(20, 99, 2.860935);
+            assert.match(await reference.getAttribute('aria-label'), /19 df.*±2 SE \(94.00%\)/);
+            await page.getByText(/With 19 degrees of freedom, 94.00% of the area/).waitFor();
+            await page.getByText('But what if we want exactly 99% of the area under the curve?').waitFor();
             await page.locator('summary').filter({ hasText: 'Why do we divide the SD' }).tap();
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{/);
         }

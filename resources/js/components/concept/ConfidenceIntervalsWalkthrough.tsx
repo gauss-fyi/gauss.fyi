@@ -4,7 +4,7 @@ import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
 import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
-import { MAX_CATS, meanCurve, middle95, oneCatSample, type parseCatState } from '@/lib/catSampling';
+import { MAX_CATS, middle95, oneCatSample, type parseCatState } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
 import { DistKind, type Stats } from '@/lib/stats';
 import { studentMeanInterval } from '@/lib/studentT';
@@ -35,6 +35,10 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     const sampleSeed = state.uncertaintySeed < 0 ? seed : state.uncertaintySeed;
     const sample = useMemo(() => oneCatSample(state.weights, sampleSeed, n), [state.weights, sampleSeed, n]);
     const stats = useStats();
+    const reference = useMemo(
+        () => (stats && state.step === 1 ? studentReference(stats, n - 1) : undefined),
+        [stats, state.step, n],
+    );
     const ci =
         stats && state.step === 1 ? studentMeanInterval(stats, sample.average, sample.se, n, state.level) : undefined;
     const criticalValue = ci ? +ci.critical.toFixed(4) : '—';
@@ -68,7 +72,6 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
             title: 'Using the standard error of a sample to construct confidence intervals',
             figure: null,
             slots: {
-                standardNormal: <StandardNormalCurve />,
                 sampleSize: n.toLocaleString('en-US'),
                 sample: (
                     <div className="flex min-w-0 flex-col gap-4 text-ink">
@@ -97,6 +100,8 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                 ),
                 statistics: <SampleStatistics sample={sample} />,
                 standardError: <EstimateSE sample={sample} />,
+                studentReference: reference && <StudentReferenceCurve reference={reference} />,
+                withinTwo: reference?.withinTwo ?? '—',
                 confidenceLevel: (
                     <div className="flex justify-center text-ink">
                         <NumberControl
@@ -129,25 +134,40 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
 }
 
-export function StandardNormalCurve() {
-    const curve = meanCurve({ mean: 0, sd: 1 }, 1)!;
+// DotPile uses the location and scale to position the curve and its guides.
+function studentCurve(stats: Stats, df: number, center = 0, scale = 1, edge = 4) {
+    const scores = Float64Array.from({ length: 401 }, (_, i) => (edge * (i - 200)) / 200);
+    const xs = scores.map((score) => center + score * scale);
+    const density = stats.pdf_grid(DistKind.StudentT, [df], scores).map((value) => value / scale);
+    return { mean: center, sd: scale, xs, density };
+}
+
+export function studentReference(stats: Stats, df: number) {
+    const cutoffs = [3, 2, 1];
+    const cdf = stats.t_cdf_grid(df, cutoffs);
+    const percentages = Array.from(cdf, (p) => ((2 * p - 1) * 100).toFixed(2) + '%');
+    const bands = cutoffs.map((k, i) => ({
+        lower: -k,
+        upper: k,
+        label: '±' + k + ' SE (' + percentages[i] + ')',
+    }));
+    return { df, curve: studentCurve(stats, df), bands, withinTwo: percentages[1] };
+}
+
+export function StudentReferenceCurve({ reference }: { reference: ReturnType<typeof studentReference> }) {
     return (
         <DotPile
             curveOnly
             meanGuide
-            curve={curve}
+            curve={reference.curve}
             domain={[-4, 4]}
             height={300}
-            bands={[3, 2, 1].map((k, i) => ({
-                lower: -k,
-                upper: k,
-                label: '±' + k + ' SD (' + [99.73, 95.45, 68.27][i] + '%)',
-            }))}
+            bands={reference.bands}
             unit=""
             digits={0}
             ticks={[-3, -2, -1, 0, 1, 2, 3]}
             format={(v) => String(v).replace('-', '−')}
-            description="Standard normal curve by z-score"
+            description={'Student’s t reference curve with ' + reference.df + ' df'}
         />
     );
 }
@@ -170,15 +190,12 @@ export function StudentIntervalCurve({
         );
     }
     // Map t scores back to distances and keep both endpoints visible even at one degree of freedom.
-    const edge = Math.max(4, critical * 1.2);
-    const scores = Float64Array.from({ length: 401 }, (_, i) => (edge * (i - 200)) / 200);
-    const xs = scores.map((score) => mean + score * se);
-    const density = stats.pdf_grid(DistKind.StudentT, [df], scores).map((value) => value / se);
+    const curve = studentCurve(stats, df, mean, se, Math.max(4, critical * 1.2));
     return (
         <DotPile
             curveOnly
-            curve={{ mean, sd: se, xs, density }}
-            domain={[xs[0], xs[xs.length - 1]]}
+            curve={curve}
+            domain={[curve.xs[0], curve.xs[curve.xs.length - 1]]}
             height={325}
             bands={[
                 {

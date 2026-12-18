@@ -1253,15 +1253,20 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     assert!(body.contains("of those intervals to contain the population mean"));
     assert!(body.contains("Student’s $t$-distribution with $n-1$ degrees of freedom"));
     assert!(!body.contains("$z^*$"));
+    assert!(!body.contains("standard normal curve"));
+    assert!(body.contains("But what if we want exactly {{level}}% of the area under the curve?"));
     assert!(body.contains("/concepts/sampling-distribution/sample-means?n=5&indoor=1#normal-approximation"));
     assert_eq!(
         app::cms::extract_slots(body),
         [
-            "standardNormal",
             "sampleSize",
             "sample",
             "statistics",
             "standardError",
+            "studentReference",
+            "df",
+            "withinTwo",
+            "level",
             "confidenceLevel",
             "df",
             "level",
