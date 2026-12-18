@@ -19,8 +19,7 @@ export default function PValues({ concept, content, exploration, previewingDraft
             weights: weights === CAT_WEIGHTS ? village : weights,
             precisionSize: Math.max(2, precisionSize),
             precisionSeed,
-            // A reproducible first sample (about 2.3 miles at n = 20) also keeps SSR and hydration in sync.
-            uncertaintySeed: uncertaintySeed < 0 && !exploration ? 131 : uncertaintySeed,
+            uncertaintySeed,
             nullMean: typeof nullMean === 'number' && nullMean >= 0 && nullMean <= MAX_KM ? nullMean : null,
             step: step === 1 || step === 2 ? 1 : 0,
         };

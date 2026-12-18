@@ -24,6 +24,7 @@ import { PopulationEditor } from './CatPopulation';
 import { useCatMeans } from './CatPrecision';
 import { EstimateSE, SampleStatistics } from './CatUncertainty';
 import { LessonText } from './LessonText';
+import { Prose } from './Prose';
 import { Walkthrough } from './Walkthrough';
 
 type State = Pick<
@@ -47,11 +48,13 @@ const score = (t: number) => String(+t.toFixed(4)).replace('-', '−');
 export function PValuesWalkthrough({ state, seed, update }: Props) {
     const distance = measurement(useUnits(), 'km');
     const format = (km: number) => distance.format(km, 4);
-    const { weights, precisionSize: n } = state;
+    const { weights, precisionSize: n, uncertaintySeed } = state;
     const { mean, sd } = useMemo(() => catPopulation(weights).moments, [weights]);
     const nullMean = state.nullMean ?? mean;
-    const sampleSeed = state.uncertaintySeed < 0 ? seed : state.uncertaintySeed;
-    const sample = useMemo(() => oneCatSample(weights, sampleSeed, n), [weights, sampleSeed, n]);
+    const sample = useMemo(
+        () => (uncertaintySeed < 0 ? undefined : oneCatSample(weights, uncertaintySeed, n)),
+        [weights, uncertaintySeed, n],
+    );
     const samplePanel = (
         <div className="flex flex-col gap-3">
             <div className={row}>
@@ -66,16 +69,16 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                     presets={[5, 10, 20, 50, 100, MAX_CATS]}
                     onChange={(precisionSize) => update({ precisionSize })}
                 />
-                <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => update({ uncertaintySeed: randomSeed() })}
-                >
-                    Draw sample
-                </button>
             </div>
+            <button
+                type="button"
+                className="btn btn-primary my-1 min-h-12 w-full max-w-60 self-center text-base! font-bold!"
+                onClick={() => update({ uncertaintySeed: randomSeed() })}
+            >
+                Draw sample
+            </button>
             <PopulationEditor compact weights={weights} sample={sample} />
-            <SampleStatistics sample={sample} />
+            {sample && <SampleStatistics sample={sample} />}
         </div>
     );
 
@@ -83,12 +86,12 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     const model = useCatMeans(
         { ...state, precisionDraws: COMPARISON_DRAWS },
         (seed ^ 0x9e3779b9) >>> 0,
-        state.step === 0,
+        state.step === 0 && !!sample,
     );
     const { values, draws } = model;
     const { lower, upper, tails } = useMemo(
-        () => simulatedTails(values, mean, sample.average),
-        [values, mean, sample.average],
+        () => simulatedTails(values, mean, sample?.average ?? mean),
+        [values, mean, sample],
     );
     const ready = model.n === n && model.moments.mean === mean && values.length === draws;
     const proportion = tails.length / draws;
@@ -100,6 +103,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
         Math.max(upper, mean + 4 * spread, ...values) + pad,
     ];
     const histogram = (showTails: boolean) => {
+        if (!sample) return null;
         if (model.error) return <div role="alert">{model.error}</div>;
         const observed = format(sample.average);
         return (
@@ -152,7 +156,9 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
     };
     const stats = useStats();
     const test =
-        stats && state.step === 1 ? twoSidedMeanTest(stats, sample.average, sample.se, n, nullMean) : undefined;
+        stats && sample && state.step === 1
+            ? twoSidedMeanTest(stats, sample.average, sample.se, n, nullMean)
+            : undefined;
     const steps = [
         {
             anchor: 'null-hypotheses',
@@ -179,7 +185,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 ),
                 populationMean: format(mean),
                 sampleSize: number(n),
-                sampleMean: format(sample.average),
+                sampleMean: sample && format(sample.average),
                 sample: samplePanel,
                 distribution: histogram(true),
                 lower: format(lower),
@@ -226,7 +232,7 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
             figure: null,
             slots: {
                 sample: samplePanel,
-                sampleMean: format(sample.average),
+                sampleMean: sample && format(sample.average),
                 nullMean: format(nullMean),
                 hypothesis: (
                     <div className="flex flex-col gap-3 text-ink">
@@ -254,8 +260,8 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                         </div>
                     </div>
                 ),
-                standardError: <EstimateSE sample={sample} />,
-                calculation: !sample.se ? (
+                standardError: sample && <EstimateSE sample={sample} />,
+                calculation: !sample ? null : !sample.se ? (
                     <LessonText name="undefined-t">
                         All sampled distances are equal. The estimated standard error is zero, so we can’t calculate a
                         t-statistic. Draw another sample or increase the sample size.
@@ -290,7 +296,18 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
             },
         },
     ];
-    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
+    // Reveal the sample-dependent paragraphs only after a draw. The editor keeps the full step.
+    const visibleSteps = steps.map((step) => ({
+        ...step,
+        renderBody: (text: string) => (
+            <Prose
+                className="flex max-w-2xl flex-col gap-4"
+                text={sample ? text : text.replace(/(\{\{\s*sample\s*\}\})[\s\S]*$/, '$1')}
+                slots={step.slots}
+            />
+        ),
+    }));
+    return <Walkthrough steps={visibleSteps} current={state.step} onChange={(step) => update({ step })} />;
 }
 
 export function StudentTails({ stats, df, t, p }: { stats: Stats; df: number; t: number; p: number }) {

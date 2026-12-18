@@ -332,19 +332,35 @@ async function checkPage(page, path, failures) {
         }
         if (path === '/concepts/p-values' && id === 'null-hypotheses') {
             const count = page.getByText(/^[0-9,]+ \/ 10,000$/);
+            const draw = page.getByRole('button', { name: 'Draw sample', exact: true });
+            const sizes = page.getByRole('group', { name: 'Cats per sample presets' });
+            const checkEmpty = async () => {
+                assert.equal(
+                    await page.getByRole('img', { name: /Each orange dot represents one sampled cat/ }).count(),
+                    0,
+                );
+                assert.equal(await page.locator('dl').filter({ hasText: 'Sample SD' }).count(), 0);
+                assert.equal(await page.getByRole('img', { name: /Simulated sample means/ }).count(), 0);
+                assert.equal(await count.count(), 0);
+            };
+            await checkEmpty();
+            await sizes.getByRole('button', { name: '10', exact: true }).tap();
+            await checkEmpty();
+            await sizes.getByRole('button', { name: '20', exact: true }).tap();
+            await draw.tap();
             await count.waitFor();
             const dots = page
                 .getByRole('img', { name: /Each orange dot represents one sampled cat/ })
                 .locator('.fill-series-2');
             assert.equal(await dots.count(), 20);
             const firstDraw = await dots.evaluateAll((points) => points.map((point) => point.getAttribute('d')));
-            await page.getByRole('button', { name: 'Draw sample', exact: true }).tap();
+            await draw.tap();
             assert.equal(await dots.count(), 20);
             assert.notDeepEqual(
                 await dots.evaluateAll((points) => points.map((point) => point.getAttribute('d'))),
                 firstDraw,
             );
-            await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('50', { exact: true }).tap();
+            await sizes.getByText('50', { exact: true }).tap();
             await page.getByText(/10,000 samples of size 50/).waitFor();
             await count.waitFor();
             assert.equal(await dots.count(), 50);
@@ -593,6 +609,14 @@ async function checkPage(page, path, failures) {
             const top = document.querySelector('h2[id]').getBoundingClientRect().top;
             return top >= document.querySelector('header').getBoundingClientRect().bottom && top < innerHeight;
         });
+    }
+    if (path === '/concepts/p-values') {
+        await page.reload();
+        await page.locator('h2#calculating-a-p-value').waitFor();
+        assert.equal(await page.getByRole('img', { name: /^Two-sided t test/ }).count(), 0);
+        assert.equal(await page.locator('dl').filter({ hasText: 'Sample SD' }).count(), 0);
+        await page.getByRole('button', { name: 'Draw sample', exact: true }).tap();
+        await page.getByRole('img', { name: /^Two-sided t test with 19 degrees/ }).waitFor();
     }
     if (path === '/concepts/confidence-intervals') {
         await page.goto(
