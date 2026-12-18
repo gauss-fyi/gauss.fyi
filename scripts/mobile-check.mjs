@@ -340,6 +340,17 @@ async function checkPage(page, path, failures) {
             assert.equal(await normal.locator('td.text-red').count(), 3);
             assert.deepEqual(await percentages(normal), ['68.27%', '95.45%', '99.00%']);
             assert.equal((await percentages(simulated)).filter((p) => p.endsWith('%')).length, 3);
+            const ranges = page.getByRole('listitem').filter({ hasText: /We expect about .* of sample means/ });
+            const checkRanges = async () => {
+                const plot = page.getByRole('img', { name: /^Sample means for / });
+                const label = await plot.getAttribute('aria-label');
+                const mean = label.match(/population mean ([^,]+)/)[1];
+                const se = label.split('1 SE = ').at(-1);
+                assert.equal(await ranges.count(), 3);
+                assert.ok((await ranges.first().textContent()).includes('±' + se));
+                for (const line of await ranges.allTextContents()) assert.ok(line.includes(mean));
+            };
+            await checkRanges();
             const original = await chart.getAttribute('aria-label');
             assert.match(original, /99%.*95%.*68%/);
             assert.equal(await page.getByRole('group', { name: 'Population shape presets' }).count(), 0);
@@ -352,6 +363,9 @@ async function checkPage(page, path, failures) {
             await sizes.getByRole('button', { name: '50', exact: true }).tap();
             await page.getByRole('img', { name: /^Sample means for 50 cats/ }).waitFor();
             await draws.waitFor();
+            await checkRanges();
+            await page.getByRole('button', { name: 'Km', exact: true }).tap();
+            await checkRanges();
             await page.getByRole('button', { name: 'Redraw', exact: true }).tap();
             await draws.waitFor();
         }

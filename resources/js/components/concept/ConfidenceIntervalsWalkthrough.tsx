@@ -1,4 +1,6 @@
+import { useUnits } from '@/hooks/useUnits';
 import type { parseCatState } from '@/lib/catSampling';
+import { measurement } from '@/lib/units';
 import { PopulationEditor } from './CatPopulation';
 import { CatPrecision, MeanCoverageTable, useCatPrecision } from './CatPrecision';
 import { Walkthrough } from './Walkthrough';
@@ -12,6 +14,8 @@ interface Props {
 
 export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     const model = useCatPrecision(state, seed, state.step === 0);
+    const distance = measurement(useUnits(), 'km');
+    const [one, two, outer] = model.ranges;
     const steps = [
         {
             anchor: 'sampling-distribution',
@@ -26,6 +30,11 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                 samples: <CatPrecision model={model} update={update} coverage fitSamples />,
                 simulatedCoverage: <MeanCoverageTable model={model} />,
                 normalCoverage: <MeanCoverageTable model={model} normal />,
+                sd: model.simulatedSD === undefined ? '—' : distance.format(model.simulatedSD, 4),
+                se: distance.format(one.se, 4),
+                twoSE: distance.format(two.z * two.se, 4),
+                outerSE: distance.format(outer.z * outer.se, 4),
+                mean: distance.format(model.moments.mean, 4),
             },
         },
         {

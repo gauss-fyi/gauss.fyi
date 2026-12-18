@@ -1219,7 +1219,20 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     assert!(body.contains("[NOVA’s *Cat Tales*](https://www.youtube.com/watch?v=8ImtbHTX9gc)"));
     assert_eq!(
         app::cms::extract_slots(body),
-        ["population", "samples", "simulatedCoverage", "normalCoverage"]
+        [
+            "population",
+            "samples",
+            "simulatedCoverage",
+            "normalCoverage",
+            "sd",
+            "se",
+            "se",
+            "mean",
+            "twoSE",
+            "mean",
+            "outerSE",
+            "mean"
+        ]
     );
 }
 
