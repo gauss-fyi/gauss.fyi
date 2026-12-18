@@ -47,7 +47,10 @@ impl Concept {
         let path = crate::routes::lesson_urls::path(&self.slug, simulation);
         let title = heading.map_or_else(|| format!("{}: {}", label(simulation), self.title), str::to_string);
         let description = intro.unwrap_or(&self.summary);
-        let image = format!("/og/{}/{simulation}.png", self.slug);
+        let mut image = format!("/og/{}/{simulation}.png", self.slug);
+        if self.slug == "correlation" && simulation == "pearson" {
+            image.push_str("?v=26d287bc");
+        }
 
         let mut breadcrumbs = Breadcrumbs::new().item("Questions", url::to("/"));
         if let Some(first) = self.simulations.first() {

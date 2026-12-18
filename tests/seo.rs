@@ -4,6 +4,16 @@ use laravel::url;
 const GENETICS: &str = "/concepts/normal-distributions-in-nature/genetics";
 
 #[laravel::test]
+async fn correlation_shares_the_cat_marker_artwork(app: Application) {
+    let image = url::to("/og/correlation/pearson.png?v=26d287bc");
+    app.get("/concepts/correlation")
+        .await
+        .assert_head()
+        .meta("og:image", &image)
+        .meta("twitter:image", &image);
+}
+
+#[laravel::test]
 async fn a_simulation_page_has_search_and_sharing_tags(app: Application) {
     app.get(GENETICS)
         .await
