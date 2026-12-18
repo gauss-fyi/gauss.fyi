@@ -178,7 +178,76 @@ function NormalCurve({ showArea = false }: { showArea?: boolean } = {}) {
     );
 }
 
-// Normal distributions in nature: a pile of dots under a normal curve.
+function Meadow() {
+    const height = (x: number) => 78 * normal((x - 110) / 32);
+    const curve = Array.from({ length: 53 }, (_, i): [number, number] => {
+        const x = 6 + 4 * i;
+        return [x, 91 - height(x)];
+    });
+    const flowers = [
+        { color: 'fill-gold', y: 100 },
+        { color: 'fill-series-1', y: 97 },
+        { color: 'fill-series-2', y: 88 },
+        { color: 'fill-gold', y: 69 },
+        { color: 'fill-series-1', y: 43 },
+        { color: 'fill-gold', y: 27 },
+        { color: 'fill-series-2', y: 44 },
+        { color: 'fill-series-1', y: 69 },
+        { color: 'fill-gold', y: 87 },
+        { color: 'fill-series-1', y: 96 },
+        { color: 'fill-series-2', y: 101 },
+    ];
+
+    return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+            {flowers.map(({ color, y }, i) => {
+                const x = 20 + 18 * i;
+                const lean = i % 2 ? 4 : -4;
+                const size = 0.65 + height(x) / 240;
+                return (
+                    <g key={x} transform={`translate(${x} 0)`}>
+                        <path
+                            d={`M0 113 Q${lean} ${(113 + y) / 2} 0 ${y}`}
+                            className="stroke-series-3"
+                            strokeWidth={2}
+                            fill="none"
+                        />
+                        {y < 95 && (
+                            <g
+                                className="fill-series-3"
+                                transform={`translate(${lean / 2} ${y + (112 - y) * 0.68}) scale(${lean / 5} 1)`}
+                            >
+                                <path d="M0 3 Q-8 2 -9 -6 Q-1 -5 0 3Z" />
+                                {y < 65 && <path d="M0 -6 Q0 -14 9 -16 Q8 -8 0 -6Z" />}
+                            </g>
+                        )}
+                        <g transform={`translate(0 ${y}) rotate(${i * 39}) scale(${size})`} className={color}>
+                            <path d="M-3 -5 C-4 -13 5 -12 3 -5 C9 -10 13 -2 6 0 C14 4 8 10 3 5 C4 13 -5 12 -3 5 C-9 10 -13 2 -6 0 C-14 -4 -8 -10 -3 -5Z" />
+                            <circle r="3.2" className="fill-ink" />
+                        </g>
+                    </g>
+                );
+            })}
+            <Sketch drawable={sketch.curve(curve, { strokeWidth: 2.1, roughness: 0.62, seed: 7 })} stroke="series-2" />
+            {axis(3)}
+            <path
+                className="stroke-ink-3"
+                d="M9 58 C24 66 41 38 24 39 C11 41 28 61 46 40"
+                fill="none"
+                strokeDasharray="2 3"
+                strokeWidth={1.4}
+            />
+            <g transform="translate(56 33) rotate(-24)" className="stroke-ink" strokeWidth={1.6}>
+                <path className="fill-paper" d="M0 -3 C-17 -17 -2 -20 0 -6 C3 -18 14 -11 1 -3Z" />
+                <ellipse className="fill-gold" rx="8" ry="5.5" />
+                <path d="M-3 -4 Q-6 0 -3 4 M1 -5 Q-1 0 1 5" fill="none" strokeWidth={2.2} />
+                <circle className="fill-ink" cx="5" cy="-1" r="0.5" />
+            </g>
+        </g>
+    );
+}
+
+// A pile of dots under a normal curve.
 function Bell() {
     const columns = 23;
     const step = 8.4;
@@ -740,7 +809,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     't-distribution': StudentT,
     'why-t': WhyT,
     'why-t-draft': WhiskerCat,
-    'normal-distributions-in-nature': Bell,
+    'normal-distributions-in-nature': Meadow,
     'sampling-distribution': CatSampling,
     'confidence-intervals': ConfidenceIntervals,
     'sampling-distributions': Sampling,
