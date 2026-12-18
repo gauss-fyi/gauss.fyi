@@ -1221,22 +1221,18 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     assert_eq!(
         app::cms::extract_slots(body),
         [
-            "population",
             "drawCount",
             "sampleSize",
+            "population",
             "samples",
             "drawCount",
             "tail95",
             "tail95",
-            "kept95",
             "lower95",
             "upper95",
-            "upper95",
-            "lower95",
-            "width",
             "width",
             "quarterWidth",
-            "sd"
+            "sd",
         ]
     );
 
@@ -1249,13 +1245,12 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     let body = intervals["body"].as_str().unwrap();
     assert!(!body.contains("[["));
     assert!(body.contains(":::details Why do we divide the SD"));
-    assert!(body.contains("/concepts/degrees-of-freedom/free-values#variance-bias"));
     assert!(body.contains("of those intervals to contain the population mean"));
     assert!(body.contains("Student’s $t$-distribution with $n-1$ degrees of freedom"));
     assert!(!body.contains("$z^*$"));
     assert!(!body.contains("standard normal curve"));
-    assert!(body.contains("But what if we want exactly {{level}}% of the area under the curve?"));
-    assert!(body.contains("/concepts/sampling-distribution/sample-means?n=5&indoor=1#normal-approximation"));
+    assert!(body.contains("the critical value $t^*$ for a {{level}}% confidence interval is **{{criticalValue}}**"));
+    assert!(body.contains("confidence intervals at different confidence levels using the $t$-distribution"));
     assert_eq!(
         app::cms::extract_slots(body),
         [
@@ -1266,10 +1261,10 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
             "studentReference",
             "df",
             "withinTwo",
-            "level",
             "confidenceLevel",
             "df",
             "level",
+            "criticalValue",
             "criticalValue",
             "sampleMean",
             "estimatedCurve",

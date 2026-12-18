@@ -25,7 +25,7 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 8)
+        .has_count("concepts", 9)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "correlation")
@@ -37,11 +37,20 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .equals("concepts.6.slug", "normal-curve")
         .equals("concepts.6.title", "What is the formula for the normal distribution?")
         .equals("concepts.7.slug", "normal-distributions-in-nature")
-        .has_count("topics", 8)
+        .equals("concepts.8.slug", "confidence-intervals")
+        .has_count("topics", 9)
         .equals("topics.2.slug", "correlation")
         .equals("topics.4.slug", "sampling-distribution")
         .equals("topics.5.slug", "normal-distribution")
-        .equals("topics.6.slug", "normal-curve");
+        .equals("topics.6.slug", "normal-curve")
+        .equals("topics.8.slug", "confidence-intervals");
+
+    app.get("/concepts/confidence-intervals")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/ConfidenceIntervals")
+        .equals("content.mean.title", "What is a confidence interval?");
 
     app.get("/concepts/correlation")
         .await
@@ -98,7 +107,6 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         "why-t",
         "why-t-draft",
         "central-limit-theorem",
-        "confidence-intervals",
         "p-values",
         "sampling-distributions",
         "linear-regression",
@@ -128,6 +136,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&url::to("/concepts/standard-deviation"))
         .assert_see(&url::to("/concepts/covariance"))
         .assert_see(&url::to("/concepts/correlation"))
+        .assert_see(&url::to("/concepts/confidence-intervals"))
         .assert_see(&url::to("/concepts/degrees-of-freedom/free-values"))
         .assert_see(&format!("<loc>{}</loc>", url::to("/concepts/normal-distribution")))
         .assert_dont_see("/concepts/standard-error")

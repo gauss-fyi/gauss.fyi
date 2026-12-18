@@ -11,6 +11,7 @@ pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
     "normal-distribution",
     "normal-curve",
     "normal-distributions-in-nature",
+    "confidence-intervals",
 ];
 
 /// Controls which topics default to visible. In production, only
@@ -67,6 +68,7 @@ mod tests {
         assert!(!topics.is_published_in(&Environment::Production, "t-distribution"));
         assert!(!topics.is_published_in(&Environment::Production, "why-t"));
         assert!(topics.is_published_in(&Environment::Production, "normal-distributions-in-nature"));
+        assert!(topics.is_published_in(&Environment::Production, "confidence-intervals"));
         assert!(!topics.is_published_in(&Environment::Production, "sampling-distributions"));
         assert!(!topics.is_published_in(&Environment::Production, "linear-regression"));
         assert!(!topics.is_published_in(&Environment::Production, "interaction-effects"));
