@@ -4,7 +4,6 @@ import {
     catTable,
     editCount,
     initialCats,
-    catsForCounts,
     catCounts,
     rankPairs,
     rankExamples,
@@ -164,37 +163,40 @@ test('phi equals Pearson on the binary observations and reversing a code preserv
     expect(split.v).toBeCloseTo(Math.sqrt(3 / 9));
 });
 
-test('cat identities survive count edits, checkbox changes and shared links', () => {
+test('count edits switch only spay status in the selected row and survive sharing', () => {
     const cats = [...initialCats];
     cats[0] = 3;
-    const counts = catCounts(cats);
-    expect(counts).toEqual([1, 4, 1, 2, 1, 0]);
-    const more = catsForCounts(cats, editCount(counts, true, 0, 0, 3));
-    expect(more).toEqual([...cats, 0, 0]);
-    const fewer = catsForCounts(more, editCount(counts, true, 1, 0, 0));
-    expect(fewer[1]).toBeNull();
-    expect(fewer[2]).toBe(cats[2]);
-    expect(catCounts(catsForCounts(fewer, counts))).toEqual(counts);
+    const more = editCount(cats, false, 1, 1, 1);
+    expect(more).toEqual([3, 3, 1, 0, 3, 1, 4, 1, 1]);
+    const fewer = editCount(more, true, 1, 1, -2);
+    expect(fewer).toEqual([2, 2, 1, 0, 3, 1, 4, 1, 1]);
     const state = { ...correlationState(null), step: 3, cats: fewer, reverse: true };
     expect(correlationState(serializeCorrelation(state))).toEqual(state);
     expect(correlationState({ cats: [6] }).cats).toEqual(initialCats);
 });
 
-test('old shared counts can be edited from either table', () => {
-    const initialCounts = [4, 12, 5, 3, 7, 1];
-    expect(catCounts(correlationState({ counts: initialCounts }).cats!)).toEqual(initialCounts);
-    const counts = editCount(initialCounts, true, 2, 1, 9);
-    expect(catTable(counts, false, true)).toEqual([
-        [12, 4],
-        [12, 12],
-    ]);
-    const edited = editCount(counts, false, 1, 1, 8);
-    expect(catTable(edited, true, false)).toEqual([
-        [4, 12],
-        [5, 2],
-        [7, 6],
-    ]);
-    expect(editCount(edited, false, 1, 1, 198)).toEqual([4, 12, 5, 99, 7, 99]);
+test('the two count tables keep each cat in its original residence at both limits', () => {
+    for (const split of [false, true]) {
+        const table = catTable(catCounts(initialCats), split, false);
+        table.forEach((row, i) => {
+            for (const column of [0, 1]) {
+                for (const delta of [-1, 1]) {
+                    const next = editCount(initialCats, split, i, column, delta);
+                    expect(next.map((c) => c! >> 1)).toEqual(initialCats.map((c) => c! >> 1));
+                    const n = delta > 0 ? row[1 - column] : row[column];
+                    expect(next.filter((cell, k) => cell !== initialCats[k])).toHaveLength(n ? 1 : 0);
+                    expect(catTable(catCounts(next), split, false)[i][column]).toBe(row[column] + (n ? delta : 0));
+                }
+            }
+        });
+    }
+});
+
+test('old shared counts remain editable without adding or removing cats', () => {
+    const counts = [4, 12, 5, 3, 7, 1];
+    const cats = correlationState({ counts }).cats!;
+    expect(catCounts(cats)).toEqual(counts);
+    expect(catCounts(editCount(cats, true, 2, 1, 1))).toEqual([4, 12, 5, 3, 6, 2]);
     expect(correlationState({ counts: [0, 1, -1, 1, 1, 1] }).cats).toEqual(initialCats);
 });
 

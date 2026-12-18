@@ -203,19 +203,32 @@ async function checkPage(page, path, failures) {
             const spayed = cats.getByRole('checkbox', { name: 'Cat 1, Spayed or neutered', exact: true });
             await outside.waitFor();
             assert.equal(await cats.getByRole('checkbox').count(), 18);
+            const sums = () => cats.locator('tfoot td').allTextContents();
+            const original = await sums();
+            assert.deepEqual(original.slice(2), ['3', '6']);
             assert.equal(await outside.isChecked(), false);
             assert.equal(await spayed.isChecked(), true);
             await outside.tap();
             assert.equal(await page.getByLabel('Goes outside (1), Yes', { exact: true }).inputValue(), '2');
             await spayed.tap();
+            assert.deepEqual((await sums()).slice(2), ['4', '5']);
             assert.equal(await page.getByLabel('Goes outside (1), No', { exact: true }).inputValue(), '3');
             assert.equal(await page.getByText('φ = −0.550', { exact: true }).count(), 2);
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             await page.getByRole('button', { name: 'Reverse 0 and 1' }).tap();
             assert.equal(await spayed.isChecked(), true);
             assert.equal(await page.getByText('φ = 0.500', { exact: true }).count(), 2);
-            await page.getByRole('button', { name: 'Add one to Indoor only (0), Yes', exact: true }).tap();
-            assert.equal(await cats.locator('tbody tr').count(), 10);
+            assert.deepEqual((await sums()).slice(2), ['3', '3']);
+            const add = page.getByRole('button', { name: 'Add one to Indoor only (0), Yes', exact: true });
+            const remove = page.getByRole('button', { name: 'Remove one from Indoor only (0), Yes', exact: true });
+            await add.tap();
+            assert.equal(await add.isDisabled(), true);
+            assert.equal(await cats.locator('tbody tr').count(), 9);
+            assert.equal(await cats.getByRole('checkbox', { name: /Spayed or neutered/, checked: true }).count(), 7);
+            assert.deepEqual(await sums(), [...original.slice(0, 2), '3', '2']);
+            await remove.tap();
+            assert.equal(await cats.getByRole('checkbox', { name: /Spayed or neutered/, checked: true }).count(), 6);
+            await add.tap();
         }
         if (path === '/concepts/correlation' && id === 'cramers-v') {
             assert.equal(await page.getByLabel('Indoor only, Yes', { exact: true }).inputValue(), '6');

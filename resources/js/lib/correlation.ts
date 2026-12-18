@@ -259,8 +259,7 @@ function restoreCats(cats: unknown, counts: unknown) {
         cats.length <= 6 * 99 &&
         cats.every((cell) => Number.isInteger(cell) && cell >= -1 && cell < 6)
     ) {
-        const restored: CatCells = cats.map((cell) => (cell === -1 ? null : cell));
-        if (catCounts(restored).every((n) => n <= 99)) return restored;
+        return cats.map((cell) => (cell === -1 ? null : cell)) as CatCells;
     }
     // Older links saved only the six counts.
     if (Array.isArray(counts) && counts.length === 6 && counts.every((n) => Number.isInteger(n) && n >= 0 && n <= 99))
@@ -283,18 +282,17 @@ export function catTable(counts: number[], split: boolean, reverse: boolean) {
     return reverse ? rows.map(([no, yes]) => [yes, no]) : rows;
 }
 
-export function editCount(counts: number[], split: boolean, row: number, column: number, value: number) {
-    const next = [...counts];
-    if (split || row === 0) {
-        next[2 * row + column] = value;
-    } else {
-        // Preserve the existing split as closely as possible when editing a total.
-        const total = counts[2 + column] + counts[4 + column];
-        const share = total ? counts[2 + column] / total : 0.5;
-        next[2 + column] = Math.min(99, Math.max(value - 99, Math.round(value * share)));
-        next[4 + column] = value - next[2 + column];
-    }
-    return next;
+export function editCount(cats: CatCells, split: boolean, row: number, column: number, delta: number): CatCells {
+    const source = delta > 0 ? 1 - column : column;
+    let remaining = Math.abs(delta);
+    // Flipping the low bit changes only the spay/neuter status, even in the combined outdoor row.
+    return cats.map((cell) => {
+        if (!remaining || cell === null || cell % 2 !== source) return cell;
+        const residence = Math.floor(cell / 2);
+        if ((split ? residence : Math.min(residence, 1)) !== row) return cell;
+        remaining--;
+        return cell ^ 1;
+    });
 }
 
 export function association(rows: number[][]) {

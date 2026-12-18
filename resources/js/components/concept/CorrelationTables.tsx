@@ -66,15 +66,17 @@ const heightsCm = [22, 24, 23, 26, 25, 24, 27, 26, 28];
 
 export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & { pairs: Pair[]; unit: string }) {
     const height = measurement(useUnits(), 'cm');
-    const { phi } = association(catTable(counts, false, reverse));
+    const { phi, totals, columns } = association(catTable(counts, false, reverse));
+    const measured = pairs.filter((_, i) => cats[i] != null);
+    const totalWeight = measured.reduce((sum, pair) => sum + pair.x, 0);
+    const totalHeight = heightsCm.reduce((sum, cm, i) => (cats[i] == null ? sum : sum + cm), 0);
     const checkbox = (i: number, label: string, checked: boolean, destination: number, inverted = false) => (
         <label className="inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 px-1">
             <input
                 type="checkbox"
-                className="size-6 cursor-pointer accent-series-1 disabled:cursor-default"
+                className="size-6 cursor-pointer accent-series-1"
                 aria-label={`Cat ${i + 1}, ${label}`}
                 checked={checked}
-                disabled={counts[destination] >= 99}
                 onChange={() => {
                     const next = [...cats];
                     next[i] = destination;
@@ -128,6 +130,17 @@ export function CatData({ cats, counts, reverse, update, pairs, unit }: Props & 
                             );
                         })}
                     </tbody>
+                    <tfoot className="sticky bottom-0 border-t-2 border-ink-3 bg-paper-2 font-mono font-bold">
+                        <tr>
+                            <th scope="row" className="py-2 text-left">
+                                Sum
+                            </th>
+                            <td>{measured.length ? height.value(totalHeight).toFixed(1) : '—'}</td>
+                            <td>{measured.length ? decimal(totalWeight) : '—'}</td>
+                            <td>{totals[1]}</td>
+                            <td>{columns[1]}</td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
             <output className="mt-2 block text-center font-mono text-lg font-bold text-ink">
@@ -182,8 +195,10 @@ export function CatCounts({ cats, counts, reverse, update, split = false }: Prop
                                         <Count
                                             name={`${labels[i]}, ${codes[j]}`}
                                             value={value}
-                                            max={!split && i === 1 ? 198 : 99}
-                                            set={(next) => setCounts(editCount(counts, split, i, col, next))}
+                                            max={totals[i]}
+                                            set={(next) =>
+                                                update({ cats: editCount(cats, split, i, col, next - value) })
+                                            }
                                         />
                                     </td>
                                 );
