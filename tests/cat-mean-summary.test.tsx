@@ -17,7 +17,12 @@ vi.mock('@inertiajs/react', () => ({
                     title: 'What is the formula for the normal distribution?',
                     simulations: [{ slug: 'formula' }],
                 },
-                { slug: 'p-values', title: 'An outline', simulations: [{ slug: 'null-hypothesis' }] },
+                {
+                    slug: 'confidence-intervals',
+                    title: 'What is a confidence interval?',
+                    simulations: [{ slug: 'mean' }],
+                },
+                { slug: 'p-values', title: 'What is a p-value?', simulations: [{ slug: 'null-hypothesis' }] },
             ],
             content: {
                 'sample-means': {
@@ -245,7 +250,9 @@ test('normal coverage comes before estimating uncertainty from a single sample',
     expect(html).toContain('s =</annotation>');
     expect(html).toContain('Sample SD');
     expect(html).toContain('Distance for cat 10');
-    expect(html).not.toMatch(/confidence interval|p-value|hypothesized mean/i);
+    expect(html.split('aria-label="Related questions"')[0]).not.toMatch(
+        /confidence interval|p-value|hypothesized mean/i,
+    );
     expect(html).toContain('These percentages describe the fitted normal curve.');
     expect(html).toContain(String.raw`\frac{s}{\sqrt{n}}`);
     expect(html.match(/Estimated normal curve/g)).toHaveLength(2);
@@ -257,9 +264,13 @@ test('only the last step links to available follow-ups in the chosen order', () 
     const html = renderDraws(0, 6);
     const nav = html.split('aria-label="Related questions"')[1].split('</nav>')[0];
     expect(nav.match(/href="[^"]+"/g)).toEqual([
-        'href="/concepts/normal-distribution/formula"',
+        'href="/concepts/confidence-intervals"',
+        'href="/concepts/p-values"',
         'href="/concepts/degrees-of-freedom/free-values"',
+        'href="/concepts/normal-distribution/formula"',
     ]);
+    expect(nav).toContain('What is a confidence interval?');
+    expect(nav).toContain('What is a p-value?');
     expect(nav).toContain('What is the formula for the normal distribution?');
     expect(nav).toContain('Why divide by n − 1?');
 });
