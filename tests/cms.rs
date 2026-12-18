@@ -1322,7 +1322,10 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
         } else {
             let (setup, calculation) = body.split_once("{{alpha}}").unwrap();
             assert!(setup.contains("{{hypothesis}}"));
-            assert!(calculation.contains("{{calculation}}"));
+            let (before_plot, _) = calculation.split_once("{{tails}}").unwrap();
+            let (_, explanation) = before_plot.split_once("{{calculation}}").unwrap();
+            assert!(explanation.contains("logistic regression"));
+            assert!(explanation.contains("approaches the standard normal distribution"));
             assert!(calculation.ends_with("{{decision}}"));
         }
         assert!(!body.contains("[["));
