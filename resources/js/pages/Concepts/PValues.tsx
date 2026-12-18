@@ -6,7 +6,7 @@ import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { CAT_WEIGHTS, catDefaults, MAX_KM, parseCatState } from '@/lib/catSampling';
-import { alternative } from '@/lib/pValues';
+import { alternative, significanceLevel } from '@/lib/pValues';
 import { parseSeed, randomSeed } from '@/lib/examples';
 import type { ConceptPageProps } from '@/types/concept';
 
@@ -23,6 +23,7 @@ export default function PValues({ concept, content, exploration, previewingDraft
             weights: weights === CAT_WEIGHTS ? village : weights,
             precisionSize: Math.max(2, precisionSize),
             precisionSeed,
+            alpha: significanceLevel(saved && typeof saved === 'object' && 'alpha' in saved ? saved.alpha : undefined),
             side: alternative(saved && typeof saved === 'object' && 'side' in saved ? saved.side : undefined),
             uncertaintySeed,
             nullMean: typeof nullMean === 'number' && nullMean >= 0 && nullMean <= MAX_KM ? nullMean : null,

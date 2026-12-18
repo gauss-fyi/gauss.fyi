@@ -17,7 +17,7 @@ import {
     type parseCatState,
 } from '@/lib/catSampling';
 import { randomSeed } from '@/lib/examples';
-import { type Alternative, alternative, simulatedTails, twoSidedMeanTest } from '@/lib/pValues';
+import { type Alternative, alternative, significanceLevels, simulatedTails, twoSidedMeanTest } from '@/lib/pValues';
 import type { Stats } from '@/lib/stats';
 import { studentCurve } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
@@ -31,7 +31,7 @@ import { Walkthrough } from './Walkthrough';
 type State = Pick<
     ReturnType<typeof parseCatState>,
     'weights' | 'precisionSize' | 'precisionSeed' | 'uncertaintySeed' | 'step'
-> & { nullMean: number | null; side: Alternative };
+> & { nullMean: number | null; side: Alternative; alpha: string };
 interface Props {
     state: State;
     seed: number;
@@ -195,6 +195,22 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
         stats && sample && state.step === 2
             ? twoSidedMeanTest(stats, sample.average, sample.se, n, nullMean)
             : undefined;
+    const alphaPicker = (label: string) => (
+        <div
+            className={
+                row +
+                ' font-mono [&_[role=radiogroup]]:justify-center max-sm:[&_[role=radiogroup]]:gap-1 max-sm:[&_button]:px-1.5'
+            }
+        >
+            <Tex>{'\\alpha ='}</Tex>
+            <Choices
+                label={label}
+                selected={state.alpha}
+                options={significanceLevels.map((key) => ({ key, label: key }))}
+                onSelect={(alpha) => update({ alpha })}
+            />
+        </div>
+    );
     const steps = [
         {
             anchor: 'null-hypotheses',
@@ -290,6 +306,13 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                         </div>
                     </div>
                 ),
+                alpha: alphaPicker('Significance level'),
+                decision: test && (
+                    <div className={panel}>
+                        {alphaPicker('Compare significance levels')}
+                        <TestDecision p={test.p} alpha={state.alpha} />
+                    </div>
+                ),
                 standardError: sample && <EstimateSE sample={sample} />,
                 calculation: !sample ? null : !sample.se ? (
                     <LessonText name="undefined-t">
@@ -343,6 +366,36 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
         ),
     }));
     return <Walkthrough steps={visibleSteps} current={state.step} onChange={(step) => update({ step })} />;
+}
+
+export function TestDecision({ p, alpha }: { p: number; alpha: string }) {
+    const threshold = Number(alpha);
+    const rounded = p.toFixed(4);
+    const probability =
+        p < 0.0001
+            ? 'less than 0.0001'
+            : Number(rounded) === threshold && p !== threshold
+              ? (p > threshold ? 'just above ' : 'just below ') + alpha
+              : rounded;
+    return (
+        <div role="status" className="px-3 text-center">
+            <LessonText name="test-decision">
+                In this case, our p-value is{' '}
+                <strong>
+                    <>{probability}</>
+                </strong>{' '}
+                and our significance level is{' '}
+                <strong>
+                    <>{alpha}</>
+                </strong>
+                , so we{' '}
+                <strong>
+                    <>{p <= threshold ? 'reject' : 'fail to reject'}</>
+                </strong>{' '}
+                the null hypothesis.
+            </LessonText>
+        </div>
+    );
 }
 
 export function StudentTails({ stats, df, t, p }: { stats: Stats; df: number; t: number; p: number }) {

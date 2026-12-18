@@ -449,6 +449,13 @@ async function checkPage(page, path, failures) {
             const slider = page.getByRole('slider', { name: 'Hypothesized mean' });
             await slider.press('End');
             await page.getByText('p < 0.0001', { exact: true }).waitFor();
+            const decision = page.getByRole('status').filter({ hasText: 'our p-value' });
+            assert.match(await decision.innerText(), /0\.05, so we reject/);
+            const levels = page.getByRole('radiogroup', { name: 'Compare significance levels' });
+            await levels.getByRole('radio', { name: '0.001' }).tap();
+            assert.match(await decision.innerText(), /0\.001, so we reject/);
+            const setup = page.getByRole('radiogroup', { name: 'Significance level', exact: true });
+            assert.equal(await setup.getByRole('radio', { checked: true }).innerText(), '0.001');
             assert.equal(await sample.innerText(), observedSample);
             await page.getByRole('button', { name: 'Reset mean' }).tap();
             assert.equal(await plot.getAttribute('aria-label'), before);

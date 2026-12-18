@@ -119,6 +119,7 @@ export const REFERENCES = {
         verify: { title: 'A saturated map of common genetic variants associated with human height' },
         supports: [
             'A genome-wide association study of 5.4 million people (abstract).',
+            'Genome-wide significance for associations with height used P < 5 × 10⁻⁸ (Table 1).',
             '12,111 independent variants significantly associated with height (abstract).',
             'They account for 40% of the variance in height in populations of European ancestry (abstract).',
         ],

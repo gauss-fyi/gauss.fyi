@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vite-plus/test';
-import { StudentTails, village } from '../resources/js/components/concept/PValuesWalkthrough';
+import { StudentTails, TestDecision, village } from '../resources/js/components/concept/PValuesWalkthrough';
 import { catPopulation } from '../resources/js/lib/catSampling';
-import { simulatedTails, twoSidedMeanTest } from '../resources/js/lib/pValues';
+import { significanceLevel, simulatedTails, twoSidedMeanTest } from '../resources/js/lib/pValues';
 import { measurement } from '../resources/js/lib/units';
 import * as stats from '../resources/js/wasm/stats_wasm.js';
 
@@ -49,4 +49,18 @@ test('the t plot shades both tails and handles off-scale scores', () => {
     expect(plot(0)).toContain('clip-path=');
     expect(plot(-11)).toContain('p &lt; 0.0001');
     expect(plot(-11)).toContain('beyond the edges');
+});
+
+test('the decision compares the unrounded p-value with the selected significance level', () => {
+    const decision = (p: number, alpha = '0.05') => renderToStaticMarkup(<TestDecision p={p} alpha={alpha} />);
+    expect(significanceLevel(undefined)).toBe('0.05');
+    expect(significanceLevel('0.01')).toBe('0.01');
+    expect(significanceLevel('0.99')).toBe('0.05');
+    expect(decision(0.05)).toContain('>reject<');
+    expect(decision(0.050001)).toContain('just above 0.05');
+    expect(decision(0.050001)).toContain('fail to reject');
+    expect(decision(0.049999)).toContain('just below 0.05');
+    expect(decision(0.049999)).toContain('>reject<');
+    expect(decision(0.049999, '0.01')).toContain('fail to reject');
+    expect(decision(0)).toContain('less than 0.0001');
 });

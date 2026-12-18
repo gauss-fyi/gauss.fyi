@@ -1319,6 +1319,11 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
             assert!(setup.contains("{{criterion}}?"));
             assert!(counts.contains("{{comparison}}") && counts.contains("{{sided}} p-value"));
             assert!(comparison.contains("one-sided test"));
+        } else {
+            let (setup, calculation) = body.split_once("{{alpha}}").unwrap();
+            assert!(setup.contains("{{hypothesis}}"));
+            assert!(calculation.contains("{{calculation}}"));
+            assert!(calculation.ends_with("{{decision}}"));
         }
         assert!(!body.contains("[["));
         for slot in slots {

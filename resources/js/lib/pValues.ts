@@ -1,5 +1,11 @@
 import type { Stats } from './stats';
 
+export const significanceLevels = ['0.10', '0.05', '0.01', '0.001'];
+
+export function significanceLevel(value: unknown) {
+    return significanceLevels.find((level) => level === value) ?? '0.05';
+}
+
 export type Alternative = 'less' | 'two-sided' | 'greater';
 
 export function alternative(value: unknown): Alternative {

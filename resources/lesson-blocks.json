@@ -684,6 +684,11 @@
             "body": "If the true population mean were {{value1}}, we’d expect a t-statistic at least as far from zero as ours in {{value2}} of repeated samples of {{value3}} cats, according to this model."
         },
         {
+            "key": "inline-test-decision",
+            "kind": "Text",
+            "body": "In this case, our p-value is {{value1}} and our significance level is {{value2}}, so we {{value3}} the null hypothesis."
+        },
+        {
             "key": "inline-offscale-tails",
             "kind": "Text",
             "body": "Both tails begin beyond the edges of the graph."
