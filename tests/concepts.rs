@@ -150,7 +150,7 @@ async fn student_t_lessons_have_their_own_editable_steps(app: Application) {
         ("t-distribution", "formula", "step-1", "Two curves"),
         ("why-t", "cat-whiskers", "step-1", "From z to t"),
         ("why-t", "sampling-error", "clinical-trial", "A small experiment"),
-        ("why-t-draft", "sampling-error", "step-1", "Why use t?"),
+        ("why-t-draft", "sampling-error", "step-1", "Sampling"),
     ] {
         app.get(app::routes::lesson_urls::path(slug, page))
             .await

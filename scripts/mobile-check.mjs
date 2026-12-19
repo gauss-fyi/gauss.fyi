@@ -628,6 +628,28 @@ async function checkPage(page, path, failures) {
             assert.match(await area.textContent(), /2.8609.*t 99.00%/);
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|<- link/);
         }
+        if (path === '/concepts/why-t-draft/sampling-error' && id === 'sample-means') {
+            const simulate = page.getByRole('button', { name: 'Simulate 10,000 samples' });
+            await simulate.waitFor();
+            assert.equal(await page.getByRole('slider', { name: 'Cats per sample' }).inputValue(), '20');
+            const charts = page.getByRole('img', { name: /^[zt]-score histogram/ });
+            assert.equal(await charts.count(), 0);
+            await simulate.tap();
+            const results = page.locator('output').filter({ hasText: 'Rejected' });
+            await results.last().waitFor();
+            assert.equal(await charts.count(), 2);
+            await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('5', { exact: true }).tap();
+            await results.last().waitFor();
+            const rates = await results.locator('strong').allTextContents();
+            assert.ok(Math.abs(parseFloat(rates[0]) - 5) < 1.5);
+            assert.ok(Math.abs(parseFloat(rates[1]) - 12.16) < 2);
+            await page.getByRole('button', { name: 'Km', exact: true }).tap();
+            assert.match(await page.locator('body').innerText(), /3.22 km per day/);
+            assert.deepEqual(await results.locator('strong').allTextContents(), rates);
+            await page.getByRole('button', { name: 'Simulate again' }).tap();
+            await results.last().waitFor();
+            assert.doesNotMatch(await page.locator('body').innerText(), /\{\{|whisker|Type I error/);
+        }
         if (path === '/concepts/why-t' && id === 'from-z-to-t') {
             const scores = page.getByRole('img', { name: /^[zt] histogram/ });
             await scores.last().waitFor();

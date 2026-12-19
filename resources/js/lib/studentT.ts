@@ -51,7 +51,11 @@ export interface StudentProps {
 
 export function parseStudentState(saved: unknown, inference: boolean, draft = false): StudentState {
     const state = { ...studentDefaults };
-    if (draft) state.statistic = 2;
+    if (draft) {
+        state.statistic = 2;
+        state.n = 20;
+        state.df = state.n - 1;
+    }
     if (!saved || typeof saved !== 'object') return state;
     const toggle = { min: 0, max: 1, step: 1 };
     const bounds = {

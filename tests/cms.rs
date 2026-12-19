@@ -992,10 +992,13 @@ async fn the_step_pencil_and_page_editor_edit_one_document(app: Application) -> 
 }
 
 #[laravel::test(app = cms_app)]
-async fn whisker_lesson_keeps_each_simulation_in_its_editable_step(app: Application) {
+async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     for (step, slots) in [
-        (1, json!(["cat", "sampleSize", "scores"])),
+        (
+            1,
+            json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
+        ),
         (2, json!(["sampleSize", "trueSE", "scoreEquation", "intervals"])),
         (3, json!(["tails", "comparison"])),
     ] {
@@ -1007,7 +1010,13 @@ async fn whisker_lesson_keeps_each_simulation_in_its_editable_step(app: Applicat
             .json();
         assert_eq!(block["slots"], slots);
         let body = block["body"].as_str().unwrap();
-        assert!(body.contains("7 cm"));
+        if step == 1 {
+            assert_eq!(block["title"], "Sampling and the null hypothesis");
+            assert!(body.contains("](/concepts/p-values)"));
+            assert!(!body.contains("Type I error"));
+        } else {
+            assert!(body.contains("7 cm"));
+        }
         assert!(!body.contains("173"));
         assert!(!body.contains("mean score"));
     }

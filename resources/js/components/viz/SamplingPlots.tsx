@@ -2,7 +2,7 @@ import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
 import { area, line } from 'd3-shape';
 import { DistKind, type Stats } from '@/lib/stats';
-import { WHISKER_MEAN, WHISKER_SD, scoreBins, type whiskerIntervals } from '@/lib/studentT';
+import { WHISKER_MEAN, scoreBins, type whiskerIntervals } from '@/lib/studentT';
 import { Axes, type Frame, frame, grid } from './chart';
 import { useWidth } from './useWidth';
 
@@ -35,22 +35,14 @@ interface HistogramProps {
     scores: Float64Array;
     comparison?: Float64Array;
     cutoff: number;
-    n: number;
-    means: boolean;
     estimated: boolean;
 }
 
-export function SampleHistogram({ scores, comparison, cutoff, n, means, estimated }: HistogramProps) {
+export function SampleHistogram({ scores, comparison, cutoff, estimated }: HistogramProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 260 : 308;
-    const length = measurement(useUnits(), 'cm');
-    const se = WHISKER_SD / Math.sqrt(n);
-    const divisions = means ? Math.max(4, Math.round((cutoff * se) / 0.2)) : 8;
-    // Keep the score axis fixed when switching SD. Leave room on the mean axis
-    // for the two lines to visibly converge as the sample size increases.
-    const halfBins = means
-        ? Math.min(4 * divisions, Math.max(2 * divisions, Math.round((1.8 * divisions) / (cutoff * se))))
-        : 2 * divisions;
+    const divisions = 8;
+    const halfBins = 2 * divisions;
     const { bins, width: binWidth } = scoreBins(scores, cutoff, divisions, halfBins);
     const edge = halfBins * binWidth;
     const other = comparison && scoreBins(comparison, cutoff, divisions, halfBins).bins;
@@ -60,8 +52,8 @@ export function SampleHistogram({ scores, comparison, cutoff, n, means, estimate
     const top = Math.ceil(20 * Math.max(binWidth * 0.41, peak)) / 20;
     const f = frame(width, height, [-edge, edge], [0, top], { top: 30, left: 54, right: 20 });
     const tight = f.x(cutoff) - f.x(0) < 37;
-    const label = means ? `Mean whisker length (${length.symbol})` : estimated ? 't-score' : 'z-score';
-    const tick = (z: number) => String(+(means ? length.value(WHISKER_MEAN + z * se) : z).toFixed(2));
+    const label = estimated ? 't-score' : 'z-score';
+    const tick = (z: number) => String(+z.toFixed(2));
     const normal = line<number>()
         .x((z) => f.x(z))
         .y((z) => f.y((binWidth * Math.exp((-z * z) / 2)) / Math.sqrt(2 * Math.PI)));
@@ -125,7 +117,7 @@ export function SampleHistogram({ scores, comparison, cutoff, n, means, estimate
                         className="stroke-ink"
                         strokeWidth={2.25}
                     />
-                    <Guides f={f} cutoff={cutoff} labels={means ? ['2.5%', '97.5%'] : ['−1.96', '+1.96']} />
+                    <Guides f={f} cutoff={cutoff} labels={['−1.96', '+1.96']} />
                 </svg>
             </div>
         </figure>

@@ -2,7 +2,8 @@ import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
 import { useMemo, useState } from 'react';
 import { Tex } from '@/components/math/Tex';
-import { WhiskerCat } from '@/components/viz/WhiskerCat';
+import { CatTrail } from '@/components/viz/CatTrail';
+import { randomSeed } from '@/lib/examples';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
@@ -26,11 +27,83 @@ const row = 'flex flex-wrap items-center justify-center gap-x-4 gap-y-2';
 const percent = (v: number) => (100 * v).toFixed(2) + '%';
 const number = (v: number) => v.toFixed(2);
 
+const repetitions = 10_000;
+
+function NullSimulation({ state, update, stats }: StudentProps & { stats: Stats }) {
+    const { n, seed, count } = state;
+    const started = count > 0;
+    const distance = measurement(useUnits(), 'km');
+    const mean = distance.number(measurement('us', 'km').source(2));
+    const [zCut, tCut] = cutoffs(stats, n - 1);
+    // Scores are invariant to the village's mean and SD, so we can draw standard normal observations.
+    const { values, received, error } = useDraws(
+        { kind: 'normal-stats', sampleSize: n },
+        started ? repetitions : 0,
+        seed,
+    );
+    const samples = useMemo(
+        () => (received === repetitions ? summarizeSamples(values, repetitions, n, zCut, tCut) : null),
+        [values, received, n, zCut, tCut],
+    );
+    return (
+        <div className="@container flex min-w-0 flex-col gap-4">
+            <div className={row}>
+                <NumberControl
+                    label="Cats per sample"
+                    {...SAMPLE_SIZE}
+                    value={n}
+                    presets={[2, 5, 10, 20, 50, 100]}
+                    onChange={(n) => update({ n, df: n - 1 })}
+                />
+            </div>
+            {error ? (
+                <div role="alert">{error}</div>
+            ) : samples ? (
+                <div className="grid gap-5 @xl:grid-cols-2">
+                    {[false, true].map((estimated) => {
+                        const rejected = repetitions - (estimated ? samples.plugIn : samples.known);
+                        return (
+                            <div key={String(estimated)} className="min-w-0 text-center">
+                                <strong className="text-ink">
+                                    {estimated ? 'Estimated standard error' : 'Known standard error'}
+                                </strong>
+                                <Tex display>
+                                    {String.raw`${estimated ? 't' : 'z'}=\frac{\bar{x}-${mean}}{${estimated ? 's' : '\\sigma'}/\sqrt{${n}}}`}
+                                </Tex>
+                                <SampleHistogram
+                                    scores={estimated ? samples.t : samples.z}
+                                    comparison={estimated ? samples.z : samples.t}
+                                    cutoff={zCut}
+                                    estimated={estimated}
+                                />
+                                <output className="mt-2 flex flex-wrap items-center justify-center gap-x-2 rounded-xl bg-paper-2 p-2 text-sm">
+                                    Rejected <Tex>H_0</Tex>
+                                    <strong className="font-mono text-red">{percent(rejected / repetitions)}</strong>
+                                    <span className="font-mono text-xs">
+                                        {rejected.toLocaleString('en-US')} / 10,000
+                                    </span>
+                                </output>
+                            </div>
+                        );
+                    })}
+                </div>
+            ) : (
+                started && <div role="status">Drawing samples…</div>
+            )}
+            <button
+                type="button"
+                className="btn btn-primary self-center"
+                onClick={() => update({ count: repetitions, seed: randomSeed() })}
+            >
+                {started ? 'Simulate again' : 'Simulate 10,000 samples'}
+            </button>
+        </div>
+    );
+}
+
 function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats }) {
     const length = measurement(useUnits(), 'cm');
-    const { n, count, seed, statistic, step } = state;
-    const means = statistic === 0;
-    const estimated = statistic === 2;
+    const { n, count, seed, step } = state;
     const [normalCut, tCut] = useMemo(() => cutoffs(stats, n - 1), [stats, n]);
     const target = count === 0 ? 0 : Math.min(MAX_SAMPLES, Math.max(2048, 2 ** Math.ceil(Math.log2(count * 2))));
     const { values, received, error } = useDraws({ kind: 'normal-stats', sampleSize: n }, target, seed);
@@ -52,12 +125,8 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                     ...[...normal, ...student].map((v) => Math.abs(v.center - WHISKER_MEAN) + v.half),
                 ),
         ) / 10;
-    const series = estimated ? summary.t : summary.z;
-    const inside = estimated ? summary.plugIn : summary.known;
-    const longer = estimated ? summary.tAboveNormal : summary.zAbove;
     const last = limits ? normal[0].number - 1 : shown - 1;
     const mean = shown ? WHISKER_MEAN + WHISKER_SD * values[last * 2] : null;
-    const sd = estimated && shown ? WHISKER_SD * Math.sqrt(summary.variance[last]) : WHISKER_SD;
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <div className={row}>
@@ -72,21 +141,9 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                 />
             </div>
             <SamplingControls key={n} state={state} update={update} onReset={() => setFilter(false)} />
-            {step === 0 && (
-                <Choices
-                    label="What to plot"
-                    options={[
-                        { key: '0', label: 'Sample means' },
-                        { key: '1', label: 'z-scores' },
-                        { key: '2', label: 't-scores' },
-                    ]}
-                    selected={String(statistic)}
-                    onSelect={(key) => update({ statistic: Number(key) })}
-                />
-            )}
             {error ? (
                 <div role="alert">{error}</div>
-            ) : step !== 0 ? (
+            ) : (
                 <>
                     {step === 2 && (
                         <div className={row + ' text-sm'}>
@@ -149,48 +206,6 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                         )}
                     </div>
                 </>
-            ) : (
-                <>
-                    <div className={row + ' text-sm tabular-nums'}>
-                        <span>
-                            Between the lines{' '}
-                            <strong className="text-series-1">{shown ? percent(inside / shown) : '—'}</strong>
-                        </span>
-                        <span>
-                            Outside <strong className="text-bias">{shown ? percent(1 - inside / shown) : '—'}</strong>
-                        </span>
-                    </div>
-                    <div className="text-center text-sm tabular-nums">
-                        Falsely concluded “longer”{' '}
-                        <strong className="text-bias">{shown ? percent(longer / shown) : '—'}</strong>
-                        {shown > 0 && (
-                            <span className="text-ink-2">
-                                {' '}
-                                ({longer.toLocaleString('en-US')} of {shown.toLocaleString('en-US')})
-                            </span>
-                        )}
-                    </div>
-                    <SampleHistogram
-                        scores={series}
-                        comparison={means ? undefined : estimated ? summary.z : summary.t}
-                        cutoff={normalCut}
-                        n={n}
-                        means={means}
-                        estimated={estimated}
-                    />
-                    <div className={row + ' rounded-xl bg-paper-2 px-3 py-2 font-mono text-xs tabular-nums'}>
-                        <span>Latest mean {mean !== null ? length.format(mean) : '—'}</span>
-                        <span>
-                            {estimated ? 'Sample SD' : 'Population SD'} {estimated && !shown ? '—' : length.format(sd)}
-                        </span>
-                        <span>SE {estimated && !shown ? '—' : length.format(sd / Math.sqrt(n))}</span>
-                        {!means && (
-                            <span>
-                                {estimated ? 't' : 'z'} = {shown ? number(series[last]) : '—'}
-                            </span>
-                        )}
-                    </div>
-                </>
             )}
         </div>
     );
@@ -247,27 +262,33 @@ function TailExplorer({ state, update, stats }: StudentProps & { stats: Stats })
 export function WhyTDraftWalkthrough(props: StudentProps) {
     const length = measurement(useUnits(), 'cm');
     const stats = useStats();
+    const distance = measurement(useUnits(), 'km');
+    const miles = measurement('us', 'km');
     const center = length.number(WHISKER_MEAN);
     const sd = length.number(WHISKER_SD);
     const samples = stats && <SampleExplorer key={props.state.step + '-' + props.state.n} {...props} stats={stats} />;
     const steps: Step[] = [
         {
             anchor: 'sample-means',
-            label: 'Why use t?',
-            title: 'Are cats’ whiskers getting longer?',
+            label: 'Sampling',
+            title: 'Sampling and the null hypothesis',
             slots: {
                 cat: (
                     <svg
                         role="img"
-                        aria-label={`A cat with a whisker measuring ${length.format(WHISKER_MEAN)}`}
+                        aria-label="A cat’s route through the village"
                         viewBox="0 0 220 120"
                         className="mx-auto mb-2 block w-44 sm:float-right sm:ml-5 sm:w-52"
                     >
-                        <WhiskerCat />
+                        <CatTrail />
                     </svg>
                 ),
                 sampleSize: props.state.n,
-                scores: samples,
+                mean: distance.format(miles.source(2)),
+                sd: distance.format(miles.source(0.4)),
+                scores: stats && (
+                    <NullSimulation key={props.state.n + '-' + props.state.seed} {...props} stats={stats} />
+                ),
             },
             figure: null,
         },
