@@ -18,7 +18,7 @@ export function studentMeanInterval(stats: Stats, mean: number, se: number, n: n
 }
 
 export const DF = { min: 1, max: 200, step: 1 };
-export const RATIO_Z = { min: -3, max: 3, step: 0.01 };
+export const SD_ERROR = { min: -50, max: 50, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
 export const VILLAGE_SIZES = [5, 10, 20, 50, 100, 1000];
@@ -80,8 +80,8 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         count: { min: 0, max: draft ? VILLAGE_DRAWS : MAX_SAMPLES, step: 1 },
         villageDraws: { min: 0, max: VILLAGE_DRAWS, step: 1 },
         criticalN: { ...SAMPLE_SIZE, max: 1000 },
-        sdError: { min: -50, max: 50, step: 25 },
-        ratioZ: RATIO_Z,
+        sdError: SD_ERROR,
+        ratioZ: { min: -3, max: 3, step: 0.01 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },

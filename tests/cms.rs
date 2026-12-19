@@ -1072,7 +1072,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(
                 body.contains("### How percentage errors in the sample standard deviation affect the test statistic")
             );
-            assert!(body.contains("Use the slider to change $z$ and select a row"));
+            assert!(body.contains("2.5% of the samples in each tail"));
+            assert!(body.contains("holding {{zScore}} constant"));
+            assert!(body.contains("varying the percentage error in $s$"));
+            assert!(!body.contains("Use the slider to change $z$"));
             assert!(!body.contains("other two sliders"));
             assert_eq!(
                 block["title"],

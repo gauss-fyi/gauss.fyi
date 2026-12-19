@@ -4,7 +4,7 @@ import { Tex } from '@/components/math/Tex';
 import { grid } from '@/components/viz/chart';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
 import type { Stats } from '@/lib/stats';
-import { RATIO_Z, type StudentProps } from '@/lib/studentT';
+import { SD_ERROR, type StudentProps } from '@/lib/studentT';
 
 type Props = StudentProps & { stats: Stats };
 const dfs = [4, 5, 10, 25, 50, 100];
@@ -42,30 +42,31 @@ export function ratioSlots({ ratioZ: z, sdError }: StudentProps['state']) {
     };
 }
 
-function ScoreSlider({ state, update }: StudentProps) {
-    const { sdError, ratioZ: z } = state;
-    const t = score(z / ((100 + sdError) / 100));
-    return (
-        <div className="grid grid-cols-2 items-center gap-x-3 rounded-2xl bg-paper-2 px-4 py-2 font-mono text-sm font-semibold text-ink sm:grid-cols-[6rem_1fr_6rem]">
-            <span>z = {z.toFixed(2).replace('-', '−')}</span>
-            <input
-                type="range"
-                aria-label="z"
-                {...RATIO_Z}
-                value={z}
-                className="h-7 w-full min-w-0 accent-series-1 max-sm:col-span-full max-sm:row-start-2"
-                onChange={(event) => update({ ratioZ: event.target.valueAsNumber })}
-            />
-            <output className="text-right">t = {t.toFixed(2).replace('-', '−')}</output>
-        </div>
-    );
-}
+const exampleScores = [-2.5, -1.96, -1.5, 0, 1.5, 1.96, 2.5];
 
 export function RatioTable({ state, update }: StudentProps) {
-    const { ratioZ: z, sdError } = state;
+    const { ratioZ, sdError } = state;
+    const ratio = (100 + sdError) / 100;
+    const errorText = (sdError > 0 ? '+' : '') + sdError.toString().replace('-', '−') + '%';
+    // A shared link from the old z slider can select a score between rows.
+    const scores = exampleScores.includes(ratioZ) ? exampleScores : [...exampleScores, ratioZ].sort((a, b) => a - b);
     return (
         <>
-            <ScoreSlider state={state} update={update} />
+            <label className="grid grid-cols-2 items-center gap-x-3 rounded-2xl bg-paper-2 px-4 py-2 text-sm font-semibold text-ink sm:grid-cols-[auto_1fr_auto]">
+                <span>
+                    Error in <Tex>s</Tex>
+                </span>
+                <input
+                    type="range"
+                    aria-label="Percentage error in the sample standard deviation"
+                    aria-valuetext={errorText}
+                    {...SD_ERROR}
+                    value={sdError}
+                    className="h-7 w-full min-w-0 accent-series-1 max-sm:col-span-full max-sm:row-start-2"
+                    onChange={(event) => update({ sdError: event.target.valueAsNumber })}
+                />
+                <span className="text-right font-mono tabular-nums">{errorText}</span>
+            </label>
             <table
                 aria-label="Effect of an error in the sample SD"
                 className="w-full text-right text-xs tabular-nums sm:text-sm"
@@ -73,14 +74,10 @@ export function RatioTable({ state, update }: StudentProps) {
                 <thead className="text-ink">
                     <tr>
                         <th className="py-2 text-left" scope="col">
-                            <Tex>s</Tex>
+                            <Tex>z</Tex>
                         </th>
                         <th scope="col">
-                            <Tex>{'\\sigma/s'}</Tex>
-                        </th>
-                        <th scope="col">
-                            <Tex className="hidden min-[450px]:inline">{'t=' + display(z) + '\\times\\sigma/s'}</Tex>
-                            <Tex className="min-[450px]:hidden">t</Tex>
+                            <Tex>{'t=z/' + ratio}</Tex>
                         </th>
                         <th scope="col" className="whitespace-nowrap">
                             <Tex>{'|t|>1.96'}</Tex>?
@@ -88,16 +85,15 @@ export function RatioTable({ state, update }: StudentProps) {
                     </tr>
                 </thead>
                 <tbody>
-                    {[-50, -25, 0, 25, 50].map((error) => {
-                        const multiplier = 100 / (100 + error);
-                        const t = score(z * multiplier);
-                        const active = error === sdError;
+                    {scores.map((z) => {
+                        const t = score(z / ratio);
+                        const active = z === ratioZ;
                         return (
                             <tr
-                                key={error}
+                                key={z}
                                 aria-current={active}
                                 className={
-                                    'relative border-t border-rule hover:bg-series-1/5 ' +
+                                    'relative border-t border-rule hover:bg-paper-2 ' +
                                     (active ? 'bg-series-1/10 font-bold text-ink' : '')
                                 }
                             >
@@ -105,15 +101,18 @@ export function RatioTable({ state, update }: StudentProps) {
                                     <button
                                         type="button"
                                         className="cursor-pointer py-2 text-left underline decoration-rule underline-offset-4 after:absolute after:inset-0 aria-pressed:font-bold aria-pressed:decoration-series-1"
+                                        aria-label={'z = ' + z}
                                         aria-pressed={active}
-                                        onClick={() => update({ sdError: error })}
+                                        onClick={() => update({ ratioZ: z })}
                                     >
-                                        {relativeSD(error)}
+                                        {z.toFixed(2).replace('-', '−')}
                                     </button>
                                 </th>
-                                <td>{multiplier.toFixed(2)}</td>
-                                <td className="pl-2">
-                                    {Math.abs(Math.abs(t) - 1.96) < 0.005 ? display(t) : t.toFixed(2)}
+                                <td>
+                                    {(Math.abs(Math.abs(t) - 1.96) < 0.005 ? display(t) : t.toFixed(2)).replace(
+                                        '-',
+                                        '−',
+                                    )}
                                 </td>
                                 <td className="pr-1">{Math.abs(t) > 1.96 ? 'Yes' : 'No'}</td>
                             </tr>
