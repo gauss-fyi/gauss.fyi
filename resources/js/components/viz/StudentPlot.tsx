@@ -36,13 +36,25 @@ interface Props {
     tails?: number;
     histogram?: Float64Array;
     isT?: boolean;
+    scoreCutoff?: number;
 }
 
 // Use one set of axes for the two densities, including when the curves nearly coincide.
-export function StudentPlot({ stats, df, location = 0, unscaled = false, point, pick, tails, histogram, isT }: Props) {
+export function StudentPlot({
+    stats,
+    df,
+    location = 0,
+    unscaled = false,
+    point,
+    pick,
+    tails,
+    histogram,
+    isT,
+    scoreCutoff,
+}: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 255 : 304;
-    const edge = tails !== undefined && tails > 5 ? 14 : 5;
+    const edge = scoreCutoff !== undefined ? scoreCutoff * 3 : tails !== undefined && tails > 5 ? 14 : 5;
     const data = useMemo(() => {
         const xs = grid(-edge, edge, 401);
         if (tails !== undefined) xs.push(-tails, tails);
@@ -60,7 +72,9 @@ export function StudentPlot({ stats, df, location = 0, unscaled = false, point, 
         }
         return { xs, normal, student };
     }, [stats, df, location, unscaled, point, tails, edge]);
-    const bins = new Float64Array(40);
+    const focused = scoreCutoff !== undefined && histogram !== undefined;
+    // Three equal sections put the two cutoffs exactly on bin edges.
+    const bins = new Float64Array(focused ? 72 : 40);
     const binWidth = (2 * edge) / bins.length;
     if (histogram) {
         for (const value of histogram) {
@@ -68,7 +82,7 @@ export function StudentPlot({ stats, df, location = 0, unscaled = false, point, 
             if (index >= 0 && index < bins.length) bins[index] += 1 / (histogram.length * binWidth);
         }
     }
-    const top = unscaled ? 1 : histogram ? Math.max(0.6, ...bins) : 0.4;
+    const top = unscaled ? 1 : focused ? Math.max(0.5, ...bins) : histogram ? Math.max(0.6, ...bins) : 0.4;
     const f = frame(width, height, [-edge, edge], [0, top], { left: 52, top: 18 });
     const points = (ys: Float64Array) => data.xs.map((v, i): [number, number] => [f.x(v), f.y(ys[i])]);
     const fill = area<[number, number]>()
@@ -76,32 +90,35 @@ export function StudentPlot({ stats, df, location = 0, unscaled = false, point, 
         .y0(f.bottom)
         .y1((p) => p[1]);
     const index = point === undefined ? -1 : data.xs.indexOf(point);
-    const label =
-        `Normal and t curves with ${df} degrees of freedom` +
-        (point !== undefined
-            ? `. At ${point}, normal height ${decimal(data.normal[index])}, t height ${decimal(data.student[index])}`
-            : '');
+    const label = focused
+        ? `${isT ? 't' : 'z'} histogram with ${isT ? 'Student’s t' : 'standard normal'} density. Red bars are outside ±1.96.`
+        : `Normal and t curves with ${df} degrees of freedom` +
+          (point !== undefined
+              ? `. At ${point}, normal height ${decimal(data.normal[index])}, t height ${decimal(data.student[index])}`
+              : '');
     return (
         <figure className="flex min-w-0 flex-col gap-2">
-            <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-xs text-ink-2">
-                <span className="flex items-center gap-2">
-                    <span className="w-7 border-t-[3px] border-dashed border-series-1" />
-                    Normal
-                </span>
-                <span className="flex items-center gap-2">
-                    <span className="w-7 border-t-[3px] border-series-2" />t (df = {df})
-                </span>
-            </div>
+            {!focused && (
+                <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-xs text-ink-2">
+                    <span className="flex items-center gap-2">
+                        <span className="w-7 border-t-[3px] border-dashed border-series-1" />
+                        Normal
+                    </span>
+                    <span className="flex items-center gap-2">
+                        <span className="w-7 border-t-[3px] border-series-2" />t (df = {df})
+                    </span>
+                </div>
+            )}
             <div ref={ref} style={{ height }} className="relative select-none">
                 <svg width={width} height={height} role="img" aria-label={label} className="absolute inset-0">
                     <Axes
                         frame={f}
                         xTicks={edge === 14 ? [-12, -6, 0, 6, 12] : width < 430 ? [-4, -2, 0, 2, 4] : grid(-5, 5, 11)}
-                        yTicks={grid(0, top, 5)}
+                        yTicks={grid(0, top, focused ? 6 : 5)}
                         formatY={(v) => String(+v.toFixed(2))}
-                        xLabel={histogram ? 'standard errors' : 'x'}
+                        xLabel={focused ? (isT ? 't' : 'z') : histogram ? 'standard errors' : 'x'}
                         yLabel={unscaled ? 'relative height' : 'density'}
-                        rules={[top / 2, top]}
+                        rules={focused ? [0.2, 0.4] : [top / 2, top]}
                     />
                     {histogram &&
                         Array.from(bins, (v, i) => (
@@ -111,10 +128,19 @@ export function StudentPlot({ stats, df, location = 0, unscaled = false, point, 
                                 y={f.y(v)}
                                 width={Math.max(1, (f.right - f.left) / bins.length - 1)}
                                 height={f.bottom - f.y(v)}
-                                className={isT ? 'fill-series-2/35' : 'fill-series-1/35'}
+                                className={
+                                    focused
+                                        ? Math.abs(-edge + (i + 0.5) * binWidth) > scoreCutoff
+                                            ? 'fill-red'
+                                            : 'fill-series-1/70'
+                                        : isT
+                                          ? 'fill-series-2/35'
+                                          : 'fill-series-1/35'
+                                }
                             />
                         ))}
                     {[data.student, data.normal].map((ys, i) => {
+                        if (focused && (i === 0) !== isT) return null;
                         const path = points(ys);
                         return (
                             <g key={i}>
@@ -129,8 +155,10 @@ export function StudentPlot({ stats, df, location = 0, unscaled = false, point, 
                                 <path
                                     d={line()(path)!}
                                     strokeWidth={i ? 2.5 : 3}
-                                    strokeDasharray={i ? '7 5' : undefined}
-                                    className={i ? 'fill-none stroke-series-1' : 'fill-none stroke-series-2'}
+                                    strokeDasharray={i && !focused ? '7 5' : undefined}
+                                    className={
+                                        i && !focused ? 'fill-none stroke-series-1' : 'fill-none stroke-series-2'
+                                    }
                                 />
                             </g>
                         );
@@ -157,6 +185,18 @@ export function StudentPlot({ stats, df, location = 0, unscaled = false, point, 
                                     </text>
                                 )}
                             </g>
+                        ))}
+                    {focused &&
+                        [-scoreCutoff, scoreCutoff].map((cut) => (
+                            <line
+                                key={cut}
+                                x1={f.x(cut)}
+                                x2={f.x(cut)}
+                                y1={f.top}
+                                y2={f.bottom}
+                                className="stroke-ink"
+                                strokeDasharray="3 4"
+                            />
                         ))}
                     {point !== undefined && (
                         <g>

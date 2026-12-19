@@ -1,32 +1,92 @@
 import { NumberControl } from '@/components/controls/NumberControl';
-import { Readout } from '@/components/viz/chart';
-import { StudentPlot, tailAreas } from '@/components/viz/StudentPlot';
+import { NormalPlot } from '@/components/viz/NormalPlot';
 import { useStats } from '@/hooks/useStats';
+import { centralNormalCutoff, formatArea, intervalPercent } from '@/lib/normalArea';
 import { DF, type StudentProps } from '@/lib/studentT';
+import { DistKind } from '@/lib/stats';
+import { LessonText } from './LessonText';
+import { AreaControls } from './NormalDistributionWalkthrough';
 import { Walkthrough } from './Walkthrough';
 
-function Comparison({ state: { df }, update }: StudentProps) {
+const fmt = (value: number) => String(+value.toFixed(4)).replace('-', '−');
+
+function Comparison({ state, update }: StudentProps) {
     const stats = useStats();
     if (!stats) return <div role="status">Loading curves…</div>;
-    const [normal, t] = tailAreas(stats, df, 1.96);
+    const { df, middle } = state;
+    const level = middle || 95;
+    const critical = stats.quantile_grid(DistKind.StudentT, [df], [(1 + level / 100) / 2])[0];
+    const lower = middle ? -critical : state.lower;
+    const upper = middle ? critical : state.upper;
+    const edge = Math.max(5, Math.ceil(Math.max(-lower, upper)));
+    const domain = { min: -edge, max: edge, step: 0.05 };
+    const [lo, hi] = stats.t_cdf_grid(df, lower > 0 ? [-upper, -lower] : [lower, upper]);
+    const t = formatArea(100 * (hi - lo), lower === upper);
+    const normal = formatArea(intervalPercent(stats, 0, 1, lower, upper), lower === upper);
+    const select = (lower: number, upper: number) => update({ middle: 0, lower, upper });
     return (
-        <div className="flex min-w-0 flex-col items-center gap-4 py-2">
+        <div className="flex min-w-0 flex-col items-center gap-3">
             <NumberControl
-                label="Degrees of freedom (ν)"
+                label="Degrees of freedom"
                 {...DF}
+                log
                 value={df}
-                presets={[1, 2, 4, 10, 30, 100, 200]}
+                presets={[1, 2, 4, 9, 19, 49, 199]}
                 onChange={(df) => update({ df })}
             />
-            <div className="w-full">
-                <StudentPlot stats={stats} df={df} tails={1.96} />
+            <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-xs">
+                <span className="flex items-center gap-2 text-series-1">
+                    <span className="w-7 border-t-[3px]" />
+                    Student’s t
+                </span>
+                <span className="flex items-center gap-2">
+                    <span className="w-7 border-t-2 border-dashed" />
+                    Standard normal
+                </span>
             </div>
-            <Readout
-                items={[
-                    ['Normal (both tails)', (normal * 100).toFixed(2) + '%'],
-                    ['t (both tails)', (t * 100).toFixed(2) + '%'],
-                ]}
+            <div className="w-full">
+                <NormalPlot
+                    stats={stats}
+                    studentDf={df}
+                    mean={0}
+                    sd={1}
+                    reference={{ mean: 0, sd: 1 }}
+                    range={domain}
+                    interval={[lower, upper]}
+                    onInterval={select}
+                    drawInterval
+                    xLabel="Score"
+                />
+            </div>
+            <output className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-1 rounded-2xl bg-paper-2 px-3 py-3 font-mono text-sm">
+                <span>
+                    {fmt(lower)} ≤ score ≤ {fmt(upper)}
+                </span>
+                <strong className="text-series-1">t {t}</strong>
+                <span>Normal {normal}</span>
+            </output>
+            <LessonText name="drag-range" className="text-center text-sm text-ink-2">
+                Drag across the graph to shade a range or move either orange dot.
+            </LessonText>
+            <AreaControls
+                domain={domain}
+                lower={lower}
+                upper={upper}
+                middle={middle}
+                select={select}
+                onMiddle={(middle) => update({ middle })}
+                between={
+                    <LessonText name="between" as="span" className="text-sm font-semibold">
+                        Probability between
+                    </LessonText>
+                }
             />
+            <LessonText name="critical-values" className="text-ink-2">
+                The endpoints of the middle <>{level}%</> are the <strong>critical values</strong> for a two-sided{' '}
+                <>{level}%</> confidence interval. With <>{df}</> <>{df === 1 ? 'degree' : 'degrees'}</> of freedom,
+                they’re approximately ±<>{critical.toFixed(3)}</> for t and ±
+                <>{centralNormalCutoff(stats, level).toFixed(3)}</> for the standard normal distribution.
+            </LessonText>
         </div>
     );
 }

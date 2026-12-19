@@ -20,7 +20,9 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .equals("concepts.5.slug", "sampling-distribution")
         .equals("concepts.6.slug", "confidence-intervals")
         .equals("concepts.7.slug", "p-values")
-        .equals("concepts.8.slug", "normal-curve");
+        .equals("concepts.8.slug", "normal-curve")
+        .equals("concepts.9.slug", "student-t")
+        .equals("concepts.10.slug", "why-t");
 }
 
 #[laravel::test]
@@ -146,6 +148,7 @@ async fn student_t_lessons_have_their_own_editable_steps(app: Application) {
     for (slug, page, key, first) in [
         ("student-t", "overview", "step-1", "Heavier tails"),
         ("t-distribution", "formula", "step-1", "Two curves"),
+        ("why-t", "cat-whiskers", "step-1", "From z to t"),
         ("why-t", "sampling-error", "clinical-trial", "A small experiment"),
         ("why-t-draft", "sampling-error", "step-1", "Why use t?"),
     ] {

@@ -44,14 +44,23 @@ pub async fn show(exploration: Exploration) -> laravel::Result<Page> {
     let concept = Concept::find_or_fail(exploration.concept_id).await?;
     laravel::abort_if(!features::is_topic_enabled(&concept.slug).await?, 404)?;
     let content = cms::load_concept_content(concept.id, false).await?;
+    // Older links for this topic predate the cat example and always showed the school experiment.
+    let simulation = if concept.slug == "why-t" {
+        Some(match exploration.state["example"].as_str() {
+            Some("cat-whiskers") => "cat-whiskers",
+            _ => "sampling-error",
+        })
+    } else {
+        None
+    };
     // A saved exploration repeats its concept page, so search engines index the concept instead.
-    if let Some(first) = concept.simulations.first() {
+    if let Some(first) = simulation.or_else(|| concept.simulations.first().map(String::as_str)) {
         head::merge(cms::simulation_head(&concept, first, &content).robots([Robots::NoIndex, Robots::Follow]));
     }
 
     Ok(inertia::render(
         concept.component.clone(),
-        props! { concept, exploration, content, previewingDraft => false },
+        props! { concept, simulation, exploration, content, previewingDraft => false },
     ))
 }
 

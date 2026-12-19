@@ -157,3 +157,33 @@ async fn an_interaction_exploration_restores_its_page(app: Application) -> larav
 
     Ok(())
 }
+
+#[laravel::test]
+async fn shared_t_examples_keep_their_original_simulation(app: Application) -> laravel::Result<()> {
+    let concept = Concept::query()
+        .filter(Concept::slug.eq("why-t"))
+        .first_or_fail()
+        .await?;
+    for (id, state, page) in [
+        ("school0001", json!({"step": 0}), "sampling-error"),
+        (
+            "whiskers01",
+            json!({"example": "cat-whiskers", "step": 1}),
+            "cat-whiskers",
+        ),
+    ] {
+        let saved = create!(Exploration {
+            id: id,
+            concept_id: concept.id,
+            state: state,
+            seed: 101_i64
+        })
+        .await?;
+        app.get(format!("/e/{}", saved.id))
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .equals("simulation", page);
+    }
+    Ok(())
+}

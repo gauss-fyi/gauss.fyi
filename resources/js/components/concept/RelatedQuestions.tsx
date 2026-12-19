@@ -13,7 +13,7 @@ const groups = [
     ['covariance', 'degrees-of-freedom'],
     ['correlation', 'p-values'],
     ['student-t', 'why-t', 't-distribution', 'degrees-of-freedom'],
-    ['student-t', 'confidence-intervals', 'p-values'],
+    ['student-t', 'why-t', 'confidence-intervals', 'p-values'],
     ['student-t', 'normal-distribution'],
     ['t-distribution', 'normal-curve'],
     ['why-t', 'sampling-distribution'],

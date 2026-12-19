@@ -416,8 +416,36 @@
             "body": "Move the two ends of the interval closer together. At a single point the width is zero, so the probability is zero even at the peak of the curve."
         }
     ],
-    "student-t/overview": [],
+    "student-t/overview": [
+        {
+            "key": "inline-drag-range",
+            "kind": "Text",
+            "body": "Drag across the graph to shade a range or move either orange dot."
+        },
+        {
+            "key": "inline-between",
+            "kind": "Text",
+            "body": "Probability between"
+        },
+        {
+            "key": "inline-critical-values",
+            "kind": "Text",
+            "body": "The endpoints of the middle {{value1}} are the **critical values** for a two-sided {{value2}} confidence interval. With {{value3}} {{value4}} of freedom, they’re approximately ±{{value5}} for t and ±{{value6}} for the standard normal distribution."
+        }
+    ],
     "t-distribution/formula": [],
+    "why-t/cat-whiskers": [
+        {
+            "key": "inline-score-key",
+            "kind": "Text",
+            "body": "The orange curves show the standard normal distribution for z and the t-distribution with {{value1}} {{value2}} of freedom for t. The percentages include all 10,000 samples, even those beyond the ends of the axes."
+        },
+        {
+            "key": "inline-interval-key",
+            "kind": "Text",
+            "body": "Each row uses the same sample on both sides. Red intervals miss the population mean. Coverage is the percentage of all 10,000 intervals that contain it."
+        }
+    ],
     "why-t/sampling-error": [
         {
             "key": "inline-trial-rates-title",

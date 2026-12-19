@@ -11,6 +11,7 @@ interface Props {
     mean: number;
     sd: number;
     factor?: number;
+    studentDf?: number;
     range?: typeof X;
     reference?: { mean: number; sd: number };
     observations?: number[];
@@ -175,10 +176,12 @@ export function NormalHeights(props: { stats: Stats } | ZPoint) {
     );
 }
 
-function density(stats: Stats, f: Frame, range: typeof X, mean: number, sd: number, factor = 1) {
+function density(stats: Stats, f: Frame, range: typeof X, mean: number, sd: number, factor = 1, studentDf?: number) {
     // Resolve narrow curves even when the x limits are wide. Include all 0.05-step interval endpoints.
     const xs = Float64Array.from(grid(range.min, range.max, Math.round((range.max - range.min) * 100) + 1));
-    const ys = stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), xs);
+    const ys = studentDf
+        ? stats.pdf_grid(DistKind.StudentT, [studentDf], xs)
+        : stats.pdf_grid(DistKind.Normal, Float64Array.of(mean, sd), xs);
     return Array.from(xs, (x, i): [number, number] => [f.x(x), f.y(ys[i] * factor)]);
 }
 
@@ -285,6 +288,7 @@ export function NormalPlot({
     mean,
     sd,
     factor = 1,
+    studentDf,
     range = X,
     reference,
     observations = [],
@@ -298,17 +302,24 @@ export function NormalPlot({
 }: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 258 : 298;
-    const peak = factor / (sd * Math.sqrt(2 * Math.PI));
+    const peak = studentDf
+        ? stats.pdf_grid(DistKind.StudentT, [studentDf], [0])[0]
+        : factor / (sd * Math.sqrt(2 * Math.PI));
     const referencePeak = reference ? 1 / (reference.sd * Math.sqrt(2 * Math.PI)) : 0;
-    const top = shade ? Math.max(1, peak, referencePeak) : peak + 1 / Math.sqrt(2 * Math.PI);
+    const top = studentDf ? 0.42 : shade ? Math.max(1, peak, referencePeak) : peak + 1 / Math.sqrt(2 * Math.PI);
     const domain: [number, number] = [range.min, range.max];
     const f = frame(width, height, domain, [0, top], { top: 30, left: 52, right: 20 });
-    const points = density(stats, f, range, mean, sd, factor);
+    const points = density(stats, f, range, mean, sd, factor, studentDf);
     const xTicks = scaleLinear()
         .domain(domain)
         .ticks(width < 400 ? 4 : 7);
     const yTicks = scaleLinear().domain([0, top]).ticks(4);
-    const ys = interval || observations.length ? heights(stats, mean, sd, interval ?? observations) : [];
+    const ys =
+        studentDf && interval
+            ? stats.pdf_grid(DistKind.StudentT, [studentDf], interval)
+            : interval || observations.length
+              ? heights(stats, mean, sd, interval ?? observations)
+              : [];
     const [lower, upper] = interval ?? domain;
     const start = useRef<number | null>(null);
     const position = (event: PointerEvent<SVGRectElement>) => {
@@ -331,8 +342,10 @@ export function NormalPlot({
                 className="absolute inset-0 max-w-full"
                 role="img"
                 aria-label={
-                    `Curve centered at ${mean}, standard deviation ${sd}.` +
-                    (selected ? ` Height at ${observations[0]} is ${selected}.` : '')
+                    studentDf
+                        ? `Student’s t distribution (df = ${studentDf}) with the area from ${decimal(lower)} to ${decimal(upper)} shaded and a dashed standard normal curve.`
+                        : `Curve centered at ${mean}, standard deviation ${sd}.` +
+                          (selected ? ` Height at ${observations[0]} is ${selected}.` : '')
                 }
             >
                 <Axes
@@ -361,7 +374,7 @@ export function NormalPlot({
                 {reference && (
                     <path
                         d={line()(density(stats, f, range, reference.mean, reference.sd))!}
-                        className="fill-none stroke-ink-3/60"
+                        className={studentDf ? 'fill-none stroke-ink-2' : 'fill-none stroke-ink-3/60'}
                         strokeDasharray="5 5"
                         strokeWidth={2}
                     />

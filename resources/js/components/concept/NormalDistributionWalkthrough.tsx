@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { NormalPlot } from '@/components/viz/NormalPlot';
 import { useStats } from '@/hooks/useStats';
@@ -72,6 +73,42 @@ function Curve({ state, update }: Props) {
             <LessonText name="bell-drag" className="text-center text-sm text-ink-2">
                 Drag across the graph to shade a range, or move either orange dot.
             </LessonText>
+            <AreaControls
+                domain={domain}
+                lower={lower}
+                upper={upper}
+                middle={middle}
+                select={select}
+                onMiddle={(middle) => update({ middle })}
+                between={
+                    <LessonText as="span" name="bell-probability-between" className="text-sm font-semibold">
+                        Probability between
+                    </LessonText>
+                }
+            />
+        </div>
+    );
+}
+
+export function AreaControls({
+    domain,
+    lower,
+    upper,
+    middle,
+    select,
+    onMiddle,
+    between,
+}: {
+    domain: ReturnType<typeof areaRange>;
+    lower: number;
+    upper: number;
+    middle: number;
+    select: (lower: number, upper: number) => void;
+    onMiddle: (middle: number) => void;
+    between: ReactNode;
+}) {
+    return (
+        <>
             <div className={row}>
                 <NumberControl
                     label="From"
@@ -99,16 +136,14 @@ function Curve({ state, update }: Props) {
                         className={button}
                         aria-label={'Middle ' + p + '%'}
                         aria-pressed={middle === p}
-                        onClick={() => update({ middle: p })}
+                        onClick={() => onMiddle(p)}
                     >
                         {p}%
                     </button>
                 ))}
             </div>
             <div className={row}>
-                <LessonText as="span" name="bell-probability-between" className="text-sm font-semibold">
-                    Probability between
-                </LessonText>
+                {between}
                 {distances.map((d) => (
                     <button
                         key={d}
@@ -121,7 +156,7 @@ function Curve({ state, update }: Props) {
                     </button>
                 ))}
             </div>
-        </div>
+        </>
     );
 }
 

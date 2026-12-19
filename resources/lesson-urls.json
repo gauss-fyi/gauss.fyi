@@ -28,6 +28,10 @@
         "path": "/concepts/normal-distribution/formula",
         "redirects": ["/concepts/normal-curve", "/concepts/normal-curve/formula"]
     },
+    "why-t/cat-whiskers": {
+        "path": "/concepts/why-t",
+        "redirects": ["/concepts/why-t/cat-whiskers"]
+    },
     "student-t/overview": {
         "path": "/concepts/t-distribution",
         "redirects": ["/concepts/student-t", "/concepts/student-t/overview"]

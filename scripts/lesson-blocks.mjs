@@ -15,6 +15,7 @@ const pages = {
     'normal-curve/formula': 'NormalCurve',
     'student-t/overview': 'StudentOverview',
     't-distribution/formula': 'StudentT',
+    'why-t/cat-whiskers': 'CatT',
     'why-t/sampling-error': 'WhyT',
     'why-t-draft/sampling-error': 'WhyTDraft',
     'normal-distributions-in-nature/genetics': 'Genetics',

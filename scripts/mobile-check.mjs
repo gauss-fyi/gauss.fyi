@@ -128,6 +128,7 @@ async function checkPage(page, path, failures) {
     let observedSample;
     let initialDots;
     let repeatedMean;
+    let outsideNormalCutoffs;
     const sampleDots = () =>
         page
             .getByRole('img', { name: /Each orange dot represents one sampled cat/ })
@@ -583,6 +584,42 @@ async function checkPage(page, path, failures) {
             await page.getByText(/critical value .* for a 99% confidence interval is .*2.8609/).waitFor();
             await page.locator('summary').filter({ hasText: 'Why do we divide the SD' }).tap();
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{/);
+        }
+        if (path === '/concepts/t-distribution') {
+            const area = page.locator('section output').filter({ hasText: 'Normal' });
+            await area.waitFor();
+            assert.match(await area.textContent(), /2.7764.*t 95.00%.*Normal 99.45%/);
+            await page.getByRole('group', { name: 'Degrees of freedom presets' }).getByText('1', { exact: true }).tap();
+            await page.getByRole('button', { name: '−1 and 1' }).tap();
+            assert.match(await area.textContent(), /t 50.00%.*Normal 68.27%/);
+            await page.getByRole('button', { name: 'Middle 99%' }).tap();
+            assert.match(await area.textContent(), /63.6567.*t 99.00%/);
+            await page
+                .getByRole('group', { name: 'Degrees of freedom presets' })
+                .getByText('19', { exact: true })
+                .tap();
+            assert.match(await area.textContent(), /2.8609.*t 99.00%/);
+        }
+        if (path === '/concepts/why-t' && id === 'from-z-to-t') {
+            const scores = page.getByRole('img', { name: /^[zt] histogram/ });
+            await scores.last().waitFor();
+            assert.equal(await scores.count(), 2);
+            const rates = page.locator('output').filter({ hasText: 'Outside' });
+            outsideNormalCutoffs = Number.parseFloat(await rates.last().locator('strong').textContent());
+            assert.ok(outsideNormalCutoffs > Number.parseFloat(await rates.first().locator('strong').textContent()));
+        }
+        if (path === '/concepts/why-t' && id === 'confidence-intervals') {
+            const differences = page.getByRole('button', { name: /Show differences/ });
+            await differences.waitFor();
+            const intervals = page.getByRole('img', { name: /confidence intervals for mean whisker length/ });
+            const missed = Number((await intervals.first().getAttribute('aria-label')).match(/(\d+) of 10000/)[1]);
+            assert.equal(missed / 100, outsideNormalCutoffs);
+            await differences.tap();
+            assert.equal(await intervals.first().locator('g.text-red').count(), 8);
+            assert.equal(await intervals.last().locator('g.text-red').count(), 0);
+            await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('20', { exact: true }).tap();
+            await page.getByText('95% CI · ±2.093 SE', { exact: true }).waitFor();
+            await differences.waitFor();
         }
         if (path === '/concepts/normal-distribution') {
             await page.getByText('Probability between', { exact: true }).waitFor();

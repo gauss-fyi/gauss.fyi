@@ -41,9 +41,12 @@ export function selectedArea(stats: Stats, state: AreaState) {
         upper = mean + sd * z;
     }
     const percent = intervalPercent(stats, mean, sd, lower, upper);
-    const result =
-        lower === upper ? '0%' : percent < 0.01 ? '<0.01%' : percent > 99.99 ? '>99.99%' : percent.toFixed(2) + '%';
+    const result = formatArea(percent, lower === upper);
     return { lower, upper, result };
+}
+
+export function formatArea(percent: number, empty: boolean) {
+    return empty ? '0%' : percent < 0.01 ? '<0.01%' : percent > 99.99 ? '>99.99%' : percent.toFixed(2) + '%';
 }
 
 export function intervalPercent(stats: Stats, mean: number, sd: number, lower: number, upper: number) {

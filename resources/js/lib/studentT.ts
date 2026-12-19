@@ -1,3 +1,4 @@
+import { percentages } from './normalArea';
 import { snap } from './normalCurve';
 import { DistKind, type Stats } from './stats';
 
@@ -26,6 +27,9 @@ export const MAX_TRIALS = 1_000_000;
 export const studentDefaults = {
     step: 0,
     df: 4,
+    middle: 95,
+    lower: -1.96,
+    upper: 1.96,
     x: 2,
     distance: 3,
     normalized: 0,
@@ -53,6 +57,9 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
     const bounds = {
         step: { ...toggle, max: draft ? 3 : inference ? 5 : 6 },
         df: DF,
+        middle: { min: 0, max: 99, step: 1 },
+        lower: { min: -64, max: 64, step: 0.01 },
+        upper: { min: -64, max: 64, step: 0.01 },
         x: POINT,
         distance: { ...POINT, min: 0 },
         normalized: toggle,
@@ -70,6 +77,8 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         const value = (saved as Record<string, unknown>)[k];
         if (typeof value === 'number' && Number.isFinite(value)) state[k] = snap(value, bounds[k]);
     }
+    if (!percentages.includes(state.middle)) state.middle = 0;
+    if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
     if (draft) return state;
     // Older shared links predate the opening clinical trial.
     if (inference && 'step' in saved && !('trials' in saved)) state.step = Math.min(5, state.step + 1);

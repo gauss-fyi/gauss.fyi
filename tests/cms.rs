@@ -502,6 +502,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-curve", "formula", 7),
         ("student-t", "overview", 1),
         ("t-distribution", "formula", 7),
+        ("why-t", "cat-whiskers", 2),
         ("why-t", "sampling-error", 6),
         ("why-t-draft", "sampling-error", 4),
         ("normal-distributions-in-nature", "genetics", 7),

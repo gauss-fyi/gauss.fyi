@@ -198,7 +198,7 @@ interface WhiskerPlotProps {
     method: string;
     count: number;
     misses: number;
-    longer: number;
+    longer?: number;
 }
 
 export function WhiskerIntervals({ intervals, span, cutoff, method, count, misses, longer }: WhiskerPlotProps) {
@@ -301,17 +301,31 @@ export function WhiskerIntervals({ intervals, span, cutoff, method, count, misse
                     ))}
                 </svg>
             </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-1 border-t border-rule py-2 text-sm tabular-nums">
-                <span>Miss rate · all samples</span>
-                <span>
-                    {misses.toLocaleString('en-US')} of {count.toLocaleString('en-US')}{' '}
-                    <strong className="ml-1 text-bias">{rate}</strong>
-                </span>
-            </div>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-sm tabular-nums">
-                <span>Falsely concluded “longer”</span>
-                <strong>{count ? ((100 * longer) / count).toFixed(2) + '%' : '—'}</strong>
-            </div>
+            {longer === undefined ? (
+                <div className="flex flex-wrap items-baseline justify-between gap-1 border-t border-rule py-2 text-sm tabular-nums">
+                    <span>Coverage</span>
+                    <span>
+                        {(count - misses).toLocaleString('en-US')} of {count.toLocaleString('en-US')}{' '}
+                        <strong className="ml-1 text-series-1">
+                            {count ? ((100 * (count - misses)) / count).toFixed(2) + '%' : '—'}
+                        </strong>
+                    </span>
+                </div>
+            ) : (
+                <>
+                    <div className="flex flex-wrap items-baseline justify-between gap-1 border-t border-rule py-2 text-sm tabular-nums">
+                        <span>Miss rate · all samples</span>
+                        <span>
+                            {misses.toLocaleString('en-US')} of {count.toLocaleString('en-US')}{' '}
+                            <strong className="ml-1 text-bias">{rate}</strong>
+                        </span>
+                    </div>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-sm tabular-nums">
+                        <span>Falsely concluded “longer”</span>
+                        <strong>{count ? ((100 * longer) / count).toFixed(2) + '%' : '—'}</strong>
+                    </div>
+                </>
+            )}
             <div className="text-center text-xs tabular-nums">
                 {latest ? 'Sample #' + latest.number + ' · ' : ''}95% CI{' '}
                 {latest
