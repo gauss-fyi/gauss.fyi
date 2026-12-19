@@ -1002,7 +1002,18 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         (2, json!(["seEstimate", "rates"])),
         (
             3,
-            json!(["rates", "tails", "sampleSize", "normalRate", "critical", "comparison"]),
+            json!([
+                "rates",
+                "ratios",
+                "misses",
+                "chiSquare",
+                "counts",
+                "sampleSize",
+                "normalRate",
+                "critical",
+                "tails",
+                "comparison"
+            ]),
         ),
     ] {
         let block: Value = app
@@ -1050,13 +1061,17 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(body.contains(r"$$t=z\times\frac{\sigma}{s}$$"));
             assert!(body.contains("$5-1=4$"));
             assert!(body.contains("average the rejection probabilities"));
-            assert!(body.contains("four equally likely groups"));
+            assert!(body.contains(":::details Where these probabilities come from"));
+            assert!(body.contains(r"\frac{Z}{\sqrt{Q/\nu}}"));
+            assert!(!body.contains("double every travel distance"));
             assert_eq!(
                 block["title"],
                 "How the t-distribution accounts for uncertainty in the estimated standard error"
             );
         }
-        assert!(!body.contains("from a normal population"));
+        if step != 3 {
+            assert!(!body.contains("from a normal population"));
+        }
         assert!(!body.contains("follow a normal distribution"));
         assert!(!body.contains("whisker"));
         assert!(!body.contains("drug"));

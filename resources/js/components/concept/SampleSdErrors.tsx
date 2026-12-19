@@ -1,0 +1,252 @@
+import { useId, useMemo } from 'react';
+import { line } from 'd3-shape';
+import { Tex } from '@/components/math/Tex';
+import { grid } from '@/components/viz/chart';
+import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
+import type { Stats } from '@/lib/stats';
+import type { StudentProps } from '@/lib/studentT';
+
+type Props = StudentProps & { stats: Stats };
+const dfs = [4, 5, 10, 25, 50, 100];
+const formatPercent = (p: number) => (p < 0.0001 ? '<0.01%' : (100 * p).toFixed(2) + '%');
+const errorLabel = (error: number) => Math.abs(error) + '% too ' + (error < 0 ? 'low' : 'high');
+const selected = 'aria-pressed:bg-series-1/10 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-series-1';
+
+export function RatioTable({ state, update }: StudentProps) {
+    return (
+        <table
+            aria-label="Effect of an error in the sample SD"
+            className="w-full text-right text-xs tabular-nums sm:text-sm"
+        >
+            <thead className="text-ink">
+                <tr>
+                    <th className="py-2 text-left" scope="col">
+                        Error in <Tex>s</Tex>
+                    </th>
+                    <th scope="col">
+                        <Tex>{'\\sigma/s'}</Tex>
+                    </th>
+                    <th scope="col">
+                        <Tex className="hidden min-[450px]:inline">{'t=1.5\\times\\sigma/s'}</Tex>
+                        <Tex className="min-[450px]:hidden">t</Tex>
+                    </th>
+                    <th scope="col" className="whitespace-nowrap">
+                        <Tex>{'|t|>1.96'}</Tex>?
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {[-50, -25, 0, 25, 50].map((error) => {
+                    const multiplier = 1 / (1 + error / 100);
+                    const t = 1.5 * multiplier;
+                    return (
+                        <tr
+                            key={error}
+                            className={
+                                'border-t border-rule ' +
+                                (state.sdError === error ? 'bg-series-1/10 font-bold text-ink' : '')
+                            }
+                        >
+                            <th scope="row" className="py-1 text-left font-medium">
+                                {error === 0 ? (
+                                    <span className="block px-2 py-2">Accurate</span>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className={
+                                            'whitespace-nowrap rounded-lg border border-rule px-1.5 py-2 min-[450px]:px-2 hover:bg-paper-2 ' +
+                                            selected
+                                        }
+                                        aria-pressed={state.sdError === error}
+                                        onClick={() => update({ sdError: error })}
+                                    >
+                                        {errorLabel(error)}
+                                    </button>
+                                )}
+                            </th>
+                            <td>{multiplier.toFixed(2)}</td>
+                            <td className="pl-3">{t.toFixed(2)}</td>
+                            <td className="pr-1">{t > 1.96 ? 'Yes' : 'No'}</td>
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+}
+
+export function MissFrequencies({ state, update, stats }: Props) {
+    const { criticalN, sdError } = state;
+    const ratio = 1 + sdError / 100;
+    const df = criticalN - 1;
+    const values = useMemo(() => {
+        const columns = dfs.includes(df) ? dfs : [...dfs, df].sort((a, b) => a - b);
+        return columns.map((d) => ({ d, probability: stats.sample_sd_miss(d, ratio, [])[0] }));
+    }, [df, ratio, stats]);
+    return (
+        <figure aria-label="Probability of a sample SD error by degrees of freedom">
+            <figcaption className="mb-3 text-center font-semibold text-ink">
+                Probability that <Tex>s</Tex> is at least {errorLabel(sdError)}
+            </figcaption>
+            <div className="flex min-h-36 gap-0.5 text-center text-[10px] tabular-nums min-[460px]:gap-2 min-[460px]:text-xs sm:text-sm">
+                {values.map(({ d, probability }) => (
+                    <button
+                        type="button"
+                        key={d}
+                        aria-label={'df ' + d + ', ' + formatPercent(probability)}
+                        aria-pressed={d === df}
+                        className={
+                            'flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-lg py-2 hover:bg-paper-2 ' +
+                            selected
+                        }
+                        onClick={() => {
+                            if (d !== df) update({ criticalN: d + 1, count: 0 });
+                        }}
+                    >
+                        <strong>{formatPercent(probability)}</strong>
+                        <span
+                            className="w-2/3 rounded-t-sm bg-series-1"
+                            style={{ height: Math.max(1, probability * 222) }}
+                        />
+                        <span className="w-full border-t border-rule pt-1">df {d}</span>
+                    </button>
+                ))}
+            </div>
+        </figure>
+    );
+}
+
+export function ChiSquareMiss({ state, stats }: Props) {
+    const id = useId();
+    const df = state.criticalN - 1;
+    const ratio = 1 + state.sdError / 100;
+    const low = ratio < 1;
+    const q = df * ratio ** 2;
+    const probability = formatPercent(stats.sample_sd_miss(df, ratio, [])[0]);
+    const edge = Math.max(df * 2.4, df + 5 * Math.sqrt(2 * df) + 4);
+    const bound = 12 + (336 * q) / edge;
+    const xs = grid(0, edge, 481);
+    // The density is unbounded at zero with one degree of freedom.
+    const ys = stats.chi_square_pdf_grid(
+        df,
+        xs.map((x) => Math.max(x, edge / 960)),
+    );
+    const peak = Math.max(...ys);
+    const curve = line<number>()
+        .x((x) => 12 + (336 * x) / edge)
+        .y((_, i) => 124 - (100 * ys[i]) / peak)(xs);
+    const sign = low ? '≤' : '≥';
+    return (
+        <figure className="text-center">
+            <Tex display>{df + '\\times ' + ratio + '^2=' + q}</Tex>
+            <svg
+                viewBox="0 0 360 150"
+                className="mx-auto w-full max-w-md"
+                role="img"
+                aria-label={'Chi-square distribution with ' + df + ' df, P(Q ' + sign + ' ' + q + ') = ' + probability}
+            >
+                <defs>
+                    <clipPath id={id}>
+                        <rect x={low ? 12 : bound} width={low ? bound - 12 : 348 - bound} height={124} />
+                    </clipPath>
+                </defs>
+                <path d={curve + 'L348,124H12Z'} clipPath={'url(#' + id + ')'} className="fill-series-1/50" />
+                <path d={curve ?? ''} fill="none" strokeWidth={2.5} className="stroke-ink" />
+                <path d="M12 124H348" strokeWidth={1.5} className="stroke-ink" />
+                <line
+                    x1={bound}
+                    x2={bound}
+                    y1={13}
+                    y2={124}
+                    strokeDasharray="4 3"
+                    strokeWidth={2}
+                    className="stroke-series-1"
+                />
+                <g className="fill-ink font-mono text-xs">
+                    {bound > 49 && (
+                        <text x={12} y={143} textAnchor="middle">
+                            0
+                        </text>
+                    )}
+                    <text x={Math.max(24, bound)} y={143} textAnchor="middle">
+                        {q}
+                    </text>
+                    <text x={bound < 180 ? 348 : 12} y={12} textAnchor={bound < 180 ? 'end' : 'start'}>
+                        χ² · {df} df
+                    </text>
+                </g>
+            </svg>
+            <figcaption className="font-mono text-sm text-ink">
+                P(s/σ {sign} {ratio}) = P(Q {sign} {q}) = <strong>{probability}</strong>
+            </figcaption>
+        </figure>
+    );
+}
+
+export function RejectionCounts({ state, stats }: Props) {
+    const { criticalN, sdError } = state;
+    const df = criticalN - 1;
+    const critical = cutoffs(stats, df)[1];
+    const samples = 10000;
+    const counts = useMemo(
+        () => stats.sample_sd_miss(df, 1 + sdError / 100, [1.96, critical]).map((p) => Math.round(samples * p)),
+        [stats, df, sdError, critical],
+    );
+    const totals = [samples, Math.round(samples * tailAreas(stats, df, 1.96)[1]), samples * 0.05];
+    return (
+        <table
+            aria-label="Expected rejections by sample SD error"
+            className="w-full text-right text-xs tabular-nums sm:text-sm"
+        >
+            <caption className="mb-2 text-sm font-semibold text-ink">
+                Expected rejections in 10,000 samples of {criticalN} cats (rounded)
+            </caption>
+            <thead className="text-ink">
+                <tr>
+                    <th scope="col" className="py-2 text-left">
+                        Error in <Tex>s</Tex>
+                    </th>
+                    <th scope="col" className="px-2">
+                        Samples
+                    </th>
+                    <th scope="col">
+                        Normal
+                        <br />
+                        ±1.96
+                    </th>
+                    <th scope="col" className="pl-2">
+                        <span className="hidden min-[400px]:inline">Student’s </span>
+                        <Tex>t</Tex>
+                        <br />±{critical.toFixed(3)}
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {['At least ' + errorLabel(sdError), 'All others', 'Total'].map((label, i) => (
+                    <tr
+                        key={label}
+                        className={i === 2 ? 'border-t-2 border-ink-3 font-bold text-ink' : 'border-t border-rule'}
+                    >
+                        <th scope="row" className="py-2 text-left">
+                            {label}
+                        </th>
+                        {totals.map((total, k) => (
+                            <td key={k} className={k === 2 ? 'bg-series-1/10 px-1' : ''}>
+                                {(i === 0 ? counts[k] : i === 1 ? total - counts[k] : total).toLocaleString('en-US')}
+                            </td>
+                        ))}
+                    </tr>
+                ))}
+            </tbody>
+            <tfoot className="font-bold text-ink">
+                <tr>
+                    <th scope="row" colSpan={2} className="py-2 text-left">
+                        Rejection rate
+                    </th>
+                    <td>{formatPercent(totals[1] / samples)}</td>
+                    <td className="bg-series-1/10 px-1">5.00%</td>
+                </tr>
+            </tfoot>
+        </table>
+    );
+}

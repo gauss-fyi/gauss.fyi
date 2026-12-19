@@ -14,6 +14,7 @@ import { randomSeed } from '@/lib/examples';
 import { type Stats } from '@/lib/stats';
 import { VILLAGE_DRAWS, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
+import { RatioTable, MissFrequencies, ChiSquareMiss, RejectionCounts } from './SampleSdErrors';
 import { Prose } from './Prose';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -208,69 +209,10 @@ function CriticalValues({ state, stats, update }: Props) {
     const { criticalN: n, corrected } = state;
     const critical = cutoffs(stats, n - 1)[1];
     const cutoff = normalCut + corrected * (critical - normalCut);
-    const groups = stats.rejection_by_sample_sd(n, cutoff);
-    const average = (groups[1] + groups[3] + groups[5] + groups[7]) / 4;
     const outside = tailAreas(stats, n - 1, cutoff)[1];
-    const multiplier = (i: number) => (1 / groups[2 * i]).toFixed(2);
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <SampleSize state={state} update={update} />
-            <table
-                aria-label="Rejection rates by estimated standard error"
-                className="w-full text-right text-xs tabular-nums sm:text-sm"
-            >
-                <thead className="text-ink">
-                    <tr>
-                        <th scope="col" className="py-2 text-left">
-                            Estimated SE
-                        </th>
-                        <th scope="col">
-                            <Tex>{'\\sigma/s'}</Tex>
-                        </th>
-                        <th scope="col" className="pl-2">
-                            Reject <Tex>H_0</Tex> in group
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {['Lowest 25%', 'Second 25%', 'Third 25%', 'Highest 25%'].map((label, i) => {
-                        const rate = groups[2 * i + 1];
-                        return (
-                            <tr key={label} className="border-t border-rule">
-                                <th scope="row" className="py-2 text-left font-medium">
-                                    {label}
-                                </th>
-                                <td className="whitespace-nowrap">
-                                    {i === 0
-                                        ? '≥ ' + multiplier(i)
-                                        : i === 3
-                                          ? '< ' + multiplier(i - 1)
-                                          : multiplier(i) + '–' + multiplier(i - 1)}
-                                </td>
-                                <td className="pl-3">
-                                    <div className="flex items-center justify-end gap-2">
-                                        <span className="hidden h-2 max-w-32 grow rounded-full bg-paper-2 min-[390px]:block">
-                                            <span
-                                                className="block h-full rounded-full bg-series-1"
-                                                style={{ width: percent(rate) }}
-                                            />
-                                        </span>
-                                        <span className="w-16 font-mono">{percent(rate)}</span>
-                                    </div>
-                                </td>
-                            </tr>
-                        );
-                    })}
-                </tbody>
-                <tfoot className="border-t-2 border-ink-3 font-semibold text-ink">
-                    <tr>
-                        <th scope="row" colSpan={2} className="py-2 text-left">
-                            Average of the four groups
-                        </th>
-                        <td className="font-mono">{percent(average)}</td>
-                    </tr>
-                </tfoot>
-            </table>
             <div className={row}>
                 <NumberControl
                     label="Cutoffs"
@@ -357,6 +299,10 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
             slots: {
                 rates: stats && <ExpectedRates n={n} stats={stats} highlight={5} />,
+                ratios: <RatioTable {...props} />,
+                misses: stats && <MissFrequencies {...props} stats={stats} />,
+                chiSquare: stats && <ChiSquareMiss {...props} stats={stats} />,
+                counts: stats && <RejectionCounts {...props} stats={stats} />,
                 sampleSize: criticalN,
                 normalRate: stats && percent(tailAreas(stats, criticalN - 1, normalCut)[1]),
                 critical: stats && cutoffs(stats, criticalN - 1)[1].toFixed(3),

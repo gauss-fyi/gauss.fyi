@@ -155,6 +155,8 @@ test('the draft opens with t-scores and its own three steps, leaving existing sh
         villageDraws: 1_000_000,
     });
     expect(parseStudentState({ step: 2, corrected: 0.37 }, true, true).corrected).toBe(0.37);
+    expect(parseStudentState({ step: 2, sdError: 50 }, true, true).sdError).toBe(50);
+    expect(parseStudentState({ step: 2, sdError: 0 }, true, true).sdError).toBe(-25);
     expect(parseStudentState({ step: 2, n: 1000 }, true).n).toBe(100);
     expect(parseStudentState({ statistic: 2 }, true, true).statistic).toBe(2);
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);

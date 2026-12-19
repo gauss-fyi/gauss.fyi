@@ -65,10 +65,15 @@ pub fn t_cdf_grid(df: f64, xs: &[f64]) -> Result<Vec<f64>, JsError> {
     Ok(stats_core::student::t_cdf_grid(df, xs)?)
 }
 
-/// Four pairs of [upper bound of s/σ, rejection probability within the group].
 #[wasm_bindgen]
-pub fn rejection_by_sample_sd(n: u32, cutoff: f64) -> Result<Vec<f64>, JsError> {
-    Ok(stats_core::student::rejection_by_sample_sd(n, cutoff)?)
+pub fn chi_square_pdf_grid(df: f64, xs: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::chi_square_pdf_grid(df, xs)?)
+}
+
+/// Probability of the selected SD error, then its joint probability with rejection at each cutoff.
+#[wasm_bindgen]
+pub fn sample_sd_miss(df: u32, ratio: f64, cutoffs: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::sample_sd_miss(df, ratio, cutoffs)?)
 }
 
 /// One flat Float64Array of [mean, variance] pairs, two entries per draw.

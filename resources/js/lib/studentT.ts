@@ -41,6 +41,7 @@ export const studentDefaults = {
     count: 0,
     villageDraws: 0,
     criticalN: 5,
+    sdError: -25,
     students: 10,
     trials: 0,
     seed: 42,
@@ -77,6 +78,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         count: { min: 0, max: draft ? VILLAGE_DRAWS : MAX_SAMPLES, step: 1 },
         villageDraws: { min: 0, max: VILLAGE_DRAWS, step: 1 },
         criticalN: { ...SAMPLE_SIZE, max: 1000 },
+        sdError: { min: -50, max: 50, step: 25 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
@@ -87,6 +89,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         const value = (saved as Record<string, unknown>)[k];
         if (typeof value === 'number' && Number.isFinite(value)) state[k] = snap(value, bounds[k]);
     }
+    if (state.sdError === 0) state.sdError = studentDefaults.sdError;
     if (!percentages.includes(state.middle)) state.middle = 0;
     if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
     if (draft) {
