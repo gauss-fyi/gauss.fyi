@@ -1060,7 +1060,15 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             let (intro, result) = body.split_once("{{simulation}}").unwrap();
             assert!(intro.contains(r"\frac{0.3}{0.1}\div\frac{0.3}{0.2}=\frac{0.2}{0.1}=2"));
             assert_eq!(intro.matches(r"\cancel{\bar{x}-\mu_0}").count(), 2);
-            assert!(intro.contains(r"\frac{\sigma/\sqrt{n}}{s/\sqrt{n}}=\frac{\sigma}{s}"));
+            let (_, after_ratio) = intro
+                .split_once(r"\frac{\sigma/\sqrt{n}}{s/\sqrt{n}}=\frac{\sigma}{s}")
+                .unwrap();
+            let (derivation, _) = after_ratio
+                .split_once("If we underestimate the population variance")
+                .unwrap();
+            assert!(derivation.contains(r"t&=\frac{\bar{x}-\mu_0}{s/\sqrt{n}}"));
+            assert!(derivation.contains(r"\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}\times\frac{\sigma}{s}"));
+            assert!(derivation.contains(r"&=z\times\frac{\sigma}{s}"));
             assert!(intro.contains("**weighted average**"));
             assert!(result.contains("sample just beyond the simulated cutoff"));
             assert!(intro.contains("With larger samples"));
@@ -1071,7 +1079,6 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(body.contains(":::details Calculating the critical values without simulation"));
             assert!(body.contains(r"\frac{\sigma}{s}=\sqrt{\frac{\nu}{Q}}"));
             assert!(!body.contains("1.96"));
-            assert!(!body.contains("$z"));
             assert!(!body.contains("p=0.10"));
             assert_eq!(
                 block["title"],
