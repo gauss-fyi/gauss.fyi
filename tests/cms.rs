@@ -504,7 +504,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("t-distribution", "formula", 7),
         ("why-t", "cat-whiskers", 2),
         ("why-t", "sampling-error", 6),
-        ("why-t-draft", "sampling-error", 4),
+        ("why-t-draft", "sampling-error", 3),
         ("normal-distributions-in-nature", "genetics", 7),
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
@@ -999,8 +999,8 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             1,
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
-        (2, json!(["sampleSize", "trueSE", "scoreEquation", "intervals"])),
-        (3, json!(["tails", "comparison"])),
+        (2, json!(["rates", "mean", "equations", "sampleSize", "histograms"])),
+        (3, json!(["sampleSize", "critical", "tails", "comparison"])),
     ] {
         let block: Value = app
             .get(format!("/admin/concepts/why-t-draft/sampling-error/steps/step-{step}"))
@@ -1012,7 +1012,9 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         let body = block["body"].as_str().unwrap();
         if step == 1 {
             assert_eq!(block["title"], "Sampling and the null hypothesis");
-            assert!(body.contains("one random sample of {{sampleSize}} cats at a time"));
+            assert!(body.contains("random samples of {{sampleSize}} cats"));
+            assert!(body.contains("same estimated standard error"));
+            assert!(!body.contains("calculate two test statistics"));
             assert!(!body.contains("10,000"));
             for path in [
                 "/concepts/sampling-distribution/sample-means",
@@ -1025,32 +1027,22 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             }
             assert!(!body.contains("[["));
             assert!(!body.contains("Type I error"));
-        } else {
-            assert!(body.contains("7 cm"));
         }
+        assert!(!body.contains("whisker"));
+        assert!(!body.contains("drug"));
         assert!(!body.contains("173"));
         assert!(!body.contains("mean score"));
     }
 }
 
 #[laravel::test(app = cms_app)]
-async fn drug_trial_in_the_draft_has_its_own_editable_step(app: Application) {
-    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
-    let step: Value = app
-        .get("/admin/concepts/why-t-draft/sampling-error/steps/step-4")
-        .with_cookies_from(&login)
-        .await
-        .assert_ok()
-        .json();
-    assert_eq!(step["title"], "Does the drug work?");
-    assert_eq!(
-        step["slots"],
-        json!(["patientsPerGroup", "degreesOfFreedom", "trialControls", "trialResults"])
-    );
-    let body = step["body"].as_str().unwrap();
-    assert!(body.contains("drug minus placebo"));
-    assert!(body.contains("well calibrated"));
-    assert!(!body.contains("curriculum"));
+async fn village_draft_only_offers_the_three_cat_steps_and_their_captions(_app: Application) -> laravel::Result<()> {
+    let editor = app::cms::load_editable_page("why-t-draft", "sampling-error")
+        .await?
+        .unwrap();
+    let keys: Vec<_> = editor.blocks.iter().map(|b| b.block_key.as_str()).collect();
+    assert_eq!(keys, ["step-1", "step-2", "step-3", "inline-score-key"]);
+    Ok(())
 }
 
 #[laravel::test(app = cms_app)]

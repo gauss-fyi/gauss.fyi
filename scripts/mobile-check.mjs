@@ -129,6 +129,7 @@ async function checkPage(page, path, failures) {
     let initialDots;
     let repeatedMean;
     let outsideNormalCutoffs;
+    let villageRates;
     const sampleDots = () =>
         page
             .getByRole('img', { name: /Each orange dot represents one sampled cat/ })
@@ -628,49 +629,83 @@ async function checkPage(page, path, failures) {
             assert.match(await area.textContent(), /2.8609.*t 99.00%/);
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|<- link/);
         }
-        if (path === '/concepts/why-t-draft/sampling-error' && id === 'sample-means') {
-            const draw = page.getByRole('button', { name: 'Draw sample', exact: true });
-            await draw.waitFor();
-            assert.equal(await page.getByRole('slider', { name: 'Cats per sample' }).inputValue(), '20');
-            const charts = page.getByRole('img', { name: /^[zt] = .*standard normal reference curve/ });
-            const log = page.getByRole('table', { name: 'Decisions by sample' });
-            const rows = log.locator('tbody tr');
-            const theory = log.locator('tfoot tr').first().locator('td');
-            const totals = log.locator('tfoot tr').last().locator('td');
-            assert.equal(await charts.count(), 0);
-            assert.equal(await log.count(), 0);
-            await draw.tap();
-            await log.waitFor();
-            assert.equal(await charts.count(), 2);
-            assert.equal(await rows.count(), 1);
-            assert.deepEqual(await theory.allTextContents(), ['5.00%', '6.48%']);
-            const first = await rows.first().locator('td').allTextContents();
-            await page.getByRole('button', { name: 'Km', exact: true }).tap();
-            assert.match(await page.locator('body').innerText(), /3.22 km per day/);
-            assert.deepEqual((await rows.first().locator('td').allTextContents()).slice(1), first.slice(1));
-            await draw.tap();
-            await rows.nth(1).waitFor();
-            const second = await rows.first().locator('td').allTextContents();
-            assert.deepEqual((await rows.nth(1).locator('td').allTextContents()).slice(1), first.slice(1));
-            for (const i of [0, 1]) {
-                const score = second[1 + i * 2];
-                assert.equal(await charts.nth(i).locator('text').last().textContent(), (i ? 't' : 'z') + ' = ' + score);
-                const rejected = [first, second].filter((cells) => cells[2 + i * 2] === 'Yes').length;
-                assert.equal(
-                    await totals.nth(i).textContent(),
-                    rejected + ' / 2 (' + (50 * rejected).toFixed(2) + '%)',
+        if (path === '/concepts/why-t-draft/sampling-error') {
+            const button = (name) => page.getByRole('button', { name, exact: true });
+            const rates = () =>
+                page
+                    .getByRole('img', { name: / rejections:/ })
+                    .evaluateAll((bars) => bars.map((bar) => bar.getAttribute('aria-label')));
+            assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|whisker|placebo|Type I error/);
+            if (id === 'sample-means') {
+                await button('Draw sample').waitFor();
+                await page.getByText('0 samples of 20 cats', { exact: true }).waitFor();
+                await button('Draw sample').tap();
+                await page.getByText('1 sample of 20 cats', { exact: true }).waitFor();
+                const first = await rates();
+                await button('Km').tap();
+                assert.match(await page.locator('body').innerText(), /3.22 km per day/);
+                assert.deepEqual(await rates(), first);
+                await page
+                    .getByRole('group', { name: 'Cats per sample presets' })
+                    .getByText('5', { exact: true })
+                    .tap();
+                await page.getByText('0 samples of 5 cats', { exact: true }).waitFor();
+                await button('Play').tap();
+                await page.getByText('10,000 samples of 5 cats', { exact: true }).waitFor();
+                villageRates = await rates();
+                assert.equal(villageRates.length, 2);
+                assert.match(villageRates[0], /^Normal · ±1\.96/);
+                assert.match(villageRates[1], /^Student’s t · ±2\.776/);
+                const [normal, student] = villageRates.map((rate) => Number(rate.match(/(\d+\.\d+)%/)[1]));
+                assert.ok(normal > 10 && normal < 15);
+                assert.ok(student > 3 && student < 7);
+            } else if (id === 'sample-size') {
+                const table = page.getByRole('table', { name: /Expected rejection rates/ });
+                await table.waitFor();
+                assert.equal(await table.locator('tbody tr').count(), 6);
+                assert.deepEqual(await table.locator('tbody tr').first().locator('td').allTextContents(), [
+                    '12.16%',
+                    '5.00%',
+                    '+7.16',
+                ]);
+                const histograms = page.getByRole('img', { name: /^t histogram/ });
+                await histograms.last().waitFor();
+                assert.equal(await histograms.count(), 2);
+                assert.deepEqual(
+                    await page.locator('output').filter({ hasText: 'Outside' }).locator('strong').allTextContents(),
+                    villageRates.map((rate) => rate.match(/(\d+\.\d+%)/)[1]),
                 );
+                await button('Show histograms for 1000 cats').tap();
+                await page
+                    .getByText(/999 degrees of freedom/)
+                    .first()
+                    .waitFor();
+                await button('Show histograms for 5 cats').tap();
+                await page
+                    .getByText(/4 degrees of freedom/)
+                    .first()
+                    .waitFor();
+            } else {
+                assert.equal(id, 'critical-values');
+                await button('Play').tap();
+                await page.getByText('10,000 samples of 5 cats', { exact: true }).waitFor();
+                const corrected = await rates();
+                assert.deepEqual(corrected, villageRates);
+                assert.match(
+                    await page.locator('output').filter({ hasText: 'Both tails' }).innerText(),
+                    /Both tails 5.00%/,
+                );
+                await page.getByRole('radio', { name: /^Normal/ }).tap();
+                assert.match(
+                    await page.locator('output').filter({ hasText: 'Both tails' }).innerText(),
+                    /Both tails 12.16%/,
+                );
+                assert.deepEqual(await rates(), villageRates);
+                await page.getByRole('radio', { name: /^Student/ }).tap();
+                assert.deepEqual(await rates(), corrected);
+                await button('Reset').tap();
+                await page.getByText('0 samples of 5 cats', { exact: true }).waitFor();
             }
-            await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('5', { exact: true }).tap();
-            assert.equal(await log.count(), 0);
-            await draw.tap();
-            await log.waitFor();
-            assert.deepEqual(await theory.allTextContents(), ['5.00%', '12.16%']);
-            assert.equal(await rows.count(), 1);
-            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
-            assert.equal(await log.count(), 0);
-            assert.equal(await charts.count(), 0);
-            assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|whisker|10,000|Type I error/);
         }
         if (path === '/concepts/why-t' && id === 'from-z-to-t') {
             const scores = page.getByRole('img', { name: /^[zt] histogram/ });

@@ -1,3 +1,4 @@
+import { RejectionRates } from './RejectionRates';
 import { useEffect, useRef, useState } from 'react';
 import { trialAt, type compareTrials, type TrialScenario } from '@/lib/studentT';
 
@@ -7,74 +8,19 @@ type Props = ReturnType<typeof compareTrials> & { df: number; values: Float64Arr
 const names = ['Normal', 'Student’s t'];
 
 function FalsePositiveRates({ methods, count, scenario }: Pick<Props, 'methods' | 'count' | 'scenario'>) {
-    const rates = methods.map(({ errors }) => (count ? (100 * errors) / count : 0));
-    const highest = Math.max(...rates);
-    const limit = highest <= 15 ? 15 : highest <= 20 ? 20 : highest <= 40 ? 40 : 100;
-    const ticks = limit === 15 ? 3 : 4;
-    const target = `${(5 / limit) * 100}%`;
-
     return (
-        <div className="mt-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-1">
-                <strong className="text-base text-ink sm:text-lg">False positives</strong>
-                <span className="text-xs text-ink-2 tabular-nums">
-                    {count.toLocaleString('en-US')} {count === 1 ? 'experiment' : 'experiments'} · True difference = 0
-                </span>
-            </div>
-            <div className="relative isolate mt-4 pt-6">
-                <span
-                    className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-ink"
-                    style={{ left: `max(2rem, ${target})` }}
-                >
-                    5% target
-                </span>
-                {methods.map(({ errors }, i) => (
-                    <div className="mt-4 first-of-type:mt-0" key={names[i]}>
-                        <div className="mb-1.5 flex items-baseline justify-between gap-1">
-                            <strong className="relative z-10 bg-card pr-1 text-sm text-ink">{names[i]}</strong>
-                            <div className="relative z-10 flex items-baseline gap-2 bg-card pl-1 tabular-nums">
-                                {count > 0 && (
-                                    <span className="text-xs text-ink-2">
-                                        {errors.toLocaleString('en-US')} of {count.toLocaleString('en-US')}
-                                    </span>
-                                )}
-                                <strong className="font-mono text-base text-ink">
-                                    {count ? rates[i].toFixed(2) + '%' : '—'}
-                                </strong>
-                            </div>
-                        </div>
-                        <div
-                            className="relative h-5 rounded bg-paper-2"
-                            role="img"
-                            aria-label={
-                                count
-                                    ? `${names[i]} false positives: ${rates[i].toFixed(2)}% against a 5% target`
-                                    : `${names[i]} false positives: no experiments yet`
-                            }
-                        >
-                            <div
-                                className="h-full rounded bg-red motion-safe:transition-[width] motion-safe:duration-150"
-                                style={{ width: `${(rates[i] / limit) * 100}%` }}
-                            />
-                        </div>
-                    </div>
-                ))}
-                <div
-                    className="pointer-events-none absolute top-5 bottom-6 -translate-x-1/2 border-l-2 border-dashed border-ink"
-                    style={{ left: target }}
-                />
-                <div className="relative mt-2 h-4 font-mono text-xs text-ink-2">
-                    {Array.from({ length: ticks + 1 }, (_, i) => (
-                        <span
-                            key={i}
-                            className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full"
-                            style={{ left: `${(100 * i) / ticks}%` }}
-                        >
-                            {(limit * i) / ticks}%
-                        </span>
-                    ))}
-                </div>
-            </div>
+        <div>
+            <RejectionRates
+                title="False positives"
+                subtitle={
+                    count.toLocaleString('en-US') +
+                    (count === 1 ? ' experiment' : ' experiments') +
+                    ' · True difference = 0'
+                }
+                names={names}
+                count={count}
+                errors={methods.map((method) => method.errors)}
+            />
             {scenario === 'drug' && (
                 <div className="mt-5 text-sm text-ink-2">
                     <strong className="text-ink">False positives suggesting the drug helps</strong>

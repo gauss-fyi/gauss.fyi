@@ -1,5 +1,5 @@
 import { area, line } from 'd3-shape';
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { decimal, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
 import { POINT } from '@/lib/studentT';
@@ -37,6 +37,7 @@ interface Props {
     histogram?: Float64Array;
     isT?: boolean;
     scoreCutoff?: number;
+    scoreExtent?: number;
 }
 
 // Use one set of axes for the two densities, including when the curves nearly coincide.
@@ -51,10 +52,13 @@ export function StudentPlot({
     histogram,
     isT,
     scoreCutoff,
+    scoreExtent,
 }: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 255 : 304;
-    const edge = scoreCutoff !== undefined ? scoreCutoff * 3 : tails !== undefined && tails > 5 ? 14 : 5;
+    const barColors = useId();
+    const edge =
+        scoreExtent ?? (scoreCutoff !== undefined ? scoreCutoff * 3 : tails !== undefined && tails > 5 ? 14 : 5);
     const data = useMemo(() => {
         const xs = grid(-edge, edge, 401);
         if (tails !== undefined) xs.push(-tails, tails);
@@ -73,7 +77,6 @@ export function StudentPlot({
         return { xs, normal, student };
     }, [stats, df, location, unscaled, point, tails, edge]);
     const focused = scoreCutoff !== undefined && histogram !== undefined;
-    // Three equal sections put the two cutoffs exactly on bin edges.
     const bins = new Float64Array(focused ? 72 : 40);
     const binWidth = (2 * edge) / bins.length;
     if (histogram) {
@@ -91,7 +94,7 @@ export function StudentPlot({
         .y1((p) => p[1]);
     const index = point === undefined ? -1 : data.xs.indexOf(point);
     const label = focused
-        ? `${isT ? 't' : 'z'} histogram with ${isT ? 'Student’s t' : 'standard normal'} density. Red bars are outside ±1.96.`
+        ? `${isT ? 't' : 'z'} histogram with ${isT ? 'Student’s t' : 'standard normal'} density. Red bars are outside ±${+scoreCutoff.toFixed(3)}.`
         : `Normal and t curves with ${df} degrees of freedom` +
           (point !== undefined
               ? `. At ${point}, normal height ${decimal(data.normal[index])}, t height ${decimal(data.student[index])}`
@@ -120,6 +123,22 @@ export function StudentPlot({
                         yLabel={unscaled ? 'relative height' : 'density'}
                         rules={focused ? [0.2, 0.4] : [top / 2, top]}
                     />
+                    {focused && (
+                        <defs>
+                            {/* Split a bar at the cutoff even when the two plots share a bin grid. */}
+                            <linearGradient
+                                id={barColors}
+                                gradientUnits="userSpaceOnUse"
+                                x1={f.x(-scoreCutoff)}
+                                x2={f.x(scoreCutoff)}
+                            >
+                                <stop offset="0" stopColor="var(--color-red)" />
+                                <stop offset="0" stopColor="var(--color-series-1)" stopOpacity={0.7} />
+                                <stop offset="1" stopColor="var(--color-series-1)" stopOpacity={0.7} />
+                                <stop offset="1" stopColor="var(--color-red)" />
+                            </linearGradient>
+                        </defs>
+                    )}
                     {histogram &&
                         Array.from(bins, (v, i) => (
                             <rect
@@ -128,15 +147,8 @@ export function StudentPlot({
                                 y={f.y(v)}
                                 width={Math.max(1, (f.right - f.left) / bins.length - 1)}
                                 height={f.bottom - f.y(v)}
-                                className={
-                                    focused
-                                        ? Math.abs(-edge + (i + 0.5) * binWidth) > scoreCutoff
-                                            ? 'fill-red'
-                                            : 'fill-series-1/70'
-                                        : isT
-                                          ? 'fill-series-2/35'
-                                          : 'fill-series-1/35'
-                                }
+                                fill={focused ? 'url(#' + barColors + ')' : undefined}
+                                className={focused ? undefined : isT ? 'fill-series-2/35' : 'fill-series-1/35'}
                             />
                         ))}
                     {[data.student, data.normal].map((ys, i) => {

@@ -140,10 +140,6 @@ function collect(page, walkthrough) {
 }
 
 const catalog = Object.fromEntries(Object.entries(pages).map(([page, name]) => [page, collect(page, name)]));
-// Both experiments use the same table, with independently editable captions.
-catalog['why-t-draft/sampling-error'].push(
-    ...catalog['why-t/sampling-error'].filter(({ key }) => key.startsWith('inline-trial-rates-')),
-);
 for (const file of readdirSync(directory)) {
     if (!file.endsWith('.tsx') || visited.has(file.slice(0, -4)) || file === 'Walkthrough.tsx') continue;
     if (file.endsWith('Walkthrough.tsx') || readFileSync(directory + '/' + file, 'utf8').includes('<LessonText'))

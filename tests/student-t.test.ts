@@ -29,6 +29,14 @@ test('the same sample means give different scores and coverage when we estimate 
     expect(summary).toMatchObject({ average: 2.125, absolute: 1.875, known: 1, plugIn: 1, corrected: 2 });
 });
 
+test('the village compares both cutoffs against each sample’s own estimated standard error', () => {
+    // At n = 4 the scores are ±2.4, ±4 and 1. The known-SD scores are all within ±1.96.
+    const rows = Float64Array.of(0.6, 0.25, -0.6, 0.25, 0.5, 0.0625, -0.5, 0.0625, 0.5, 1);
+    const samples = summarizeSamples(rows, 5, 4, 1.96, 3.182);
+    expect([...samples.t]).toEqual([2.4, -2.4, 4, -4, 1]);
+    expect(samples).toMatchObject({ known: 5, plugIn: 1, corrected: 3 });
+});
+
 test('sampling starts and resets without drawing samples or reporting an average', () => {
     expect(studentDefaults.count).toBe(0);
     expect(parseStudentState({ step: 1, n: 50, count: 0, trials: 0 }, true)).toMatchObject({ n: 50, count: 0 });
@@ -127,14 +135,20 @@ test('an earlier experiment shows the same scores and decisions after the stream
     expect(trialAt(rows, 7, 4, methods).mean).toBe(30);
 });
 
-test('the draft opens with t-scores and its own four steps, leaving existing shared links unchanged', () => {
+test('the draft opens with t-scores and its own three steps, leaving existing shared links unchanged', () => {
     expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 20, statistic: 2, count: 0, villageDraws: 0 });
     expect(parseStudentState({ step: 1, statistic: 1, count: 100 }, true, true)).toMatchObject({
         step: 1,
         statistic: 1,
         count: 100,
     });
-    expect(parseStudentState({ step: 5 }, true, true).step).toBe(3);
+    expect(parseStudentState({ step: 5 }, true, true).step).toBe(2);
+    expect(parseStudentState({ step: 2, n: 1000, count: 11000 }, true, true)).toMatchObject({
+        n: 1000,
+        corrected: 1,
+        count: 10000,
+    });
+    expect(parseStudentState({ step: 2, n: 1000 }, true).n).toBe(100);
     expect(parseStudentState({ statistic: 2 }, true, true).statistic).toBe(2);
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);
 });

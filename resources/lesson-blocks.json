@@ -490,24 +490,9 @@
     ],
     "why-t-draft/sampling-error": [
         {
-            "key": "inline-rejection-runs",
+            "key": "inline-score-key",
             "kind": "Text",
-            "body": "Click **Draw sample** a few times. Do the two statistics always give us the same decision?"
-        },
-        {
-            "key": "inline-rejection-differences",
-            "kind": "Text",
-            "body": "The table shows the eight most recent samples. The rejection rates include all samples drawn at this sample size. Differences from 5% are in percentage points (pp)."
-        },
-        {
-            "key": "inline-trial-rates-title",
-            "kind": "Heading",
-            "body": "How often we make mistakes for different sample sizes"
-        },
-        {
-            "key": "inline-trial-rates-intro",
-            "kind": "Text",
-            "body": "The below table quantifies precisely how often we would make a mistake in the above experiment. Click Run to simulate 10,000 times."
+            "body": "Both orange curves show the t-distribution with {{value1}} {{value2}} of freedom. The percentages include all 10,000 samples, even those beyond the ends of the axes."
         }
     ],
     "normal-distributions-in-nature/genetics": [

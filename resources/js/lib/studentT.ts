@@ -20,6 +20,8 @@ export function studentMeanInterval(stats: Stats, mean: number, se: number, n: n
 export const DF = { min: 1, max: 200, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
+export const VILLAGE_SIZES = [5, 10, 20, 50, 100, 1000];
+export const VILLAGE_DRAWS = 10_000;
 export const TRIAL_SIZE = { min: 4, max: 10_000, step: 2 };
 export const MAX_SAMPLES = 50_000;
 export const MAX_TRIALS = 1_000_000;
@@ -54,13 +56,14 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
     const state = { ...studentDefaults };
     if (draft) {
         state.statistic = 2;
+        state.corrected = 1;
         state.n = 20;
         state.df = state.n - 1;
     }
     if (!saved || typeof saved !== 'object') return state;
     const toggle = { min: 0, max: 1, step: 1 };
     const bounds = {
-        step: { ...toggle, max: draft ? 3 : inference ? 5 : 6 },
+        step: { ...toggle, max: draft ? 2 : inference ? 5 : 6 },
         df: DF,
         middle: { min: 0, max: 99, step: 1 },
         lower: { min: -64, max: 64, step: 0.01 },
@@ -70,9 +73,9 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         normalized: toggle,
         cutoff: { min: 0, max: 4, step: 0.01 },
         location: { ...POINT, min: -3, max: 3 },
-        n: SAMPLE_SIZE,
-        count: { min: 0, max: MAX_SAMPLES, step: 1 },
-        villageDraws: { min: 0, max: MAX_SAMPLES, step: 1 },
+        n: draft ? { ...SAMPLE_SIZE, max: 1000 } : SAMPLE_SIZE,
+        count: { min: 0, max: draft ? VILLAGE_DRAWS : MAX_SAMPLES, step: 1 },
+        villageDraws: { min: 0, max: VILLAGE_DRAWS, step: 1 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },

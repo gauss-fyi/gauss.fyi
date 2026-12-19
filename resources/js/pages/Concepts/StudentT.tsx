@@ -32,10 +32,8 @@ export default function StudentT({ concept, simulation, exploration, content, pr
               : StudentTWalkthrough;
     const [state, setState] = useState(() => {
         const initial = parseStudentState(saved, inference, draft);
-        if (cats) {
-            initial.step = Math.min(initial.step, 1);
-            if (!exploration) initial.seed = randomSeed();
-        }
+        if (cats) initial.step = Math.min(initial.step, 1);
+        if ((cats || draft) && !exploration) initial.seed = randomSeed();
         return initial;
     });
     const update = useCallback(
@@ -59,7 +57,7 @@ export default function StudentT({ concept, simulation, exploration, content, pr
     return (
         <SiteLayout>
             <ConceptHeader
-                units={draft && state.step === 0 ? ['km'] : draft || cats ? ['cm'] : undefined}
+                units={draft ? ['km'] : cats ? ['cm'] : undefined}
                 concept={concept}
                 simulation={page}
                 pageContent={content?.[page]}
