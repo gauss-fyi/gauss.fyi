@@ -29,9 +29,9 @@ const isReferenceId = (key: string): key is ReferenceId => Object.prototype.hasO
 
 // Matches inline tokens in priority order:
 // 1. {{slot}}   2. [@cite]   3. $math$   4. [text](href)
-// 5. **bold**   6. *italic*  7. `code`
+// 5. **bold with optional *italics* inside**   6. *italic*  7. `code`
 const INLINE_TOKEN =
-    /\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}|\[@([A-Za-z0-9_.-]+)\]|\$([^$\n]+?)\$|\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
+    /\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}|\[@([A-Za-z0-9_.-]+)\]|\$([^$\n]+?)\$|\[([^\]]+)\]\(([^)\s]+)\)|\*\*((?:[^*]|\*[^*\n]+\*)+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
 
 // Extracts valid citation IDs referenced via `[@id]` in a Markdown string, preserving first-seen order.
 export function extractReferenceIds(text: string): ReferenceId[] {

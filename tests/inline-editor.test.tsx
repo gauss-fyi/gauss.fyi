@@ -5,6 +5,26 @@ import { Editing } from '../resources/js/components/concept/EditText';
 import { LessonText } from '../resources/js/components/concept/LessonText';
 import { Prose } from '../resources/js/components/concept/Prose';
 
+test('italics inside bold render in both the editor preview and the lesson', () => {
+    const text =
+        'We **observe test statistics that are *too large* more often than test statistics that are too small.**';
+    for (const previewSlots of [true, false]) {
+        const html = renderToStaticMarkup(<Prose text={text} previewSlots={previewSlots} />);
+        expect(html).toMatch(
+            /We <strong[^>]*>observe test statistics that are <em>too large<\/em> more often than test statistics that are too small\.<\/strong>/,
+        );
+    }
+});
+
+test('italics can end with the bold span without swallowing the next one', () => {
+    const html = renderToStaticMarkup(
+        <Prose text="**The *mean* is *{{value}}*** and **rising**." slots={{ value: '3' }} />,
+    );
+    expect(html).toMatch(
+        /<strong[^>]*>The <em>mean<\/em> is <em>3<\/em><\/strong> and <strong[^>]*>rising<\/strong>\./,
+    );
+});
+
 test('the public sees the live calculation in edited lesson prose without editor controls', () => {
     const page = {
         title: null,
