@@ -280,6 +280,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
             slots: {
                 sampleSize: n,
+                normalRate: stats && percent(tailAreas(stats, n - 1, normalCut)[1]),
                 critical: stats && cutoffs(stats, n - 1)[1].toFixed(3),
                 tails: stats && <CriticalValues {...props} stats={stats} />,
                 comparison: experiment,

@@ -698,6 +698,9 @@ async function checkPage(page, path, failures) {
                 assert.equal(await consequence.locator('strong').count(), 0);
             } else {
                 assert.equal(id, 'critical-values');
+                const explanation = page.getByText(/^For samples of 5 cats,/);
+                await explanation.waitFor();
+                assert.deepEqual(await explanation.locator('strong').allTextContents(), ['12.16%', '±2.776']);
                 await button('Play').tap();
                 await page.getByText('1,000,000 samples of 5 cats', { exact: true }).waitFor();
                 const corrected = await rates();

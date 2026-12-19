@@ -1000,7 +1000,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
         (2, json!(["seEstimate", "rates"])),
-        (3, json!(["sampleSize", "critical", "tails", "comparison"])),
+        (3, json!(["tails", "sampleSize", "normalRate", "critical", "comparison"])),
     ] {
         let block: Value = app
             .get(format!("/admin/concepts/why-t-draft/sampling-error/steps/step-{step}"))
