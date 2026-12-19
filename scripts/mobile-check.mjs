@@ -660,6 +660,19 @@ async function checkPage(page, path, failures) {
                 assert.ok(normal > 10 && normal < 15);
                 assert.ok(student > 3 && student < 7);
             } else if (id === 'sample-size') {
+                const seFigure = page.getByRole('figure', { name: 'Effect of estimating the standard error' });
+                const estimate = seFigure.getByRole('slider');
+                await estimate.waitFor();
+                assert.equal(await estimate.getAttribute('aria-valuetext'), '0%, t = 1.50');
+                await button('50% too low').tap();
+                assert.equal(await estimate.getAttribute('aria-valuetext'), '−50%, t = 3.00');
+                assert.match(await seFigure.locator('output').innerText(), /\+100%/);
+                await button('50% too high').tap();
+                assert.equal(await estimate.getAttribute('aria-valuetext'), '+50%, t = 1.00');
+                assert.match(await seFigure.locator('output').innerText(), /−33\.3%/);
+                await estimate.press('ArrowLeft');
+                assert.equal(await estimate.getAttribute('aria-valuenow'), '49');
+                await button('True SE').tap();
                 const table = page.getByRole('table', { name: /Expected rejection rates/ });
                 await table.waitFor();
                 assert.equal(await table.locator('tbody tr').count(), 6);

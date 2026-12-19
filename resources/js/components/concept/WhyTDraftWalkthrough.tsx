@@ -4,6 +4,7 @@ import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { CatTrail } from '@/components/viz/CatTrail';
 import { RejectionRates } from '@/components/viz/RejectionRates';
+import { StandardErrorPlot, signedPercent } from '@/components/viz/StandardErrorPlot';
 import { CriticalAreas } from '@/components/viz/SamplingPlots';
 import { cutoffs, StudentPlot, tailAreas } from '@/components/viz/StudentPlot';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
@@ -127,6 +128,38 @@ function Experiment({ state, stats, update }: Props) {
                 </button>
             </div>
         </div>
+    );
+}
+
+function StandardErrorExample() {
+    const [error, setError] = useState(0);
+    const distance = measurement(useUnits(), 'km');
+    const trueSE = villageSD / Math.sqrt(4);
+    const baseline = 1.5;
+    const difference = baseline * trueSE;
+    const estimate = trueSE * (1 + error / 100);
+    const score = difference / estimate;
+    const change = signedPercent(100 * (score / baseline - 1));
+    return (
+        <figure aria-label="Effect of estimating the standard error" className="flex min-w-0 flex-col gap-3">
+            <LessonText name="se-example" className="text-sm text-ink-2">
+                Suppose a sample of 4 cats has a mean of <>{distance.format(villageMean + difference, 4)}</>. The true
+                standard error is <>{distance.format(trueSE, 4)}</>. Drag the orange dot to change the estimated
+                standard error.
+            </LessonText>
+            <StandardErrorPlot error={error} baseline={baseline} onChange={setError} />
+            <output className="flex flex-wrap items-center justify-evenly gap-3 rounded-2xl bg-paper-2 px-3 py-4 text-sm tabular-nums text-ink">
+                <Tex>{String.raw`\displaystyle t=\frac{${distance.number(villageMean + difference, 4)}-${distance.number(villageMean, 4)}}{${distance.number(estimate, 4)}}\approx ${score.toFixed(2)}`}</Tex>
+                <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-ink-2">
+                    <span>SE error</span>
+                    <strong className="text-right font-mono text-ink">{signedPercent(error)}</strong>
+                    <span>
+                        Change in <Tex>t</Tex>
+                    </span>
+                    <strong className="text-right font-mono text-ink">{change}</strong>
+                </div>
+            </output>
+        </figure>
     );
 }
 
@@ -299,6 +332,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             label: 'Sample size',
             title: 'The effect of sample size',
             slots: {
+                seEstimate: <StandardErrorExample />,
                 rates: stats && <ExpectedRates {...props} stats={stats} />,
                 mean: distance.format(villageMean),
                 sampleSize: n,
