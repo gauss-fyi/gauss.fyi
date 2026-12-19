@@ -1,9 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import {
     compareTrials,
-    HOLD_T,
-    HOLD_Z,
-    selectSampleSD,
     whiskerIntervals,
     trialAt,
     MAX_SAMPLES,
@@ -230,16 +227,8 @@ test('only the right tail counts as evidence that whiskers got longer', () => {
     expect(summary).toMatchObject({ known: 2, plugIn: 1, corrected: 3, zAbove: 2, tAboveNormal: 3, tAboveCritical: 1 });
 });
 
-test('selecting an SD row keeps the chosen slider value', () => {
-    const start = parseStudentState(undefined, true, true);
-    expect(start).toMatchObject({ heldRatio: HOLD_Z, ratioZ: 1.5, sdError: -25 });
-    expect(selectSampleSD(start, 50)).toEqual({ ratioZ: 1.5, sdError: 50 });
-    const adjustT = { ...start, heldRatio: HOLD_T };
-    expect(selectSampleSD(adjustT, -50)).toEqual({ ratioZ: 1, sdError: -50 });
-    expect(selectSampleSD(adjustT, 50)).toEqual({ ratioZ: 3, sdError: 50 });
-    expect(selectSampleSD({ ...adjustT, ratioZ: -1.5 }, 0)).toEqual({ ratioZ: -2, sdError: 0 });
-    expect(parseStudentState({ ...start, sdError: -17, heldRatio: 2 }, true, true)).toMatchObject({
-        sdError: -25,
-        heldRatio: HOLD_Z,
-    });
+test('shared examples restore the z slider and one of five SD rows', () => {
+    expect(parseStudentState(undefined, true, true)).toMatchObject({ ratioZ: 1.5, sdError: -25 });
+    expect(parseStudentState({ ratioZ: -1.96, sdError: 50 }, true, true)).toMatchObject({ ratioZ: -1.96, sdError: 50 });
+    expect(parseStudentState({ ratioZ: 9, sdError: -17 }, true, true)).toMatchObject({ ratioZ: 3, sdError: -25 });
 });

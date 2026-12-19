@@ -1,10 +1,10 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { line } from 'd3-shape';
 import { Tex } from '@/components/math/Tex';
 import { grid } from '@/components/viz/chart';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
 import type { Stats } from '@/lib/stats';
-import { HOLD_T, HOLD_Z, selectSampleSD, type StudentProps } from '@/lib/studentT';
+import { RATIO_Z, type StudentProps } from '@/lib/studentT';
 
 type Props = StudentProps & { stats: Stats };
 const dfs = [4, 5, 10, 25, 50, 100];
@@ -20,22 +20,21 @@ const display = (value: number) => String(Number(value.toFixed(4)));
 export function ratioSlots({ ratioZ: z, sdError }: StudentProps['state']) {
     const ratio = (100 + sdError) / 100;
     const t = score(z / ratio);
-    const sign = score(Number(display(z)) / ratio) === Number(display(t)) ? '=' : '\\approx ';
+    const sign = t === Number(display(t)) ? '=' : '\\approx ';
     const substitution = display(z) + '\\times\\frac{\\sigma}{' + (ratio === 1 ? '' : ratio) + '\\sigma}';
     const factor = sdError === -25 ? '\\frac{4}{3}' : sdError === 50 ? '\\frac{2}{3}' : '\\frac{1}{' + ratio + '}';
     const result = display(z) + '\\times ' + factor + sign + display(t) + '.';
-    const zSign = Number(display(z)) === score(z) ? '=' : '\\approx ';
     return {
-        zScore: <Tex>{'z' + zSign + display(z)}</Tex>,
+        zScore: <Tex>{'z=' + z}</Tex>,
         relativeSD: relativeSD(sdError),
         sampleSD: <Tex>{'s=' + (ratio === 1 ? '' : ratio) + '\\sigma'}</Tex>,
         ratioCalculation: (
             <div className="text-ink" aria-label="Worked t calculation">
                 <Tex className="max-sm:hidden" display>
-                    {'t' + zSign + substitution + zSign + result}
+                    {'t=' + substitution + '=' + result}
                 </Tex>
                 <Tex className="sm:hidden text-sm" display>
-                    {'\\begin{aligned}t&' + zSign + substitution + '\\\\[4pt]&' + zSign + result + '\\end{aligned}'}
+                    {'\\begin{aligned}t&=' + substitution + '\\\\[4pt]&=' + result + '\\end{aligned}'}
                 </Tex>
             </div>
         ),
@@ -44,69 +43,20 @@ export function ratioSlots({ ratioZ: z, sdError }: StudentProps['state']) {
 }
 
 function ScoreSlider({ state, update }: StudentProps) {
-    const name = useId();
-    const { sdError, ratioZ: z, heldRatio } = state;
-    const ratio = (100 + sdError) / 100;
-    const t = score(z / ratio);
-    const adjustZ = heldRatio === HOLD_Z;
-    const value = adjustZ ? z : t;
-    // Switching scores can reveal a value outside the initial range.
-    const [limit, setLimit] = useState(() => Math.max(3, Math.ceil(Math.abs(value))));
-    const change = (v: number) => update({ ratioZ: adjustZ ? v : v * ratio });
+    const { sdError, ratioZ: z } = state;
+    const t = score(z / ((100 + sdError) / 100));
     return (
-        <div className="flex flex-col items-center gap-2 rounded-2xl bg-paper-2 px-4 py-3 sm:px-8">
-            <div
-                role="radiogroup"
-                aria-label="Score to adjust"
-                className="flex items-center gap-3 font-mono text-sm tabular-nums sm:gap-5"
-            >
-                {[HOLD_Z, HOLD_T].map((key) => {
-                    const label = key === HOLD_Z ? 'z' : 't';
-                    const current = key === HOLD_Z ? z : t;
-                    return (
-                        <label
-                            key={key}
-                            className="flex cursor-pointer items-center gap-1.5 py-1 whitespace-nowrap has-checked:font-bold has-checked:text-ink"
-                        >
-                            <input
-                                type="radio"
-                                className="size-6 cursor-pointer accent-series-1"
-                                name={name}
-                                aria-label={label}
-                                checked={heldRatio === key}
-                                onChange={() => {
-                                    setLimit(Math.max(3, Math.ceil(Math.abs(current))));
-                                    update({ heldRatio: key });
-                                }}
-                            />
-                            <span>
-                                {label} = {display(current).replace('-', '−')}
-                            </span>
-                        </label>
-                    );
-                })}
-            </div>
+        <div className="grid grid-cols-2 items-center gap-x-3 rounded-2xl bg-paper-2 px-4 py-2 font-mono text-sm font-semibold text-ink sm:grid-cols-[6rem_1fr_6rem]">
+            <span>z = {z.toFixed(2).replace('-', '−')}</span>
             <input
                 type="range"
-                aria-label={adjustZ ? 'z' : 't'}
-                min={-limit}
-                max={limit}
-                step="any"
-                value={value}
-                aria-valuetext={display(value).replace('-', '−')}
-                className="h-6 w-full min-w-0 accent-series-1"
-                onChange={(e) => change(Number(Number(e.target.value).toFixed(2)))}
-                onKeyDown={(e) => {
-                    const delta = ['ArrowRight', 'ArrowUp'].includes(e.key)
-                        ? 1
-                        : ['ArrowLeft', 'ArrowDown'].includes(e.key)
-                          ? -1
-                          : 0;
-                    if (!delta) return;
-                    e.preventDefault();
-                    change(Math.max(-limit, Math.min(limit, Math.round(value * 100 + delta) / 100)));
-                }}
+                aria-label="z"
+                {...RATIO_Z}
+                value={z}
+                className="h-7 w-full min-w-0 accent-series-1 max-sm:col-span-full max-sm:row-start-2"
+                onChange={(event) => update({ ratioZ: event.target.valueAsNumber })}
             />
+            <output className="text-right">t = {t.toFixed(2).replace('-', '−')}</output>
         </div>
     );
 }
@@ -156,7 +106,7 @@ export function RatioTable({ state, update }: StudentProps) {
                                         type="button"
                                         className="cursor-pointer py-2 text-left underline decoration-rule underline-offset-4 after:absolute after:inset-0 aria-pressed:font-bold aria-pressed:decoration-series-1"
                                         aria-pressed={active}
-                                        onClick={() => update(selectSampleSD(state, error))}
+                                        onClick={() => update({ sdError: error })}
                                     >
                                         {relativeSD(error)}
                                     </button>

@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 
 import { SourceList } from '@/components/cite/Cite';
+import { Select } from '@/components/controls/Select';
 import { DifficultyLevel } from '@/components/site/DifficultyLevel';
 import { lessonUrl } from '@/lib/lessonUrl';
 import type { ReferenceId } from '@/lib/references';
@@ -50,7 +51,7 @@ const anchorOf = (step: Step) =>
 
 // One idea at a time: a step's text, its figure, and Back and Next. On wide
 // screens a numbered step list on the left jumps to any step; narrow screens
-// show a row of dots instead. The URL's anchor names the current step, so a
+// use a dropdown. The URL's anchor names the current step, so a
 // reload or a shared link opens the same step. A page with a sticky `bar` at the
 // top of the step column sets --walkthrough-scroll-top to where a scrolled-to
 // heading should stop, below the bar.
@@ -114,7 +115,7 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
 
     const scrollToStep = () => {
         requestAnimationFrame(() => {
-            // On mobile, bring the data strip and progress dots into view with the heading.
+            // On mobile, bring the data strip and step picker into view with the heading.
             const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
             const target = inset ? stepColumn.current : heading.current;
             if (!target) return;
@@ -189,14 +190,13 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
                     Step {index + 1} of {steps.length}
                 </p>
                 {!single && (
-                    <div className="flex gap-1.5 lg:hidden" aria-hidden="true">
-                        {steps.map((s, i) => (
-                            <span
-                                key={anchorOf(s)}
-                                className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${i === index ? 'w-6 bg-ink' : i < index ? 'w-3 bg-ink-3' : 'w-3 bg-rule'}`}
-                            />
-                        ))}
-                    </div>
+                    <Select
+                        label="Walkthrough step"
+                        className="lg:hidden [&>select]:h-11 [&>select]:w-full [&>select]:truncate [&>select]:text-base"
+                        value={String(index)}
+                        options={steps.map((s, i) => ({ value: String(i), label: `${i + 1}. ${s.label}` }))}
+                        onChange={(value) => onChange(Number(value))}
+                    />
                 )}
                 <div className="flex flex-col gap-3" aria-live="polite">
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

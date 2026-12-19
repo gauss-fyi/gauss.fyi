@@ -122,6 +122,7 @@ async function checkPage(page, path, failures) {
     assert.ok(response.ok(), `HTTP ${response.status()}`);
     await page.locator('header').first().waitFor();
     const next = page.getByRole('button', { name: 'Next', exact: true }).last();
+    const stepPicker = page.getByRole('combobox', { name: 'Walkthrough step' });
     if (path.startsWith('/concepts/')) await page.locator('h2[id]').first().waitFor();
 
     const seen = new Set();
@@ -709,35 +710,28 @@ async function checkPage(page, path, failures) {
                 const ratios = page.getByRole('table', { name: 'Effect of an error in the sample SD' });
                 const active = ratios.locator('tr[aria-current=true]');
                 const z = page.getByRole('slider', { name: 'z', exact: true });
-                const t = page.getByRole('slider', { name: 't', exact: true });
-                const selectScore = (name) => page.getByRole('radio', { name, exact: true }).tap();
+                const decisions = ratios.locator('tbody tr td:last-child');
                 assert.equal(await ratios.locator('tbody tr').count(), 5);
-                assert.equal(await t.count(), 0);
+                assert.equal(await page.getByRole('radio').count(), 0);
+                assert.deepEqual(await decisions.allTextContents(), ['Yes', 'Yes', 'No', 'No', 'No']);
                 await z.press('ArrowRight');
-                assert.equal(await z.getAttribute('aria-valuetext'), '1.51');
+                assert.equal(await z.inputValue(), '1.51');
                 assert.deepEqual(await active.locator('td').allTextContents(), ['1.33', '2.01', 'Yes']);
                 await z.press('ArrowLeft');
                 await button('50% of σ').tap();
-                assert.equal(await z.getAttribute('aria-valuetext'), '1.5');
+                assert.equal(await z.inputValue(), '1.5');
                 assert.deepEqual(await active.locator('td').allTextContents(), ['2.00', '3.00', 'Yes']);
-                await button('75% of σ').tap();
-                await selectScore('t');
-                assert.equal(await z.count(), 0);
-                assert.equal(await t.getAttribute('aria-valuetext'), '2');
                 await button('50% bigger than σ').tap();
-                assert.equal(await t.getAttribute('aria-valuetext'), '2');
-                assert.deepEqual(await active.locator('td').allTextContents(), ['0.67', '2.00', 'Yes']);
+                assert.deepEqual(await active.locator('td').allTextContents(), ['0.67', '1.00', 'No']);
                 await button('75% of σ').tap();
-                await selectScore('z');
-                assert.equal(await z.getAttribute('aria-valuetext'), '1.5');
                 await z.press('Home');
                 assert.deepEqual(await active.locator('td').allTextContents(), ['1.33', '-4.00', 'Yes']);
                 await z.press('End');
-                await button('50% bigger than σ').tap();
-                await selectScore('t');
-                await button('75% of σ').tap();
-                await selectScore('z');
-                assert.equal(await z.getAttribute('aria-valuetext'), '1.5');
+                assert.deepEqual(await active.locator('td').allTextContents(), ['1.33', '4.00', 'Yes']);
+                await z.fill('0.98');
+                assert.deepEqual(await decisions.allTextContents(), ['No', 'No', 'No', 'No', 'No']);
+                await z.press('ArrowRight');
+                assert.deepEqual(await decisions.allTextContents(), ['Yes', 'No', 'No', 'No', 'No']);
                 const counts = page.getByRole('table', { name: 'Expected rejections by sample SD error' });
                 const selectedCounts = counts.locator('tbody tr:first-child td');
                 assert.deepEqual(await selectedCounts.allTextContents(), ['3,101', '882', '446']);
@@ -875,12 +869,36 @@ async function checkPage(page, path, failures) {
             await sort.tap();
             await page.getByRole('button', { name: 'Original order' }).tap();
         }
+        if (await page.locator('nav[aria-label="Steps"]').count()) {
+            assert.equal(await stepPicker.inputValue(), String(seen.size));
+            assert.equal(
+                await stepPicker.locator('option').count(),
+                await page.locator('nav[aria-label="Steps"] li').count(),
+            );
+        } else {
+            assert.equal(await stepPicker.count(), 0);
+        }
         assert.ok(!seen.has(id), `Next returned to #${id}`);
         seen.add(id);
         for (const issue of issues) failures.push(`${page.url()} — ${issue}`);
         if (!(await next.count()) || (await next.isDisabled())) break;
         await next.tap();
         await page.waitForFunction((old) => document.querySelector('h2[id]')?.id !== old, id);
+    }
+    if (path === '/concepts/why-t-draft/sampling-error') {
+        const labels = await page.locator('nav[aria-label="Steps"] button > span:nth-child(2)').allTextContents();
+        assert.deepEqual(
+            await stepPicker.locator('option').allTextContents(),
+            labels.map((label, i) => i + 1 + '. ' + label),
+        );
+        await stepPicker.selectOption('0');
+        await page.waitForURL((url) => url.hash === '#sample-means');
+        await stepPicker.selectOption('1');
+        await page.waitForURL((url) => url.hash === '#sample-size');
+        await page.locator('h2#sample-size').waitFor();
+        await page.reload();
+        await page.locator('h2#sample-size').waitFor();
+        assert.equal(await stepPicker.inputValue(), '1');
     }
     const edit = page.getByRole('button', { name: 'Edit data', exact: true });
     if (await edit.count()) {
