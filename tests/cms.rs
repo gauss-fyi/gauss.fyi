@@ -999,19 +999,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             1,
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
-        (
-            2,
-            json!([
-                "rates",
-                "mean",
-                "equations",
-                "seEstimate",
-                "drawCount",
-                "sampleSize",
-                "drawCount",
-                "histograms"
-            ]),
-        ),
+        (2, json!(["seEstimate", "rates"])),
         (3, json!(["sampleSize", "critical", "tails", "comparison"])),
     ] {
         let block: Value = app
@@ -1041,7 +1029,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(!body.contains("Type I error"));
         }
         if step == 2 {
-            assert!(body.contains("repeating the simulation at each sample size"));
+            assert!(body.ends_with("{{rates}}"));
+            assert!(body.contains("](/concepts/degrees-of-freedom/free-values)"));
+            assert!(body.contains("> The practical consequence"));
+            assert!(!body.contains("### Estimating the standard error"));
             assert!(body.contains("expected rejection rates"));
         }
         assert!(!body.contains("from a normal population"));
@@ -1054,12 +1045,12 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
 }
 
 #[laravel::test(app = cms_app)]
-async fn village_draft_only_offers_the_three_cat_steps_and_their_captions(_app: Application) -> laravel::Result<()> {
+async fn village_draft_only_offers_the_three_cat_steps(_app: Application) -> laravel::Result<()> {
     let editor = app::cms::load_editable_page("why-t-draft", "sampling-error")
         .await?
         .unwrap();
     let keys: Vec<_> = editor.blocks.iter().map(|b| b.block_key.as_str()).collect();
-    assert_eq!(keys, ["step-1", "step-2", "step-3", "inline-score-key"]);
+    assert_eq!(keys, ["step-1", "step-2", "step-3"]);
     Ok(())
 }
 

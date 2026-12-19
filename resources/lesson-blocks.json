@@ -488,13 +488,7 @@
             "body": "Each vertical line represents one interval. Red intervals miss the population mean of 0. We show up to 32 recent intervals and calculate coverage using all the samples."
         }
     ],
-    "why-t-draft/sampling-error": [
-        {
-            "key": "inline-score-key",
-            "kind": "Text",
-            "body": "Both orange curves show the t-distribution with {{value1}} {{value2}} of freedom. The percentages include all {{value3}} samples, even those beyond the ends of the axes."
-        }
-    ],
+    "why-t-draft/sampling-error": [],
     "normal-distributions-in-nature/genetics": [
         {
             "key": "inline-genetics-copy-effect",

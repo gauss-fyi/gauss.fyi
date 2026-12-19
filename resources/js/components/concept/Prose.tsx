@@ -242,6 +242,19 @@ export function Prose({ text, slots, previewSlots = false, className, blockKey, 
             return null;
         }
 
+        if (block.startsWith('> ')) {
+            return (
+                <p
+                    key={index}
+                    role="note"
+                    className="max-w-2xl rounded-r-xl border-l-4 border-series-1 bg-series-1/5 px-4 py-3"
+                >
+                    <InlineProse text={block.slice(2)} slots={slots} previewSlots={previewSlots} />
+                    {edit}
+                </p>
+            );
+        }
+
         const heading = block.match(/^(#{3,4}) (.+)$/);
         if (heading) {
             const Tag = heading[1] === '###' ? 'h3' : 'h4';

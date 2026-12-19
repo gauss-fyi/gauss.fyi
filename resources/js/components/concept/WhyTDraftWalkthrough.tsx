@@ -6,7 +6,7 @@ import { CatTrail } from '@/components/viz/CatTrail';
 import { RejectionRates } from '@/components/viz/RejectionRates';
 import { StandardErrorPlot, signedPercent } from '@/components/viz/StandardErrorPlot';
 import { CriticalAreas } from '@/components/viz/SamplingPlots';
-import { cutoffs, StudentPlot, tailAreas } from '@/components/viz/StudentPlot';
+import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { useDraws } from '@/hooks/useSimulation';
 import { useStats } from '@/hooks/useStats';
@@ -15,7 +15,7 @@ import { randomSeed } from '@/lib/examples';
 import { type Stats } from '@/lib/stats';
 import { VILLAGE_DRAWS, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
-import { LessonText } from './LessonText';
+import { Prose } from './Prose';
 import { type Step, Walkthrough } from './Walkthrough';
 
 const row = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-2';
@@ -23,7 +23,6 @@ const percent = (v: number) => (100 * v).toFixed(2) + '%';
 const villageMean = measurement('us', 'km').source(2);
 const villageSD = measurement('us', 'km').source(0.4);
 const normalCut = 1.96;
-const drawCount = VILLAGE_DRAWS.toLocaleString('en-US');
 type Props = StudentProps & { stats: Stats };
 
 function SampleSize({ state, update }: StudentProps) {
@@ -158,7 +157,7 @@ function StandardErrorExample() {
     );
 }
 
-function ExpectedRates({ state, update, stats }: Props) {
+function ExpectedRates({ state, stats }: Props) {
     const { n } = state;
     const sizes = VILLAGE_SIZES.includes(n) ? VILLAGE_SIZES : [...VILLAGE_SIZES, n].sort((a, b) => a - b);
     return (
@@ -186,17 +185,7 @@ function ExpectedRates({ state, update, stats }: Props) {
                             className={'border-t border-rule ' + (n === size ? 'bg-paper-2 font-bold text-ink' : '')}
                         >
                             <th scope="row" className="py-1 text-left">
-                                <button
-                                    type="button"
-                                    className="btn btn-sm min-w-16 aria-pressed:bg-ink aria-pressed:text-card"
-                                    aria-label={'Show histograms for ' + size + ' cats'}
-                                    aria-pressed={n === size}
-                                    onClick={() => {
-                                        if (size !== n) update({ n: size, df: size - 1, villageDraws: 0, count: 0 });
-                                    }}
-                                >
-                                    {size.toLocaleString('en-US')}
-                                </button>
+                                {size.toLocaleString('en-US')}
                             </th>
                             <td>{percent(normalRate)}</td>
                             <td>{percent(tRate)}</td>
@@ -206,60 +195,6 @@ function ExpectedRates({ state, update, stats }: Props) {
                 })}
             </tbody>
         </table>
-    );
-}
-
-function Histograms({ stats, state, update }: Props) {
-    const { n, seed } = state;
-    const critical = cutoffs(stats, n - 1)[1];
-    const { values, received, error } = useDraws({ kind: 'normal-t', sampleSize: n }, VILLAGE_DRAWS, seed);
-    const rejections = useMemo(
-        () => (received === VILLAGE_DRAWS ? villageRejections(values, received, normalCut, critical) : null),
-        [received, values, critical],
-    );
-    return (
-        <div className="@container flex min-w-0 flex-col gap-4">
-            <SampleSize state={state} update={update} />
-            {error ? (
-                <div role="alert">{error}</div>
-            ) : rejections ? (
-                <>
-                    <div className="grid gap-5 @xl:grid-cols-2">
-                        {[
-                            { name: 'Normal', cutoff: normalCut, outside: rejections[0] },
-                            { name: 'Student’s t', cutoff: critical, outside: rejections[1] },
-                        ].map(({ name, cutoff, outside }) => (
-                            <div key={name} className="min-w-0 text-center">
-                                <strong className="text-ink">{name} cutoffs</strong>
-                                <StudentPlot
-                                    stats={stats}
-                                    df={n - 1}
-                                    histogram={values}
-                                    isT
-                                    scoreCutoff={cutoff}
-                                    scoreExtent={critical > 5 ? 14 : 6}
-                                />
-                                <output className="block rounded-xl bg-paper-2 p-2 text-sm">
-                                    Outside ±{+cutoff.toFixed(3)}{' '}
-                                    <strong className="font-mono text-red">
-                                        {((100 * outside) / received).toFixed(2) + '%'}
-                                    </strong>
-                                </output>
-                            </div>
-                        ))}
-                    </div>
-                    <LessonText name="score-key" className="text-sm text-ink-2">
-                        Both orange curves show the t-distribution with <>{n - 1}</>{' '}
-                        <>{n === 2 ? 'degree' : 'degrees'}</> of freedom. The percentages include all <>{drawCount}</>{' '}
-                        samples, even those beyond the ends of the axes.
-                    </LessonText>
-                </>
-            ) : (
-                <div role="status" className="min-h-80">
-                    Drawing samples…
-                </div>
-            )}
-        </div>
     );
 }
 
@@ -324,17 +259,18 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
         {
             anchor: 'sample-size',
             previousAnchor: 'estimating-the-standard-error',
-            label: 'Sample size',
-            title: 'The effect of sample size',
-            slots: {
-                seEstimate: <StandardErrorExample />,
-                rates: stats && <ExpectedRates {...props} stats={stats} />,
-                mean: distance.format(villageMean),
-                sampleSize: n,
-                drawCount,
-                equations: <Equations n={n} />,
-                histograms: stats && <Histograms {...props} stats={stats} />,
-            },
+            label: 'Quantifying uncertainty',
+            title: 'Quantifying the uncertainty caused by estimating the standard deviation with a sample',
+            renderBody: (text) => (
+                <Prose
+                    text={text}
+                    className="flex max-w-2xl flex-col gap-4 [&>h3]:mt-5 [&>h3]:text-xl [&>h3]:font-bold [&>p_strong]:text-inherit"
+                    slots={{
+                        seEstimate: <StandardErrorExample />,
+                        rates: stats && <ExpectedRates {...props} stats={stats} />,
+                    }}
+                />
+            ),
             figure: null,
         },
         {

@@ -60,3 +60,14 @@ test('editors can select individual paragraphs and bullets while live blocks sta
     expect(html.match(/title="Edit text"/g)).toHaveLength(4);
     expect(html).toContain('<canvas>');
 });
+
+test('a takeaway keeps inline formatting and its editable Markdown source', () => {
+    const text = '> Compare **both** cutoffs.';
+    const html = renderToStaticMarkup(
+        <Editing.Provider value={{ open: () => {} }}>
+            <Prose blockKey="step-2" text={text} />
+        </Editing.Provider>,
+    );
+    expect(html).toMatch(/role="note"[^>]*>Compare <strong[^>]*>both<\/strong> cutoffs\./);
+    expect(html).toContain('Edit text — &gt; Compare **both** cutoffs.');
+});

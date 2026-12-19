@@ -688,25 +688,9 @@ async function checkPage(page, path, failures) {
                     '5.00%',
                     '+7.16',
                 ]);
-                const histograms = page.getByRole('img', { name: /^t histogram/ });
-                await histograms.last().waitFor();
-                assert.equal(await histograms.count(), 2);
-                assert.match(await page.locator('body').innerText(), /1,000,000 samples of 5 cats/);
-                assert.match(await page.locator('body').innerText(), /include all 1,000,000 samples/);
-                assert.deepEqual(
-                    await page.locator('output').filter({ hasText: 'Outside' }).locator('strong').allTextContents(),
-                    villageRates.map((rate) => rate.match(/(\d+\.\d+%)/)[1]),
-                );
-                await button('Show histograms for 1000 cats').tap();
-                await page
-                    .getByText(/999 degrees of freedom/)
-                    .first()
-                    .waitFor();
-                await button('Show histograms for 5 cats').tap();
-                await page
-                    .getByText(/4 degrees of freedom/)
-                    .first()
-                    .waitFor();
+                assert.equal(await table.getByRole('button').count(), 0);
+                assert.equal(await table.evaluate((node) => node.nextElementSibling === null), true);
+                assert.match(await page.getByRole('note').innerText(), /reject a true null hypothesis too often/);
             } else {
                 assert.equal(id, 'critical-values');
                 await button('Play').tap();
