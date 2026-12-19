@@ -42,6 +42,8 @@ export const studentDefaults = {
     villageDraws: 0,
     criticalN: 5,
     sdError: -25,
+    ratioZ: 1.5,
+    heldRatio: 0,
     students: 10,
     trials: 0,
     seed: 42,
@@ -78,18 +80,20 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         count: { min: 0, max: draft ? VILLAGE_DRAWS : MAX_SAMPLES, step: 1 },
         villageDraws: { min: 0, max: VILLAGE_DRAWS, step: 1 },
         criticalN: { ...SAMPLE_SIZE, max: 1000 },
-        sdError: { min: -50, max: 50, step: 25 },
+        sdError: { min: -50, max: 50, step: 1 },
+        heldRatio: { min: 0, max: 2, step: 1 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
         statistic: draft ? { ...toggle, max: 2 } : toggle,
         corrected: draft ? { ...toggle, step: 0.01 } : toggle,
     };
-    for (const k of Object.keys(bounds) as (keyof StudentState)[]) {
+    for (const k of Object.keys(bounds) as (keyof typeof bounds)[]) {
         const value = (saved as Record<string, unknown>)[k];
         if (typeof value === 'number' && Number.isFinite(value)) state[k] = snap(value, bounds[k]);
     }
-    if (state.sdError === 0) state.sdError = studentDefaults.sdError;
+    const z = (saved as Record<string, unknown>).ratioZ;
+    if (typeof z === 'number' && Number.isFinite(z)) state.ratioZ = Math.max(-100, Math.min(z, 100));
     if (!percentages.includes(state.middle)) state.middle = 0;
     if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
     if (draft) {
@@ -107,6 +111,28 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         }
     }
     return state;
+}
+
+export const HOLD_T = 0;
+export const HOLD_Z = 1;
+export const HOLD_ERROR = 2;
+
+// Store only z and the error. The identity t = z σ/s determines the third value.
+export function ratioChange(
+    { ratioZ, sdError, heldRatio }: StudentState,
+    moved: number,
+    value: number,
+): Partial<StudentState> {
+    if (moved === heldRatio) return {};
+    const ratio = (100 + sdError) / 100;
+    if (heldRatio === HOLD_ERROR) {
+        return { ratioZ: moved === HOLD_Z ? value : value * ratio };
+    }
+    const t = ratioZ / ratio;
+    if (moved !== HOLD_ERROR && (value === 0 || t === 0)) return {};
+    const raw = moved === HOLD_ERROR ? value : 100 * ((moved === HOLD_T ? ratioZ / value : value / t) - 1);
+    const error = Math.max(-50, Math.min(50, Math.round(raw)));
+    return heldRatio === HOLD_T ? { sdError: error, ratioZ: t * ((100 + error) / 100) } : { sdError: error };
 }
 
 export function villageRejections(scores: Float64Array, count: number, normalCut: number, tCut: number) {

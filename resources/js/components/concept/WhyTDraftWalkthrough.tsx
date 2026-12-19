@@ -14,7 +14,7 @@ import { randomSeed } from '@/lib/examples';
 import { type Stats } from '@/lib/stats';
 import { VILLAGE_DRAWS, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
-import { RatioTable, MissFrequencies, ChiSquareMiss, RejectionCounts } from './SampleSdErrors';
+import { ratioSlots, RatioTable, MissFrequencies, ChiSquareMiss, RejectionCounts } from './SampleSdErrors';
 import { Prose } from './Prose';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -299,6 +299,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
             slots: {
                 rates: stats && <ExpectedRates n={n} stats={stats} highlight={5} />,
+                ...ratioSlots(props.state),
                 ratios: <RatioTable {...props} />,
                 misses: stats && <MissFrequencies {...props} stats={stats} />,
                 chiSquare: stats && <ChiSquareMiss {...props} stats={stats} />,

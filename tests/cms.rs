@@ -1004,6 +1004,11 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             3,
             json!([
                 "rates",
+                "zScore",
+                "relativeSD",
+                "sampleSD",
+                "ratioCalculation",
+                "position",
                 "ratios",
                 "misses",
                 "chiSquare",

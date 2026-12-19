@@ -1,6 +1,10 @@
 import { expect, test } from 'vite-plus/test';
 import {
     compareTrials,
+    HOLD_T,
+    HOLD_Z,
+    HOLD_ERROR,
+    ratioChange,
     whiskerIntervals,
     trialAt,
     MAX_SAMPLES,
@@ -156,7 +160,7 @@ test('the draft opens with t-scores and its own three steps, leaving existing sh
     });
     expect(parseStudentState({ step: 2, corrected: 0.37 }, true, true).corrected).toBe(0.37);
     expect(parseStudentState({ step: 2, sdError: 50 }, true, true).sdError).toBe(50);
-    expect(parseStudentState({ step: 2, sdError: 0 }, true, true).sdError).toBe(-25);
+    expect(parseStudentState({ step: 2, sdError: 0 }, true, true).sdError).toBe(0);
     expect(parseStudentState({ step: 2, n: 1000 }, true).n).toBe(100);
     expect(parseStudentState({ statistic: 2 }, true, true).statistic).toBe(2);
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);
@@ -225,4 +229,23 @@ test('only the right tail counts as evidence that whiskers got longer', () => {
     const rows = Float64Array.of(0.98, 1, 0.6, 0.25, -2, 1, 1.5, 1, 2, 1);
     const summary = summarizeSamples(rows, 5, 4, 1.96, 3);
     expect(summary).toMatchObject({ known: 2, plugIn: 1, corrected: 3, zAbove: 2, tAboveNormal: 3, tAboveCritical: 1 });
+});
+
+test('holding one quantity keeps z, t and the error in s consistent', () => {
+    const start = parseStudentState(undefined, true, true);
+    expect(start).toMatchObject({ heldRatio: HOLD_T, ratioZ: 1.5, sdError: -25 });
+    expect(ratioChange(start, HOLD_Z, 2.5)).toEqual({ sdError: 25, ratioZ: 2.5 });
+    expect(ratioChange(start, HOLD_ERROR, 0)).toEqual({ sdError: 0, ratioZ: 2 });
+    const fixedZ = { ...start, heldRatio: HOLD_Z };
+    expect(ratioChange(fixedZ, HOLD_T, 3)).toEqual({ sdError: -50 });
+    expect(ratioChange(fixedZ, HOLD_ERROR, 10)).toEqual({ sdError: 10 });
+    const fixedError = { ...start, heldRatio: HOLD_ERROR };
+    expect(ratioChange(fixedError, HOLD_T, -2)).toEqual({ ratioZ: -1.5 });
+    expect(ratioChange(fixedError, HOLD_Z, 0)).toEqual({ ratioZ: 0 });
+    expect(ratioChange({ ...start, ratioZ: 0 }, HOLD_Z, 1)).toEqual({});
+    expect(parseStudentState({ ...fixedError, sdError: -17, ratioZ: -1.2345 }, true, true)).toMatchObject({
+        heldRatio: HOLD_ERROR,
+        sdError: -17,
+        ratioZ: -1.2345,
+    });
 });
