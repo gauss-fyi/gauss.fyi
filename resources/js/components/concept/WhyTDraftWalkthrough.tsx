@@ -20,6 +20,7 @@ import {
     whiskerIntervals,
     type StudentProps,
 } from '@/lib/studentT';
+import { LessonText } from './LessonText';
 import { SamplingControls, RandomizedTrial } from './WhyTWalkthrough';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -29,9 +30,88 @@ const number = (v: number) => v.toFixed(2);
 
 const repetitions = 10_000;
 
+type Rejections = { z: number; t: number };
+
+function RejectionRow({ label, z, t }: { label: string } & Rejections) {
+    const difference = (rate: number) => {
+        const points = parseFloat(percent(rate)) - 5;
+        return (points > 0 ? '+' : '') + number(points);
+    };
+    return (
+        <tr className="border-t border-rule">
+            <th scope="row" className="py-2 text-left">
+                {label}
+            </th>
+            <td>{percent(z)}</td>
+            <td>{difference(z)}</td>
+            <td className="border-l border-rule">{percent(t)}</td>
+            <td>{difference(t)}</td>
+        </tr>
+    );
+}
+
+function RejectionLog({ runs, theory }: { runs: Rejections[]; theory: number[] }) {
+    const total = runs.length * repetitions;
+    const z = runs.reduce((sum, run) => sum + run.z, 0);
+    const t = runs.reduce((sum, run) => sum + run.t, 0);
+    return (
+        <table aria-label="Rejection rates by run" className="w-full text-center text-xs tabular-nums @lg:text-sm">
+            <caption className="pb-3 text-left">
+                <LessonText name="rejection-runs" className="text-base">
+                    Click <strong>Simulate again</strong> a few times. Each run adds 10,000 samples. How close does each
+                    average get to 5%? Changing the sample size starts a new table.
+                </LessonText>
+                <LessonText name="rejection-differences" className="mt-2 text-sm">
+                    The theory row shows how often we expect to reject the null hypothesis for a normal population with
+                    both cutoffs fixed at ±1.96. Differences from 5% are in percentage points.
+                </LessonText>
+            </caption>
+            <thead className="text-ink">
+                <tr>
+                    <th rowSpan={2} scope="col" className="text-left">
+                        Run
+                    </th>
+                    <th colSpan={2} scope="colgroup" className="py-1">
+                        Known SE (<Tex>z</Tex>)
+                    </th>
+                    <th colSpan={2} scope="colgroup" className="border-l border-rule">
+                        Estimated SE (<Tex>t</Tex>)
+                    </th>
+                </tr>
+                <tr>
+                    <th scope="col" className="py-1 font-medium">
+                        Rejected
+                    </th>
+                    <th scope="col" className="font-medium">
+                        vs. 5%
+                    </th>
+                    <th scope="col" className="border-l border-rule font-medium">
+                        Rejected
+                    </th>
+                    <th scope="col" className="font-medium">
+                        vs. 5%
+                    </th>
+                </tr>
+            </thead>
+            <tbody className="bg-paper-2">
+                <RejectionRow label="Theory" z={theory[0]} t={theory[1]} />
+            </tbody>
+            <tbody>
+                {runs.map((run, i) => (
+                    <RejectionRow key={i} label={String(i + 1)} z={run.z / repetitions} t={run.t / repetitions} />
+                ))}
+            </tbody>
+            <tfoot className="border-t-2 border-ink-3 font-bold text-ink">
+                <RejectionRow label="Average" z={z / total} t={t / total} />
+            </tfoot>
+        </table>
+    );
+}
+
 function NullSimulation({ state, update, stats }: StudentProps & { stats: Stats }) {
     const { n, seed, count } = state;
     const started = count > 0;
+    const [previous, setPrevious] = useState<Rejections[]>([]);
     const distance = measurement(useUnits(), 'km');
     const mean = distance.number(measurement('us', 'km').source(2));
     const [zCut, tCut] = cutoffs(stats, n - 1);
@@ -42,9 +122,11 @@ function NullSimulation({ state, update, stats }: StudentProps & { stats: Stats 
         seed,
     );
     const samples = useMemo(
-        () => (received === repetitions ? summarizeSamples(values, repetitions, n, zCut, tCut) : null),
-        [values, received, n, zCut, tCut],
+        () => (started && received === repetitions ? summarizeSamples(values, repetitions, n, zCut, tCut) : null),
+        [started, values, received, n, zCut, tCut],
     );
+    const current = samples && { z: repetitions - samples.known, t: repetitions - samples.plugIn };
+    const runs = current ? [...previous, current] : previous;
     return (
         <div className="@container flex min-w-0 flex-col gap-4">
             <div className={row}>
@@ -53,15 +135,19 @@ function NullSimulation({ state, update, stats }: StudentProps & { stats: Stats 
                     {...SAMPLE_SIZE}
                     value={n}
                     presets={[2, 5, 10, 20, 50, 100]}
-                    onChange={(n) => update({ n, df: n - 1 })}
+                    onChange={(value) => {
+                        if (value === n) return;
+                        setPrevious([]);
+                        update({ n: value, df: value - 1 });
+                    }}
                 />
             </div>
             {error ? (
                 <div role="alert">{error}</div>
-            ) : samples ? (
+            ) : samples && current ? (
                 <div className="grid gap-5 @xl:grid-cols-2">
                     {[false, true].map((estimated) => {
-                        const rejected = repetitions - (estimated ? samples.plugIn : samples.known);
+                        const rejected = estimated ? current.t : current.z;
                         return (
                             <div key={String(estimated)} className="min-w-0 text-center">
                                 <strong className="text-ink">
@@ -90,13 +176,32 @@ function NullSimulation({ state, update, stats }: StudentProps & { stats: Stats 
             ) : (
                 started && <div role="status">Drawing samples…</div>
             )}
-            <button
-                type="button"
-                className="btn btn-primary self-center"
-                onClick={() => update({ count: repetitions, seed: randomSeed() })}
-            >
-                {started ? 'Simulate again' : 'Simulate 10,000 samples'}
-            </button>
+            <div className={row}>
+                <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={started && !current && !error}
+                    onClick={() => {
+                        setPrevious(runs);
+                        update({ count: repetitions, seed: randomSeed() });
+                    }}
+                >
+                    {started ? 'Simulate again' : 'Simulate 10,000 samples'}
+                </button>
+                {started && (
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                            setPrevious([]);
+                            update({ count: 0 });
+                        }}
+                    >
+                        Reset
+                    </button>
+                )}
+            </div>
+            {runs.length > 0 && <RejectionLog runs={runs} theory={tailAreas(stats, n - 1, zCut)} />}
         </div>
     );
 }
@@ -286,9 +391,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
                 sampleSize: props.state.n,
                 mean: distance.format(miles.source(2)),
                 sd: distance.format(miles.source(0.4)),
-                scores: stats && (
-                    <NullSimulation key={props.state.n + '-' + props.state.seed} {...props} stats={stats} />
-                ),
+                scores: stats && <NullSimulation {...props} stats={stats} />,
             },
             figure: null,
         },

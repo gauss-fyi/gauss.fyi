@@ -107,7 +107,7 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
     }, [key, n]);
 
     // A sample readout and chart must never combine draws from different settings.
-    if (source.kind === 'cat-statistic' && simulation.key !== key) {
+    if ((source.kind === 'cat-statistic' || source.kind === 'normal-stats') && simulation.key !== key) {
         return { values: new Float64Array(0), received: 0, done: false };
     }
     return simulation;

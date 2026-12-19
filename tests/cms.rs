@@ -1012,7 +1012,16 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         let body = block["body"].as_str().unwrap();
         if step == 1 {
             assert_eq!(block["title"], "Sampling and the null hypothesis");
-            assert!(body.contains("](/concepts/p-values)"));
+            for path in [
+                "/concepts/sampling-distribution/sample-means",
+                "/concepts/confidence-intervals",
+                "/concepts/p-values",
+                "/concepts/t-distribution",
+                "https://www.youtube.com/watch?v=8ImtbHTX9gc",
+            ] {
+                assert!(body.contains(&format!("]({path})")));
+            }
+            assert!(!body.contains("[["));
             assert!(!body.contains("Type I error"));
         } else {
             assert!(body.contains("7 cm"));

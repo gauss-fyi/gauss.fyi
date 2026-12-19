@@ -634,10 +634,16 @@ async function checkPage(page, path, failures) {
             assert.equal(await page.getByRole('slider', { name: 'Cats per sample' }).inputValue(), '20');
             const charts = page.getByRole('img', { name: /^[zt]-score histogram/ });
             assert.equal(await charts.count(), 0);
+            const log = page.getByRole('table', { name: 'Rejection rates by run' });
+            const theory = log.locator('tbody').first().locator('td');
+            const runs = log.locator('tbody').last().locator('tr');
+            assert.equal(await log.count(), 0);
             await simulate.tap();
             const results = page.locator('output').filter({ hasText: 'Rejected' });
             await results.last().waitFor();
             assert.equal(await charts.count(), 2);
+            assert.deepEqual(await theory.allTextContents(), ['5.00%', '0.00', '6.48%', '+1.48']);
+            assert.equal(await runs.count(), 1);
             await page.getByRole('group', { name: 'Cats per sample presets' }).getByText('5', { exact: true }).tap();
             await results.last().waitFor();
             const rates = await results.locator('strong').allTextContents();
@@ -646,9 +652,24 @@ async function checkPage(page, path, failures) {
             await page.getByRole('button', { name: 'Km', exact: true }).tap();
             assert.match(await page.locator('body').innerText(), /3.22 km per day/);
             assert.deepEqual(await results.locator('strong').allTextContents(), rates);
-            await page.getByRole('button', { name: 'Simulate again' }).tap();
-            await results.last().waitFor();
-            assert.doesNotMatch(await page.locator('body').innerText(), /\{\{|whisker|Type I error/);
+            assert.deepEqual(await theory.allTextContents(), ['5.00%', '0.00', '12.16%', '+7.16']);
+            assert.equal(await runs.count(), 1);
+            await page.getByRole('button', { name: 'Simulate again', exact: true }).tap();
+            await runs.nth(1).waitFor();
+            const next = await results.locator('strong').allTextContents();
+            const averages = await log.locator('tfoot td').allTextContents();
+            for (const i of [0, 1]) {
+                const col = i * 2;
+                assert.equal(await runs.first().locator('td').nth(col).textContent(), rates[i]);
+                assert.equal(await runs.last().locator('td').nth(col).textContent(), next[i]);
+                const expected = (parseFloat(rates[i]) + parseFloat(next[i])) / 2;
+                assert.ok(Math.abs(parseFloat(averages[col]) - expected) < 0.0051);
+                assert.ok(Math.abs(parseFloat(averages[col + 1]) - (parseFloat(averages[col]) - 5)) < 1e-8);
+            }
+            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            await simulate.waitFor();
+            assert.equal(await log.count(), 0);
+            assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|whisker|Type I error/);
         }
         if (path === '/concepts/why-t' && id === 'from-z-to-t') {
             const scores = page.getByRole('img', { name: /^[zt] histogram/ });

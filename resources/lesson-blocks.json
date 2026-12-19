@@ -490,6 +490,16 @@
     ],
     "why-t-draft/sampling-error": [
         {
+            "key": "inline-rejection-runs",
+            "kind": "Text",
+            "body": "Click **Simulate again** a few times. Each run adds 10,000 samples. How close does each average get to 5%? Changing the sample size starts a new table."
+        },
+        {
+            "key": "inline-rejection-differences",
+            "kind": "Text",
+            "body": "The theory row shows how often we expect to reject the null hypothesis for a normal population with both cutoffs fixed at ±1.96. Differences from 5% are in percentage points."
+        },
+        {
             "key": "inline-trial-rates-title",
             "kind": "Heading",
             "body": "How often we make mistakes for different sample sizes"
