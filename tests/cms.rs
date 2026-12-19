@@ -1058,6 +1058,8 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         if step == 3 {
             assert_eq!(block["label"], "How it is fixed");
             let (intro, result) = body.split_once("{{simulation}}").unwrap();
+            assert!(intro.contains(r"\frac{0.3}{0.1}\div\frac{0.3}{0.2}=\frac{0.2}{0.1}=2"));
+            assert_eq!(intro.matches(r"\cancel{\bar{x}-\mu_0}").count(), 2);
             assert!(intro.contains(r"\frac{\sigma/\sqrt{n}}{s/\sqrt{n}}=\frac{\sigma}{s}"));
             assert!(intro.contains("**weighted average**"));
             assert!(result.contains("sample just beyond the simulated cutoff"));
