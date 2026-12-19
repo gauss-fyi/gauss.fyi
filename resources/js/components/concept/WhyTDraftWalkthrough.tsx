@@ -142,11 +142,6 @@ function StandardErrorExample() {
     const change = signedPercent(100 * (score / baseline - 1));
     return (
         <figure aria-label="Effect of estimating the standard error" className="flex min-w-0 flex-col gap-3">
-            <LessonText name="se-example" className="text-sm text-ink-2">
-                Suppose a sample of 4 cats has a mean of <>{distance.format(villageMean + difference, 4)}</>. The true
-                standard error is <>{distance.format(trueSE, 4)}</>. Drag the orange dot to change the estimated
-                standard error.
-            </LessonText>
             <StandardErrorPlot error={error} baseline={baseline} onChange={setError} />
             <output className="flex flex-wrap items-center justify-evenly gap-3 rounded-2xl bg-paper-2 px-3 py-4 text-sm tabular-nums text-ink">
                 <Tex>{String.raw`\displaystyle t=\frac{${distance.number(villageMean + difference, 4)}-${distance.number(villageMean, 4)}}{${distance.number(estimate, 4)}}\approx ${score.toFixed(2)}`}</Tex>

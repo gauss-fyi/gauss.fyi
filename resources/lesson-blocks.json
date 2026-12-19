@@ -490,11 +490,6 @@
     ],
     "why-t-draft/sampling-error": [
         {
-            "key": "inline-se-example",
-            "kind": "Text",
-            "body": "Suppose a sample of 4 cats has a mean of {{value1}}. The true standard error is {{value2}}. Drag the orange dot to change the estimated standard error."
-        },
-        {
             "key": "inline-score-key",
             "kind": "Text",
             "body": "Both orange curves show the t-distribution with {{value1}} {{value2}} of freedom. The percentages include all {{value3}} samples, even those beyond the ends of the axes."

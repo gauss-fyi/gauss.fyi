@@ -1059,10 +1059,7 @@ async fn village_draft_only_offers_the_three_cat_steps_and_their_captions(_app: 
         .await?
         .unwrap();
     let keys: Vec<_> = editor.blocks.iter().map(|b| b.block_key.as_str()).collect();
-    assert_eq!(
-        keys,
-        ["step-1", "step-2", "step-3", "inline-se-example", "inline-score-key"]
-    );
+    assert_eq!(keys, ["step-1", "step-2", "step-3", "inline-score-key"]);
     Ok(())
 }
 
