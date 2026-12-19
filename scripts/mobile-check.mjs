@@ -706,6 +706,15 @@ async function checkPage(page, path, failures) {
                 const explanation = page.getByText(/^For samples of 5 cats,/);
                 await explanation.waitFor();
                 assert.deepEqual(await explanation.locator('strong').allTextContents(), ['12.16%', '±2.776']);
+                const groups = page.getByRole('table', { name: 'Rejection rates by estimated standard error' });
+                const average = groups.locator('tfoot td');
+                assert.equal(await average.innerText(), '12.16%');
+                assert.equal(await groups.locator('tbody tr:first-child td:last-child').innerText(), '31.51%');
+                const cutoff = page.getByRole('slider', { name: 'Cutoffs', exact: true });
+                await cutoff.press('ArrowRight');
+                assert.ok(parseFloat(await average.innerText()) < 12.16);
+                await cutoff.press('End');
+                assert.equal(await average.innerText(), '5.00%');
                 await button('Play').tap();
                 await page.getByText('1,000,000 samples of 5 cats', { exact: true }).waitFor();
                 const corrected = await rates();
@@ -714,13 +723,13 @@ async function checkPage(page, path, failures) {
                     await page.locator('output').filter({ hasText: 'Both tails' }).innerText(),
                     /Both tails 5.00%/,
                 );
-                await page.getByRole('radio', { name: /^Normal/ }).tap();
+                await page.getByRole('button', { name: /^Normal ±/ }).tap();
                 assert.match(
                     await page.locator('output').filter({ hasText: 'Both tails' }).innerText(),
                     /Both tails 12.16%/,
                 );
                 assert.deepEqual(await rates(), villageRates);
-                await page.getByRole('radio', { name: /^Student/ }).tap();
+                await page.getByRole('button', { name: /^Student’s t ±/ }).tap();
                 assert.deepEqual(await rates(), corrected);
                 await button('Reset').tap();
                 await page.getByText('0 samples of 5 cats', { exact: true }).waitFor();

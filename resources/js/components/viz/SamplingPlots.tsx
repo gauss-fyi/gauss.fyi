@@ -34,17 +34,15 @@ function Guides({ f, cutoff, labels }: { f: Frame; cutoff: number; labels: strin
 interface CriticalProps {
     stats: Stats;
     df: number;
-    normalCut: number;
+    cutoff: number;
     tCut: number;
-    corrected: boolean;
 }
 
-export function CriticalAreas({ stats, df, normalCut, tCut, corrected }: CriticalProps) {
+export function CriticalAreas({ stats, df, cutoff, tCut }: CriticalProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 245 : 295;
     const edge = tCut > 5 ? 15 : tCut > 4 ? 6 : 5;
     const f = frame(width, height, [-edge, edge], [0, 0.4], { top: 30, left: 44, right: 24 });
-    const cutoff = corrected ? tCut : normalCut;
     const points = (lo: number, hi: number) => {
         const xs = grid(lo, hi, 241);
         const ys = stats.pdf_grid(DistKind.StudentT, Float64Array.of(df), Float64Array.from(xs));
@@ -54,9 +52,8 @@ export function CriticalAreas({ stats, df, normalCut, tCut, corrected }: Critica
         .x((p) => p[0])
         .y0(f.bottom)
         .y1((p) => p[1]);
-    const limits = [-edge, -tCut, -normalCut, normalCut, tCut, edge];
-    const extra = corrected ? 'fill-series-1/50' : 'fill-series-2';
-    const colors = ['fill-red', extra, 'fill-series-1/50', extra, 'fill-red'];
+    const limits = [-edge, -tCut, -cutoff, cutoff, tCut, edge];
+    const colors = ['fill-red', 'fill-series-2', 'fill-series-1/50', 'fill-series-2', 'fill-red'];
     return (
         <div className="relative" ref={ref} style={{ height }}>
             <svg

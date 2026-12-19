@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { CatTrail } from '@/components/viz/CatTrail';
@@ -208,28 +207,99 @@ function ExpectedRates({ n, stats, highlight = n }: { n: number; stats: Stats; h
 function CriticalValues({ state, stats, update }: Props) {
     const { criticalN: n, corrected } = state;
     const critical = cutoffs(stats, n - 1)[1];
-    const outside = tailAreas(stats, n - 1, corrected ? critical : normalCut)[1];
+    const cutoff = normalCut + corrected * (critical - normalCut);
+    const groups = stats.rejection_by_sample_sd(n, cutoff);
+    const average = (groups[1] + groups[3] + groups[5] + groups[7]) / 4;
+    const outside = tailAreas(stats, n - 1, cutoff)[1];
+    const multiplier = (i: number) => (1 / groups[2 * i]).toFixed(2);
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <SampleSize state={state} update={update} />
-            <CriticalAreas stats={stats} df={n - 1} normalCut={normalCut} tCut={critical} corrected={!!corrected} />
+            <table
+                aria-label="Rejection rates by estimated standard error"
+                className="w-full text-right text-xs tabular-nums sm:text-sm"
+            >
+                <thead className="text-ink">
+                    <tr>
+                        <th scope="col" className="py-2 text-left">
+                            Estimated SE
+                        </th>
+                        <th scope="col">
+                            <Tex>{'\\sigma/s'}</Tex>
+                        </th>
+                        <th scope="col" className="pl-2">
+                            Reject <Tex>H_0</Tex> in group
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {['Lowest 25%', 'Second 25%', 'Third 25%', 'Highest 25%'].map((label, i) => {
+                        const rate = groups[2 * i + 1];
+                        return (
+                            <tr key={label} className="border-t border-rule">
+                                <th scope="row" className="py-2 text-left font-medium">
+                                    {label}
+                                </th>
+                                <td className="whitespace-nowrap">
+                                    {i === 0
+                                        ? '≥ ' + multiplier(i)
+                                        : i === 3
+                                          ? '< ' + multiplier(i - 1)
+                                          : multiplier(i) + '–' + multiplier(i - 1)}
+                                </td>
+                                <td className="pl-3">
+                                    <div className="flex items-center justify-end gap-2">
+                                        <span className="hidden h-2 max-w-32 grow rounded-full bg-paper-2 min-[390px]:block">
+                                            <span
+                                                className="block h-full rounded-full bg-series-1"
+                                                style={{ width: percent(rate) }}
+                                            />
+                                        </span>
+                                        <span className="w-16 font-mono">{percent(rate)}</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+                <tfoot className="border-t-2 border-ink-3 font-semibold text-ink">
+                    <tr>
+                        <th scope="row" colSpan={2} className="py-2 text-left">
+                            Average of the four groups
+                        </th>
+                        <td className="font-mono">{percent(average)}</td>
+                    </tr>
+                </tfoot>
+            </table>
             <div className={row}>
-                <Choices
-                    label="Cutoffs for the t statistic"
-                    options={[
-                        { key: '0', label: 'Normal ±1.96' },
-                        { key: '1', label: 'Student’s t ±' + critical.toFixed(3) },
-                    ]}
-                    selected={String(corrected)}
-                    onSelect={(key) => update({ corrected: Number(key) })}
+                <NumberControl
+                    label="Cutoffs"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={corrected}
+                    format={() => '±' + cutoff.toFixed(3)}
+                    onChange={(value) => update({ corrected: value })}
                 />
+                {['Normal ±1.96', 'Student’s t ±' + critical.toFixed(3)].map((label, index) => (
+                    <button
+                        type="button"
+                        key={label}
+                        className="btn btn-sm aria-pressed:bg-ink aria-pressed:text-card"
+                        aria-pressed={corrected === index}
+                        onClick={() => update({ corrected: index })}
+                    >
+                        {label}
+                    </button>
+                ))}
             </div>
+            <CriticalAreas stats={stats} df={n - 1} cutoff={cutoff} tCut={critical} />
             <output className={row + ' text-sm tabular-nums'}>
                 <span>
                     {n - 1} {n === 2 ? 'degree' : 'degrees'} of freedom
                 </span>
                 <strong className="text-red">Both tails {percent(outside)}</strong>
-                {!corrected && <span className="text-series-2">Excess {percent(outside - 0.05)}</span>}
+                {corrected < 1 && <span className="text-series-2">Excess {percent(outside - 0.05)}</span>}
             </output>
         </div>
     );

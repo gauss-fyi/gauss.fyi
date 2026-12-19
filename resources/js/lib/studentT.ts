@@ -57,7 +57,6 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
     const state = { ...studentDefaults };
     if (draft) {
         state.statistic = 2;
-        state.corrected = 1;
         state.n = 20;
         state.df = state.n - 1;
     }
@@ -82,7 +81,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
         statistic: draft ? { ...toggle, max: 2 } : toggle,
-        corrected: toggle,
+        corrected: draft ? { ...toggle, step: 0.01 } : toggle,
     };
     for (const k of Object.keys(bounds) as (keyof StudentState)[]) {
         const value = (saved as Record<string, unknown>)[k];

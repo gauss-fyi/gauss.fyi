@@ -150,10 +150,11 @@ test('the draft opens with t-scores and its own three steps, leaving existing sh
         parseStudentState({ step: 2, n: 1000, count: 1_100_000, villageDraws: 1_100_000 }, true, true),
     ).toMatchObject({
         n: 1000,
-        corrected: 1,
+        corrected: 0,
         count: 1_000_000,
         villageDraws: 1_000_000,
     });
+    expect(parseStudentState({ step: 2, corrected: 0.37 }, true, true).corrected).toBe(0.37);
     expect(parseStudentState({ step: 2, n: 1000 }, true).n).toBe(100);
     expect(parseStudentState({ statistic: 2 }, true, true).statistic).toBe(2);
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);

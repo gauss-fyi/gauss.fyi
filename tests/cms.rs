@@ -1049,6 +1049,8 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(body.contains(r"$$t\times s=z\times\sigma$$"));
             assert!(body.contains(r"$$t=z\times\frac{\sigma}{s}$$"));
             assert!(body.contains("$5-1=4$"));
+            assert!(body.contains("average the rejection probabilities"));
+            assert!(body.contains("four equally likely groups"));
             assert_eq!(
                 block["title"],
                 "How the t-distribution accounts for uncertainty in the estimated standard error"

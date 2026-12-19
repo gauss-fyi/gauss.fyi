@@ -1,12 +1,50 @@
 //! Paired comparisons for inference about a normal population mean.
 use rand_distr::{ChiSquared, StandardNormal};
-use statrs::distribution::{Continuous, ContinuousCDF, Normal, StudentsT};
+use statrs::distribution::{Chi, Continuous, ContinuousCDF, Normal, StudentsT};
 
 use crate::{Error, Result, positive, rng::DrawRng};
 
 pub fn t_cdf_grid(df: f64, xs: &[f64]) -> Result<Vec<f64>> {
     let t = StudentsT::new(0.0, 1.0, positive("df", df)?).expect("validated degrees of freedom");
     Ok(xs.iter().map(|&x| t.cdf(x)).collect())
+}
+
+/// Each pair gives the upper bound of a quartile of s/σ and the conditional
+/// two-sided rejection probability within that quartile.
+pub fn rejection_by_sample_sd(n: u32, cutoff: f64) -> Result<Vec<f64>> {
+    let cutoff = positive("cutoff", cutoff)?;
+    let df = u64::from(n.saturating_sub(1));
+    let chi = Chi::new(df).map_err(|_| Error::OutOfRange {
+        name: "n",
+        value: n.into(),
+        min: 2.0,
+        max: u32::MAX.into(),
+    })?;
+    let scale = (df as f64).sqrt();
+    let normal = Normal::standard();
+    // For normal samples X = sqrt(df) s/σ is independent of Z. At X = x,
+    // rejection requires |Z| > cutoff x / sqrt(df).
+    let joint = |x: f64| chi.pdf(x) * 2.0 * normal.sf(cutoff * x / scale);
+    let mut rates = Vec::with_capacity(8);
+    let mut left = 0.0;
+    for q in 1..=4 {
+        let upper = chi.inverse_cdf(f64::from(q) / 4.0);
+        // Two-point Gauss quadrature. Restrict the infinite tail to machine precision.
+        let right = upper.min(scale + 10.0);
+        let width = (right - left) / 128.0;
+        let offset = width / (2.0 * 3.0_f64.sqrt());
+        let mass = (0..128)
+            .map(|i| {
+                let mid = left + (f64::from(i) + 0.5) * width;
+                joint(mid - offset) + joint(mid + offset)
+            })
+            .sum::<f64>()
+            * width
+            / 2.0;
+        rates.extend([upper / scale, mass / 0.25]);
+        left = right;
+    }
+    Ok(rates)
 }
 
 /// Interleaved sample means and unbiased sample variances from N(0, 1).
@@ -83,6 +121,23 @@ mod tests {
         let tails = t_cdf_grid(4.0, &[-2.7764451052, 2.7764451052]).unwrap();
         assert_abs_diff_eq!(tails[0], 0.025, epsilon = 1e-10);
         assert_abs_diff_eq!(tails[1], 0.975, epsilon = 1e-10);
+    }
+
+    #[test]
+    fn equally_weighted_group_rates_recover_the_t_tails() {
+        assert!(rejection_by_sample_sd(1, 1.96).is_err());
+        for n in [2, 3, 5, 20, 100, 1000] {
+            let t = StudentsT::new(0.0, 1.0, f64::from(n - 1)).unwrap();
+            for cutoff in [1.96, 2.3, t.inverse_cdf(0.975)] {
+                let groups = rejection_by_sample_sd(n, cutoff).unwrap();
+                let rates: Vec<_> = groups.chunks_exact(2).map(|r| r[1]).collect();
+                assert!(rates.windows(2).all(|r| r[0] > r[1]));
+                assert_abs_diff_eq!(rates.iter().sum::<f64>() / 4.0, 2.0 * t.sf(cutoff), epsilon = 1e-7);
+            }
+        }
+        let five = rejection_by_sample_sd(5, 1.96).unwrap();
+        assert_abs_diff_eq!(five[0], 0.69328160, epsilon = 1e-7);
+        assert_abs_diff_eq!(five[1], 0.31510086, epsilon = 1e-7);
     }
 
     #[test]

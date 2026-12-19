@@ -65,6 +65,12 @@ pub fn t_cdf_grid(df: f64, xs: &[f64]) -> Result<Vec<f64>, JsError> {
     Ok(stats_core::student::t_cdf_grid(df, xs)?)
 }
 
+/// Four pairs of [upper bound of s/σ, rejection probability within the group].
+#[wasm_bindgen]
+pub fn rejection_by_sample_sd(n: u32, cutoff: f64) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::rejection_by_sample_sd(n, cutoff)?)
+}
+
 /// One flat Float64Array of [mean, variance] pairs, two entries per draw.
 /// The worker transfers each chunk without copying individual observations.
 #[wasm_bindgen]
