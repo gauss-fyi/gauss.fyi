@@ -667,11 +667,14 @@ async function checkPage(page, path, failures) {
                 await button('50% too low').tap();
                 assert.equal(await estimate.getAttribute('aria-valuetext'), '−50%, t = 3.00');
                 assert.match(await seFigure.locator('output').innerText(), /\+100%/);
+                const graph = seFigure.getByRole('img');
+                assert.match(await graph.textContent(), /SE −50%3.00 \(\+100%\).*SE \+50%1.00 \(−33\.3%\)/);
                 await button('50% too high').tap();
                 assert.equal(await estimate.getAttribute('aria-valuetext'), '+50%, t = 1.00');
                 assert.match(await seFigure.locator('output').innerText(), /−33\.3%/);
                 await estimate.press('ArrowLeft');
                 assert.equal(await estimate.getAttribute('aria-valuenow'), '49');
+                assert.match(await graph.textContent(), /SE −49%2.94 \(\+96.1%\).*SE \+49%1.01 \(−32.9%\)/);
                 await button('True SE').tap();
                 const table = page.getByRole('table', { name: /Expected rejection rates/ });
                 await table.waitFor();
