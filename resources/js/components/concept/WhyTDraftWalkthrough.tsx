@@ -66,7 +66,7 @@ function Experiment({ state, stats, update }: Props) {
     const ready = received > count;
     useEffect(() => {
         if (!playing || done || !ready) return;
-        const next = reduced ? VILLAGE_DRAWS : Math.min(VILLAGE_DRAWS, Math.ceil(count * 1.3));
+        const next = reduced ? VILLAGE_DRAWS : Math.min(VILLAGE_DRAWS, Math.ceil(count * 1.13));
         const timer = window.setTimeout(() => {
             update({ [progress]: next });
             if (next === VILLAGE_DRAWS) setPlaying(false);
