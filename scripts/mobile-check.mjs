@@ -664,10 +664,12 @@ async function checkPage(page, path, failures) {
                 const estimate = seFigure.getByRole('slider');
                 await estimate.waitFor();
                 assert.equal(await estimate.getAttribute('aria-valuetext'), '0%, t = 1.50');
+                const graph = seFigure.getByRole('img');
+                assert.match(await graph.textContent(), /SE 0%1\.50 \(0%\)/);
+                assert.doesNotMatch(await graph.textContent(), /SE [−+]50%/);
                 await button('50% too low').tap();
                 assert.equal(await estimate.getAttribute('aria-valuetext'), '−50%, t = 3.00');
                 assert.match(await seFigure.locator('output').innerText(), /\+100%/);
-                const graph = seFigure.getByRole('img');
                 assert.match(await graph.textContent(), /SE −50%3.00 \(\+100%\).*SE \+50%1.00 \(−33\.3%\)/);
                 await button('50% too high').tap();
                 assert.equal(await estimate.getAttribute('aria-valuetext'), '+50%, t = 1.00');
@@ -676,6 +678,8 @@ async function checkPage(page, path, failures) {
                 assert.equal(await estimate.getAttribute('aria-valuenow'), '49');
                 assert.match(await graph.textContent(), /SE −49%2.94 \(\+96.1%\).*SE \+49%1.01 \(−32.9%\)/);
                 await button('True SE').tap();
+                assert.match(await graph.textContent(), /SE 0%1\.50 \(0%\)/);
+                assert.doesNotMatch(await graph.textContent(), /SE [−+]50%/);
                 const table = page.getByRole('table', { name: /Expected rejection rates/ });
                 await table.waitFor();
                 assert.equal(await table.locator('tbody tr').count(), 6);

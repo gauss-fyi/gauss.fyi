@@ -26,14 +26,15 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
     const score = (x: number) => baseline / (1 + x / 100);
     const points = grid(limits.min, limits.max, 81).map((x): [number, number] => [f.x(x), f.y(score(x))]);
     const value = score(error).toFixed(2);
-    const magnitude = Math.abs(error) || 50;
-    const pair = [-magnitude, magnitude].map((offset) => {
+    const magnitude = Math.abs(error);
+    const offsets = error === 0 ? [0] : [-magnitude, magnitude];
+    const annotations = offsets.map((offset) => {
         const x = f.x(offset);
         const y = f.y(score(offset));
         const halfLabel = narrow ? 48 : 63;
         const left = offset < 0 ? f.left : f.x(0);
         const right = offset < 0 ? f.x(0) : f.right;
-        const labelX = Math.max(left + halfLabel, Math.min(x, right - halfLabel));
+        const labelX = offset === 0 ? x : Math.max(left + halfLabel, Math.min(x, right - halfLabel));
         const labelY = narrow ? 32 : Math.max(32, Math.min(y - 54, f.y(baseline) - 63));
         const change = signedPercent((-100 * offset) / (100 + offset));
         return { offset, x, y, labelX, labelY, change, statistic: score(offset).toFixed(2) };
@@ -47,7 +48,7 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                     role="img"
                     aria-label={
                         'Test statistic by SE error. ' +
-                        pair
+                        annotations
                             .map(
                                 ({ offset, statistic, change }) =>
                                     signedPercent(offset) + ' SE gives ' + statistic + ' (' + change + ')',
@@ -73,14 +74,8 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                         className="stroke-ink-3"
                         strokeDasharray="3 4"
                     />
-                    <Dot
-                        x={f.x(0)}
-                        y={f.y(baseline)}
-                        size={error === 0 ? 17 : 8}
-                        color={error === 0 ? 'series-2' : 'ink'}
-                    />
-                    {pair.map(({ offset, x, y, labelX, labelY, change, statistic }) => (
-                        <g key={offset < 0 ? 'lower' : 'upper'}>
+                    {annotations.map(({ offset, x, y, labelX, labelY, change, statistic }) => (
+                        <g key={Math.sign(offset)}>
                             <line
                                 x1={x}
                                 x2={x}
@@ -115,18 +110,23 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                             {offset !== error && <Dot x={x} y={y} color="series-1" size={11} />}
                         </g>
                     ))}
-                    <text
-                        x={f.x(0)}
-                        y={f.y(baseline) + 26}
-                        textAnchor="middle"
-                        stroke="var(--color-card)"
-                        strokeWidth={4}
-                        paintOrder="stroke"
-                        className="fill-ink font-mono text-xs font-bold"
-                    >
-                        {baseline.toFixed(2)}
-                    </text>
-                    {error !== 0 && <Dot x={f.x(error)} y={f.y(score(error))} size={17} />}
+                    {error !== 0 && (
+                        <>
+                            <Dot x={f.x(0)} y={f.y(baseline)} size={8} color="ink" />
+                            <text
+                                x={f.x(0)}
+                                y={f.y(baseline) + 26}
+                                textAnchor="middle"
+                                stroke="var(--color-card)"
+                                strokeWidth={4}
+                                paintOrder="stroke"
+                                className="fill-ink font-mono text-xs font-bold"
+                            >
+                                {baseline.toFixed(2)}
+                            </text>
+                        </>
+                    )}
+                    <Dot x={f.x(error)} y={f.y(score(error))} size={17} />
                 </svg>
                 <Track
                     label="Error in the SE estimate"
