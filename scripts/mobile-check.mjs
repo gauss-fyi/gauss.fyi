@@ -130,7 +130,6 @@ async function checkPage(page, path, failures) {
     let initialDots;
     let repeatedMean;
     let outsideNormalCutoffs;
-    let villageRates;
     const sampleDots = () =>
         page
             .getByRole('img', { name: /Each orange dot represents one sampled cat/ })
@@ -653,7 +652,7 @@ async function checkPage(page, path, failures) {
                 await page.getByText('0 samples of 5 cats', { exact: true }).waitFor();
                 await button('Play').tap();
                 await page.getByText('1,000,000 samples of 5 cats', { exact: true }).waitFor();
-                villageRates = await rates();
+                const villageRates = await rates();
                 assert.equal(villageRates.length, 2);
                 assert.match(villageRates[0], /^Normal · ±1\.96/);
                 assert.match(villageRates[1], /^Student’s t · ±2\.776/);
@@ -699,80 +698,44 @@ async function checkPage(page, path, failures) {
                 assert.equal(await consequence.locator('strong').count(), 0);
             } else {
                 assert.equal(id, 'critical-values');
-                const table = page.getByRole('table', { name: /Expected rejection rates/ });
-                await table.waitFor();
-                assert.equal(await table.evaluate((node) => node.previousElementSibling === null), true);
-                assert.equal(await table.locator('tr[aria-current=true] th').innerText(), '5');
-                assert.equal(await page.locator('.katex-error').count(), 0);
-                const explanation = page.getByText(/^For samples of 5 cats,/);
-                await explanation.waitFor();
-                assert.deepEqual(await explanation.locator('strong').allTextContents(), ['12.16%', '±2.776']);
-                const ratios = page.getByRole('table', { name: 'Effect of an error in the sample SD' });
-                const active = ratios.locator('tr[aria-current=true]');
-                const error = page.getByRole('slider', { name: 'Percentage error in the sample standard deviation' });
-                const decisions = ratios.locator('tbody tr td:last-child');
-                assert.equal(await ratios.locator('tbody tr').count(), 7);
-                assert.equal(await page.getByRole('radio').count(), 0);
-                assert.equal(await error.inputValue(), '-25');
-                assert.deepEqual(await active.locator('td').allTextContents(), ['1.645', '2.193', 'Yes']);
-                await error.fill('-16');
-                assert.deepEqual(await active.locator('td').allTextContents(), ['1.645', '1.958', 'No']);
-                await error.press('ArrowLeft');
-                assert.deepEqual(await active.locator('td').allTextContents(), ['1.645', '1.982', 'Yes']);
-                await error.fill('0');
-                assert.deepEqual(await decisions.allTextContents(), ['No', 'No', 'No', 'No', 'Yes', 'Yes', 'Yes']);
-                await button('Normal p = 0.05').tap();
-                assert.deepEqual(await active.locator('td').allTextContents(), ['1.960', '1.960', 'No']);
-                await page.getByText(/That puts .*on one of the normal cutoffs/).waitFor();
-                await error.press('Home');
-                assert.deepEqual(await active.locator('td').allTextContents(), ['1.960', '3.920', 'Yes']);
-                assert.deepEqual(await decisions.allTextContents(), ['No', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes']);
-                await error.press('End');
-                assert.deepEqual(await active.locator('td').allTextContents(), ['1.960', '1.307', 'No']);
-                await button('Normal p = 0.001').tap();
-                assert.deepEqual(await active.locator('td').allTextContents(), ['3.291', '2.194', 'Yes']);
-                await button('Normal p = 0.10').tap();
-                await error.fill('-25');
-                assert.equal(await page.locator('.katex-error').count(), 0);
-                const counts = page.getByRole('table', { name: 'Expected rejections by sample SD error' });
-                const selectedCounts = counts.locator('tbody tr:first-child td');
-                assert.deepEqual(await selectedCounts.allTextContents(), ['3,101', '882', '446']);
-                const miss = page.getByRole('button', { name: /^df 4,/ });
-                assert.equal(await miss.getAttribute('aria-label'), 'df 4, 31.01%');
-                const details = page.locator('details').filter({ hasText: 'Where these probabilities come from' });
+                const sim = page.getByRole('figure', { name: 'Finding the simulated t critical values' });
+                const output = sim.locator('output');
+                const comparison = page.getByRole('table', { name: 'Simulated and true critical values' });
+                const active = comparison.locator('tr[aria-current=true]');
+                const df = sim.getByRole('group', { name: 'Degrees of freedom' });
+                const area = sim.getByRole('group', { name: 'Both tails' });
+                const verify = async (count, exact, z) => {
+                    await output.waitFor();
+                    const cells = await active.locator('td').allTextContents();
+                    assert.deepEqual(cells.slice(1), [exact, z]);
+                    assert.ok((await output.innerText()).includes(cells[0]));
+                    assert.ok((await output.innerText()).includes(count + ' / 10,000 outside'));
+                    assert.ok((await sim.getByRole('img').getAttribute('aria-label')).includes(cells[0]));
+                };
+                await verify('500', '±2.776', '±1.960');
+                assert.equal(await comparison.locator('tbody tr').count(), 7);
+                assert.equal(await area.getByRole('button', { pressed: true }).innerText(), '5%');
+                await area.getByRole('button', { name: '1%', exact: true }).tap();
+                await verify('100', '±4.604', '±2.576');
+                await comparison.getByRole('button', { name: '5%', exact: true }).tap();
+                await verify('500', '±2.776', '±1.960');
+                await df.getByRole('button', { name: '10', exact: true }).tap();
+                await sim.getByText('10,000 samples of 11 cats · df = 10').waitFor();
+                await verify('500', '±2.228', '±1.960');
+                const previous = await comparison.innerText();
+                await button('Simulate again').tap();
+                await verify('500', '±2.228', '±1.960');
+                assert.notEqual(await comparison.innerText(), previous);
+                await df.getByRole('button', { name: '100', exact: true }).tap();
+                await verify('500', '±1.984', '±1.960');
+                await area.getByRole('button', { name: '0.1%', exact: true }).tap();
+                await verify('10', '±3.390', '±3.291');
+                const details = page
+                    .locator('details')
+                    .filter({ hasText: 'Calculating the critical values without simulation' });
                 await details.locator('summary').tap();
-                await details.getByRole('img', { name: /P\(Q ≤ 2.25\) = 31.01%/ }).waitFor();
-                await error.fill('25');
-                assert.deepEqual(await selectedCounts.allTextContents(), ['1,812', '11', '0']);
-                await details.getByRole('img', { name: /P\(Q ≥ 6.25\) = 18.12%/ }).waitFor();
-                await page.getByRole('button', { name: /^df 10,/ }).tap();
-                assert.match(await counts.locator('caption').innerText(), /11 cats/);
-                assert.match(await counts.locator('thead').innerText(), /±2.228/);
-                await miss.tap();
-                await error.fill('-25');
+                assert.equal(await details.locator('.katex-error').count(), 0);
                 await details.locator('summary').tap();
-                const cutoff = page.getByRole('slider', { name: 'Cutoffs', exact: true });
-                await cutoff.press('ArrowRight');
-                assert.match(await page.locator('output').filter({ hasText: 'Both tails' }).innerText(), /12.04%/);
-                await cutoff.press('End');
-                await button('Play').tap();
-                await page.getByText('1,000,000 samples of 5 cats', { exact: true }).waitFor();
-                const corrected = await rates();
-                assert.deepEqual(corrected, villageRates);
-                assert.match(
-                    await page.locator('output').filter({ hasText: 'Both tails' }).innerText(),
-                    /Both tails 5.00%/,
-                );
-                await page.getByRole('button', { name: /^Normal ±/ }).tap();
-                assert.match(
-                    await page.locator('output').filter({ hasText: 'Both tails' }).innerText(),
-                    /Both tails 12.16%/,
-                );
-                assert.deepEqual(await rates(), villageRates);
-                await page.getByRole('button', { name: /^Student’s t ±/ }).tap();
-                assert.deepEqual(await rates(), corrected);
-                await button('Reset').tap();
-                await page.getByText('0 samples of 5 cats', { exact: true }).waitFor();
             }
         }
         if (path === '/concepts/why-t' && id === 'from-z-to-t') {

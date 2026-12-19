@@ -1003,21 +1003,16 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         (
             3,
             json!([
-                "rates",
-                "zScore",
-                "relativeSD",
-                "sampleSD",
-                "ratioCalculation",
-                "position",
-                "ratios",
-                "misses",
-                "chiSquare",
-                "counts",
-                "sampleSize",
-                "normalRate",
+                "df",
                 "critical",
-                "tails",
-                "comparison"
+                "target",
+                "half",
+                "sampleSize",
+                "outside",
+                "simulation",
+                "estimated",
+                "critical",
+                "cutoffs"
             ]),
         ),
     ] {
@@ -1059,24 +1054,13 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         }
         if step == 3 {
             assert_eq!(block["label"], "How it is fixed");
-            assert!(body.starts_with("{{rates}}\n\n"));
-            assert!(body.contains(r"\sigma/\sqrt{5}"));
-            assert!(body.contains(r"s/\sqrt{5}"));
-            assert!(body.contains(r"$$t\times s=z\times\sigma$$"));
-            assert!(body.contains(r"$$t=z\times\frac{\sigma}{s}$$"));
-            assert!(body.contains("$5-1=4$"));
-            assert!(body.contains("average the rejection probabilities"));
-            assert!(body.contains(":::details Where these probabilities come from"));
-            assert!(body.contains(r"\frac{Z}{\sqrt{Q/\nu}}"));
-            assert!(!body.contains("double every travel distance"));
-            assert!(
-                body.contains("### How percentage errors in the sample standard deviation affect the test statistic")
-            );
-            assert!(body.contains("2.5% of the samples in each tail"));
-            assert!(body.contains("two-sided [p-value](/concepts/p-values)"));
-            assert!(body.contains("how the percentage error in $s$ affects $t$"));
-            assert!(!body.contains("Use the slider to change $z$"));
-            assert!(!body.contains("other two sliders"));
+            assert!(body.contains("**weighted average**"));
+            assert!(body.contains("two tails combined"));
+            assert!(body.contains(":::details Calculating the critical values without simulation"));
+            assert!(body.contains(r"\frac{\sigma}{s}=\sqrt{\frac{\nu}{Q}}"));
+            assert!(!body.contains("1.96"));
+            assert!(!body.contains("$z"));
+            assert!(!body.contains("p=0.10"));
             assert_eq!(
                 block["title"],
                 "How the t-distribution accounts for uncertainty in the estimated standard error"

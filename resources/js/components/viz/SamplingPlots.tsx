@@ -1,7 +1,6 @@
 import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
-import { area, line } from 'd3-shape';
-import { DistKind, type Stats } from '@/lib/stats';
+import { useId, useMemo } from 'react';
 import { WHISKER_MEAN, type whiskerIntervals } from '@/lib/studentT';
 import { Axes, type Frame, frame, grid } from './chart';
 import { useWidth } from './useWidth';
@@ -32,55 +31,70 @@ function Guides({ f, cutoff, labels }: { f: Frame; cutoff: number; labels: strin
 }
 
 interface CriticalProps {
-    stats: Stats;
-    df: number;
+    scores: Float64Array;
     cutoff: number;
-    tCut: number;
+    edge: number;
 }
 
-export function CriticalAreas({ stats, df, cutoff, tCut }: CriticalProps) {
+export function CriticalHistogram({ scores, cutoff, edge }: CriticalProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 245 : 295;
-    const edge = tCut > 5 ? 15 : tCut > 4 ? 6 : 5;
-    const f = frame(width, height, [-edge, edge], [0, 0.4], { top: 30, left: 44, right: 24 });
-    const points = (lo: number, hi: number) => {
-        const xs = grid(lo, hi, 241);
-        const ys = stats.pdf_grid(DistKind.StudentT, Float64Array.of(df), Float64Array.from(xs));
-        return xs.map((x, i): [number, number] => [f.x(x), f.y(ys[i])]);
-    };
-    const fill = area<[number, number]>()
-        .x((p) => p[0])
-        .y0(f.bottom)
-        .y1((p) => p[1]);
-    const limits = [-edge, -tCut, -cutoff, cutoff, tCut, edge];
-    const colors = ['fill-red', 'fill-series-2', 'fill-series-1/50', 'fill-series-2', 'fill-red'];
+    const bins = useMemo(() => {
+        // Keep the two open-ended bins so all simulated statistics contribute.
+        const interior = width < 460 ? 48 : 80;
+        const counts = new Float64Array(interior + 2);
+        for (const t of scores) {
+            const i = 1 + Math.floor(((t + edge) * interior) / (2 * edge));
+            counts[Math.min(interior + 1, Math.max(0, i))]++;
+        }
+        return counts;
+    }, [scores, edge, width]);
+    const top = Math.max(4, 4 * Math.ceil((Math.max(...bins) * 25) / scores.length));
+    const outer = edge + (2 * edge) / (bins.length - 2);
+    const f = frame(width, height, [-outer, outer], [0, top], { top: 34, left: 44, right: 24 });
+    const id = useId();
+    const label = '±' + cutoff.toFixed(3);
     return (
-        <div className="relative" ref={ref} style={{ height }}>
+        <div className="relative select-none" ref={ref} style={{ height }}>
             <svg
                 width={width}
                 height={height}
                 className="absolute inset-0"
                 role="img"
-                aria-label={
-                    'Student’s t-distribution with ' +
-                    df +
-                    ' degrees of freedom and critical values of ±' +
-                    cutoff.toFixed(3)
-                }
+                aria-label={'Histogram of 10,000 simulated t-statistics. Red bars are outside ' + label + '.'}
             >
+                <defs>
+                    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={f.x(-cutoff)} x2={f.x(cutoff)}>
+                        <stop offset="0" stopColor="var(--color-red)" />
+                        <stop offset="0" stopColor="var(--color-series-1)" stopOpacity="0.8" />
+                        <stop offset="1" stopColor="var(--color-series-1)" stopOpacity="0.8" />
+                        <stop offset="1" stopColor="var(--color-red)" />
+                    </linearGradient>
+                </defs>
                 <Axes
                     frame={f}
-                    xTicks={grid(-edge, edge, width < 460 ? 5 : edge === 6 ? 13 : 11)}
-                    yTicks={grid(0, 0.4, 5)}
-                    formatY={(v) => v.toFixed(1)}
-                    xLabel="t-score"
-                    yLabel="Density"
-                    rules={[0.2, 0.4]}
+                    xTicks={grid(-edge, edge, width < 460 ? 5 : 9)}
+                    formatX={(v) => (v === -edge ? '≤−' + edge : v === edge ? '≥' + edge : String(v))}
+                    yTicks={grid(0, top, 5)}
+                    formatY={(v) => v + '%'}
+                    xLabel="t-statistic"
+                    yLabel="Samples"
+                    rules={grid(0, top, 5).slice(1)}
                 />
-                {colors.map((color, i) => (
-                    <path key={i} className={color} d={fill(points(limits[i], limits[i + 1])) ?? ''} />
-                ))}
-                <path d={line()(points(-edge, edge)) ?? ''} className="stroke-ink" strokeWidth={2} fill="none" />
+                {Array.from(bins, (count, i) => {
+                    const w = (f.right - f.left) / bins.length;
+                    const y = f.y((100 * count) / scores.length);
+                    return (
+                        <rect
+                            key={i}
+                            x={f.left + i * w}
+                            y={y}
+                            width={Math.max(1, w - 1)}
+                            height={f.bottom - y}
+                            fill={'url(#' + id + ')'}
+                        />
+                    );
+                })}
                 <Guides f={f} cutoff={cutoff} labels={['−' + cutoff.toFixed(3), '+' + cutoff.toFixed(3)]} />
             </svg>
         </div>

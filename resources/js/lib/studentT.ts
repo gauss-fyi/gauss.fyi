@@ -18,11 +18,11 @@ export function studentMeanInterval(stats: Stats, mean: number, se: number, n: n
 }
 
 export const DF = { min: 1, max: 200, step: 1 };
-export const NORMAL_P_VALUES = [0.5, 0.2, 0.1, 0.05, 0.025, 0.01, 0.001];
-export const SD_ERROR = { min: -50, max: 50, step: 1 };
+export const TAIL_AREAS = [0.5, 0.2, 0.1, 0.05, 0.025, 0.01, 0.001];
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
 export const VILLAGE_SIZES = [5, 10, 20, 50, 100, 1000];
+export const CUTOFF_DRAWS = 10_000;
 export const VILLAGE_DRAWS = 1_000_000;
 export const TRIAL_SIZE = { min: 4, max: 10_000, step: 2 };
 export const MAX_SAMPLES = 50_000;
@@ -43,8 +43,8 @@ export const studentDefaults = {
     count: 0,
     villageDraws: 0,
     criticalN: 5,
-    sdError: -25,
-    ratioP: 0.1,
+    criticalSeed: 0,
+    tailArea: 0.05,
     students: 10,
     trials: 0,
     seed: 42,
@@ -81,7 +81,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         count: { min: 0, max: draft ? VILLAGE_DRAWS : MAX_SAMPLES, step: 1 },
         villageDraws: { min: 0, max: VILLAGE_DRAWS, step: 1 },
         criticalN: { ...SAMPLE_SIZE, max: 1000 },
-        sdError: SD_ERROR,
+        criticalSeed: { min: 0, max: 0xffffffff, step: 1 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
@@ -92,8 +92,8 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         const value = (saved as Record<string, unknown>)[k];
         if (typeof value === 'number' && Number.isFinite(value)) state[k] = snap(value, bounds[k]);
     }
-    const p = (saved as Record<string, unknown>).ratioP;
-    if (typeof p === 'number' && NORMAL_P_VALUES.includes(p)) state.ratioP = p;
+    const p = (saved as Record<string, unknown>).tailArea;
+    if (typeof p === 'number' && TAIL_AREAS.includes(p)) state.tailArea = p;
     if (!percentages.includes(state.middle)) state.middle = 0;
     if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
     if (draft) {
@@ -111,6 +111,21 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         }
     }
     return state;
+}
+
+// The worker returns (mean, sample variance) pairs from the standardized village.
+export function simulatedCutoffs(pairs: Float64Array, n: number) {
+    const scores = Float64Array.from(
+        { length: pairs.length / 2 },
+        (_, i) => pairs[2 * i] * Math.sqrt(n / pairs[2 * i + 1]),
+    );
+    const sorted = scores.map(Math.abs).sort();
+    const cutoffs = TAIL_AREAS.map((p) => {
+        // Split adjacent ranks so exactly the requested fraction falls outside.
+        const rank = sorted.length - Math.round(sorted.length * p);
+        return (sorted[rank - 1] + sorted[rank]) / 2;
+    });
+    return { scores, cutoffs };
 }
 
 export function villageRejections(scores: Float64Array, count: number, normalCut: number, tCut: number) {

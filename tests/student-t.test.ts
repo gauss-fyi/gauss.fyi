@@ -1,6 +1,9 @@
 import { expect, test } from 'vite-plus/test';
 import {
     compareTrials,
+    simulatedCutoffs,
+    CUTOFF_DRAWS,
+    TAIL_AREAS,
     whiskerIntervals,
     trialAt,
     MAX_SAMPLES,
@@ -155,8 +158,6 @@ test('the draft opens with t-scores and its own three steps, leaving existing sh
         villageDraws: 1_000_000,
     });
     expect(parseStudentState({ step: 2, corrected: 0.37 }, true, true).corrected).toBe(0.37);
-    expect(parseStudentState({ step: 2, sdError: 50 }, true, true).sdError).toBe(50);
-    expect(parseStudentState({ step: 2, sdError: 0 }, true, true).sdError).toBe(0);
     expect(parseStudentState({ step: 2, n: 1000 }, true).n).toBe(100);
     expect(parseStudentState({ statistic: 2 }, true, true).statistic).toBe(2);
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);
@@ -227,8 +228,26 @@ test('only the right tail counts as evidence that whiskers got longer', () => {
     expect(summary).toMatchObject({ known: 2, plugIn: 1, corrected: 3, zAbove: 2, tAboveNormal: 3, tAboveCritical: 1 });
 });
 
-test('shared examples restore the selected normal p-value and percentage error in the SD', () => {
-    expect(parseStudentState(undefined, true, true)).toMatchObject({ ratioP: 0.1, sdError: -25 });
-    expect(parseStudentState({ ratioP: 0.025, sdError: 50 }, true, true)).toMatchObject({ ratioP: 0.025, sdError: 50 });
-    expect(parseStudentState({ ratioP: 0.09, sdError: -17 }, true, true)).toMatchObject({ ratioP: 0.1, sdError: -17 });
+test('the cutoff simulation starts at 5% and restores the chosen tail area and seed', () => {
+    expect(parseStudentState(undefined, true, true).tailArea).toBe(0.05);
+    expect(parseStudentState({ tailArea: 0.001, criticalSeed: 73 }, true, true)).toMatchObject({
+        tailArea: 0.001,
+        criticalSeed: 73,
+    });
+    expect(parseStudentState({ tailArea: 0.41 }, true, true).tailArea).toBe(0.05);
+});
+
+test('each simulated two-sided cutoff leaves the requested number of statistics in both tails combined', () => {
+    const pairs = new Float64Array(2 * CUTOFF_DRAWS);
+    for (let i = 0; i < CUTOFF_DRAWS; i++) {
+        pairs[2 * i] = ((i % 2 ? -1 : 1) * (i + 1)) / 10000;
+        pairs[2 * i + 1] = 0.25;
+    }
+    const { scores, cutoffs } = simulatedCutoffs(pairs, 4);
+    expect(scores[0]).toBeCloseTo(0.0004);
+    expect(scores[1]).toBeCloseTo(-0.0008);
+    TAIL_AREAS.forEach((p, i) => {
+        expect(scores.filter((t) => Math.abs(t) > cutoffs[i])).toHaveLength(Math.round(p * CUTOFF_DRAWS));
+    });
+    expect(cutoffs[TAIL_AREAS.indexOf(0.05)]).toBeCloseTo(3.8002, 6);
 });
