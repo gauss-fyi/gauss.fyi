@@ -163,8 +163,8 @@ test('the draft opens with t-scores and its own three steps, leaving existing sh
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);
 });
 
-test('the critical values example starts with five cats and restores shared sample sizes', () => {
-    expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 20, criticalN: 5 });
+test('the sampling error walkthrough starts at 20 throughout and restores shared sample sizes', () => {
+    expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 20, df: 19, criticalN: 20 });
     expect(parseStudentState({ step: 2, n: 50 }, true, true).criticalN).toBe(50);
     expect(parseStudentState({ step: 2, n: 50, criticalN: 10 }, true, true)).toMatchObject({ n: 50, criticalN: 10 });
 });

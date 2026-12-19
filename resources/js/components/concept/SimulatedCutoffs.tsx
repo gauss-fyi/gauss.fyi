@@ -4,9 +4,16 @@ import { CriticalHistogram } from '@/components/viz/SamplingPlots';
 import { randomSeed } from '@/lib/examples';
 import { alternative } from '@/lib/pValues';
 import { DistKind, type Stats } from '@/lib/stats';
-import { CUTOFF_DRAWS, formatCutoff, TAIL_AREAS, type simulatedCutoffs, type StudentProps } from '@/lib/studentT';
+import {
+    CUTOFF_DRAWS,
+    formatCutoff,
+    TAIL_AREAS,
+    VILLAGE_SAMPLE_SIZE,
+    type simulatedCutoffs,
+    type StudentProps,
+} from '@/lib/studentT';
 
-const degrees = [4, 5, 10, 25, 50, 100];
+const degrees = [4, 5, 10, VILLAGE_SAMPLE_SIZE - 1, 25, 50, 100];
 const tests = [
     { key: 'less', label: 'One-sided (left)' },
     { key: 'two-sided', label: 'Two-sided' },

@@ -22,6 +22,7 @@ export const DF = { min: 1, max: 200, step: 1 };
 export const TAIL_AREAS = [0.5, 0.2, 0.1, 0.05, 0.025, 0.01, 0.001];
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
+export const VILLAGE_SAMPLE_SIZE = 20;
 export const VILLAGE_SIZES = [5, 10, 20, 50, 100, 1000];
 export const CUTOFF_DRAWS = 10_000;
 export const VILLAGE_DRAWS = 1_000_000;
@@ -43,7 +44,7 @@ export const studentDefaults = {
     n: 5,
     count: 0,
     villageDraws: 0,
-    criticalN: 5,
+    criticalN: VILLAGE_SAMPLE_SIZE,
     criticalSeed: 0,
     tailArea: 0.05,
     side: 'two-sided' as Alternative,
@@ -63,7 +64,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
     const state = { ...studentDefaults };
     if (draft) {
         state.statistic = 2;
-        state.n = 20;
+        state.n = VILLAGE_SAMPLE_SIZE;
         state.df = state.n - 1;
     }
     if (!saved || typeof saved !== 'object') return state;

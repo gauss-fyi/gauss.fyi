@@ -131,10 +131,10 @@ function Experiment({ state, stats, update }: Props) {
     );
 }
 
-function StandardErrorExample() {
+function StandardErrorExample({ n }: { n: number }) {
     const [error, setError] = useState(0);
     const distance = measurement(useUnits(), 'km');
-    const trueSE = villageSD / Math.sqrt(4);
+    const trueSE = villageSD / Math.sqrt(n);
     const baseline = 1.5;
     const difference = baseline * trueSE;
     const estimate = trueSE * (1 + error / 100);
@@ -245,7 +245,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
                     text={text}
                     className="flex max-w-2xl flex-col gap-4 [&>h3]:mt-5 [&>h3]:text-xl [&>h3]:font-bold [&>p_strong]:text-inherit"
                     slots={{
-                        seEstimate: <StandardErrorExample />,
+                        seEstimate: <StandardErrorExample n={n} />,
                         rates: stats && <ExpectedRates n={n} stats={stats} />,
                     }}
                 />

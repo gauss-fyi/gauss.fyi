@@ -714,6 +714,9 @@ async function checkPage(page, path, failures) {
                     assert.ok((await output.innerText()).includes(count + ' / 10,000 in red'));
                     assert.ok((await sim.getByRole('img').getAttribute('aria-label')).includes(cells[0]));
                 };
+                await sim.getByText('10,000 samples of size 20 · df = 19').waitFor();
+                await verify('500', '±2.093', '±1.960');
+                await df.getByRole('button', { name: '4', exact: true }).tap();
                 await verify('500', '±2.776', '±1.960');
                 assert.equal(await comparison.locator('tbody tr').count(), 7);
                 assert.equal(await area.getByRole('radio', { checked: true }).innerText(), '0.05');
@@ -874,6 +877,13 @@ async function checkPage(page, path, failures) {
         await page.reload();
         await page.locator('h2#sample-size').waitFor();
         assert.equal(await stepPicker.inputValue(), '1');
+        const selected = page
+            .getByRole('table', { name: /Expected rejection rates/ })
+            .locator('tr[aria-current=true] th');
+        assert.equal(await selected.innerText(), '20');
+        await page.getByRole('button', { name: 'Miles', exact: true }).tap();
+        const se = page.getByRole('figure', { name: 'Effect of estimating the standard error' });
+        assert.match(await se.locator('output').textContent(), /0\.0894/);
     }
     const edit = page.getByRole('button', { name: 'Edit data', exact: true });
     if (await edit.count()) {
