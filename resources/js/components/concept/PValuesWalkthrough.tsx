@@ -249,7 +249,9 @@ export function PValuesWalkthrough({ state, seed, update }: Props) {
                 criterion: twoSided
                     ? `at least as far from ${format(mean)} as our sample mean of ${observed}, in either direction`
                     : `${direction} our sample mean of ${observed}`,
-                comparison: twoSided ? 'at least that far away' : `${direction} ${observed}`,
+                comparison: twoSided
+                    ? 'at least as far from the mean specified in the null hypothesis as our observed sample mean was'
+                    : `${direction} ${observed}`,
                 sided: twoSided ? 'two-sided' : 'one-sided',
                 extreme: twoSided ? 'at least as extreme as' : direction,
                 extremeCount: ready ? <span className="text-red">{number(tails.length)}</span> : '…',
