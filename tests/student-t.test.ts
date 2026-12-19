@@ -3,8 +3,7 @@ import {
     compareTrials,
     HOLD_T,
     HOLD_Z,
-    HOLD_ERROR,
-    ratioChange,
+    selectSampleSD,
     whiskerIntervals,
     trialAt,
     MAX_SAMPLES,
@@ -231,21 +230,16 @@ test('only the right tail counts as evidence that whiskers got longer', () => {
     expect(summary).toMatchObject({ known: 2, plugIn: 1, corrected: 3, zAbove: 2, tAboveNormal: 3, tAboveCritical: 1 });
 });
 
-test('holding one quantity keeps z, t and the error in s consistent', () => {
+test('selecting an SD row keeps the chosen slider value', () => {
     const start = parseStudentState(undefined, true, true);
-    expect(start).toMatchObject({ heldRatio: HOLD_T, ratioZ: 1.5, sdError: -25 });
-    expect(ratioChange(start, HOLD_Z, 2.5)).toEqual({ sdError: 25, ratioZ: 2.5 });
-    expect(ratioChange(start, HOLD_ERROR, 0)).toEqual({ sdError: 0, ratioZ: 2 });
-    const fixedZ = { ...start, heldRatio: HOLD_Z };
-    expect(ratioChange(fixedZ, HOLD_T, 3)).toEqual({ sdError: -50 });
-    expect(ratioChange(fixedZ, HOLD_ERROR, 10)).toEqual({ sdError: 10 });
-    const fixedError = { ...start, heldRatio: HOLD_ERROR };
-    expect(ratioChange(fixedError, HOLD_T, -2)).toEqual({ ratioZ: -1.5 });
-    expect(ratioChange(fixedError, HOLD_Z, 0)).toEqual({ ratioZ: 0 });
-    expect(ratioChange({ ...start, ratioZ: 0 }, HOLD_Z, 1)).toEqual({});
-    expect(parseStudentState({ ...fixedError, sdError: -17, ratioZ: -1.2345 }, true, true)).toMatchObject({
-        heldRatio: HOLD_ERROR,
-        sdError: -17,
-        ratioZ: -1.2345,
+    expect(start).toMatchObject({ heldRatio: HOLD_Z, ratioZ: 1.5, sdError: -25 });
+    expect(selectSampleSD(start, 50)).toEqual({ ratioZ: 1.5, sdError: 50 });
+    const adjustT = { ...start, heldRatio: HOLD_T };
+    expect(selectSampleSD(adjustT, -50)).toEqual({ ratioZ: 1, sdError: -50 });
+    expect(selectSampleSD(adjustT, 50)).toEqual({ ratioZ: 3, sdError: 50 });
+    expect(selectSampleSD({ ...adjustT, ratioZ: -1.5 }, 0)).toEqual({ ratioZ: -2, sdError: 0 });
+    expect(parseStudentState({ ...start, sdError: -17, heldRatio: 2 }, true, true)).toMatchObject({
+        sdError: -25,
+        heldRatio: HOLD_Z,
     });
 });

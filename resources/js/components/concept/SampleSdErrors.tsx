@@ -4,8 +4,7 @@ import { Tex } from '@/components/math/Tex';
 import { grid } from '@/components/viz/chart';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
 import type { Stats } from '@/lib/stats';
-import { Choices } from '@/components/controls/Choices';
-import { HOLD_ERROR, HOLD_T, HOLD_Z, ratioChange, type StudentProps } from '@/lib/studentT';
+import { HOLD_T, HOLD_Z, selectSampleSD, type StudentProps } from '@/lib/studentT';
 
 type Props = StudentProps & { stats: Stats };
 const dfs = [4, 5, 10, 25, 50, 100];
@@ -44,103 +43,79 @@ export function ratioSlots({ ratioZ: z, sdError }: StudentProps['state']) {
     };
 }
 
-const choices = [
-    { key: String(HOLD_T), label: 't' },
-    { key: String(HOLD_Z), label: 'z' },
-    { key: String(HOLD_ERROR), label: 'SD error' },
-];
-
-function RatioControls({ state, update }: StudentProps) {
+function ScoreSlider({ state, update }: StudentProps) {
+    const name = useId();
+    const { sdError, ratioZ: z, heldRatio } = state;
+    const ratio = (100 + sdError) / 100;
+    const t = score(z / ratio);
+    const adjustZ = heldRatio === HOLD_Z;
+    const value = adjustZ ? z : t;
+    // Switching scores can reveal a value outside the initial range.
+    const [limit, setLimit] = useState(() => Math.max(3, Math.ceil(Math.abs(value))));
+    const change = (v: number) => update({ ratioZ: adjustZ ? v : v * ratio });
     return (
-        <div className="flex flex-col gap-3 rounded-2xl bg-paper-2 p-3 text-sm font-semibold text-ink-2 sm:px-5">
-            <div className="flex flex-wrap items-center justify-center gap-2">
-                Hold fixed
-                <Choices
-                    label="Hold fixed"
-                    options={choices}
-                    selected={String(state.heldRatio)}
-                    onSelect={(key) => update({ heldRatio: Number(key) })}
-                />
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-paper-2 px-4 py-3 sm:px-8">
+            <div
+                role="radiogroup"
+                aria-label="Score to adjust"
+                className="flex items-center gap-3 font-mono text-sm tabular-nums sm:gap-5"
+            >
+                {[HOLD_Z, HOLD_T].map((key) => {
+                    const label = key === HOLD_Z ? 'z' : 't';
+                    const current = key === HOLD_Z ? z : t;
+                    return (
+                        <label
+                            key={key}
+                            className="flex cursor-pointer items-center gap-1.5 py-1 whitespace-nowrap has-checked:font-bold has-checked:text-ink"
+                        >
+                            <input
+                                type="radio"
+                                className="size-6 cursor-pointer accent-series-1"
+                                name={name}
+                                aria-label={label}
+                                checked={heldRatio === key}
+                                onChange={() => {
+                                    setLimit(Math.max(3, Math.ceil(Math.abs(current))));
+                                    update({ heldRatio: key });
+                                }}
+                            />
+                            <span>
+                                {label} = {display(current).replace('-', '−')}
+                            </span>
+                        </label>
+                    );
+                })}
             </div>
-            <RatioSliders key={state.heldRatio} state={state} update={update} />
+            <input
+                type="range"
+                aria-label={adjustZ ? 'z' : 't'}
+                min={-limit}
+                max={limit}
+                step="any"
+                value={value}
+                aria-valuetext={display(value).replace('-', '−')}
+                className="h-6 w-full min-w-0 accent-series-1"
+                onChange={(e) => change(Number(Number(e.target.value).toFixed(2)))}
+                onKeyDown={(e) => {
+                    const delta = ['ArrowRight', 'ArrowUp'].includes(e.key)
+                        ? 1
+                        : ['ArrowLeft', 'ArrowDown'].includes(e.key)
+                          ? -1
+                          : 0;
+                    if (!delta) return;
+                    e.preventDefault();
+                    change(Math.max(-limit, Math.min(limit, Math.round(value * 100 + delta) / 100)));
+                }}
+            />
         </div>
     );
 }
 
-function RatioSliders({ state, update }: StudentProps) {
-    const { sdError, ratioZ: z, heldRatio: hold } = state;
-    const ratio = (100 + sdError) / 100;
-    const t = score(z / ratio);
-    // Keep the range stable during a drag. Changing the fixed value remounts the controls.
-    const [limit] = useState(() => Math.max(3, Math.ceil(Math.abs(z))));
-    const tLimit = hold === HOLD_T ? Math.max(3, Math.ceil(Math.abs(t))) : limit / ratio;
-    const sliders = [
-        { key: HOLD_Z, name: 'z', label: 'z', value: z, ends: hold === HOLD_T ? [t * 0.5, t * 1.5] : [-limit, limit] },
-        {
-            key: HOLD_ERROR,
-            name: 'SD error',
-            label: sdError === 0 ? 'SD error' : sdError > 0 ? 'Overestimate σ by' : 'Underestimate σ by',
-            value: sdError,
-            ends: [-50, 50],
-        },
-        {
-            key: HOLD_T,
-            name: 't',
-            label: 't',
-            value: t,
-            ends: hold === HOLD_Z ? [z / 1.5, z / 0.5] : [-tLimit, tLimit],
-        },
-    ];
-    return sliders.map(({ key, name, label, value, ends }) => {
-        const disabled = key === hold || ends[0] === ends[1];
-        const formatted = key === HOLD_ERROR ? Math.abs(sdError) + '%' : display(value).replace('-', '−');
-        return (
-            <label key={key} className="grid grid-cols-[1fr_auto] items-center gap-x-3 sm:grid-cols-[10rem_1fr_5rem]">
-                <span>{key === HOLD_ERROR ? label : <Tex>{name}</Tex>}</span>
-                <input
-                    type="range"
-                    aria-label={name}
-                    aria-valuetext={key === HOLD_ERROR ? relativeSD(sdError) : formatted}
-                    min={Math.min(...ends)}
-                    max={Math.max(...ends)}
-                    step={key === HOLD_ERROR ? 1 : 'any'}
-                    value={value}
-                    className="h-6 w-full min-w-0 accent-series-1 disabled:opacity-50 max-sm:col-span-full max-sm:row-start-2"
-                    disabled={disabled}
-                    onChange={(e) => {
-                        const next = Number(e.target.value);
-                        update(ratioChange(state, key, hold === HOLD_ERROR ? Number(next.toFixed(2)) : next));
-                    }}
-                    onKeyDown={(e) => {
-                        if (key === HOLD_ERROR) return;
-                        const direction = ['ArrowRight', 'ArrowUp'].includes(e.key)
-                            ? 1
-                            : ['ArrowLeft', 'ArrowDown'].includes(e.key)
-                              ? -1
-                              : 0;
-                        if (!direction) return;
-                        e.preventDefault();
-                        if (hold === HOLD_ERROR) {
-                            const next = Math.max(ends[0], Math.min(ends[1], value + direction * 0.01));
-                            update(ratioChange(state, key, next));
-                        } else {
-                            update(ratioChange(state, HOLD_ERROR, sdError + direction * Math.sign(ends[1] - ends[0])));
-                        }
-                    }}
-                />
-                <span className="text-right font-mono tabular-nums text-ink">{formatted}</span>
-            </label>
-        );
-    });
-}
-
 export function RatioTable({ state, update }: StudentProps) {
-    const { ratioZ: z, sdError, heldRatio } = state;
-    const errors = [-50, -25, 0, 25, 50];
-    if (!errors.includes(sdError)) errors.push(sdError);
+    const { ratioZ: z, sdError } = state;
     return (
         <>
-            <RatioControls state={state} update={update} />
+            <ScoreSlider state={state} update={update} />
             <table
                 aria-label="Effect of an error in the sample SD"
                 className="w-full text-right text-xs tabular-nums sm:text-sm"
@@ -163,42 +138,37 @@ export function RatioTable({ state, update }: StudentProps) {
                     </tr>
                 </thead>
                 <tbody>
-                    {errors
-                        .sort((a, b) => a - b)
-                        .map((error) => {
-                            const multiplier = 100 / (100 + error);
-                            const t = score(z * multiplier);
-                            const active = error === sdError;
-                            return (
-                                <tr
-                                    key={error}
-                                    aria-current={active}
-                                    className={
-                                        'border-t border-rule ' + (active ? 'bg-series-1/10 font-bold text-ink' : '')
-                                    }
-                                >
-                                    <th scope="row" className="py-1 text-left font-medium">
-                                        <button
-                                            type="button"
-                                            className={
-                                                'rounded-lg border border-rule px-1.5 py-2 text-left enabled:hover:bg-paper-2 disabled:border-transparent min-[450px]:px-2 ' +
-                                                selected
-                                            }
-                                            aria-pressed={active}
-                                            disabled={heldRatio === HOLD_ERROR}
-                                            onClick={() => update(ratioChange(state, HOLD_ERROR, error))}
-                                        >
-                                            {relativeSD(error)}
-                                        </button>
-                                    </th>
-                                    <td>{multiplier.toFixed(2)}</td>
-                                    <td className="pl-2">
-                                        {Math.abs(Math.abs(t) - 1.96) < 0.005 ? display(t) : t.toFixed(2)}
-                                    </td>
-                                    <td className="pr-1">{Math.abs(t) > 1.96 ? 'Yes' : 'No'}</td>
-                                </tr>
-                            );
-                        })}
+                    {[-50, -25, 0, 25, 50].map((error) => {
+                        const multiplier = 100 / (100 + error);
+                        const t = score(z * multiplier);
+                        const active = error === sdError;
+                        return (
+                            <tr
+                                key={error}
+                                aria-current={active}
+                                className={
+                                    'relative border-t border-rule hover:bg-series-1/5 ' +
+                                    (active ? 'bg-series-1/10 font-bold text-ink' : '')
+                                }
+                            >
+                                <th scope="row" className="py-1 text-left font-medium">
+                                    <button
+                                        type="button"
+                                        className="cursor-pointer py-2 text-left underline decoration-rule underline-offset-4 after:absolute after:inset-0 aria-pressed:font-bold aria-pressed:decoration-series-1"
+                                        aria-pressed={active}
+                                        onClick={() => update(selectSampleSD(state, error))}
+                                    >
+                                        {relativeSD(error)}
+                                    </button>
+                                </th>
+                                <td>{multiplier.toFixed(2)}</td>
+                                <td className="pl-2">
+                                    {Math.abs(Math.abs(t) - 1.96) < 0.005 ? display(t) : t.toFixed(2)}
+                                </td>
+                                <td className="pr-1">{Math.abs(t) > 1.96 ? 'Yes' : 'No'}</td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
         </>
