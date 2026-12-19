@@ -1067,7 +1067,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
                 .split_once("If we underestimate the population variance")
                 .unwrap();
             assert!(derivation.contains(r"t&=\frac{\bar{x}-\mu_0}{s/\sqrt{n}}"));
-            assert!(derivation.contains(r"\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}\times\frac{\sigma}{s}"));
+            assert!(derivation.contains(r"(\bar{x}-\mu_0)\times\frac{\sqrt{n}}{s}"));
+            assert!(derivation.contains(r"\frac{(\bar{x}-\mu_0)\sqrt{n}}{s}\times\frac{\sigma}{\sigma}"));
+            assert!(derivation.contains(r"\frac{(\bar{x}-\mu_0)\sqrt{n}}{\sigma}\times\frac{\sigma}{s}"));
+            assert!(derivation.contains(r"\underbrace{\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}}_{z}"));
             assert!(derivation.contains(r"&=z\times\frac{\sigma}{s}"));
             assert!(intro.contains("**weighted average**"));
             assert!(result.contains("sample just beyond the simulated cutoff"));
