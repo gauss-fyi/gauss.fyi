@@ -5,7 +5,7 @@ import { NormalPlot } from '@/components/viz/NormalPlot';
 import { useStats } from '@/hooks/useStats';
 import { centralNormalCutoff, formatArea, intervalPercent } from '@/lib/normalArea';
 import { DF, type StudentProps } from '@/lib/studentT';
-import { DistKind } from '@/lib/stats';
+import { DistKind, type Stats } from '@/lib/stats';
 import { LessonText } from './LessonText';
 import { AreaPresets } from './NormalDistributionWalkthrough';
 import { Walkthrough } from './Walkthrough';
@@ -27,92 +27,28 @@ function CurveKey() {
     );
 }
 
-function Convergence() {
-    const stats = useStats();
-    const reduced = usePrefersReducedMotion();
-    const [df, setDf] = useState(DF.min);
-    const [playing, setPlaying] = useState(false);
-    useEffect(() => {
-        if (!playing) return;
-        // Spend the most time at low degrees of freedom, where the curves differ most.
-        const next = Math.min(DF.max, df + Math.ceil(df / 20));
-        const timer = window.setTimeout(
-            () => {
-                setDf(next);
-                if (next === DF.max) setPlaying(false);
-            },
-            Math.max(50, 900 / df),
-        );
-        return () => window.clearTimeout(timer);
-    }, [playing, df]);
-    const seek = (value: number) => {
-        setPlaying(false);
-        setDf(value);
-    };
-    if (!stats) return <div role="status">Loading curves…</div>;
-    return (
-        <div className="flex min-w-0 flex-col gap-3">
-            <CurveKey />
-            <NormalPlot
-                stats={stats}
-                studentDf={df}
-                mean={0}
-                sd={1}
-                reference={{ mean: 0, sd: 1 }}
-                range={{ min: -5, max: 5, step: 0.05 }}
-                xLabel="Score"
-            />
-            <div className="flex flex-wrap items-center justify-center gap-3">
-                <NumberControl label="Degrees of freedom" {...DF} log value={df} onChange={seek} />
-                <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={reduced && df === DF.max}
-                    onClick={() => {
-                        if (reduced) return seek(DF.max);
-                        if (df === DF.max) setDf(DF.min);
-                        setPlaying(!playing);
-                    }}
-                >
-                    {playing ? 'Pause' : df === DF.max && !reduced ? 'Replay' : 'Play'}
-                </button>
-                <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => seek(DF.min)}
-                    disabled={df === DF.min && !playing}
-                >
-                    Reset
-                </button>
-            </div>
-        </div>
-    );
-}
-
-function Comparison({ state, update }: StudentProps) {
-    const stats = useStats();
-    if (!stats) return <div role="status">Loading curves…</div>;
-    const { df, middle } = state;
-    const level = middle || 95;
-    const critical = stats.quantile_grid(DistKind.StudentT, [df], [(1 + level / 100) / 2])[0];
-    const lower = middle ? -critical : state.lower;
-    const upper = middle ? critical : state.upper;
+function CurveComparison({
+    stats,
+    df,
+    lower,
+    upper,
+    step,
+    select,
+}: {
+    stats: Stats;
+    df: number;
+    lower: number;
+    upper: number;
+    step: number;
+    select: (lower: number, upper: number) => void;
+}) {
     const edge = Math.max(5, Math.ceil(Math.max(-lower, upper)));
-    const domain = { min: -edge, max: edge, step: 0.05 };
+    const domain = { min: -edge, max: edge, step };
     const [lo, hi] = stats.t_cdf_grid(df, lower > 0 ? [-upper, -lower] : [lower, upper]);
     const t = formatArea(100 * (hi - lo), lower === upper);
     const normal = formatArea(intervalPercent(stats, 0, 1, lower, upper), lower === upper);
-    const select = (lower: number, upper: number) => update({ middle: 0, lower, upper });
     return (
-        <div className="flex min-w-0 flex-col items-center gap-3">
-            <NumberControl
-                label="Degrees of freedom"
-                {...DF}
-                log
-                value={df}
-                presets={[1, 2, 4, 9, 19, 49, 199]}
-                onChange={(df) => update({ df })}
-            />
+        <>
             <CurveKey />
             <div className="w-full">
                 <NormalPlot
@@ -135,6 +71,100 @@ function Comparison({ state, update }: StudentProps) {
                 <strong className="text-series-1">t {t}</strong>
                 <span>Normal {normal}</span>
             </output>
+        </>
+    );
+}
+
+const initialBounds = { lower: -1.96, upper: 1.96 };
+
+function Convergence() {
+    const stats = useStats();
+    const reduced = usePrefersReducedMotion();
+    const [df, setDf] = useState(DF.min);
+    const [playing, setPlaying] = useState(false);
+    const [bounds, setBounds] = useState(initialBounds);
+    useEffect(() => {
+        if (!playing) return;
+        // Spend the most time at low degrees of freedom, where the curves differ most.
+        const next = Math.min(DF.max, df + Math.ceil(df / 20));
+        const timer = window.setTimeout(
+            () => {
+                setDf(next);
+                if (next === DF.max) setPlaying(false);
+            },
+            Math.max(110, 1800 / df),
+        );
+        return () => window.clearTimeout(timer);
+    }, [playing, df]);
+    const seek = (value: number) => {
+        setPlaying(false);
+        setDf(value);
+    };
+    if (!stats) return <div role="status">Loading curves…</div>;
+    return (
+        <div className="flex min-w-0 flex-col gap-3">
+            <CurveComparison
+                stats={stats}
+                df={df}
+                {...bounds}
+                step={0.01}
+                select={(lower, upper) => setBounds({ lower, upper })}
+            />
+            <div className="flex flex-wrap items-center justify-center gap-3">
+                <NumberControl label="Degrees of freedom" {...DF} log value={df} onChange={seek} />
+                <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={reduced && df === DF.max}
+                    onClick={() => {
+                        if (reduced) return seek(DF.max);
+                        if (df === DF.max) setDf(DF.min);
+                        setPlaying(!playing);
+                    }}
+                >
+                    {playing ? 'Pause' : df === DF.max && !reduced ? 'Replay' : 'Play'}
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                        seek(DF.min);
+                        setBounds(initialBounds);
+                    }}
+                    disabled={
+                        df === DF.min &&
+                        !playing &&
+                        bounds.lower === initialBounds.lower &&
+                        bounds.upper === initialBounds.upper
+                    }
+                >
+                    Reset
+                </button>
+            </div>
+        </div>
+    );
+}
+
+function Comparison({ state, update }: StudentProps) {
+    const stats = useStats();
+    if (!stats) return <div role="status">Loading curves…</div>;
+    const { df, middle } = state;
+    const level = middle || 95;
+    const critical = stats.quantile_grid(DistKind.StudentT, [df], [(1 + level / 100) / 2])[0];
+    const lower = middle ? -critical : state.lower;
+    const upper = middle ? critical : state.upper;
+    const select = (lower: number, upper: number) => update({ middle: 0, lower, upper });
+    return (
+        <div className="flex min-w-0 flex-col items-center gap-3">
+            <NumberControl
+                label="Degrees of freedom"
+                {...DF}
+                log
+                value={df}
+                presets={[1, 2, 4, 9, 19, 49, 199]}
+                onChange={(df) => update({ df })}
+            />
+            <CurveComparison stats={stats} df={df} lower={lower} upper={upper} step={0.05} select={select} />
             <LessonText name="drag-range" className="text-center text-sm text-ink-2">
                 Drag across the graph to shade a range or move either orange dot.
             </LessonText>

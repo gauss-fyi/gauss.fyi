@@ -586,11 +586,12 @@ async function checkPage(page, path, failures) {
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{/);
         }
         if (path === '/concepts/t-distribution') {
-            const area = page.locator('section output').filter({ hasText: 'Normal' });
+            const areas = page.locator('section output').filter({ hasText: 'Normal' });
+            const area = areas.first();
             await area.waitFor();
             assert.match(await area.textContent(), /−1 ≤ score ≤ 1.*t 62.61%.*Normal 68.27%/);
             assert.equal(await page.getByRole('slider', { name: /^(From|To)$/ }).count(), 0);
-            await page.getByRole('slider', { name: 'Upper endpoint' }).press('ArrowRight');
+            await page.getByRole('slider', { name: 'Upper endpoint' }).first().press('ArrowRight');
             assert.match(await area.textContent(), /−1 ≤ score ≤ 1.05/);
             await page.getByRole('button', { name: 'Middle 95%' }).tap();
             assert.match(await area.textContent(), /2.7764.*t 95.00%.*Normal 99.45%/);
@@ -604,14 +605,21 @@ async function checkPage(page, path, failures) {
                 .getByText('19', { exact: true })
                 .tap();
             assert.match(await area.textContent(), /2.8609.*t 99.00%/);
-            const animation = page.getByRole('img', { name: /^Student’s t distribution.*normal curve\.$/ });
-            await animation.waitFor();
-            assert.match(await animation.getAttribute('aria-label'), /df = 1\)/);
+            const animation = page.getByRole('group', { name: /^Student’s t distribution/ }).last();
+            const animatedArea = areas.last();
+            const initial = /−1.96 ≤ score ≤ 1.96.*t 69.97%.*Normal 95.00%/;
+            assert.equal(await areas.count(), 2);
+            assert.match(await animatedArea.textContent(), initial);
+            await animation.getByRole('slider', { name: 'Lower endpoint' }).press('ArrowLeft');
+            await animation.getByRole('slider', { name: 'Upper endpoint' }).press('ArrowRight');
+            assert.match(await animatedArea.textContent(), /−1.97 ≤ score ≤ 1.97.*Normal 95.12%/);
             // With reduced motion enabled, Play goes straight to the last frame.
             await page.getByRole('button', { name: 'Play', exact: true }).tap();
             assert.match(await animation.getAttribute('aria-label'), /df = 200\)/);
+            assert.match(await animatedArea.textContent(), /−1.97 ≤ score ≤ 1.97.*t 94.98%.*Normal 95.12%/);
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             assert.match(await animation.getAttribute('aria-label'), /df = 1\)/);
+            assert.match(await animatedArea.textContent(), initial);
             assert.match(await area.textContent(), /2.8609.*t 99.00%/);
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|<- link/);
         }
