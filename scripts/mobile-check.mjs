@@ -698,6 +698,11 @@ async function checkPage(page, path, failures) {
                 assert.equal(await consequence.locator('strong').count(), 0);
             } else {
                 assert.equal(id, 'critical-values');
+                const table = page.getByRole('table', { name: /Expected rejection rates/ });
+                await table.waitFor();
+                assert.equal(await table.evaluate((node) => node.previousElementSibling === null), true);
+                assert.equal(await table.locator('tr[aria-current=true] th').innerText(), '5');
+                assert.equal(await page.locator('.katex-error').count(), 0);
                 const explanation = page.getByText(/^For samples of 5 cats,/);
                 await explanation.waitFor();
                 assert.deepEqual(await explanation.locator('strong').allTextContents(), ['12.16%', '±2.776']);

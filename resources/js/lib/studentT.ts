@@ -40,6 +40,7 @@ export const studentDefaults = {
     n: 5,
     count: 0,
     villageDraws: 0,
+    criticalN: 5,
     students: 10,
     trials: 0,
     seed: 42,
@@ -76,6 +77,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         n: draft ? { ...SAMPLE_SIZE, max: 1000 } : SAMPLE_SIZE,
         count: { min: 0, max: draft ? VILLAGE_DRAWS : MAX_SAMPLES, step: 1 },
         villageDraws: { min: 0, max: VILLAGE_DRAWS, step: 1 },
+        criticalN: { ...SAMPLE_SIZE, max: 1000 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
@@ -88,7 +90,11 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
     }
     if (!percentages.includes(state.middle)) state.middle = 0;
     if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
-    if (draft) return state;
+    if (draft) {
+        // Older shared comparisons used the same sample size on both pages.
+        if (state.step === 2 && !('criticalN' in saved)) state.criticalN = state.n;
+        return state;
+    }
     // Older shared links predate the opening clinical trial.
     if (inference && 'step' in saved && !('trials' in saved)) state.step = Math.min(5, state.step + 1);
     if (inference && !('students' in saved)) {

@@ -1000,7 +1000,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
         (2, json!(["seEstimate", "rates"])),
-        (3, json!(["tails", "sampleSize", "normalRate", "critical", "comparison"])),
+        (
+            3,
+            json!(["rates", "tails", "sampleSize", "normalRate", "critical", "comparison"]),
+        ),
     ] {
         let block: Value = app
             .get(format!("/admin/concepts/why-t-draft/sampling-error/steps/step-{step}"))
@@ -1040,6 +1043,12 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         }
         if step == 3 {
             assert_eq!(block["label"], "How it is fixed");
+            assert!(body.starts_with("{{rates}}\n\n"));
+            assert!(body.contains(r"\sigma/\sqrt{5}"));
+            assert!(body.contains(r"s/\sqrt{5}"));
+            assert!(body.contains(r"$$t\times s=z\times\sigma$$"));
+            assert!(body.contains(r"$$t=z\times\frac{\sigma}{s}$$"));
+            assert!(body.contains("$5-1=4$"));
             assert_eq!(
                 block["title"],
                 "How the t-distribution accounts for uncertainty in the estimated standard error"

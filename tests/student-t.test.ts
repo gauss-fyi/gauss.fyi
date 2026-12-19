@@ -159,6 +159,12 @@ test('the draft opens with t-scores and its own three steps, leaving existing sh
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);
 });
 
+test('the critical values example starts with five cats and restores shared sample sizes', () => {
+    expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 20, criticalN: 5 });
+    expect(parseStudentState({ step: 2, n: 50 }, true, true).criticalN).toBe(50);
+    expect(parseStudentState({ step: 2, n: 50, criticalN: 10 }, true, true)).toMatchObject({ n: 50, criticalN: 10 });
+});
+
 test('the village keeps its own draw count independent of other simulations and older saved batches', () => {
     expect(parseStudentState({ count: 10_000 }, true, true).villageDraws).toBe(0);
     expect(parseStudentState({ villageDraws: 3, count: 7 }, true, true)).toMatchObject({ villageDraws: 3, count: 7 });

@@ -24,8 +24,10 @@ const villageMean = measurement('us', 'km').source(2);
 const villageSD = measurement('us', 'km').source(0.4);
 const normalCut = 1.96;
 type Props = StudentProps & { stats: Stats };
+const sampleSize = (state: StudentProps['state']) => (state.step === 2 ? state.criticalN : state.n);
 
 function SampleSize({ state, update }: StudentProps) {
+    const n = sampleSize(state);
     return (
         <div className={row}>
             <NumberControl
@@ -33,10 +35,12 @@ function SampleSize({ state, update }: StudentProps) {
                 min={2}
                 max={1000}
                 log
-                value={state.n}
+                value={n}
                 presets={[2, ...VILLAGE_SIZES]}
-                onChange={(n) => {
-                    if (n !== state.n) update({ n, df: n - 1, villageDraws: 0, count: 0 });
+                onChange={(size) => {
+                    if (size === n) return;
+                    if (state.step === 2) update({ criticalN: size, count: 0 });
+                    else update({ n: size, df: size - 1, villageDraws: 0 });
                 }}
             />
         </div>
@@ -49,7 +53,8 @@ function Equations({ n }: { n: number }) {
 }
 
 function Experiment({ state, stats, update }: Props) {
-    const { n, seed, step } = state;
+    const { seed, step } = state;
+    const n = sampleSize(state);
     const [playing, setPlaying] = useState(false);
     const reduced = usePrefersReducedMotion();
     const progress = step === 0 ? 'villageDraws' : 'count';
@@ -157,8 +162,7 @@ function StandardErrorExample() {
     );
 }
 
-function ExpectedRates({ state, stats }: Props) {
-    const { n } = state;
+function ExpectedRates({ n, stats, highlight = n }: { n: number; stats: Stats; highlight?: number }) {
     const sizes = VILLAGE_SIZES.includes(n) ? VILLAGE_SIZES : [...VILLAGE_SIZES, n].sort((a, b) => a - b);
     return (
         <table
@@ -182,7 +186,10 @@ function ExpectedRates({ state, stats }: Props) {
                     return (
                         <tr
                             key={size}
-                            className={'border-t border-rule ' + (n === size ? 'bg-paper-2 font-bold text-ink' : '')}
+                            aria-current={highlight === size ? true : undefined}
+                            className={
+                                'border-t border-rule ' + (highlight === size ? 'bg-paper-2 font-bold text-ink' : '')
+                            }
                         >
                             <th scope="row" className="py-1 text-left">
                                 {size.toLocaleString('en-US')}
@@ -199,7 +206,7 @@ function ExpectedRates({ state, stats }: Props) {
 }
 
 function CriticalValues({ state, stats, update }: Props) {
-    const { n, corrected } = state;
+    const { criticalN: n, corrected } = state;
     const critical = cutoffs(stats, n - 1)[1];
     const outside = tailAreas(stats, n - 1, corrected ? critical : normalCut)[1];
     return (
@@ -231,8 +238,8 @@ function CriticalValues({ state, stats, update }: Props) {
 export function WhyTDraftWalkthrough(props: StudentProps) {
     const stats = useStats();
     const distance = measurement(useUnits(), 'km');
-    const { n, step } = props.state;
-    const experiment = stats && <Experiment key={step + '-' + n} {...props} stats={stats} />;
+    const { n, step, criticalN } = props.state;
+    const experiment = stats && <Experiment key={step + '-' + sampleSize(props.state)} {...props} stats={stats} />;
     const steps: Step[] = [
         {
             anchor: 'sample-means',
@@ -267,7 +274,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
                     className="flex max-w-2xl flex-col gap-4 [&>h3]:mt-5 [&>h3]:text-xl [&>h3]:font-bold [&>p_strong]:text-inherit"
                     slots={{
                         seEstimate: <StandardErrorExample />,
-                        rates: stats && <ExpectedRates {...props} stats={stats} />,
+                        rates: stats && <ExpectedRates n={n} stats={stats} />,
                     }}
                 />
             ),
@@ -279,9 +286,10 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             label: 'How it is fixed',
             title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
             slots: {
-                sampleSize: n,
-                normalRate: stats && percent(tailAreas(stats, n - 1, normalCut)[1]),
-                critical: stats && cutoffs(stats, n - 1)[1].toFixed(3),
+                rates: stats && <ExpectedRates n={n} stats={stats} highlight={5} />,
+                sampleSize: criticalN,
+                normalRate: stats && percent(tailAreas(stats, criticalN - 1, normalCut)[1]),
+                critical: stats && cutoffs(stats, criticalN - 1)[1].toFixed(3),
                 tails: stats && <CriticalValues {...props} stats={stats} />,
                 comparison: experiment,
             },
