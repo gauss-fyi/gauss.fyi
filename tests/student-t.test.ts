@@ -1,7 +1,6 @@
 import { expect, test } from 'vite-plus/test';
 import {
     compareTrials,
-    scoreBins,
     whiskerIntervals,
     trialAt,
     MAX_SAMPLES,
@@ -129,7 +128,7 @@ test('an earlier experiment shows the same scores and decisions after the stream
 });
 
 test('the draft opens with t-scores and its own four steps, leaving existing shared links unchanged', () => {
-    expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 5, statistic: 2, count: 0 });
+    expect(parseStudentState(undefined, true, true)).toMatchObject({ n: 20, statistic: 2, count: 0, villageDraws: 0 });
     expect(parseStudentState({ step: 1, statistic: 1, count: 100 }, true, true)).toMatchObject({
         step: 1,
         statistic: 1,
@@ -140,16 +139,20 @@ test('the draft opens with t-scores and its own four steps, leaving existing sha
     expect(parseStudentState({ step: 1 }, true).step).toBe(2);
 });
 
-test('the middle bars include both cutoffs, with extreme scores retained in the tails', () => {
-    const scores = Float64Array.of(-30, -1.9601, -1.96, 0, 1.96, 1.9601, 30);
-    for (const divisions of [4, 7, 8]) {
-        const { bins } = scoreBins(scores, 1.96, divisions);
-        const count = (values: Uint32Array) => values.reduce((total, n) => total + n, 0);
-        expect(count(bins)).toBe(scores.length);
-        expect(count(bins.slice(divisions, 3 * divisions))).toBe(3);
-        expect(bins[0]).toBe(1);
-        expect(bins.at(-1)).toBe(1);
-    }
+test('the village keeps its own draw count independent of other simulations and older saved batches', () => {
+    expect(parseStudentState({ count: 10_000 }, true, true).villageDraws).toBe(0);
+    expect(parseStudentState({ villageDraws: 3, count: 7 }, true, true)).toMatchObject({ villageDraws: 3, count: 7 });
+});
+
+test('the latest sample is scored against the same two cutoffs, including when only one statistic crosses', () => {
+    const rows = Float64Array.of(0.98, 1, -0.8, 0.25, 1.1, 4);
+    const first = summarizeSamples(rows, 1, 4, 1.96, 3.182);
+    expect(first).toMatchObject({ known: 1, plugIn: 1 });
+    const second = summarizeSamples(rows, 2, 4, 1.96, 3.182);
+    expect(second).toMatchObject({ known: 2, plugIn: 1 });
+    expect(second.z.at(-1)).toBe(-1.6);
+    expect(second.t.at(-1)).toBe(-3.2);
+    expect(summarizeSamples(rows, 3, 4, 1.96, 3.182)).toMatchObject({ known: 2, plugIn: 2 });
 });
 
 test('the same whisker lengths give the same center and estimated SE with either critical value', () => {

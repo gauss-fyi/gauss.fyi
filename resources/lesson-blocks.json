@@ -492,12 +492,12 @@
         {
             "key": "inline-rejection-runs",
             "kind": "Text",
-            "body": "Click **Simulate again** a few times. Each run adds 10,000 samples. How close does each average get to 5%? Changing the sample size starts a new table."
+            "body": "Click **Draw sample** a few times. Do the two statistics always give us the same decision?"
         },
         {
             "key": "inline-rejection-differences",
             "kind": "Text",
-            "body": "The theory row shows how often we expect to reject the null hypothesis for a normal population with both cutoffs fixed at ±1.96. Differences from 5% are in percentage points."
+            "body": "The table shows the eight most recent samples. The rejection rates include all samples drawn at this sample size. Differences from 5% are in percentage points (pp)."
         },
         {
             "key": "inline-trial-rates-title",

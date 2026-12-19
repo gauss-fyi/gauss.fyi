@@ -1,13 +1,13 @@
 import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Tex } from '@/components/math/Tex';
 import { CatTrail } from '@/components/viz/CatTrail';
 import { randomSeed } from '@/lib/examples';
 import { Choices } from '@/components/controls/Choices';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
-import { SampleHistogram, CriticalAreas, WhiskerIntervals } from '@/components/viz/SamplingPlots';
+import { SampleScore, CriticalAreas, WhiskerIntervals } from '@/components/viz/SamplingPlots';
 import { useDraws } from '@/hooks/useSimulation';
 import { useStats } from '@/hooks/useStats';
 import { type Stats } from '@/lib/stats';
@@ -28,105 +28,136 @@ const row = 'flex flex-wrap items-center justify-center gap-x-4 gap-y-2';
 const percent = (v: number) => (100 * v).toFixed(2) + '%';
 const number = (v: number) => v.toFixed(2);
 
-const repetitions = 10_000;
+const villageMean = measurement('us', 'km').source(2);
+const villageSD = measurement('us', 'km').source(0.4);
+const cutoff = 1.96;
+const rejected = (score: number) => Math.abs(score) > cutoff;
 
-type Rejections = { z: number; t: number };
-
-function RejectionRow({ label, z, t }: { label: string } & Rejections) {
-    const difference = (rate: number) => {
-        const points = parseFloat(percent(rate)) - 5;
-        return (points > 0 ? '+' : '') + number(points);
-    };
+function RejectionLog({
+    samples,
+    values,
+    theory,
+}: {
+    samples: ReturnType<typeof summarizeSamples>;
+    values: Float64Array;
+    theory: number[];
+}) {
+    const distance = measurement(useUnits(), 'km');
+    const count = samples.z.length;
+    const rejections = [count - samples.known, count - samples.plugIn];
+    const indices = Array.from({ length: Math.min(count, 8) }, (_, i) => count - i - 1);
     return (
-        <tr className="border-t border-rule">
-            <th scope="row" className="py-2 text-left">
-                {label}
-            </th>
-            <td>{percent(z)}</td>
-            <td>{difference(z)}</td>
-            <td className="border-l border-rule">{percent(t)}</td>
-            <td>{difference(t)}</td>
-        </tr>
-    );
-}
-
-function RejectionLog({ runs, theory }: { runs: Rejections[]; theory: number[] }) {
-    const total = runs.length * repetitions;
-    const z = runs.reduce((sum, run) => sum + run.z, 0);
-    const t = runs.reduce((sum, run) => sum + run.t, 0);
-    return (
-        <table aria-label="Rejection rates by run" className="w-full text-center text-xs tabular-nums @lg:text-sm">
+        <table aria-label="Decisions by sample" className="w-full text-center text-xs tabular-nums @lg:text-sm">
             <caption className="pb-3 text-left">
                 <LessonText name="rejection-runs" className="text-base">
-                    Click <strong>Simulate again</strong> a few times. Each run adds 10,000 samples. How close does each
-                    average get to 5%? Changing the sample size starts a new table.
+                    Click <strong>Draw sample</strong> a few times. Do the two statistics always give us the same
+                    decision?
                 </LessonText>
                 <LessonText name="rejection-differences" className="mt-2 text-sm">
-                    The theory row shows how often we expect to reject the null hypothesis for a normal population with
-                    both cutoffs fixed at ±1.96. Differences from 5% are in percentage points.
+                    The table shows the eight most recent samples. The rejection rates include all samples drawn at this
+                    sample size. Differences from 5% are in percentage points (pp).
                 </LessonText>
             </caption>
             <thead className="text-ink">
                 <tr>
-                    <th rowSpan={2} scope="col" className="text-left">
-                        Run
+                    <th scope="col" rowSpan={2} className="text-left">
+                        #
                     </th>
-                    <th colSpan={2} scope="colgroup" className="py-1">
-                        Known SE (<Tex>z</Tex>)
+                    <th scope="col" rowSpan={2}>
+                        Mean <span className="block font-normal">({distance.symbol})</span>
                     </th>
-                    <th colSpan={2} scope="colgroup" className="border-l border-rule">
-                        Estimated SE (<Tex>t</Tex>)
+                    <th scope="colgroup" colSpan={2} className="border-l border-rule py-1">
+                        Known SE
+                    </th>
+                    <th scope="colgroup" colSpan={2} className="border-l border-rule">
+                        Estimated SE
                     </th>
                 </tr>
                 <tr>
-                    <th scope="col" className="py-1 font-medium">
-                        Rejected
+                    <th scope="col" className="border-l border-rule py-1">
+                        <Tex>z</Tex>
                     </th>
                     <th scope="col" className="font-medium">
-                        vs. 5%
+                        Reject?
                     </th>
-                    <th scope="col" className="border-l border-rule font-medium">
-                        Rejected
+                    <th scope="col" className="border-l border-rule">
+                        <Tex>t</Tex>
                     </th>
                     <th scope="col" className="font-medium">
-                        vs. 5%
+                        Reject?
                     </th>
                 </tr>
             </thead>
-            <tbody className="bg-paper-2">
-                <RejectionRow label="Theory" z={theory[0]} t={theory[1]} />
-            </tbody>
             <tbody>
-                {runs.map((run, i) => (
-                    <RejectionRow key={i} label={String(i + 1)} z={run.z / repetitions} t={run.t / repetitions} />
+                {indices.map((i) => (
+                    <tr key={i} className="border-t border-rule first:bg-paper-2">
+                        <th scope="row" className="py-2 text-left">
+                            {i + 1}
+                        </th>
+                        <td>{distance.number(villageMean + villageSD * values[2 * i], 4)}</td>
+                        {[samples.z[i], samples.t[i]].map((score, j) => (
+                            <Fragment key={j}>
+                                <td className="border-l border-rule">{score.toFixed(3)}</td>
+                                <td className={rejected(score) ? 'font-bold text-red' : undefined}>
+                                    {rejected(score) ? 'Yes' : 'No'}
+                                </td>
+                            </Fragment>
+                        ))}
+                    </tr>
                 ))}
             </tbody>
-            <tfoot className="border-t-2 border-ink-3 font-bold text-ink">
-                <RejectionRow label="Average" z={z / total} t={t / total} />
+            <tfoot className="border-t-2 border-ink-3">
+                <tr>
+                    <th scope="row" colSpan={2} className="py-2 text-left">
+                        Theory
+                    </th>
+                    {theory.map((rate, i) => (
+                        <td key={i} colSpan={2}>
+                            {percent(rate)}
+                        </td>
+                    ))}
+                </tr>
+                <tr className="border-t border-rule">
+                    <th scope="row" colSpan={2} className="py-2 text-left">
+                        Observed vs. 5%
+                    </th>
+                    {rejections.map((total, i) => {
+                        const points = 100 * (total / count - 0.05);
+                        return (
+                            <td key={i} colSpan={2}>
+                                {points > 0 ? '+' : ''}
+                                {number(points)} pp
+                            </td>
+                        );
+                    })}
+                </tr>
+                <tr className="border-t border-rule font-bold text-ink">
+                    <th scope="row" colSpan={2} className="py-2 text-left">
+                        Rejected
+                    </th>
+                    {rejections.map((total, i) => (
+                        <td key={i} colSpan={2}>
+                            {total} / {count} <span className="block @lg:inline">({percent(total / count)})</span>
+                        </td>
+                    ))}
+                </tr>
             </tfoot>
         </table>
     );
 }
 
 function NullSimulation({ state, update, stats }: StudentProps & { stats: Stats }) {
-    const { n, seed, count } = state;
-    const started = count > 0;
-    const [previous, setPrevious] = useState<Rejections[]>([]);
+    const { n, seed, villageDraws } = state;
     const distance = measurement(useUnits(), 'km');
-    const mean = distance.number(measurement('us', 'km').source(2));
-    const [zCut, tCut] = cutoffs(stats, n - 1);
-    // Scores are invariant to the village's mean and SD, so we can draw standard normal observations.
-    const { values, received, error } = useDraws(
-        { kind: 'normal-stats', sampleSize: n },
-        started ? repetitions : 0,
-        seed,
-    );
+    const { values, received, error } = useDraws({ kind: 'normal-stats', sampleSize: n }, villageDraws, seed);
+    const count = Math.min(villageDraws, received);
     const samples = useMemo(
-        () => (started && received === repetitions ? summarizeSamples(values, repetitions, n, zCut, tCut) : null),
-        [started, values, received, n, zCut, tCut],
+        () => summarizeSamples(values, count, n, cutoff, cutoffs(stats, n - 1)[1]),
+        [values, count, n, stats],
     );
-    const current = samples && { z: repetitions - samples.known, t: repetitions - samples.plugIn };
-    const runs = current ? [...previous, current] : previous;
+    const last = count - 1;
+    const mean = villageMean + villageSD * values[2 * last];
+    const sd = villageSD * Math.sqrt(samples.variance[last]);
     return (
         <div className="@container flex min-w-0 flex-col gap-4">
             <div className={row}>
@@ -136,72 +167,75 @@ function NullSimulation({ state, update, stats }: StudentProps & { stats: Stats 
                     value={n}
                     presets={[2, 5, 10, 20, 50, 100]}
                     onChange={(value) => {
-                        if (value === n) return;
-                        setPrevious([]);
-                        update({ n: value, df: value - 1 });
+                        if (value !== n) update({ n: value, df: value - 1, villageDraws: 0, count: 0 });
                     }}
                 />
             </div>
-            {error ? (
-                <div role="alert">{error}</div>
-            ) : samples && current ? (
-                <div className="grid gap-5 @xl:grid-cols-2">
-                    {[false, true].map((estimated) => {
-                        const rejected = estimated ? current.t : current.z;
-                        return (
-                            <div key={String(estimated)} className="min-w-0 text-center">
-                                <strong className="text-ink">
-                                    {estimated ? 'Estimated standard error' : 'Known standard error'}
-                                </strong>
-                                <Tex display>
-                                    {String.raw`${estimated ? 't' : 'z'}=\frac{\bar{x}-${mean}}{${estimated ? 's' : '\\sigma'}/\sqrt{${n}}}`}
-                                </Tex>
-                                <SampleHistogram
-                                    scores={estimated ? samples.t : samples.z}
-                                    comparison={estimated ? samples.z : samples.t}
-                                    cutoff={zCut}
-                                    estimated={estimated}
-                                />
-                                <output className="mt-2 flex flex-wrap items-center justify-center gap-x-2 rounded-xl bg-paper-2 p-2 text-sm">
-                                    Rejected <Tex>H_0</Tex>
-                                    <strong className="font-mono text-red">{percent(rejected / repetitions)}</strong>
-                                    <span className="font-mono text-xs">
-                                        {rejected.toLocaleString('en-US')} / 10,000
-                                    </span>
-                                </output>
-                            </div>
-                        );
-                    })}
-                </div>
-            ) : (
-                started && <div role="status">Drawing samples…</div>
-            )}
             <div className={row}>
                 <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={started && !current && !error}
-                    onClick={() => {
-                        setPrevious(runs);
-                        update({ count: repetitions, seed: randomSeed() });
-                    }}
+                    disabled={villageDraws === MAX_SAMPLES || count < villageDraws}
+                    onClick={() => update({ villageDraws: villageDraws + 1, seed: villageDraws ? seed : randomSeed() })}
                 >
-                    {started ? 'Simulate again' : 'Simulate 10,000 samples'}
+                    Draw sample
                 </button>
-                {started && (
-                    <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => {
-                            setPrevious([]);
-                            update({ count: 0 });
-                        }}
-                    >
-                        Reset
-                    </button>
-                )}
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={!villageDraws}
+                    onClick={() => update({ villageDraws: 0 })}
+                >
+                    Reset
+                </button>
             </div>
-            {runs.length > 0 && <RejectionLog runs={runs} theory={tailAreas(stats, n - 1, zCut)} />}
+            {error ? (
+                <div role="alert">{error}</div>
+            ) : count > 0 ? (
+                <>
+                    <div
+                        className={row + ' rounded-xl bg-paper-2 p-3 text-sm tabular-nums text-ink'}
+                        aria-live="polite"
+                    >
+                        <strong>Sample #{count}</strong>
+                        <span>
+                            Mean <Tex>{String.raw`\bar{x}=`}</Tex> {distance.format(mean, 4)}
+                        </span>
+                        <span>
+                            SD <Tex>s=</Tex> {distance.format(sd, 4)}
+                        </span>
+                    </div>
+                    <div className="grid gap-5 @xl:grid-cols-2">
+                        {(['z', 't'] as const).map((statistic) => {
+                            const score = samples[statistic][last];
+                            const known = statistic === 'z';
+                            const se = (known ? villageSD : sd) / Math.sqrt(n);
+                            return (
+                                <div key={statistic} className="min-w-0 text-center">
+                                    <strong className="text-ink">
+                                        {known ? 'Known standard error' : 'Estimated standard error'}
+                                    </strong>
+                                    <Tex display className="text-sm">
+                                        {String.raw`${statistic}=\frac{\bar{x}-\mu_0}{${known ? '\\sigma' : 's'}/\sqrt{${n}}}\approx\frac{${distance.number(mean, 4)}-${distance.number(villageMean, 4)}}{${distance.number(se, 4)}}`}
+                                    </Tex>
+                                    <SampleScore statistic={statistic} score={score} cutoff={cutoff} />
+                                    <output
+                                        className={
+                                            'block rounded-xl bg-paper-2 p-2 text-sm font-semibold ' +
+                                            (rejected(score) ? 'text-red' : 'text-ink')
+                                        }
+                                    >
+                                        {rejected(score) ? 'Reject' : 'Do not reject'} <Tex>H_0</Tex>
+                                    </output>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <RejectionLog samples={samples} values={values} theory={tailAreas(stats, n - 1, cutoff)} />
+                </>
+            ) : (
+                villageDraws > 0 && <div role="status">Drawing sample…</div>
+            )}
         </div>
     );
 }
@@ -241,7 +275,7 @@ function SampleExplorer({ state, update, stats }: StudentProps & { stats: Stats 
                     value={n}
                     presets={[2, 3, 5, 10, 25, 50, 100]}
                     onChange={(value) => {
-                        if (value !== n) update({ n: value, df: value - 1, count: 0 });
+                        if (value !== n) update({ n: value, df: value - 1, villageDraws: 0, count: 0 });
                     }}
                 />
             </div>
@@ -333,7 +367,7 @@ function TailExplorer({ state, update, stats }: StudentProps & { stats: Stats })
                     value={df}
                     presets={[1, 4, 9, 19, 49, 99]}
                     onChange={(value) => {
-                        if (value !== df) update({ df: value, n: value + 1, count: 0 });
+                        if (value !== df) update({ df: value, n: value + 1, villageDraws: 0, count: 0 });
                     }}
                 />
             </div>
@@ -368,7 +402,6 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
     const length = measurement(useUnits(), 'cm');
     const stats = useStats();
     const distance = measurement(useUnits(), 'km');
-    const miles = measurement('us', 'km');
     const center = length.number(WHISKER_MEAN);
     const sd = length.number(WHISKER_SD);
     const samples = stats && <SampleExplorer key={props.state.step + '-' + props.state.n} {...props} stats={stats} />;
@@ -389,8 +422,8 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
                     </svg>
                 ),
                 sampleSize: props.state.n,
-                mean: distance.format(miles.source(2)),
-                sd: distance.format(miles.source(0.4)),
+                mean: distance.format(villageMean),
+                sd: distance.format(villageSD),
                 scores: stats && <NullSimulation {...props} stats={stats} />,
             },
             figure: null,

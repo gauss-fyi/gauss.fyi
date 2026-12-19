@@ -1012,6 +1012,8 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         let body = block["body"].as_str().unwrap();
         if step == 1 {
             assert_eq!(block["title"], "Sampling and the null hypothesis");
+            assert!(body.contains("one random sample of {{sampleSize}} cats at a time"));
+            assert!(!body.contains("10,000"));
             for path in [
                 "/concepts/sampling-distribution/sample-means",
                 "/concepts/confidence-intervals",

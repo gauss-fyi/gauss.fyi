@@ -2,8 +2,9 @@ import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
 import { area, line } from 'd3-shape';
 import { DistKind, type Stats } from '@/lib/stats';
-import { WHISKER_MEAN, scoreBins, type whiskerIntervals } from '@/lib/studentT';
+import { WHISKER_MEAN, type whiskerIntervals } from '@/lib/studentT';
 import { Axes, type Frame, frame, grid } from './chart';
+import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
 function Guides({ f, cutoff, labels }: { f: Frame; cutoff: number; labels: string[] }) {
@@ -31,96 +32,89 @@ function Guides({ f, cutoff, labels }: { f: Frame; cutoff: number; labels: strin
     ));
 }
 
-interface HistogramProps {
-    scores: Float64Array;
-    comparison?: Float64Array;
+interface SampleScoreProps {
+    statistic: 'z' | 't';
+    score: number;
     cutoff: number;
-    estimated: boolean;
 }
 
-export function SampleHistogram({ scores, comparison, cutoff, estimated }: HistogramProps) {
+export function SampleScore({ statistic, score, cutoff }: SampleScoreProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
-    const height = width < 460 ? 260 : 308;
-    const divisions = 8;
-    const halfBins = 2 * divisions;
-    const { bins, width: binWidth } = scoreBins(scores, cutoff, divisions, halfBins);
-    const edge = halfBins * binWidth;
-    const other = comparison && scoreBins(comparison, cutoff, divisions, halfBins).bins;
-    const total = scores.length;
-    const proportions = Array.from(bins, (count) => (total ? count / total : 0));
-    const peak = Math.max(...bins, ...(other ?? [])) / Math.max(1, total);
-    const top = Math.ceil(20 * Math.max(binWidth * 0.41, peak)) / 20;
-    const f = frame(width, height, [-edge, edge], [0, top], { top: 30, left: 54, right: 20 });
-    const tight = f.x(cutoff) - f.x(0) < 37;
-    const label = estimated ? 't-score' : 'z-score';
-    const tick = (z: number) => String(+z.toFixed(2));
-    const normal = line<number>()
-        .x((z) => f.x(z))
-        .y((z) => f.y((binWidth * Math.exp((-z * z) / 2)) / Math.sqrt(2 * Math.PI)));
+    const height = 184;
+    const edge = 4;
+    const f = frame(width, height, [-edge, edge], [0, 1], { left: 15, right: 15, top: 37, bottom: 31 });
+    const density = (x: number) => f.y(Math.exp((-x * x) / 2));
+    const curve = line<number>().x(f.x).y(density);
+    const shade = area<number>().x(f.x).y0(f.bottom).y1(density);
+    const outside = Math.abs(score) > edge;
+    const x = f.x(Math.max(-edge, Math.min(edge, score)));
+    const reject = Math.abs(score) > cutoff;
+    const label = statistic + ' = ' + score.toFixed(3);
     return (
-        <figure className="min-w-0">
-            <div className="relative" ref={ref} style={{ height }}>
-                <svg
-                    width={width}
-                    height={height}
-                    role="img"
-                    aria-label={
-                        label +
-                        ' histogram with the expected normal curve and cutoffs at ' +
-                        tick(-cutoff) +
-                        ' and ' +
-                        tick(cutoff)
-                    }
-                    className="absolute inset-0"
-                >
-                    <Axes
-                        frame={f}
-                        xTicks={tight ? [-edge, 0, edge] : [-edge, -cutoff, 0, cutoff, edge]}
-                        formatX={tick}
-                        yTicks={grid(0, top, 6)}
-                        formatY={(y) => +(100 * y).toFixed(1) + '%'}
-                        xLabel={label}
-                        yLabel="Samples"
-                        rules={[top * 0.4, top * 0.8]}
-                    />
-                    {tight &&
-                        [-cutoff, cutoff].map((z) => (
-                            <text
-                                key={z}
-                                x={f.x(z)}
-                                y={f.bottom + 20}
-                                textAnchor={z < 0 ? 'end' : 'start'}
-                                className="fill-ink-2 font-mono text-[11px]"
-                            >
-                                {tick(z)}
-                            </text>
-                        ))}
-                    {proportions.map((p, i) => {
-                        const x = -edge + binWidth * i;
-                        const inside = i >= halfBins - divisions && i < halfBins + divisions;
-                        return (
-                            <rect
-                                key={i}
-                                x={f.x(x) + 0.5}
-                                width={Math.max(0, (f.right - f.left) / bins.length - 1)}
-                                y={f.y(p)}
-                                height={f.bottom - f.y(p)}
-                                className={inside ? 'fill-series-1/70' : 'fill-red/85'}
-                            >
-                                <title>{bins[i].toLocaleString('en-US')} samples</title>
-                            </rect>
-                        );
-                    })}
-                    <path
-                        d={normal(grid(-edge, edge, 241)) ?? ''}
-                        fill="none"
-                        className="stroke-ink"
-                        strokeWidth={2.25}
-                    />
-                    <Guides f={f} cutoff={cutoff} labels={['−1.96', '+1.96']} />
-                </svg>
-            </div>
-        </figure>
+        <div className="relative" ref={ref} style={{ height }}>
+            <svg
+                width={width}
+                height={height}
+                role="img"
+                aria-label={label + ' on the standard normal reference curve with cutoffs at ±' + cutoff}
+                className="absolute inset-0"
+            >
+                <path className="fill-series-1/15" d={shade(grid(-cutoff, cutoff, 121)) ?? ''} />
+                <path className="fill-red/75" d={shade(grid(-edge, -cutoff, 61)) ?? ''} />
+                <path className="fill-red/75" d={shade(grid(cutoff, edge, 61)) ?? ''} />
+                <path className="stroke-ink" strokeWidth={2} fill="none" d={curve(grid(-edge, edge, 241)) ?? ''} />
+                <Sketch drawable={sketch.line(f.left, f.bottom, f.right, f.bottom, { strokeWidth: 1.5 })} />
+                {[-cutoff, 0, cutoff].map((tick) => (
+                    <g key={tick}>
+                        <line
+                            x1={f.x(tick)}
+                            x2={f.x(tick)}
+                            y1={tick ? f.top : f.bottom}
+                            y2={f.bottom + 5}
+                            className="stroke-ink"
+                            strokeWidth={1.3}
+                            strokeDasharray={tick ? '4 4' : undefined}
+                        />
+                        <text
+                            x={f.x(tick)}
+                            y={f.bottom + 21}
+                            textAnchor="middle"
+                            className="fill-ink-2 font-mono text-xs"
+                        >
+                            {tick > 0 ? '+' : ''}
+                            {tick}
+                        </text>
+                    </g>
+                ))}
+                <g className={reject ? 'text-red' : 'text-series-1'}>
+                    <text
+                        x={Math.min(width - 6, Math.max(6, x))}
+                        y={21}
+                        textAnchor={x < 62 ? 'start' : x > width - 62 ? 'end' : 'middle'}
+                        className="fill-current font-mono text-sm font-bold"
+                    >
+                        {label}
+                    </text>
+                    <line x1={x} x2={x} y1={28} y2={f.bottom} stroke="currentColor" strokeWidth={2.5} />
+                    {outside ? (
+                        <path
+                            transform={'translate(' + x + ' ' + f.bottom + ') scale(' + Math.sign(score) + ' 1)'}
+                            d="M-5,-7 L9,0 L-5,7 Z"
+                            fill="currentColor"
+                        />
+                    ) : (
+                        <circle
+                            cx={x}
+                            cy={density(score)}
+                            r={5}
+                            fill="currentColor"
+                            className="stroke-card"
+                            strokeWidth={1.5}
+                        />
+                    )}
+                </g>
+            </svg>
+        </div>
     );
 }
 

@@ -37,6 +37,7 @@ export const studentDefaults = {
     location: 2,
     n: 5,
     count: 0,
+    villageDraws: 0,
     students: 10,
     trials: 0,
     seed: 42,
@@ -71,6 +72,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         location: { ...POINT, min: -3, max: 3 },
         n: SAMPLE_SIZE,
         count: { min: 0, max: MAX_SAMPLES, step: 1 },
+        villageDraws: { min: 0, max: MAX_SAMPLES, step: 1 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
@@ -221,20 +223,4 @@ export function compareTrials(rows: Float64Array, count: number, n: number, cuto
         }
     }
     return { methods, span, count };
-}
-
-// Split at the critical values so no bar contains both outcomes.
-// The two end bins also count observations beyond the visible range.
-export function scoreBins(scores: Float64Array, cutoff: number, divisions: number, halfBins = 2 * divisions) {
-    const bins = new Uint32Array(2 * halfBins);
-    const width = cutoff / divisions;
-    for (const score of scores) {
-        const distance = Math.abs(score);
-        const index =
-            distance <= cutoff
-                ? Math.min(divisions - 1, Math.floor(distance / width))
-                : Math.min(halfBins - 1, Math.max(divisions, Math.floor(distance / width)));
-        bins[score < 0 ? halfBins - 1 - index : halfBins + index]++;
-    }
-    return { bins, width };
 }
