@@ -229,12 +229,16 @@ test('only the right tail counts as evidence that whiskers got longer', () => {
 });
 
 test('the cutoff simulation starts at 5% and restores the chosen tail area and seed', () => {
-    expect(parseStudentState(undefined, true, true).tailArea).toBe(0.05);
-    expect(parseStudentState({ tailArea: 0.001, criticalSeed: 73 }, true, true)).toMatchObject({
+    expect(parseStudentState(undefined, true, true)).toMatchObject({ tailArea: 0.05, side: 'two-sided' });
+    expect(parseStudentState({ tailArea: 0.001, criticalSeed: 73, side: 'less' }, true, true)).toMatchObject({
         tailArea: 0.001,
         criticalSeed: 73,
+        side: 'less',
     });
-    expect(parseStudentState({ tailArea: 0.41 }, true, true).tailArea).toBe(0.05);
+    expect(parseStudentState({ tailArea: 0.41, side: 'other' }, true, true)).toMatchObject({
+        tailArea: 0.05,
+        side: 'two-sided',
+    });
 });
 
 test('each simulated two-sided cutoff leaves the requested number of statistics in both tails combined', () => {
@@ -250,4 +254,20 @@ test('each simulated two-sided cutoff leaves the requested number of statistics 
         expect(scores.filter((t) => Math.abs(t) > cutoffs[i])).toHaveLength(Math.round(p * CUTOFF_DRAWS));
     });
     expect(cutoffs[TAIL_AREAS.indexOf(0.05)]).toBeCloseTo(3.8002, 6);
+});
+
+test('one-sided cutoffs use the signed ranks of the same simulated statistics', () => {
+    const pairs = new Float64Array(2 * CUTOFF_DRAWS);
+    for (let i = 0; i < CUTOFF_DRAWS; i++) {
+        pairs[2 * i] = i - 4000;
+        pairs[2 * i + 1] = 5;
+    }
+    const left = simulatedCutoffs(pairs, 5, 'less');
+    const right = simulatedCutoffs(pairs, 5, 'greater');
+    expect(left.scores).toEqual(right.scores);
+    TAIL_AREAS.forEach((p, i) => {
+        const count = Math.round(p * CUTOFF_DRAWS);
+        expect(left.scores.filter((t) => t < left.cutoffs[i])).toHaveLength(count);
+        expect(right.scores.filter((t) => t > right.cutoffs[i])).toHaveLength(count);
+    });
 });

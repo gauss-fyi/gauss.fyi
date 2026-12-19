@@ -703,24 +703,33 @@ async function checkPage(page, path, failures) {
                 const comparison = page.getByRole('table', { name: 'Simulated and true critical values' });
                 const active = comparison.locator('tr[aria-current=true]');
                 const df = sim.getByRole('group', { name: 'Degrees of freedom' });
-                const area = sim.getByRole('group', { name: 'Both tails' });
+                const area = sim.getByRole('radiogroup', { name: 'Significance level' });
+                const test = sim.getByRole('radiogroup', { name: 'Test' });
+                const twoSided = test.getByRole('radio', { name: 'Two-sided' });
                 const verify = async (count, exact, z) => {
                     await output.waitFor();
                     const cells = await active.locator('td').allTextContents();
                     assert.deepEqual(cells.slice(1), [exact, z]);
                     assert.ok((await output.innerText()).includes(cells[0]));
-                    assert.ok((await output.innerText()).includes(count + ' / 10,000 outside'));
+                    assert.ok((await output.innerText()).includes(count + ' / 10,000 in red'));
                     assert.ok((await sim.getByRole('img').getAttribute('aria-label')).includes(cells[0]));
                 };
                 await verify('500', '±2.776', '±1.960');
                 assert.equal(await comparison.locator('tbody tr').count(), 7);
-                assert.equal(await area.getByRole('button', { pressed: true }).innerText(), '5%');
-                await area.getByRole('button', { name: '1%', exact: true }).tap();
+                assert.equal(await area.getByRole('radio', { checked: true }).innerText(), '0.05');
+                await test.getByRole('radio', { name: 'One-sided (left)' }).tap();
+                await verify('500', '−2.132', '−1.645');
+                assert.match(await sim.getByRole('img').getAttribute('aria-label'), /below/);
+                await test.getByRole('radio', { name: 'One-sided (right)' }).tap();
+                await verify('500', '2.132', '1.645');
+                assert.match(await sim.getByRole('img').getAttribute('aria-label'), /above/);
+                await twoSided.tap();
+                await area.getByRole('radio', { name: '0.01', exact: true }).tap();
                 await verify('100', '±4.604', '±2.576');
-                await comparison.getByRole('button', { name: '5%', exact: true }).tap();
+                await comparison.getByRole('button', { name: '0.05', exact: true }).tap();
                 await verify('500', '±2.776', '±1.960');
                 await df.getByRole('button', { name: '10', exact: true }).tap();
-                await sim.getByText('10,000 samples of 11 cats · df = 10').waitFor();
+                await sim.getByText('10,000 samples of size 11 · df = 10').waitFor();
                 await verify('500', '±2.228', '±1.960');
                 const previous = await comparison.innerText();
                 await button('Simulate again').tap();
@@ -728,7 +737,7 @@ async function checkPage(page, path, failures) {
                 assert.notEqual(await comparison.innerText(), previous);
                 await df.getByRole('button', { name: '100', exact: true }).tap();
                 await verify('500', '±1.984', '±1.960');
-                await area.getByRole('button', { name: '0.1%', exact: true }).tap();
+                await area.getByRole('radio', { name: '0.001', exact: true }).tap();
                 await verify('10', '±3.390', '±3.291');
                 const details = page
                     .locator('details')

@@ -1004,11 +1004,12 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             3,
             json!([
                 "df",
+                "alpha",
                 "critical",
-                "target",
-                "half",
+                "tail",
                 "sampleSize",
                 "outside",
+                "extreme",
                 "simulation",
                 "estimated",
                 "critical",
@@ -1055,7 +1056,9 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         if step == 3 {
             assert_eq!(block["label"], "How it is fixed");
             assert!(body.contains("**weighted average**"));
-            assert!(body.contains("two tails combined"));
+            assert!(body.contains("one or both tails"));
+            assert!(body.contains("samples of size {{sampleSize}}"));
+            assert!(!body.contains("cats"));
             assert!(body.contains(":::details Calculating the critical values without simulation"));
             assert!(body.contains(r"\frac{\sigma}{s}=\sqrt{\frac{\nu}{Q}}"));
             assert!(!body.contains("1.96"));

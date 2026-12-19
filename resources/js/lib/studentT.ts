@@ -1,5 +1,6 @@
 import { percentages } from './normalArea';
 import { snap } from './normalCurve';
+import { alternative, type Alternative } from './pValues';
 import { DistKind, type Stats } from './stats';
 
 // DotPile uses the location and scale to position the curve and its guides.
@@ -45,6 +46,7 @@ export const studentDefaults = {
     criticalN: 5,
     criticalSeed: 0,
     tailArea: 0.05,
+    side: 'two-sided' as Alternative,
     students: 10,
     trials: 0,
     seed: 42,
@@ -92,6 +94,7 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         const value = (saved as Record<string, unknown>)[k];
         if (typeof value === 'number' && Number.isFinite(value)) state[k] = snap(value, bounds[k]);
     }
+    state.side = alternative('side' in saved ? saved.side : undefined);
     const p = (saved as Record<string, unknown>).tailArea;
     if (typeof p === 'number' && TAIL_AREAS.includes(p)) state.tailArea = p;
     if (!percentages.includes(state.middle)) state.middle = 0;
@@ -113,16 +116,20 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
     return state;
 }
 
+export const formatCutoff = (v: number, side?: Alternative) =>
+    (side === 'two-sided' ? '±' : '') + v.toFixed(3).replace('-0.000', '0.000').replace('-', '−');
+
 // The worker returns (mean, sample variance) pairs from the standardized village.
-export function simulatedCutoffs(pairs: Float64Array, n: number) {
+export function simulatedCutoffs(pairs: Float64Array, n: number, side: Alternative = 'two-sided') {
     const scores = Float64Array.from(
         { length: pairs.length / 2 },
         (_, i) => pairs[2 * i] * Math.sqrt(n / pairs[2 * i + 1]),
     );
-    const sorted = scores.map(Math.abs).sort();
+    const sorted = (side === 'two-sided' ? scores.map(Math.abs) : scores.slice()).sort();
     const cutoffs = TAIL_AREAS.map((p) => {
         // Split adjacent ranks so exactly the requested fraction falls outside.
-        const rank = sorted.length - Math.round(sorted.length * p);
+        const count = Math.round(sorted.length * p);
+        const rank = side === 'less' ? count : sorted.length - count;
         return (sorted[rank - 1] + sorted[rank]) / 2;
     });
     return { scores, cutoffs };

@@ -1,13 +1,14 @@
 import { useUnits } from '@/hooks/useUnits';
 import { measurement } from '@/lib/units';
 import { useId, useMemo } from 'react';
-import { WHISKER_MEAN, type whiskerIntervals } from '@/lib/studentT';
+import type { Alternative } from '@/lib/pValues';
+import { formatCutoff, WHISKER_MEAN, type whiskerIntervals } from '@/lib/studentT';
 import { Axes, type Frame, frame, grid } from './chart';
 import { useWidth } from './useWidth';
 
-function Guides({ f, cutoff, labels }: { f: Frame; cutoff: number; labels: string[] }) {
-    const tight = f.x(cutoff) - f.x(-cutoff) < 60;
-    return [-cutoff, cutoff].map((x, i) => (
+function Guides({ f, values }: { f: Frame; values: number[] }) {
+    const tight = values.length === 2 && f.x(values[1]) - f.x(values[0]) < 60;
+    return values.map((x, i) => (
         <g key={x}>
             <line
                 x1={f.x(x)}
@@ -24,7 +25,8 @@ function Guides({ f, cutoff, labels }: { f: Frame; cutoff: number; labels: strin
                 textAnchor={tight ? (i === 0 ? 'end' : 'start') : 'middle'}
                 className="fill-ink font-mono text-xs"
             >
-                {labels[i]}
+                {x > 0 && '+'}
+                {formatCutoff(x)}
             </text>
         </g>
     ));
@@ -33,10 +35,11 @@ function Guides({ f, cutoff, labels }: { f: Frame; cutoff: number; labels: strin
 interface CriticalProps {
     scores: Float64Array;
     cutoff: number;
+    side: Alternative;
     edge: number;
 }
 
-export function CriticalHistogram({ scores, cutoff, edge }: CriticalProps) {
+export function CriticalHistogram({ scores, cutoff, edge, side }: CriticalProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const height = width < 460 ? 245 : 295;
     const bins = useMemo(() => {
@@ -53,7 +56,10 @@ export function CriticalHistogram({ scores, cutoff, edge }: CriticalProps) {
     const outer = edge + (2 * edge) / (bins.length - 2);
     const f = frame(width, height, [-outer, outer], [0, top], { top: 34, left: 44, right: 24 });
     const id = useId();
-    const label = '±' + cutoff.toFixed(3);
+    const label = formatCutoff(cutoff, side);
+    const region = side === 'less' ? 'below' : side === 'greater' ? 'above' : 'outside';
+    const left = side === 'greater' ? -outer : side === 'less' ? cutoff : -cutoff;
+    const right = side === 'less' ? outer : cutoff;
     return (
         <div className="relative select-none" ref={ref} style={{ height }}>
             <svg
@@ -61,10 +67,10 @@ export function CriticalHistogram({ scores, cutoff, edge }: CriticalProps) {
                 height={height}
                 className="absolute inset-0"
                 role="img"
-                aria-label={'Histogram of 10,000 simulated t-statistics. Red bars are outside ' + label + '.'}
+                aria-label={'Histogram of 10,000 simulated t-statistics. Red bars are ' + region + ' ' + label + '.'}
             >
                 <defs>
-                    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={f.x(-cutoff)} x2={f.x(cutoff)}>
+                    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={f.x(left)} x2={f.x(right)}>
                         <stop offset="0" stopColor="var(--color-red)" />
                         <stop offset="0" stopColor="var(--color-series-1)" stopOpacity="0.8" />
                         <stop offset="1" stopColor="var(--color-series-1)" stopOpacity="0.8" />
@@ -95,7 +101,7 @@ export function CriticalHistogram({ scores, cutoff, edge }: CriticalProps) {
                         />
                     );
                 })}
-                <Guides f={f} cutoff={cutoff} labels={['−' + cutoff.toFixed(3), '+' + cutoff.toFixed(3)]} />
+                <Guides f={f} values={side === 'two-sided' ? [-cutoff, cutoff] : [cutoff]} />
             </svg>
         </div>
     );

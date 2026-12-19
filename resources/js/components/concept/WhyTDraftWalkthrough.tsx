@@ -202,15 +202,15 @@ function ExpectedRates({ n, stats }: { n: number; stats: Stats }) {
 export function WhyTDraftWalkthrough(props: StudentProps) {
     const stats = useStats();
     const distance = measurement(useUnits(), 'km');
-    const { n, step, criticalN } = props.state;
+    const { n, step, criticalN, side } = props.state;
     const { values, received, error } = useDraws(
         { kind: 'normal-stats', sampleSize: criticalN },
         step === 2 ? CUTOFF_DRAWS : 0,
         props.state.criticalSeed || props.state.seed,
     );
     const sample = useMemo(
-        () => (received === CUTOFF_DRAWS ? simulatedCutoffs(values, criticalN) : undefined),
-        [values, received, criticalN],
+        () => (received === CUTOFF_DRAWS ? simulatedCutoffs(values, criticalN, side) : undefined),
+        [values, received, criticalN, side],
     );
     const steps: Step[] = [
         {
