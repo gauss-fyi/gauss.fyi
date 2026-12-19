@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+import { wordUndo } from '@/lib/wordUndo';
 import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 import { StepFields } from '@/pages/Admin/StepFields';
 import { type ContentBlockRecord, type EditableBlock, isUnsaved, toEditableBlocks } from '@/pages/Admin/editorSteps';
@@ -104,6 +105,7 @@ export default function StepDialog({ path, stepKey, close }: Props) {
                 </div>
                 {step ? (
                     <fieldset
+                        ref={wordUndo}
                         disabled={saving}
                         className="flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto p-4 [--editor-height:46dvh] sm:px-6"
                     >

@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { InlineProse } from '@/components/concept/Prose';
+import { insertSlot, wordUndo } from '@/lib/wordUndo';
 import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import type { Concept } from '@/types/concept';
@@ -182,16 +183,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
             return;
         }
 
-        const start = element.selectionStart ?? target.body.length;
-        const end = element.selectionEnd ?? target.body.length;
-        const next = `${target.body.slice(0, start)}${token}${target.body.slice(end)}`;
-        updateBlock(blockKey, { body: next });
-
-        requestAnimationFrame(() => {
-            element.focus();
-            const caret = start + token.length;
-            element.setSelectionRange(caret, caret);
-        });
+        insertSlot(element, token);
     };
 
     // Shared by every save: shows validation errors here, since a failed request
@@ -300,7 +292,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
 
     return (
         <SiteLayout>
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6" ref={wordUndo}>
                 {/* Sticky top toolbar */}
                 <div className="sticky top-[calc(var(--site-bar-height)+0.5rem)] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-card/95 px-4 py-3 shadow-sm backdrop-blur">
                     {requestError && (

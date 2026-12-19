@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
+import { wordUndo } from '@/lib/wordUndo';
 import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 
 import { publishEdit } from './publishEdit';
@@ -59,6 +60,7 @@ export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: 
             className="m-auto max-h-[90dvh] w-[min(38rem,94vw)] overflow-y-auto rounded-2xl border border-rule bg-card p-5 text-ink shadow-xl backdrop:bg-black/40 sm:p-6"
         >
             <form
+                ref={wordUndo}
                 className="flex flex-col gap-4"
                 onSubmit={(event) => {
                     event.preventDefault();
