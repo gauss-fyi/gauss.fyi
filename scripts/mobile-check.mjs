@@ -615,8 +615,13 @@ async function checkPage(page, path, failures) {
             assert.match(await animatedArea.textContent(), /−1.97 ≤ score ≤ 1.97.*Normal 95.12%/);
             // With reduced motion enabled, Play goes straight to the last frame.
             await page.getByRole('button', { name: 'Play', exact: true }).tap();
-            assert.match(await animation.getAttribute('aria-label'), /df = 200\)/);
-            assert.match(await animatedArea.textContent(), /−1.97 ≤ score ≤ 1.97.*t 94.98%.*Normal 95.12%/);
+            assert.match(await animation.getAttribute('aria-label'), /df = 5116\)/);
+            assert.match(await animatedArea.textContent(), /−1.97 ≤ score ≤ 1.97.*t 95.11%.*Normal 95.12%/);
+            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            await page.getByRole('button', { name: 'Play', exact: true }).tap();
+            assert.match(await animatedArea.textContent(), /t 95.00%.*Normal 95.00%/);
+            await page.getByRole('slider', { name: 'Degrees of freedom' }).last().press('ArrowLeft');
+            assert.match(await animatedArea.textContent(), /t 94.99%.*Normal 95.00%/);
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             assert.match(await animation.getAttribute('aria-label'), /df = 1\)/);
             assert.match(await animatedArea.textContent(), initial);

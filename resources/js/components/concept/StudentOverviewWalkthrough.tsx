@@ -77,20 +77,23 @@ function CurveComparison({
 
 const initialBounds = { lower: -1.96, upper: 1.96 };
 
+// First whole number of degrees of freedom where the area within ±1.96 rounds to 95.00%.
+const convergenceDf = { ...DF, max: 5116 };
+
 function Convergence() {
     const stats = useStats();
     const reduced = usePrefersReducedMotion();
-    const [df, setDf] = useState(DF.min);
+    const [df, setDf] = useState(convergenceDf.min);
     const [playing, setPlaying] = useState(false);
     const [bounds, setBounds] = useState(initialBounds);
     useEffect(() => {
         if (!playing) return;
         // Hold each of the first ten values long enough to read both percentages.
         const delay = df <= 10 ? 2000 : Math.max(110, 2000 * 0.75 ** (df - 10));
-        const next = Math.min(DF.max, df + Math.ceil(df / 20));
+        const next = Math.min(convergenceDf.max, df + (df < 20 ? 1 : Math.ceil(df / 8)));
         const timer = window.setTimeout(() => {
             setDf(next);
-            if (next === DF.max) setPlaying(false);
+            if (next === convergenceDf.max) setPlaying(false);
         }, delay);
         return () => window.clearTimeout(timer);
     }, [playing, df]);
@@ -109,28 +112,28 @@ function Convergence() {
                 select={(lower, upper) => setBounds({ lower, upper })}
             />
             <div className="flex flex-wrap items-center justify-center gap-3">
-                <NumberControl label="Degrees of freedom" {...DF} log value={df} onChange={seek} />
+                <NumberControl label="Degrees of freedom" {...convergenceDf} log value={df} onChange={seek} />
                 <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={reduced && df === DF.max}
+                    disabled={reduced && df === convergenceDf.max}
                     onClick={() => {
-                        if (reduced) return seek(DF.max);
-                        if (df === DF.max) setDf(DF.min);
+                        if (reduced) return seek(convergenceDf.max);
+                        if (df === convergenceDf.max) setDf(convergenceDf.min);
                         setPlaying(!playing);
                     }}
                 >
-                    {playing ? 'Pause' : df === DF.max && !reduced ? 'Replay' : 'Play'}
+                    {playing ? 'Pause' : df === convergenceDf.max && !reduced ? 'Replay' : 'Play'}
                 </button>
                 <button
                     type="button"
                     className="btn btn-sm"
                     onClick={() => {
-                        seek(DF.min);
+                        seek(convergenceDf.min);
                         setBounds(initialBounds);
                     }}
                     disabled={
-                        df === DF.min &&
+                        df === convergenceDf.min &&
                         !playing &&
                         bounds.lower === initialBounds.lower &&
                         bounds.upper === initialBounds.upper
