@@ -37,6 +37,7 @@ export function StepFields({ path, block, viewMode, textareaRef, onChange, compa
                     Step heading
                     <input
                         type="text"
+                        data-markdown
                         value={block.title}
                         onChange={(e) => onChange({ title: e.target.value })}
                         className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm font-medium text-ink outline-none focus:border-ink"
@@ -51,6 +52,7 @@ export function StepFields({ path, block, viewMode, textareaRef, onChange, compa
                     <label className="flex h-full flex-col gap-1 text-xs font-medium text-ink-2">
                         Markdown body
                         <textarea
+                            data-markdown
                             ref={textareaRef}
                             onScroll={
                                 longStep

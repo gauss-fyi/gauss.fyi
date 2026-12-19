@@ -815,6 +815,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                                 <textarea
                                                     rows={2}
                                                     style={AUTO_GROW_STYLE}
+                                                    data-markdown
                                                     value={block.body}
                                                     onChange={(e) =>
                                                         updateBlock(block.block_key, { body: e.target.value })

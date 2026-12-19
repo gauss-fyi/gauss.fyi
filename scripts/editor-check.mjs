@@ -23,17 +23,53 @@ async function checkTyping(field) {
     assert.deepEqual(await field.evaluate((el) => [el.selectionStart, el.selectionEnd]), [0, original.length]);
 }
 
+async function checkEmphasis(field) {
+    const original = await field.inputValue();
+    await field.selectText();
+    await field.pressSequentially('a few words');
+    await field.evaluate((el) => el.setSelectionRange(2, 6, 'backward'));
+    const selected = () => field.evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd));
+    await field.press('*');
+    assert.equal(await field.inputValue(), 'a *few* words');
+    assert.equal(await selected(), 'few');
+    await field.press('*');
+    assert.equal(await field.inputValue(), 'a **few** words');
+    assert.equal(await selected(), 'few');
+    await field.press('Meta+z');
+    assert.equal(await field.inputValue(), 'a *few* words');
+    await field.press('Control+z');
+    assert.equal(await selected(), 'few ');
+    await field.press('Control+y');
+    assert.equal(await selected(), 'few');
+    await field.press('Control+z');
+    await field.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length));
+    await field.press('*');
+    assert.equal(await field.inputValue(), 'a few words*');
+    for (let i = 0; i < 4; i++) await field.press('Control+z');
+    assert.equal(await field.inputValue(), original);
+}
+
 async function checkEditor(page) {
     const button = (name) => page.getByRole('button', { name, exact: true });
     await page.goto('/concepts/normal-distribution');
     await page.locator('button[title="Edit text"]').first().click();
-    await checkTyping(page.getByRole('dialog').locator('textarea'));
+    const inline = page.getByRole('dialog').locator('textarea');
+    await checkTyping(inline);
+    await inline.press('*');
+    assert.equal(await inline.inputValue(), '*');
+    await inline.press('Meta+z');
+    assert.ok(await button('Save and publish').isDisabled());
+    await button('Cancel').click();
+
+    await page.locator('button[aria-label^="Edit text —"]').first().click();
+    await checkEmphasis(inline);
     assert.ok(await button('Save and publish').isDisabled());
     await button('Cancel').click();
 
     await page.locator('button[title="Edit step"]').first().click();
     const body = page.getByLabel('Markdown body').first();
     await checkTyping(body);
+    await checkEmphasis(body);
     assert.ok(await button('Save and publish').isDisabled());
     await body.pressSequentially('alpha beta');
     await body.press('Meta+z');
@@ -70,6 +106,7 @@ async function checkEditor(page) {
 
     await page.goto('/admin/concepts/normal-distribution/bell-curve');
     await checkTyping(body);
+    await checkEmphasis(body);
     await body.pressSequentially('insert here');
     await body.evaluate((el) => el.setSelectionRange(7, 11));
     await button('{{curve}}').click();

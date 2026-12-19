@@ -108,7 +108,27 @@ export function wordUndo(root: HTMLElement | null) {
                 event.preventDefault();
                 move(field, event.inputType === 'historyRedo');
             } else {
-                pending = { field, before: snapshot(field) };
+                const before = snapshot(field);
+                pending = { field, before };
+                if (
+                    event.inputType === 'insertText' &&
+                    event.data === '*' &&
+                    event.cancelable &&
+                    !event.isComposing &&
+                    before.start !== before.end &&
+                    field.dataset.markdown === 'true'
+                ) {
+                    // Double-click selections often include a trailing space. Keep it outside the emphasis.
+                    const selected = before.value.slice(before.start, before.end);
+                    const text = selected.trim();
+                    if (!text) return;
+                    event.preventDefault();
+                    const start = before.start + selected.indexOf(text);
+                    const end = start + text.length;
+                    field.setRangeText('*' + text + '*', start, end);
+                    field.setSelectionRange(start + 1, end + 1, before.direction);
+                    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText' }));
+                }
             }
         },
         { signal },

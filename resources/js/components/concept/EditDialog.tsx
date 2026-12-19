@@ -82,6 +82,7 @@ export default function EditDialog({ edit, url, close }: { edit: TextEdit; url: 
                     </button>
                 </div>
                 <textarea
+                    data-markdown={!plain}
                     aria-label="Text"
                     autoFocus
                     rows={Math.min(12, Math.max(3, Math.ceil(edit.text.length / 50) + 1))}
