@@ -38,6 +38,7 @@ export function cutoffSlots(
         df,
         sampleSize: n,
         alpha: alphaLabel(p),
+        rate: percent(p),
         tail: side === 'two-sided' ? percent(p / 2) + ' in each tail' : percent(p) + ' in the ' + direction + ' tail',
         extreme:
             side === 'two-sided'

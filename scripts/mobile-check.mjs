@@ -739,6 +739,7 @@ async function checkPage(page, path, failures) {
                 await verify('500', '±1.984', '±1.960');
                 await area.getByRole('radio', { name: '0.001', exact: true }).tap();
                 await verify('10', '±3.390', '±3.291');
+                await page.getByText(/back to 0\.1%, the significance level we chose/).waitFor();
                 const details = page
                     .locator('details')
                     .filter({ hasText: 'Calculating the critical values without simulation' });

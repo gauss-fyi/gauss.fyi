@@ -1013,7 +1013,8 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
                 "simulation",
                 "estimated",
                 "critical",
-                "cutoffs"
+                "cutoffs",
+                "rate"
             ]),
         ),
     ] {
@@ -1055,7 +1056,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         }
         if step == 3 {
             assert_eq!(block["label"], "How it is fixed");
-            assert!(body.contains("**weighted average**"));
+            let (intro, result) = body.split_once("{{simulation}}").unwrap();
+            assert!(intro.contains("**weighted average**"));
+            assert!(intro.contains("With larger samples"));
+            assert!(result.ends_with("back to **{{rate}}**, the significance level we chose."));
             assert!(body.contains("one or both tails"));
             assert!(body.contains("samples of size {{sampleSize}}"));
             assert!(!body.contains("cats"));
