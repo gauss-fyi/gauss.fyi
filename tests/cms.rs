@@ -1032,7 +1032,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert_eq!(block["label"], "Nature of problem");
             assert!(body.ends_with("{{rates}}"));
             assert!(body.contains("](/concepts/degrees-of-freedom/free-values)"));
-            assert!(body.contains("> The practical consequence"));
+            assert!(body.contains("\n\nThe practical consequence"));
             assert!(!body.contains("### Estimating the standard error"));
             assert!(body.contains("expected rejection rates"));
         }

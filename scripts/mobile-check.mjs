@@ -690,7 +690,9 @@ async function checkPage(page, path, failures) {
                 ]);
                 assert.equal(await table.getByRole('button').count(), 0);
                 assert.equal(await table.evaluate((node) => node.nextElementSibling === null), true);
-                assert.match(await page.getByRole('note').innerText(), /reject a true null hypothesis too often/);
+                const consequence = page.getByText(/^The practical consequence/);
+                assert.equal(await consequence.getAttribute('role'), null);
+                assert.equal(await consequence.locator('strong').count(), 0);
             } else {
                 assert.equal(id, 'critical-values');
                 await button('Play').tap();
