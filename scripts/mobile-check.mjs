@@ -689,7 +689,10 @@ async function checkPage(page, path, failures) {
                     '+7.16',
                 ]);
                 assert.equal(await table.getByRole('button').count(), 0);
-                assert.equal(await table.evaluate((node) => node.nextElementSibling === null), true);
+                assert.equal(
+                    await table.evaluate((node) => node.nextElementSibling?.querySelector('em')?.textContent),
+                    'how',
+                );
                 const consequence = page.getByText(/^The practical consequence/);
                 assert.equal(await consequence.getAttribute('role'), null);
                 assert.equal(await consequence.locator('strong').count(), 0);

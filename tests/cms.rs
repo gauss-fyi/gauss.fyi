@@ -1030,7 +1030,9 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         }
         if step == 2 {
             assert_eq!(block["label"], "Nature of problem");
-            assert!(body.ends_with("{{rates}}"));
+            assert!(body.ends_with(
+                "{{rates}}\n\nOn the next page, we explain *how* the t-distribution addresses the above problem."
+            ));
             assert!(body.contains("](/concepts/degrees-of-freedom/free-values)"));
             assert!(body.contains("\n\nThe practical consequence"));
             assert!(!body.contains("### Estimating the standard error"));
