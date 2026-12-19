@@ -588,6 +588,11 @@ async function checkPage(page, path, failures) {
         if (path === '/concepts/t-distribution') {
             const area = page.locator('section output').filter({ hasText: 'Normal' });
             await area.waitFor();
+            assert.match(await area.textContent(), /−1 ≤ score ≤ 1.*t 62.61%.*Normal 68.27%/);
+            assert.equal(await page.getByRole('slider', { name: /^(From|To)$/ }).count(), 0);
+            await page.getByRole('slider', { name: 'Upper endpoint' }).press('ArrowRight');
+            assert.match(await area.textContent(), /−1 ≤ score ≤ 1.05/);
+            await page.getByRole('button', { name: 'Middle 95%' }).tap();
             assert.match(await area.textContent(), /2.7764.*t 95.00%.*Normal 99.45%/);
             await page.getByRole('group', { name: 'Degrees of freedom presets' }).getByText('1', { exact: true }).tap();
             await page.getByRole('button', { name: '−1 and 1' }).tap();
@@ -599,6 +604,16 @@ async function checkPage(page, path, failures) {
                 .getByText('19', { exact: true })
                 .tap();
             assert.match(await area.textContent(), /2.8609.*t 99.00%/);
+            const animation = page.getByRole('img', { name: /^Student’s t distribution.*normal curve\.$/ });
+            await animation.waitFor();
+            assert.match(await animation.getAttribute('aria-label'), /df = 1\)/);
+            // With reduced motion enabled, Play goes straight to the last frame.
+            await page.getByRole('button', { name: 'Play', exact: true }).tap();
+            assert.match(await animation.getAttribute('aria-label'), /df = 200\)/);
+            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            assert.match(await animation.getAttribute('aria-label'), /df = 1\)/);
+            assert.match(await area.textContent(), /2.8609.*t 99.00%/);
+            assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|<- link/);
         }
         if (path === '/concepts/why-t' && id === 'from-z-to-t') {
             const scores = page.getByRole('img', { name: /^[zt] histogram/ });

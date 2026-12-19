@@ -230,7 +230,7 @@ export function clipLine(
 
 export type TrackKey = 'decrease' | 'increase' | 'pageDown' | 'pageUp' | 'min' | 'max';
 
-const KEYS: Record<string, TrackKey> = {
+export const TRACK_KEYS: Record<string, TrackKey> = {
     ArrowLeft: 'decrease',
     ArrowDown: 'decrease',
     ArrowRight: 'increase',
@@ -270,7 +270,7 @@ export function Track({ label, style, value, min, max, valueText, onDrag, onKey,
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        const key = KEYS[event.key];
+        const key = TRACK_KEYS[event.key];
         if (!key) return;
         event.preventDefault();
         onKey(key);

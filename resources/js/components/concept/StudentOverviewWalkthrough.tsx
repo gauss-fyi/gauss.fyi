@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { NormalPlot } from '@/components/viz/NormalPlot';
 import { useStats } from '@/hooks/useStats';
@@ -5,10 +7,87 @@ import { centralNormalCutoff, formatArea, intervalPercent } from '@/lib/normalAr
 import { DF, type StudentProps } from '@/lib/studentT';
 import { DistKind } from '@/lib/stats';
 import { LessonText } from './LessonText';
-import { AreaControls } from './NormalDistributionWalkthrough';
+import { AreaPresets } from './NormalDistributionWalkthrough';
 import { Walkthrough } from './Walkthrough';
 
 const fmt = (value: number) => String(+value.toFixed(4)).replace('-', '−');
+
+function CurveKey() {
+    return (
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-xs">
+            <span className="flex items-center gap-2 text-series-1">
+                <span className="w-7 border-t-[3px]" />
+                Student’s t
+            </span>
+            <span className="flex items-center gap-2">
+                <span className="w-7 border-t-2 border-dashed" />
+                Standard normal
+            </span>
+        </div>
+    );
+}
+
+function Convergence() {
+    const stats = useStats();
+    const reduced = usePrefersReducedMotion();
+    const [df, setDf] = useState(DF.min);
+    const [playing, setPlaying] = useState(false);
+    useEffect(() => {
+        if (!playing) return;
+        // Spend the most time at low degrees of freedom, where the curves differ most.
+        const next = Math.min(DF.max, df + Math.ceil(df / 20));
+        const timer = window.setTimeout(
+            () => {
+                setDf(next);
+                if (next === DF.max) setPlaying(false);
+            },
+            Math.max(50, 900 / df),
+        );
+        return () => window.clearTimeout(timer);
+    }, [playing, df]);
+    const seek = (value: number) => {
+        setPlaying(false);
+        setDf(value);
+    };
+    if (!stats) return <div role="status">Loading curves…</div>;
+    return (
+        <div className="flex min-w-0 flex-col gap-3">
+            <CurveKey />
+            <NormalPlot
+                stats={stats}
+                studentDf={df}
+                mean={0}
+                sd={1}
+                reference={{ mean: 0, sd: 1 }}
+                range={{ min: -5, max: 5, step: 0.05 }}
+                xLabel="Score"
+            />
+            <div className="flex flex-wrap items-center justify-center gap-3">
+                <NumberControl label="Degrees of freedom" {...DF} log value={df} onChange={seek} />
+                <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={reduced && df === DF.max}
+                    onClick={() => {
+                        if (reduced) return seek(DF.max);
+                        if (df === DF.max) setDf(DF.min);
+                        setPlaying(!playing);
+                    }}
+                >
+                    {playing ? 'Pause' : df === DF.max && !reduced ? 'Replay' : 'Play'}
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => seek(DF.min)}
+                    disabled={df === DF.min && !playing}
+                >
+                    Reset
+                </button>
+            </div>
+        </div>
+    );
+}
 
 function Comparison({ state, update }: StudentProps) {
     const stats = useStats();
@@ -34,16 +113,7 @@ function Comparison({ state, update }: StudentProps) {
                 presets={[1, 2, 4, 9, 19, 49, 199]}
                 onChange={(df) => update({ df })}
             />
-            <div className="flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-xs">
-                <span className="flex items-center gap-2 text-series-1">
-                    <span className="w-7 border-t-[3px]" />
-                    Student’s t
-                </span>
-                <span className="flex items-center gap-2">
-                    <span className="w-7 border-t-2 border-dashed" />
-                    Standard normal
-                </span>
-            </div>
+            <CurveKey />
             <div className="w-full">
                 <NormalPlot
                     stats={stats}
@@ -68,8 +138,7 @@ function Comparison({ state, update }: StudentProps) {
             <LessonText name="drag-range" className="text-center text-sm text-ink-2">
                 Drag across the graph to shade a range or move either orange dot.
             </LessonText>
-            <AreaControls
-                domain={domain}
+            <AreaPresets
                 lower={lower}
                 upper={upper}
                 middle={middle}
@@ -99,7 +168,7 @@ export function StudentOverviewWalkthrough(props: StudentProps) {
                     label: 'Heavier tails',
                     title: 'How does the t-distribution differ from the normal distribution?',
                     figure: null,
-                    slots: { comparison: <Comparison {...props} /> },
+                    slots: { comparison: <Comparison {...props} />, convergence: <Convergence /> },
                 },
             ]}
             current={0}

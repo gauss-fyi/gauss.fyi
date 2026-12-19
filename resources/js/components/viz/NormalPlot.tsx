@@ -3,7 +3,7 @@ import { area, line } from 'd3-shape';
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { BELL_Z, MEAN, SD, X, Z, bellHeight, decimal, normalExponent, sdFromPeak, snap } from '@/lib/normalCurve';
 import { DistKind, type Stats } from '@/lib/stats';
-import { Axes, Dot, type Frame, Segment, Track, frame, grid, stepValue } from './chart';
+import { Axes, Dot, type Frame, Segment, Track, TRACK_KEYS, frame, grid, stepValue } from './chart';
 import { useWidth } from './useWidth';
 
 interface Props {
@@ -185,7 +185,7 @@ function density(stats: Stats, f: Frame, range: typeof X, mean: number, sd: numb
     return Array.from(xs, (x, i): [number, number] => [f.x(x), f.y(ys[i] * factor)]);
 }
 
-// Each handle has an equivalent labeled range input outside the SVG.
+// Give handles without a separate range input their own keyboard controls.
 function Handle({
     f,
     x,
@@ -193,6 +193,7 @@ function Handle({
     onMove,
     range,
     blue = false,
+    keyboard,
 }: {
     f: Frame;
     x: number;
@@ -200,6 +201,7 @@ function Handle({
     onMove: (x: number) => void;
     range: typeof X;
     blue?: boolean;
+    keyboard?: { label: string; min: number; max: number };
 }) {
     // Changing σ refits the axes. Measure the drag against the scale it started with.
     const start = useRef<{ left: number; value: number; scale: number } | null>(null);
@@ -216,7 +218,19 @@ function Handle({
                 cy={f.y(y)}
                 r={18}
                 fill="transparent"
-                className="cursor-ew-resize touch-pan-y"
+                className="cursor-ew-resize touch-pan-y focus-visible:stroke-ink"
+                role={keyboard ? 'slider' : undefined}
+                tabIndex={keyboard ? 0 : undefined}
+                aria-label={keyboard?.label}
+                aria-valuemin={keyboard?.min}
+                aria-valuemax={keyboard?.max}
+                aria-valuenow={keyboard ? x : undefined}
+                onKeyDown={(event) => {
+                    const key = TRACK_KEYS[event.key];
+                    if (!keyboard || !key) return;
+                    event.preventDefault();
+                    onMove(stepValue(x, key, { ...keyboard, step: range.step }));
+                }}
                 onPointerDown={(event) => {
                     if (!event.isPrimary || event.button !== 0) return;
                     start.current = { left: event.clientX, value: x, scale: f.x(1) - f.x(0) };
@@ -340,10 +354,11 @@ export function NormalPlot({
                 width={width}
                 height={height}
                 className="absolute inset-0 max-w-full"
-                role="img"
+                role={studentDf && onInterval ? 'group' : 'img'}
                 aria-label={
                     studentDf
-                        ? `Student’s t distribution (df = ${studentDf}) with the area from ${decimal(lower)} to ${decimal(upper)} shaded and a dashed standard normal curve.`
+                        ? `Student’s t distribution (df = ${studentDf}) and a dashed standard normal curve.` +
+                          (interval ? ` The area from ${decimal(lower)} to ${decimal(upper)} is shaded.` : '')
                         : `Curve centered at ${mean}, standard deviation ${sd}.` +
                           (selected ? ` Height at ${observations[0]} is ${selected}.` : '')
                 }
@@ -446,6 +461,13 @@ export function NormalPlot({
                                     range={range}
                                     x={x}
                                     y={y}
+                                    keyboard={
+                                        studentDf
+                                            ? i === 0
+                                                ? { label: 'Lower endpoint', min: range.min, max: upper }
+                                                : { label: 'Upper endpoint', min: lower, max: range.max }
+                                            : undefined
+                                    }
                                     onMove={(v) =>
                                         i === 0
                                             ? onInterval(Math.min(upper, snap(v, range)), upper)

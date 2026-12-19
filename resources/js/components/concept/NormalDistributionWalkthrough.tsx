@@ -73,42 +73,6 @@ function Curve({ state, update }: Props) {
             <LessonText name="bell-drag" className="text-center text-sm text-ink-2">
                 Drag across the graph to shade a range, or move either orange dot.
             </LessonText>
-            <AreaControls
-                domain={domain}
-                lower={lower}
-                upper={upper}
-                middle={middle}
-                select={select}
-                onMiddle={(middle) => update({ middle })}
-                between={
-                    <LessonText as="span" name="bell-probability-between" className="text-sm font-semibold">
-                        Probability between
-                    </LessonText>
-                }
-            />
-        </div>
-    );
-}
-
-export function AreaControls({
-    domain,
-    lower,
-    upper,
-    middle,
-    select,
-    onMiddle,
-    between,
-}: {
-    domain: ReturnType<typeof areaRange>;
-    lower: number;
-    upper: number;
-    middle: number;
-    select: (lower: number, upper: number) => void;
-    onMiddle: (middle: number) => void;
-    between: ReactNode;
-}) {
-    return (
-        <>
             <div className={row}>
                 <NumberControl
                     label="From"
@@ -127,6 +91,39 @@ export function AreaControls({
                     format={fmt}
                 />
             </div>
+            <AreaPresets
+                lower={lower}
+                upper={upper}
+                middle={middle}
+                select={select}
+                onMiddle={(middle) => update({ middle })}
+                between={
+                    <LessonText as="span" name="bell-probability-between" className="text-sm font-semibold">
+                        Probability between
+                    </LessonText>
+                }
+            />
+        </div>
+    );
+}
+
+export function AreaPresets({
+    lower,
+    upper,
+    middle,
+    select,
+    onMiddle,
+    between,
+}: {
+    lower: number;
+    upper: number;
+    middle: number;
+    select: (lower: number, upper: number) => void;
+    onMiddle: (middle: number) => void;
+    between: ReactNode;
+}) {
+    return (
+        <>
             <div className={row}>
                 <span className="text-sm font-semibold">Middle</span>
                 {percentages.map((p) => (

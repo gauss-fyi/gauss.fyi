@@ -27,9 +27,9 @@ export const MAX_TRIALS = 1_000_000;
 export const studentDefaults = {
     step: 0,
     df: 4,
-    middle: 95,
-    lower: -1.96,
-    upper: 1.96,
+    middle: 0,
+    lower: -1,
+    upper: 1,
     x: 2,
     distance: 3,
     normalized: 0,
