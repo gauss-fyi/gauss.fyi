@@ -259,7 +259,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
         {
             anchor: 'sample-size',
             previousAnchor: 'estimating-the-standard-error',
-            label: 'Quantifying uncertainty',
+            label: 'Nature of problem',
             title: 'Quantifying the uncertainty caused by estimating the standard deviation with a sample',
             renderBody: (text) => (
                 <Prose
@@ -276,8 +276,8 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
         {
             anchor: 'critical-values',
             previousAnchor: ['the-extra-mistakes', 'a-randomized-trial'],
-            label: 'Critical values',
-            title: 'How the t-distribution corrects the problem',
+            label: 'How it is fixed',
+            title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
             slots: {
                 sampleSize: n,
                 critical: stats && cutoffs(stats, n - 1)[1].toFixed(3),

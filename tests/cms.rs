@@ -1029,11 +1029,19 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(!body.contains("Type I error"));
         }
         if step == 2 {
+            assert_eq!(block["label"], "Nature of problem");
             assert!(body.ends_with("{{rates}}"));
             assert!(body.contains("](/concepts/degrees-of-freedom/free-values)"));
             assert!(body.contains("> The practical consequence"));
             assert!(!body.contains("### Estimating the standard error"));
             assert!(body.contains("expected rejection rates"));
+        }
+        if step == 3 {
+            assert_eq!(block["label"], "How it is fixed");
+            assert_eq!(
+                block["title"],
+                "How the t-distribution accounts for uncertainty in the estimated standard error"
+            );
         }
         assert!(!body.contains("from a normal population"));
         assert!(!body.contains("follow a normal distribution"));
