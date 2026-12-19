@@ -227,8 +227,8 @@ test('only the right tail counts as evidence that whiskers got longer', () => {
     expect(summary).toMatchObject({ known: 2, plugIn: 1, corrected: 3, zAbove: 2, tAboveNormal: 3, tAboveCritical: 1 });
 });
 
-test('shared examples restore the selected z-score and percentage error in the SD', () => {
-    expect(parseStudentState(undefined, true, true)).toMatchObject({ ratioZ: 1.5, sdError: -25 });
-    expect(parseStudentState({ ratioZ: -1.96, sdError: 50 }, true, true)).toMatchObject({ ratioZ: -1.96, sdError: 50 });
-    expect(parseStudentState({ ratioZ: 9, sdError: -17 }, true, true)).toMatchObject({ ratioZ: 3, sdError: -17 });
+test('shared examples restore the selected normal p-value and percentage error in the SD', () => {
+    expect(parseStudentState(undefined, true, true)).toMatchObject({ ratioP: 0.1, sdError: -25 });
+    expect(parseStudentState({ ratioP: 0.025, sdError: 50 }, true, true)).toMatchObject({ ratioP: 0.025, sdError: 50 });
+    expect(parseStudentState({ ratioP: 0.09, sdError: -17 }, true, true)).toMatchObject({ ratioP: 0.1, sdError: -17 });
 });

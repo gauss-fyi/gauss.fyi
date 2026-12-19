@@ -3,8 +3,8 @@ import { line } from 'd3-shape';
 import { Tex } from '@/components/math/Tex';
 import { grid } from '@/components/viz/chart';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
-import type { Stats } from '@/lib/stats';
-import { SD_ERROR, type StudentProps } from '@/lib/studentT';
+import { DistKind, type Stats } from '@/lib/stats';
+import { NORMAL_P_VALUES, SD_ERROR, type StudentProps } from '@/lib/studentT';
 
 type Props = StudentProps & { stats: Stats };
 const dfs = [4, 5, 10, 25, 50, 100];
@@ -14,42 +14,44 @@ const relativeSD = (error: number) =>
 const sdRange = (error: number) =>
     error === 0 ? 'at or below σ' : relativeSD(error) + (error < 0 ? ' or less' : ' or more');
 const selected = 'aria-pressed:bg-series-1/10 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-series-1';
-const score = (value: number) => Number(value.toFixed(10));
-const display = (value: number) => String(Number(value.toFixed(4)));
+const formatP = (p: number) => p.toFixed(p < 0.01 || p === 0.025 ? 3 : 2);
+const quantiles = NORMAL_P_VALUES.map((p) => 1 - p / 2);
 
-export function ratioSlots({ ratioZ: z, sdError }: StudentProps['state']) {
+export function ratioSlots({ state, update }: StudentProps, stats: Stats | undefined) {
+    if (!stats)
+        return { zScore: null, relativeSD: null, sampleSD: null, ratioCalculation: null, position: null, ratios: null };
+    const { ratioP, sdError } = state;
     const ratio = (100 + sdError) / 100;
-    const t = score(z / ratio);
-    const sign = t === Number(display(t)) ? '=' : '\\approx ';
-    const substitution = display(z) + '\\times\\frac{\\sigma}{' + (ratio === 1 ? '' : ratio) + '\\sigma}';
+    const scores = stats.quantile_grid(DistKind.Normal, [0, 1], quantiles);
+    const z = scores[NORMAL_P_VALUES.indexOf(ratioP)];
+    const t = z / ratio;
+    const cutoff = scores[NORMAL_P_VALUES.indexOf(0.05)];
+    const substitution = z.toFixed(3) + '\\times\\frac{\\sigma}{' + (ratio === 1 ? '' : ratio) + '\\sigma}';
     const factor = sdError === -25 ? '\\frac{4}{3}' : sdError === 50 ? '\\frac{2}{3}' : '\\frac{1}{' + ratio + '}';
-    const result = display(z) + '\\times ' + factor + sign + display(t) + '.';
+    const result = z.toFixed(3) + '\\times ' + factor + '\\approx ' + t.toFixed(3) + '.';
     return {
-        zScore: <Tex>{'z=' + z}</Tex>,
+        zScore: <Tex>{'p=' + formatP(ratioP) + '\\Rightarrow z\\approx ' + z.toFixed(3)}</Tex>,
         relativeSD: relativeSD(sdError),
         sampleSD: <Tex>{'s=' + (ratio === 1 ? '' : ratio) + '\\sigma'}</Tex>,
         ratioCalculation: (
             <div className="text-ink" aria-label="Worked t calculation">
                 <Tex className="max-sm:hidden" display>
-                    {'t=' + substitution + '=' + result}
+                    {'t\\approx ' + substitution + '=' + result}
                 </Tex>
                 <Tex className="sm:hidden text-sm" display>
-                    {'\\begin{aligned}t&=' + substitution + '\\\\[4pt]&=' + result + '\\end{aligned}'}
+                    {'\\begin{aligned}t&\\approx ' + substitution + '\\\\[4pt]&=' + result + '\\end{aligned}'}
                 </Tex>
             </div>
         ),
-        position: Math.abs(t) > 1.96 ? 'outside' : Math.abs(t) === 1.96 ? 'on one of' : 'between',
+        position: t > cutoff ? 'outside' : t === cutoff ? 'on one of' : 'between',
+        ratios: <RatioTable state={state} update={update} scores={scores} cutoff={cutoff} />,
     };
 }
 
-const exampleScores = [-2.5, -1.96, -1.5, 0, 1.5, 1.96, 2.5];
-
-export function RatioTable({ state, update }: StudentProps) {
-    const { ratioZ, sdError } = state;
+function RatioTable({ state, update, scores, cutoff }: StudentProps & { scores: Float64Array; cutoff: number }) {
+    const { ratioP, sdError } = state;
     const ratio = (100 + sdError) / 100;
     const errorText = (sdError > 0 ? '+' : '') + sdError.toString().replace('-', '−') + '%';
-    // A shared link from the old z slider can select a score between rows.
-    const scores = exampleScores.includes(ratioZ) ? exampleScores : [...exampleScores, ratioZ].sort((a, b) => a - b);
     return (
         <>
             <label className="grid grid-cols-2 items-center gap-x-3 rounded-2xl bg-paper-2 px-4 py-2 text-sm font-semibold text-ink sm:grid-cols-[auto_1fr_auto]">
@@ -74,10 +76,14 @@ export function RatioTable({ state, update }: StudentProps) {
                 <thead className="text-ink">
                     <tr>
                         <th className="py-2 text-left" scope="col">
+                            Normal <Tex>p</Tex>
+                        </th>
+                        <th scope="col">
                             <Tex>z</Tex>
                         </th>
                         <th scope="col">
-                            <Tex>{'t=z/' + ratio}</Tex>
+                            <Tex className="max-sm:hidden">{'t=z/' + ratio}</Tex>
+                            <Tex className="sm:hidden">t</Tex>
                         </th>
                         <th scope="col" className="whitespace-nowrap">
                             <Tex>{'|t|>1.96'}</Tex>?
@@ -85,12 +91,13 @@ export function RatioTable({ state, update }: StudentProps) {
                     </tr>
                 </thead>
                 <tbody>
-                    {scores.map((z) => {
-                        const t = score(z / ratio);
-                        const active = z === ratioZ;
+                    {NORMAL_P_VALUES.map((p, i) => {
+                        const z = scores[i];
+                        const t = z / ratio;
+                        const active = p === ratioP;
                         return (
                             <tr
-                                key={z}
+                                key={p}
                                 aria-current={active}
                                 className={
                                     'relative border-t border-rule hover:bg-paper-2 ' +
@@ -101,20 +108,16 @@ export function RatioTable({ state, update }: StudentProps) {
                                     <button
                                         type="button"
                                         className="cursor-pointer py-2 text-left underline decoration-rule underline-offset-4 after:absolute after:inset-0 aria-pressed:font-bold aria-pressed:decoration-series-1"
-                                        aria-label={'z = ' + z}
+                                        aria-label={'Normal p = ' + formatP(p)}
                                         aria-pressed={active}
-                                        onClick={() => update({ ratioZ: z })}
+                                        onClick={() => update({ ratioP: p })}
                                     >
-                                        {z.toFixed(2).replace('-', '−')}
+                                        {formatP(p)}
                                     </button>
                                 </th>
-                                <td>
-                                    {(Math.abs(Math.abs(t) - 1.96) < 0.005 ? display(t) : t.toFixed(2)).replace(
-                                        '-',
-                                        '−',
-                                    )}
-                                </td>
-                                <td className="pr-1">{Math.abs(t) > 1.96 ? 'Yes' : 'No'}</td>
+                                <td>{z.toFixed(3)}</td>
+                                <td>{t.toFixed(3)}</td>
+                                <td className="pr-1">{t > cutoff ? 'Yes' : 'No'}</td>
                             </tr>
                         );
                     })}

@@ -18,6 +18,7 @@ export function studentMeanInterval(stats: Stats, mean: number, se: number, n: n
 }
 
 export const DF = { min: 1, max: 200, step: 1 };
+export const NORMAL_P_VALUES = [0.5, 0.2, 0.1, 0.05, 0.025, 0.01, 0.001];
 export const SD_ERROR = { min: -50, max: 50, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
@@ -43,7 +44,7 @@ export const studentDefaults = {
     villageDraws: 0,
     criticalN: 5,
     sdError: -25,
-    ratioZ: 1.5,
+    ratioP: 0.1,
     students: 10,
     trials: 0,
     seed: 42,
@@ -81,7 +82,6 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         villageDraws: { min: 0, max: VILLAGE_DRAWS, step: 1 },
         criticalN: { ...SAMPLE_SIZE, max: 1000 },
         sdError: SD_ERROR,
-        ratioZ: { min: -3, max: 3, step: 0.01 },
         students: TRIAL_SIZE,
         trials: { min: 0, max: MAX_TRIALS, step: 1 },
         seed: { min: 0, max: 0xffffffff, step: 1 },
@@ -92,6 +92,8 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         const value = (saved as Record<string, unknown>)[k];
         if (typeof value === 'number' && Number.isFinite(value)) state[k] = snap(value, bounds[k]);
     }
+    const p = (saved as Record<string, unknown>).ratioP;
+    if (typeof p === 'number' && NORMAL_P_VALUES.includes(p)) state.ratioP = p;
     if (!percentages.includes(state.middle)) state.middle = 0;
     if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
     if (draft) {
