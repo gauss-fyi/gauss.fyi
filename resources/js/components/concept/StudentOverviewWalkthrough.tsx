@@ -85,15 +85,13 @@ function Convergence() {
     const [bounds, setBounds] = useState(initialBounds);
     useEffect(() => {
         if (!playing) return;
-        // Spend the most time at low degrees of freedom, where the curves differ most.
+        // Hold each of the first ten values long enough to read both percentages.
+        const delay = df <= 10 ? 2000 : Math.max(110, 2000 * 0.75 ** (df - 10));
         const next = Math.min(DF.max, df + Math.ceil(df / 20));
-        const timer = window.setTimeout(
-            () => {
-                setDf(next);
-                if (next === DF.max) setPlaying(false);
-            },
-            Math.max(110, 1800 / df),
-        );
+        const timer = window.setTimeout(() => {
+            setDf(next);
+            if (next === DF.max) setPlaying(false);
+        }, delay);
         return () => window.clearTimeout(timer);
     }, [playing, df]);
     const seek = (value: number) => {
