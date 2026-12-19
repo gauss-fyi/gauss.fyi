@@ -88,8 +88,8 @@ function Convergence() {
     const [bounds, setBounds] = useState(initialBounds);
     useEffect(() => {
         if (!playing) return;
-        // Hold each of the first ten values long enough to read both percentages.
-        const delay = df <= 10 ? 2000 : Math.max(110, 2000 * 0.75 ** (df - 10));
+        // Leave time to read both percentages before accelerating past 10.
+        const delay = Math.max(90, 1600 * 0.75 ** Math.max(0, df - 10));
         const next = Math.min(convergenceDf.max, df + (df < 20 ? 1 : Math.ceil(df / 8)));
         const timer = window.setTimeout(() => {
             setDf(next);
@@ -119,7 +119,7 @@ function Convergence() {
                     disabled={reduced && df === convergenceDf.max}
                     onClick={() => {
                         if (reduced) return seek(convergenceDf.max);
-                        if (df === convergenceDf.max) setDf(convergenceDf.min);
+                        if (df === convergenceDf.min || df === convergenceDf.max) setDf(2);
                         setPlaying(!playing);
                     }}
                 >
