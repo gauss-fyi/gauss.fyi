@@ -30,6 +30,7 @@ type Sample = ReturnType<typeof simulatedCutoffs>;
 export function cutoffSlots(
     { state, update }: StudentProps,
     stats: Stats | undefined,
+    sigma: number,
     sample?: Sample,
     error?: string,
 ) {
@@ -41,6 +42,7 @@ export function cutoffSlots(
     const student = stats?.quantile_grid(DistKind.StudentT, [df], quantiles);
     const normal = stats?.quantile_grid(DistKind.Normal, [0, 1], quantiles);
     const estimate = sample?.cutoffs[i];
+    const ratio = sample?.ratios[i];
     return {
         df,
         sampleSize: n,
@@ -57,6 +59,11 @@ export function cutoffSlots(
         critical: student ? formatCutoff(student[i], side) : '…',
         estimated: estimate !== undefined ? formatCutoff(estimate, side) : '…',
         simulation: <CriticalValues state={state} update={update} sample={sample} error={error} />,
+        ratioMath: ratio !== undefined && (
+            <Tex display className="rounded-2xl bg-paper-2 px-2 py-1 text-ink max-sm:text-sm">
+                {String.raw`\frac{\sigma}{s}\approx\frac{${sigma.toFixed(4)}}{${(sigma / ratio).toFixed(4)}}\approx ${ratio.toFixed(3)}`}
+            </Tex>
+        ),
         cutoffs: student && normal && (
             <table
                 aria-label="Simulated and true critical values"
@@ -70,6 +77,9 @@ export function cutoffSlots(
                     <tr>
                         <th className="py-2 text-left" scope="col">
                             <Tex>\alpha</Tex>
+                        </th>
+                        <th scope="col">
+                            <Tex>\sigma/s</Tex>
                         </th>
                         <th scope="col">
                             Simulated <Tex>t</Tex>
@@ -102,6 +112,7 @@ export function cutoffSlots(
                                     {alphaLabel(area)}
                                 </button>
                             </th>
+                            <td>{sample ? sample.ratios[k].toFixed(3) : '…'}</td>
                             <td>{sample ? formatCutoff(sample.cutoffs[k], side) : '…'}</td>
                             <td>{formatCutoff(student[k], side)}</td>
                             <td>{formatCutoff(normal[k], side)}</td>

@@ -708,11 +708,14 @@ async function checkPage(page, path, failures) {
                 const twoSided = test.getByRole('radio', { name: 'Two-sided' });
                 const verify = async (count, exact, z) => {
                     await output.waitFor();
-                    const cells = await active.locator('td').allTextContents();
-                    assert.deepEqual(cells.slice(1), [exact, z]);
-                    assert.ok((await output.innerText()).includes(cells[0]));
+                    const [ratio, simulated, student, normal] = await active.locator('td').allTextContents();
+                    assert.deepEqual([student, normal], [exact, z]);
+                    assert.ok(Number(ratio) > 0);
+                    const math = comparison.locator('xpath=following-sibling::*[1]').locator('annotation');
+                    assert.ok((await math.textContent()).endsWith(ratio));
+                    assert.ok((await output.innerText()).includes(simulated));
                     assert.ok((await output.innerText()).includes(count + ' / 10,000 in red'));
-                    assert.ok((await sim.getByRole('img').getAttribute('aria-label')).includes(cells[0]));
+                    assert.ok((await sim.getByRole('img').getAttribute('aria-label')).includes(simulated));
                 };
                 await sim.getByText('10,000 samples of size 20 · df = 19').waitFor();
                 await verify('500', '±2.093', '±1.960');

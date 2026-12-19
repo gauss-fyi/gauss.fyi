@@ -271,3 +271,23 @@ test('one-sided cutoffs use the signed ranks of the same simulated statistics', 
         expect(right.scores.filter((t) => t > right.cutoffs[i])).toHaveLength(count);
     });
 });
+
+test('each ratio comes from the sample just inside the selected tail', () => {
+    const pairs = new Float64Array(CUTOFF_DRAWS * 2);
+    for (let i = 0; i < CUTOFF_DRAWS; i++) {
+        const sd = 0.5 + i / CUTOFF_DRAWS;
+        const t = ((i % 2 ? -1 : 1) * (i + 1)) / 1000;
+        pairs[2 * i] = (t * sd) / Math.sqrt(20);
+        pairs[2 * i + 1] = sd * sd;
+    }
+    for (const side of ['less', 'greater', 'two-sided'] as const) {
+        const { scores, cutoffs, ratios } = simulatedCutoffs(pairs, 20, side);
+        cutoffs.forEach((cutoff, k) => {
+            const distance = scores.map((t) =>
+                side === 'less' ? cutoff - t : side === 'greater' ? t - cutoff : Math.abs(t) - cutoff,
+            );
+            const index = distance.indexOf(Math.min(...distance.filter((x) => x > 0)));
+            expect(ratios[k]).toBeCloseTo(1 / (0.5 + index / CUTOFF_DRAWS), 10);
+        });
+    }
+});
