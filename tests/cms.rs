@@ -1039,6 +1039,12 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(!body.contains("[["));
             assert!(!body.contains("Type I error"));
         }
+        if step == 2 {
+            assert!(body.contains("repeating the simulation at each sample size"));
+            assert!(body.contains("expected rejection rates"));
+        }
+        assert!(!body.contains("from a normal population"));
+        assert!(!body.contains("follow a normal distribution"));
         assert!(!body.contains("whisker"));
         assert!(!body.contains("drug"));
         assert!(!body.contains("173"));
