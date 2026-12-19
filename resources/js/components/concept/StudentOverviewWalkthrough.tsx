@@ -89,7 +89,7 @@ function Convergence() {
     useEffect(() => {
         if (!playing) return;
         // Leave time to read both percentages before accelerating past 10.
-        const delay = Math.max(90, 1600 * 0.75 ** Math.max(0, df - 10));
+        const delay = Math.max(45, 750 * 0.75 ** Math.max(0, df - 10));
         const next = Math.min(convergenceDf.max, df + (df < 20 ? 1 : Math.ceil(df / 8)));
         const timer = window.setTimeout(() => {
             setDf(next);
