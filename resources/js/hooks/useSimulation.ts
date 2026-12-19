@@ -107,7 +107,10 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
     }, [key, n]);
 
     // A sample readout and chart must never combine draws from different settings.
-    if ((source.kind === 'cat-statistic' || source.kind === 'normal-stats') && simulation.key !== key) {
+    if (
+        (source.kind === 'cat-statistic' || source.kind === 'normal-stats' || source.kind === 'normal-t') &&
+        simulation.key !== key
+    ) {
         return { values: new Float64Array(0), received: 0, done: false };
     }
     return simulation;
@@ -118,6 +121,7 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 // of re-renders. Coin shocks are read 64 at a time, so each costs about 1/64
 // as much. A sampled value costs about as much as a shock.
 function costOf(source: DrawSource): number {
+    if (source.kind === 'normal-t') return 32; // Direct mean and variance draws cost the same at every n.
     if (source.kind === 'normal-stats' || source.kind === 'score-stats') return 4 * source.sampleSize;
     if ('weights' in source) return Math.max(1, source.sampleSize);
     // A regression observation is two normal values and a share of the fit.

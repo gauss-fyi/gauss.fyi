@@ -7,6 +7,7 @@ import {
     parseStudentState,
     studentDefaults,
     summarizeSamples,
+    villageRejections,
 } from '../resources/js/lib/studentT';
 
 test('shared comparisons retain their point, degrees of freedom and selected step', () => {
@@ -35,6 +36,8 @@ test('the village compares both cutoffs against each sample’s own estimated st
     const samples = summarizeSamples(rows, 5, 4, 1.96, 3.182);
     expect([...samples.t]).toEqual([2.4, -2.4, 4, -4, 1]);
     expect(samples).toMatchObject({ known: 5, plugIn: 1, corrected: 3 });
+    expect(villageRejections(samples.t, 2, 1.96, 3.182)).toEqual([2, 0]);
+    expect(villageRejections(samples.t, 5, 1.96, 3.182)).toEqual([4, 2]);
 });
 
 test('sampling starts and resets without drawing samples or reporting an average', () => {
@@ -143,10 +146,13 @@ test('the draft opens with t-scores and its own three steps, leaving existing sh
         count: 100,
     });
     expect(parseStudentState({ step: 5 }, true, true).step).toBe(2);
-    expect(parseStudentState({ step: 2, n: 1000, count: 11000 }, true, true)).toMatchObject({
+    expect(
+        parseStudentState({ step: 2, n: 1000, count: 1_100_000, villageDraws: 1_100_000 }, true, true),
+    ).toMatchObject({
         n: 1000,
         corrected: 1,
-        count: 10000,
+        count: 1_000_000,
+        villageDraws: 1_000_000,
     });
     expect(parseStudentState({ step: 2, n: 1000 }, true).n).toBe(100);
     expect(parseStudentState({ statistic: 2 }, true, true).statistic).toBe(2);

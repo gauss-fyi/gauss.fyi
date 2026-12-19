@@ -28,6 +28,10 @@ impl DrawRng {
         self.0.sample(Open01)
     }
 
+    pub(crate) fn sample(&mut self, distribution: &impl rand::distr::Distribution<f64>) -> f64 {
+        distribution.sample(&mut self.0)
+    }
+
     /// 64 independent fair coin flips, one per bit.
     pub fn coins(&mut self) -> u64 {
         self.0.next_u64()

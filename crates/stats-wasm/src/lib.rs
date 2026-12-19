@@ -72,6 +72,12 @@ pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<
     Ok(stats_core::student::normal_sample_stats(n, start, count, seed)?)
 }
 
+/// One t-statistic per sample, for paired comparisons of critical values.
+#[wasm_bindgen]
+pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::normal_sample_t(n, start, count, seed)?)
+}
+
 /// Standardized score means and variances, one pair per curriculum group.
 #[wasm_bindgen]
 pub fn score_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {

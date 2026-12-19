@@ -651,7 +651,7 @@ async function checkPage(page, path, failures) {
                     .tap();
                 await page.getByText('0 samples of 5 cats', { exact: true }).waitFor();
                 await button('Play').tap();
-                await page.getByText('10,000 samples of 5 cats', { exact: true }).waitFor();
+                await page.getByText('1,000,000 samples of 5 cats', { exact: true }).waitFor();
                 villageRates = await rates();
                 assert.equal(villageRates.length, 2);
                 assert.match(villageRates[0], /^Normal · ±1\.96/);
@@ -671,6 +671,8 @@ async function checkPage(page, path, failures) {
                 const histograms = page.getByRole('img', { name: /^t histogram/ });
                 await histograms.last().waitFor();
                 assert.equal(await histograms.count(), 2);
+                assert.match(await page.locator('body').innerText(), /1,000,000 samples of 5 cats/);
+                assert.match(await page.locator('body').innerText(), /include all 1,000,000 samples/);
                 assert.deepEqual(
                     await page.locator('output').filter({ hasText: 'Outside' }).locator('strong').allTextContents(),
                     villageRates.map((rate) => rate.match(/(\d+\.\d+%)/)[1]),
@@ -688,7 +690,7 @@ async function checkPage(page, path, failures) {
             } else {
                 assert.equal(id, 'critical-values');
                 await button('Play').tap();
-                await page.getByText('10,000 samples of 5 cats', { exact: true }).waitFor();
+                await page.getByText('1,000,000 samples of 5 cats', { exact: true }).waitFor();
                 const corrected = await rates();
                 assert.deepEqual(corrected, villageRates);
                 assert.match(

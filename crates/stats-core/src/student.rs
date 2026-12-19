@@ -1,4 +1,5 @@
 //! Paired comparisons for inference about a normal population mean.
+use rand_distr::{ChiSquared, StandardNormal};
 use statrs::distribution::{Continuous, ContinuousCDF, Normal, StudentsT};
 
 use crate::{Error, Result, positive, rng::DrawRng};
@@ -13,6 +14,26 @@ pub fn t_cdf_grid(df: f64, xs: &[f64]) -> Result<Vec<f64>> {
 pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
     let normal = Normal::standard();
     sample_stats(n, start, count, seed, |p| normal.inverse_cdf(p))
+}
+
+/// For normal samples the standardized mean and sample variance are independent.
+/// Simulate their exact joint distribution in constant time per sample, even at n = 1,000.
+pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
+    let df = f64::from(n) - 1.0;
+    let sum_squares = ChiSquared::new(df).map_err(|_| Error::OutOfRange {
+        name: "n",
+        value: n.into(),
+        min: 2.0,
+        max: u32::MAX.into(),
+    })?;
+    Ok((0..count)
+        .map(|offset| {
+            let mut rng = DrawRng::new(seed, start.wrapping_add(offset));
+            let standardized_mean = rng.sample(&StandardNormal);
+            let sample_variance = rng.sample(&sum_squares) / df;
+            standardized_mean / sample_variance.sqrt()
+        })
+        .collect())
 }
 
 /// Standardized group scores. Truncate symmetrically and restore unit variance
@@ -70,6 +91,19 @@ mod tests {
         let all = normal_sample_stats(5, 0, 20, 42).unwrap();
         assert_eq!(all.len(), 40);
         assert_eq!(normal_sample_stats(5, 8, 12, 42).unwrap(), all[16..]);
+    }
+
+    #[test]
+    fn fast_normal_samples_match_the_two_sided_rates_and_replay_in_chunks() {
+        assert!(normal_sample_t(1, 0, 1, 42).is_err());
+        for (n, cutoff, normal_rate) in [(2, 12.7062, 0.3003), (5, 2.77645, 0.1216), (1000, 1.96234, 0.0503)] {
+            let scores = normal_sample_t(n, 0, 100_000, 42).unwrap();
+            assert_eq!(normal_sample_t(n, 100, 20, 42).unwrap(), scores[100..120]);
+            let rejection_rate =
+                |limit: f64| scores.iter().filter(|t| t.abs() > limit).count() as f64 / scores.len() as f64;
+            assert_abs_diff_eq!(rejection_rate(1.96), normal_rate, epsilon = 0.005);
+            assert_abs_diff_eq!(rejection_rate(cutoff), 0.05, epsilon = 0.003);
+        }
     }
 
     #[test]

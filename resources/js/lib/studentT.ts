@@ -21,7 +21,7 @@ export const DF = { min: 1, max: 200, step: 1 };
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
 export const VILLAGE_SIZES = [5, 10, 20, 50, 100, 1000];
-export const VILLAGE_DRAWS = 10_000;
+export const VILLAGE_DRAWS = 1_000_000;
 export const TRIAL_SIZE = { min: 4, max: 10_000, step: 2 };
 export const MAX_SAMPLES = 50_000;
 export const MAX_TRIALS = 1_000_000;
@@ -99,6 +99,17 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         }
     }
     return state;
+}
+
+export function villageRejections(scores: Float64Array, count: number, normalCut: number, tCut: number) {
+    let normal = 0;
+    let student = 0;
+    for (let i = 0; i < count; i++) {
+        const magnitude = Math.abs(scores[i]);
+        if (magnitude > normalCut) normal++;
+        if (magnitude > tCut) student++;
+    }
+    return [normal, student];
 }
 
 export function summarizeSamples(rows: Float64Array, count: number, n: number, normalCut: number, tCut: number) {

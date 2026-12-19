@@ -55,6 +55,7 @@ function simulate(
     count: number,
 ): Float64Array {
     if (source.kind === 'score-stats') return wasm.score_sample_stats(source.sampleSize, start, count, seed);
+    if (source.kind === 'normal-t') return wasm.normal_sample_t(source.sampleSize, start, count, seed);
     if (source.kind === 'normal-stats') return wasm.normal_sample_stats(source.sampleSize, start, count, seed);
 
     if (source.kind === 'process') {

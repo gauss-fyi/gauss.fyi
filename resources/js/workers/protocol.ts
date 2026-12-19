@@ -38,6 +38,7 @@ export interface SlopeParams {
 // `center` exactly when |t| ≤ c.
 export type DrawSource =
     | { kind: 'cat-statistic'; weights: number[]; sampleSize: number; statistic: Statistic }
+    | { kind: 'normal-t'; sampleSize: number }
     | { kind: 'normal-stats'; sampleSize: number }
     | { kind: 'score-stats'; sampleSize: number }
     | ({ kind: 'process' } & ProcessParams)

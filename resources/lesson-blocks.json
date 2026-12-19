@@ -492,7 +492,7 @@
         {
             "key": "inline-score-key",
             "kind": "Text",
-            "body": "Both orange curves show the t-distribution with {{value1}} {{value2}} of freedom. The percentages include all 10,000 samples, even those beyond the ends of the axes."
+            "body": "Both orange curves show the t-distribution with {{value1}} {{value2}} of freedom. The percentages include all {{value3}} samples, even those beyond the ends of the axes."
         }
     ],
     "normal-distributions-in-nature/genetics": [

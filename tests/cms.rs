@@ -999,7 +999,18 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             1,
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
-        (2, json!(["rates", "mean", "equations", "sampleSize", "histograms"])),
+        (
+            2,
+            json!([
+                "rates",
+                "mean",
+                "equations",
+                "drawCount",
+                "sampleSize",
+                "drawCount",
+                "histograms"
+            ]),
+        ),
         (3, json!(["sampleSize", "critical", "tails", "comparison"])),
     ] {
         let block: Value = app

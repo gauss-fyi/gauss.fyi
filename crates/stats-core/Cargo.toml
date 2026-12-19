@@ -10,6 +10,7 @@ publish = false
 # Default features are off so the tree has no getrandom: every seed comes from the caller.
 [dependencies]
 rand = { version = "0.10", default-features = false, features = ["std"] }
+rand_distr = { version = "0.6", default-features = false }
 rand_pcg = "0.10"
 statrs = { version = "0.19", default-features = false, features = ["std"] }
 thiserror = "2"
