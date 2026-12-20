@@ -1051,6 +1051,9 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
                 "{{rates}}\n\nOn the next page, we explain *how* the t-distribution addresses the above problem."
             ));
             assert!(body.contains("](/concepts/degrees-of-freedom/free-values)"));
+            assert!(body.contains(r"$s^2$ an unbiased estimate of $\sigma^2$"));
+            assert!(body.contains("both the sample mean and the estimated standard error vary"));
+            assert!(!body.contains("Consequently, we observe **extreme test statistics**"));
             assert!(body.contains("\n\nThe practical consequence"));
             assert!(!body.contains("### Estimating the standard error"));
             assert!(body.contains("expected rejection rates"));
