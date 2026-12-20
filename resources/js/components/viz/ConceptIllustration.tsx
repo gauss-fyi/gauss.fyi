@@ -1,6 +1,5 @@
 import { People } from './ExampleIllustration';
 import { CatTrail } from './CatTrail';
-import { WhiskerCat } from './WhiskerCat';
 import { Critter } from './Critters';
 import { Sketch, sketch } from './rough';
 
@@ -108,6 +107,59 @@ function StudentT() {
             />
             {axis(105)}
         </>
+    );
+}
+
+function SamplingError() {
+    // The tabby peers over the same simulated t histogram as in the walkthrough.
+    const height = (x: number) => 59 * (1 + ((x - 110) / 34) ** 2 / 4) ** -2.5;
+    const curve = Array.from({ length: 51 }, (_, i): [number, number] => {
+        const x = 10 + i * 4;
+        return [x, BASE - height(x)];
+    });
+    return (
+        <g strokeLinecap="round" strokeLinejoin="round">
+            <g className="fill-gold stroke-ink" strokeWidth={2.4}>
+                <path d="M77 48 Q73 30 78 6 Q80 3 96 19 Q109 15 124 19 Q142 2 143 7 Q147 28 143 46 Q143 68 110 70 Q76 69 77 48Z" />
+                <path d="M82 26 L82 14 L91 22 M130 22 L139 14 L139 26" className="fill-series-2" strokeWidth={1.4} />
+                <path d="M101 19 L103 24 M110 18 V26 M119 19 L117 24" strokeWidth={3} />
+                <path d="M94 34 V37 M126 34 V37" strokeWidth={4.5} />
+                <path d="M107 40 Q110 38 113 40 L110 43Z" className="fill-ink" />
+                <path
+                    d="M104 45 Q107 48 110 43 Q113 48 116 45 M86 42 L66 39 M87 47 L68 50 M134 42 L154 39 M133 47 L152 50"
+                    fill="none"
+                    strokeWidth={1.8}
+                />
+            </g>
+            <path d="M75 70 Q110 37 145 70 V95 H75Z" className="fill-paper-2" />
+            {Array.from({ length: 25 }, (_, i) => {
+                const x = 14 + i * 8;
+                const h = height(x) * (0.96 + 0.04 * Math.sin(5 * i));
+                return (
+                    <rect
+                        key={x}
+                        x={x - 3.3}
+                        y={BASE - h}
+                        width={6.6}
+                        height={h}
+                        rx={0.9}
+                        className={Math.abs(x - 110) > 64 ? 'fill-series-2' : 'fill-series-1'}
+                    />
+                );
+            })}
+            <Sketch drawable={sketch.curve(curve, { strokeWidth: 2, roughness: 0.65, seed: 843 })} />
+            {[-1, 1].map((side) => (
+                <g
+                    key={side}
+                    transform={`translate(${110 + side * 26} 65) rotate(${side * 24})`}
+                    className="stroke-ink"
+                >
+                    <path d="M-9 0 C-9 -12 9 -12 9 0 V4 C9 14 -9 14 -9 4Z" className="fill-gold" strokeWidth={2.3} />
+                    <path d="M-3 5 V10 M3 5 V10" strokeWidth={1.5} />
+                </g>
+            ))}
+            {axis(844)}
+        </g>
     );
 }
 
@@ -828,7 +880,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'student-t': StudentT,
     't-distribution': StudentT,
     'why-t': WhyT,
-    'why-t-draft': WhiskerCat,
+    'why-t-draft': SamplingError,
     'normal-distributions-in-nature': NormalInNature,
     'sampling-distribution': CatSampling,
     'confidence-intervals': ConfidenceIntervals,

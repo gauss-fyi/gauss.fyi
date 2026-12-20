@@ -22,7 +22,15 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .equals("concepts.7.slug", "p-values")
         .equals("concepts.8.slug", "normal-curve")
         .equals("concepts.9.slug", "student-t")
-        .equals("concepts.10.slug", "why-t");
+        .equals("concepts.10.slug", "why-t-draft");
+
+    app.get("/sitemap.xml")
+        .await
+        .assert_ok()
+        .assert_see("/concepts/why-t-draft/sampling-error")
+        .assert_dont_see("/concepts/why-t</loc>")
+        .assert_dont_see("/concepts/why-t/sampling-error")
+        .assert_dont_see("/concepts/t-distribution/formula");
 }
 
 #[laravel::test]

@@ -151,8 +151,14 @@ pub async fn visible_concepts() -> laravel::Result<Vec<Concept>> {
     let mut visible = Vec::with_capacity(concepts.len());
 
     for concept in concepts {
-        // Keep existing explorations accessible without listing the superseded walkthrough.
-        if concept.slug != "sampling-distributions" && is_topic_enabled(&concept.slug).await? {
+        // Keep unlisted lessons and saved explorations accessible by direct URL.
+        if matches!(
+            concept.slug.as_str(),
+            "sampling-distributions" | "why-t" | "t-distribution"
+        ) {
+            continue;
+        }
+        if is_topic_enabled(&concept.slug).await? {
             visible.push(concept);
         }
     }
