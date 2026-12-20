@@ -1,3 +1,4 @@
+import { RatioTable } from './RatioTable';
 import { Choices } from '@/components/controls/Choices';
 import { Tex } from '@/components/math/Tex';
 import { CriticalHistogram } from '@/components/viz/SamplingPlots';
@@ -30,7 +31,6 @@ type Sample = ReturnType<typeof simulatedCutoffs>;
 export function cutoffSlots(
     { state, update }: StudentProps,
     stats: Stats | undefined,
-    sigma: number,
     sample?: Sample,
     error?: string,
 ) {
@@ -42,7 +42,6 @@ export function cutoffSlots(
     const student = stats?.quantile_grid(DistKind.StudentT, [df], quantiles);
     const normal = stats?.quantile_grid(DistKind.Normal, [0, 1], quantiles);
     const estimate = sample?.cutoffs[i];
-    const ratio = sample?.ratios[i];
     return {
         df,
         sampleSize: n,
@@ -59,67 +58,17 @@ export function cutoffSlots(
         critical: student ? formatCutoff(student[i], side) : '…',
         estimated: estimate !== undefined ? formatCutoff(estimate, side) : '…',
         simulation: <CriticalValues state={state} update={update} sample={sample} error={error} />,
-        ratioMath: ratio !== undefined && (
-            <Tex display className="rounded-2xl bg-paper-2 px-2 py-1 text-ink max-sm:text-sm">
-                {String.raw`\frac{\sigma}{s}\approx\frac{${sigma.toFixed(4)}}{${(sigma / ratio).toFixed(4)}}\approx ${ratio.toFixed(3)}`}
-            </Tex>
-        ),
-        cutoffs: student && normal && (
-            <table
-                aria-label="Simulated and true critical values"
-                className="w-full text-right text-xs tabular-nums sm:text-sm"
-            >
-                <caption className="mb-2 text-sm font-semibold text-ink">
-                    {side === 'two-sided' ? 'Two-sided' : side === 'less' ? 'Left-tail' : 'Right-tail'} critical values
-                    · df = {df}
-                </caption>
-                <thead className="text-ink">
-                    <tr>
-                        <th className="py-2 text-left" scope="col">
-                            <Tex>\alpha</Tex>
-                        </th>
-                        <th scope="col">
-                            <Tex>\sigma/s</Tex>
-                        </th>
-                        <th scope="col">
-                            Simulated <Tex>t</Tex>
-                        </th>
-                        <th scope="col">
-                            True <Tex>t</Tex>
-                        </th>
-                        <th scope="col">
-                            <Tex>z</Tex>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {TAIL_AREAS.map((area, k) => (
-                        <tr
-                            key={area}
-                            aria-current={area === p}
-                            className={
-                                'relative border-t border-rule hover:bg-paper-2 ' +
-                                (area === p ? 'bg-series-1/10 font-bold text-ink' : '')
-                            }
-                        >
-                            <th scope="row" className="text-left">
-                                <button
-                                    type="button"
-                                    aria-pressed={area === p}
-                                    className="min-h-10 w-full min-w-8 cursor-pointer py-2 text-left underline decoration-rule underline-offset-4 after:absolute after:inset-0"
-                                    onClick={() => update({ tailArea: area })}
-                                >
-                                    {alphaLabel(area)}
-                                </button>
-                            </th>
-                            <td>{sample ? sample.ratios[k].toFixed(3) : '…'}</td>
-                            <td>{sample ? formatCutoff(sample.cutoffs[k], side) : '…'}</td>
-                            <td>{formatCutoff(student[k], side)}</td>
-                            <td>{formatCutoff(normal[k], side)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+        cutoffs: stats && student && normal && (
+            <RatioTable
+                key={df + '-' + (state.criticalSeed || state.seed)}
+                df={df}
+                seed={state.criticalSeed || state.seed}
+                normal={normal[i]}
+                student={student[i]}
+                side={side}
+                alpha={p}
+                stats={stats}
+            />
         ),
     };
 }

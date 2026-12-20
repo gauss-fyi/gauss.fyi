@@ -1014,7 +1014,6 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
                 "estimated",
                 "critical",
                 "cutoffs",
-                "ratioMath",
                 "rate"
             ]),
         ),
@@ -1080,8 +1079,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(derivation.contains(r"\underbrace{\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}}_{z}"));
             assert!(derivation.contains(r"&=z\times\frac{\sigma}{s}"));
             assert!(intro.contains("**weighted average**"));
-            assert!(result.contains("sample just beyond the simulated cutoff"));
-            assert!(intro.contains("With larger samples"));
+            assert!(result.contains("10 million values"));
+            assert!(result.contains("{{cutoffs}}"));
+            assert!(!result.contains("sample just beyond the simulated cutoff"));
+            assert!(result.contains("With larger samples"));
             assert!(result.ends_with("back to **{{rate}}**, the significance level we chose."));
             assert!(body.contains("one or both tails"));
             assert!(body.contains("samples of size {{sampleSize}}"));

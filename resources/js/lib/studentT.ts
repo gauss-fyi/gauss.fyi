@@ -126,19 +126,13 @@ export function simulatedCutoffs(pairs: Float64Array, n: number, side: Alternati
         { length: pairs.length / 2 },
         (_, i) => pairs[2 * i] * Math.sqrt(n / pairs[2 * i + 1]),
     );
-    // Keep the original sample index so each cutoff can show an actual sample's SD.
-    const values = side === 'two-sided' ? scores.map(Math.abs) : scores;
-    const order = Uint32Array.from(values, (_, i) => i).sort((a, b) => values[a] - values[b]);
-    const ratios: number[] = [];
+    const values = (side === 'two-sided' ? scores.map(Math.abs) : scores.slice()).sort();
     const cutoffs = TAIL_AREAS.map((p) => {
-        const count = Math.round(order.length * p);
-        const rank = side === 'less' ? count : order.length - count;
-        const firstInTail = order[side === 'less' ? rank - 1 : rank];
-        // The standardized population has SD 1, so its sample SD is s / σ.
-        ratios.push(1 / Math.sqrt(pairs[2 * firstInTail + 1]));
-        return (values[order[rank - 1]] + values[order[rank]]) / 2;
+        const count = Math.round(values.length * p);
+        const rank = side === 'less' ? count : values.length - count;
+        return (values[rank - 1] + values[rank]) / 2;
     });
-    return { scores, cutoffs, ratios };
+    return { scores, cutoffs };
 }
 
 export function villageRejections(scores: Float64Array, count: number, normalCut: number, tCut: number) {

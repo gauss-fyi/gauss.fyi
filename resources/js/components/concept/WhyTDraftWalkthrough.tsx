@@ -257,7 +257,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             previousAnchor: ['the-extra-mistakes', 'a-randomized-trial'],
             label: 'How it is fixed',
             title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
-            slots: cutoffSlots(props, stats, distance.value(villageSD), sample, error),
+            slots: cutoffSlots(props, stats, sample, error),
             figure: null,
         },
     ];

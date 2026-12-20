@@ -75,6 +75,41 @@ pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<
         .collect())
 }
 
+/// For normal samples Z and σ/s are independent. Keep only the two marginal
+/// histograms, so a 0.001 grid never needs an array of all possible pairs.
+/// Layout: number of |Z| bins, their counts, then (ratio bin index, count) pairs.
+pub fn t_ratio_grid(df: u32, draws: u32, seed: u32) -> Result<Vec<f64>> {
+    let df = positive("df", f64::from(df))?;
+    let squares = ChiSquared::new(df).expect("validated degrees of freedom");
+    let mut z = Vec::new();
+    let mut ratios = vec![0u32; 5000];
+    // Small df can produce very large ratios. Never allocate up to the largest index.
+    let mut tail = std::collections::BTreeMap::new();
+    for i in 0..draws {
+        let mut rng = DrawRng::new(seed, i);
+        let k = (rng.sample(&StandardNormal).abs() * 1000.0) as usize;
+        if k >= z.len() {
+            z.resize(k + 1, 0.0);
+        }
+        z[k] += 1.0;
+        let bin = ((df / rng.sample(&squares)).sqrt() * 1000.0) as u64;
+        if bin < ratios.len() as u64 {
+            ratios[bin as usize] += 1;
+        } else {
+            *tail.entry(bin).or_insert(0u32) += 1;
+        }
+    }
+    let mut grid = vec![z.len() as f64];
+    grid.extend(z);
+    for (i, count) in ratios.into_iter().enumerate().filter(|&(_, n)| n > 0) {
+        grid.extend([i as f64, f64::from(count)]);
+    }
+    for (i, count) in tail {
+        grid.extend([i as f64, f64::from(count)]);
+    }
+    Ok(grid)
+}
+
 /// Standardized group scores. Truncate symmetrically and restore unit variance
 /// so scores with mean 85 and SD 5 stay below 100.
 pub fn score_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
@@ -114,6 +149,28 @@ fn sample_stats(n: u32, start: u32, count: u32, seed: u32, quantile: impl Fn(f64
 mod tests {
     use super::*;
     use approx::assert_abs_diff_eq;
+
+    #[test]
+    fn ratio_grid_keeps_both_marginals_including_the_sparse_tail() {
+        assert!(t_ratio_grid(0, 100, 42).is_err());
+        for df in [1, 4, 19, 100] {
+            let grid = t_ratio_grid(df, 100_000, 42).unwrap();
+            let (z, ratios) = grid[1..].split_at(grid[0] as usize);
+            assert_eq!(z.iter().sum::<f64>(), 100_000.0);
+            assert_eq!(ratios.chunks_exact(2).map(|pair| pair[1]).sum::<f64>(), 100_000.0);
+            assert!(ratios.windows(3).step_by(2).all(|pair| pair[0] < pair[2]));
+            if df == 1 {
+                assert!(ratios[ratios.len() - 2] > 5000.0);
+            } else if df == 19 {
+                let mean = ratios
+                    .chunks_exact(2)
+                    .map(|pair| (pair[0] + 0.5) * pair[1])
+                    .sum::<f64>()
+                    / 1e8;
+                assert_abs_diff_eq!(mean, 1.04176, epsilon = 0.003);
+            }
+        }
+    }
 
     #[test]
     fn t_areas_match_known_cutoffs() {
