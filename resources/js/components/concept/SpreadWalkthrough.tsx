@@ -3,7 +3,7 @@ import { unitName } from '@/lib/units';
 
 import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
-import { Derivation } from '@/components/math/Derivation';
+import { Derivation, relation } from '@/components/math/Derivation';
 import { CenterMarker } from '@/components/viz/CenterMarker';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
@@ -346,13 +346,15 @@ function meanLines(critter: Critter, values: number[], places: number): string[]
     const sum = values.reduce((total, value) => total + value, 0);
     const unit = `\\text{ ${critter.unit}}`;
 
-    if (n === 1) return [`\\bar{x} &= \\frac{x_1}{1} = ${shown(values[0])}${unit}`];
+    const eq = relation(critter.digits, ...values, sum);
+
+    if (n === 1) return [`\\bar{x} &= \\frac{x_1}{1} ${eq} ${shown(values[0])}${unit}`];
 
     return [
         `\\bar{x} &= \\frac{x_1 + x_2 + \\cdots + x_n}{n}`,
-        `&= \\frac{${terms}}{${n}}`,
-        `&= \\frac{${sum.toFixed(critter.digits)}}{${n}}`,
-        `&= ${(sum / n).toFixed(places)}${unit}`,
+        `&${eq} \\frac{${terms}}{${n}}`,
+        `&${eq} \\frac{${sum.toFixed(critter.digits)}}{${n}}`,
+        `&${eq === '=' ? relation(places, sum / n) : eq} ${(sum / n).toFixed(places)}${unit}`,
     ];
 }
 
@@ -369,11 +371,13 @@ function deviationLines(critter: Critter, values: number[], center: number, inde
     const value = values[index];
     const unit = `\\text{ ${critter.unit}}`;
 
+    const eq = relation(critter.digits, value) === '=' ? relation(places, center) : '\\approx';
+
     return [
-        `\\bar{x} &= ${texNumber(center, places)}${unit}`,
+        `\\bar{x} &${relation(places, center)} ${texNumber(center, places)}${unit}`,
         `d_{${i}} &= x_{${i}} - \\bar{x}`,
-        `&= ${texNumber(value, critter.digits)} - ${texNumber(center, places)}`,
-        `&= ${texNumber(value - center, places)}${unit}`,
+        `&${eq} ${texNumber(value, critter.digits)} - ${texNumber(center, places)}`,
+        `&${eq} ${texNumber(value - center, places)}${unit}`,
     ];
 }
 
@@ -394,10 +398,12 @@ function deviationSumLines(values: number[], center: number, places: number): st
         parts.slice(k * 5, k * 5 + 5).join(' + '),
     );
 
+    const eq = relation(places, ...deviations);
+
     return [
-        `\\textstyle\\sum_{i=1}^{${n}} d_i &= ${lines[0]}`,
+        `\\textstyle\\sum_{i=1}^{${n}} d_i &${eq} ${lines[0]}`,
         ...lines.slice(1).map((line) => `&\\quad + ${line}`),
-        `&= 0`,
+        `&${eq} 0`,
     ];
 }
 
@@ -410,28 +416,32 @@ function squareLines(critter: Critter, values: number[], center: number, index: 
     const d = values[index] - center;
     const shown = texNumber(d, places);
 
+    const eq = relation(critter.digits, values[index]) === '=' ? relation(places, center) : '\\approx';
+
     return [
-        `d_{${i}} &= ${texNumber(values[index], critter.digits)} - ${texNumber(center, places)}`,
-        `&= ${shown}\\text{ ${critter.unit}}`,
-        `d_{${i}}^2 &= (${shown})^2`,
-        `&= ${texNumber(d ** 2, places)}${texSquareUnit(critter.unit)}`,
+        `d_{${i}} &${eq} ${texNumber(values[index], critter.digits)} - ${texNumber(center, places)}`,
+        `&${eq} ${shown}\\text{ ${critter.unit}}`,
+        `d_{${i}}^2 &${relation(places, d)} (${shown})^2`,
+        `&${relation(places, d, d ** 2)} ${texNumber(d ** 2, places)}${texSquareUnit(critter.unit)}`,
     ];
 }
 
 // Every squared deviation added up: the sum of squares.
 function sumOfSquaresLines(critter: Critter, values: number[], center: number, places: number): string[] {
     const n = values.length;
-    const squares = values.map((x) => texNumber((x - center) ** 2, places));
+    const squared = values.map((x) => (x - center) ** 2);
+    const squares = squared.map((x) => texNumber(x, places));
     const terms = n <= 10 ? squares : [...squares.slice(0, 5), '\\cdots', ...squares.slice(-5)];
     const lines = Array.from({ length: Math.ceil(terms.length / 5) }, (_, k) =>
         terms.slice(k * 5, k * 5 + 5).join(' + '),
     );
-    const total = values.reduce((sum, x) => sum + (x - center) ** 2, 0);
+    const total = squared.reduce((sum, x) => sum + x, 0);
+    const eq = relation(places, total, ...squared);
 
     return [
-        `\\textstyle\\sum_{i=1}^{${n}} d_i^2 &= ${lines[0]}`,
+        `\\textstyle\\sum_{i=1}^{${n}} d_i^2 &${eq} ${lines[0]}`,
         ...lines.slice(1).map((line) => `&\\quad + ${line}`),
-        `&= ${texNumber(total, places)}${texSquareUnit(critter.unit)}`,
+        `&${eq} ${texNumber(total, places)}${texSquareUnit(critter.unit)}`,
     ];
 }
 
@@ -443,12 +453,15 @@ function standardLines(critter: Critter, values: number[], center: number, place
     const squared = texSquareUnit(critter.unit);
     const unit = `\\text{ ${critter.unit}}`;
 
+    const ssEq = relation(places, ss);
+    const varianceEq = relation(places + 1, variance);
+
     return [
-        `\\text{SS} &= ${texNumber(ss, places)}${squared}`,
+        `\\text{SS} &${ssEq} ${texNumber(ss, places)}${squared}`,
         `\\text{Variance} &= \\frac{\\text{SS}}{n}`,
-        `&= \\frac{${texNumber(ss, places)}}{${n}} = ${texNumber(variance, places + 1)}${squared}`,
+        `&${ssEq} \\frac{${texNumber(ss, places)}}{${n}} ${ssEq === '=' ? varianceEq : ssEq} ${texNumber(variance, places + 1)}${squared}`,
         `\\text{SD} &= \\sqrt{\\text{Variance}}`,
-        `&= \\sqrt{${texNumber(variance, places + 1)}} = ${texNumber(Math.sqrt(variance), places)}${unit}`,
+        `&${varianceEq} \\sqrt{${texNumber(variance, places + 1)}} \\approx ${texNumber(Math.sqrt(variance), places)}${unit}`,
     ];
 }
 

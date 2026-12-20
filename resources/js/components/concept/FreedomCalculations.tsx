@@ -1,4 +1,4 @@
-import { Derivation } from '@/components/math/Derivation';
+import { Derivation, relation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 
 import { type Critter, mean } from '@/lib/spread';
@@ -76,9 +76,11 @@ export function meanSolveLines(critter: Critter, values: number[], places: numbe
     const n = values.length;
     const total = values.reduce((sum, value) => sum + value, 0);
 
+    const eq = relation(critter.digits, total) === '=' ? relation(places, total / n) : '\\approx';
+
     return [
         String.raw`\bar{x} &= \frac{x_1 + x_2 + \cdots + x_{${n}}}{${n}}`,
-        String.raw`&= \frac{${texNumber(total, critter.digits)}}{${n}} = ${texNumber(total / n, places)}\text{ ${critter.unit}}`,
+        String.raw`&${eq} \frac{${texNumber(total, critter.digits)}}{${n}} ${eq} ${texNumber(total / n, places)}\text{ ${critter.unit}}`,
     ];
 }
 
@@ -89,7 +91,7 @@ export function SampleVariance({ critter, sample }: { critter: Critter; sample: 
     return (
         <Derivation
             lines={[
-                String.raw`\text{SS} &= \sum_{i=1}^{10}(x_i - \bar{x})^2 = ${texNumber(ss, samplePlaces * 2)}`,
+                String.raw`\text{SS} &= \sum_{i=1}^{10}(x_i - \bar{x})^2 ${relation(samplePlaces * 2, ss)} ${texNumber(ss, samplePlaces * 2)}`,
                 String.raw`s^2 &= \frac{\text{SS}}{9} \approx ${texNumber(ss / 9, 3)}`,
                 String.raw`s &= \sqrt{s^2} \approx ${texNumber(Math.sqrt(ss / 9), 3)}\text{ ${critter.unit}}`,
             ]}

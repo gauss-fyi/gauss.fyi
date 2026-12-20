@@ -1014,6 +1014,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert_eq!(block["title"], "Sampling uncertainty and the null hypothesis");
             assert!(body.contains("random samples of {{sampleSize}} cats"));
             assert!(body.contains("same estimated standard error"));
+            assert!(body.contains("we usually don’t know the population standard deviation"));
             assert!(!body.contains("calculate two test statistics"));
             assert!(!body.contains("10,000"));
             for path in [
@@ -1021,7 +1022,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
                 "/concepts/confidence-intervals",
                 "/concepts/p-values",
                 "/concepts/t-distribution",
-                "https://www.youtube.com/watch?v=8ImtbHTX9gc",
+                "https://www.birmingham.ac.uk/news-archive/2013/the-secret-life-of-the-cat",
             ] {
                 assert!(body.contains(&format!("]({path})")));
             }
@@ -1287,7 +1288,9 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
         .json();
     let body = step["body"].as_str().unwrap();
     assert!(body.contains("/concepts/sampling-distribution/sample-means"));
-    assert!(body.contains("[NOVA’s *Cat Tales*](https://www.youtube.com/watch?v=8ImtbHTX9gc)"));
+    assert!(body.contains(
+        "[The Secret Life of the Cat](https://www.birmingham.ac.uk/news-archive/2013/the-secret-life-of-the-cat)"
+    ));
     assert!(!body.contains("{{normalCoverage}}"));
     assert!(body.contains("between {{lower95}} and {{upper95}}."));
     assert_eq!(
@@ -1374,6 +1377,7 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
         let data: Value = app.get(url).with_cookies_from(&login).await.assert_ok().json();
         let body = data["body"].as_str().unwrap();
         if step == "step-1" {
+            assert!(body.contains("researchers fitted 50 cats"));
             let (_, test) = body.split_once("### Null hypothesis significance testing").unwrap();
             let (hypotheses, question) = test.split_once("{{sample}}").unwrap();
             assert!(hypotheses.contains("{{population}}"));
@@ -1510,6 +1514,7 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
             );
             assert!(block.body.contains("{{coverage}}"));
             assert_eq!(block.body.matches("### Step ").count(), 5);
+            assert!(block.body.contains("area under the fitted normal curve"));
             assert!(block.body.trim_end().ends_with("{{proportions}}"));
             assert_eq!(block.body.matches("See why here.").count(), 1);
             assert!(

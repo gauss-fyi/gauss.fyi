@@ -1,6 +1,6 @@
 import { type PointerEvent, useId, useRef, useState } from 'react';
 
-import { type DrawnLine, lineAt, lineThrough } from '@/lib/covariance';
+import { type DrawnLine, deviation, lineAt, lineThrough } from '@/lib/covariance';
 import { type Critter as CritterInfo, fixed } from '@/lib/spread';
 
 import { Axes, frame } from './chart';
@@ -170,8 +170,10 @@ export function PairPlot(props: Props) {
                 {placed.text}
             </text>
         ));
-    const agree = (pair: Pair) => (pair.x - mx) * (pair.y - my) >= 0;
-    const count = (positive: boolean) => pairs.filter((pair) => agree(pair) === positive).length;
+    const product = (pair: Pair) => deviation(pair.x, mx) * deviation(pair.y, my);
+    const agree = quadrants ? pairs.filter((pair) => product(pair) > 0).length : 0;
+    const disagree = quadrants ? pairs.filter((pair) => product(pair) < 0).length : 0;
+    const onLine = n - agree - disagree;
 
     return (
         <figure ref={ref} className={onConnect ? 'touch-none' : undefined}>
@@ -180,7 +182,11 @@ export function PairPlot(props: Props) {
                 height={height}
                 className="overflow-visible select-none"
                 role={onMove ? 'group' : 'img'}
-                aria-label={description}
+                aria-label={
+                    quadrants
+                        ? `${description} Agree: ${agree}. Disagree: ${disagree}. On a mean line: ${onLine}.`
+                        : description
+                }
                 tabIndex={onConnect ? -1 : undefined}
                 onPointerMove={onConnect && anchor ? (event) => setEndpoint(atPointer(event)) : undefined}
                 onPointerLeave={onConnect ? () => setEndpoint(null) : undefined}
@@ -239,8 +245,16 @@ export function PairPlot(props: Props) {
                             height={f.bottom - f.y(my)}
                             className="fill-red opacity-10"
                         />
-                        {label(`agree: ${count(true)}`, f.right - 6, f.top + 16, 'end', 'fill-series-1')}
-                        {label(`disagree: ${count(false)}`, f.left + 8, f.top + 16, 'start', 'fill-red')}
+                        {label(`agree: ${agree}`, f.right - 6, f.top + 16, 'end', 'fill-series-1')}
+                        {label(`disagree: ${disagree}`, f.left + 8, f.top + 16, 'start', 'fill-red')}
+                        {onLine > 0 &&
+                            label(
+                                `on a mean line: ${onLine}`,
+                                (f.left + f.right) / 2,
+                                f.top + 16,
+                                'middle',
+                                'fill-ink-2',
+                            )}
                     </g>
                 )}
 
@@ -248,11 +262,12 @@ export function PairPlot(props: Props) {
                     pairs.map((pair, i) => (
                         <rect
                             key={`r${i}`}
+                            visibility={product(pair) === 0 ? 'hidden' : undefined}
                             x={Math.min(f.x(pair.x), f.x(mx))}
                             y={Math.min(f.y(pair.y), f.y(my))}
                             width={Math.abs(f.x(pair.x) - f.x(mx))}
                             height={Math.abs(f.y(pair.y) - f.y(my))}
-                            className={`${agree(pair) ? 'fill-series-1 stroke-series-1' : 'fill-red stroke-red'} ${i === selected ? 'opacity-50' : 'opacity-15'} transition-all duration-500 motion-reduce:transition-none`}
+                            className={`${product(pair) > 0 ? 'fill-series-1 stroke-series-1' : 'fill-red stroke-red'} ${i === selected ? 'opacity-50' : 'opacity-15'} transition-all duration-500 motion-reduce:transition-none`}
                             strokeWidth={i === selected ? 2 : 1}
                         />
                     ))}
@@ -386,18 +401,18 @@ export function PairPlot(props: Props) {
                             tone={focus.y >= my ? 'series-1' : 'red'}
                         />
                         {label(
-                            signed(focus.x - mx, xAxis.digits + 1),
+                            signed(deviation(focus.x, mx), xAxis.digits + 1),
                             (f.x(mx) + f.x(focus.x)) / 2,
                             f.y(focus.y) + (focus.y >= my ? 16 : -8),
                             'middle',
-                            focus.x >= mx ? 'fill-series-1' : 'fill-red',
+                            deviation(focus.x, mx) === 0 ? 'fill-ink-2' : focus.x > mx ? 'fill-series-1' : 'fill-red',
                         )}
                         {label(
-                            signed(focus.y - my, yAxis.digits + 1),
+                            signed(deviation(focus.y, my), yAxis.digits + 1),
                             f.x(focus.x) + (focus.x >= mx ? 8 : -8),
                             (f.y(my) + f.y(focus.y)) / 2 + 4,
                             focus.x >= mx ? 'start' : 'end',
-                            focus.y >= my ? 'fill-series-1' : 'fill-red',
+                            deviation(focus.y, my) === 0 ? 'fill-ink-2' : focus.y > my ? 'fill-series-1' : 'fill-red',
                         )}
                     </g>
                 )}

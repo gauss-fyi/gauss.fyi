@@ -5,7 +5,7 @@ import { ModeCards } from '@/components/controls/ModeCards';
 import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
 import { Stepper } from '@/components/controls/Stepper';
-import { Derivation } from '@/components/math/Derivation';
+import { Derivation, relation } from '@/components/math/Derivation';
 import { DraggableCenter } from '@/components/viz/CenterMarker';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { type ReactNode, useState } from 'react';
@@ -450,12 +450,14 @@ function forcedLines(critter: Critter, values: number[], locked: number, places:
     terms[0] = `(${terms[0]}`;
     terms[terms.length - 1] += ')';
 
+    const eq = relation(critter.digits, ...values, rest, n * center) === '=' ? relation(places, center) : '\\approx';
+
     return [
-        `\\bar{x} &= ${texNumber(center, places)}${unit}`,
+        `\\bar{x} &${relation(places, center)} ${texNumber(center, places)}${unit}`,
         `x_{${k}} &= n\\bar{x} - \\textstyle\\sum_{i \\ne ${k}} x_i`,
-        ...sumLines(`&= ${n} \\times ${texNumber(center, places)} - `, terms),
-        `&= ${texNumber(n * center, critter.digits)} - ${texNumber(rest, critter.digits)}`,
-        `&= ${texNumber(values[locked], critter.digits)}${unit}`,
+        ...sumLines(`&${eq} ${n} \\times ${texNumber(center, places)} - `, terms),
+        `&${eq} ${texNumber(n * center, critter.digits)} - ${texNumber(rest, critter.digits)}`,
+        `&${eq} ${texNumber(values[locked], critter.digits)}${unit}`,
     ];
 }
 
@@ -467,12 +469,14 @@ function forcedDeviationLines(critter: Critter, values: number[], locked: number
     const rest = others.reduce((sum, d) => sum + d, 0);
     const unit = `\\text{ ${critter.unit}}`;
 
+    const eq = relation(critter.digits, values[locked]) === '=' ? relation(places, center, rest) : '\\approx';
+
     return [
         `d_{${k}} &= -\\textstyle\\sum_{i \\ne ${k}} d_i`,
-        `&= -(${texNumber(rest, places)})`,
-        `&= ${texNumber(-rest, places)}${unit}`,
+        `&${relation(places, rest)} -(${texNumber(rest, places)})`,
+        `&${relation(places, rest)} ${texNumber(-rest, places)}${unit}`,
         `d_{${k}} &= x_{${k}} - \\bar{x}`,
-        `&= ${texNumber(values[locked], critter.digits)} - ${texNumber(center, places)} = ${texNumber(values[locked] - center, places)}${unit}`,
+        `&${eq} ${texNumber(values[locked], critter.digits)} - ${texNumber(center, places)} ${eq} ${texNumber(values[locked] - center, places)}${unit}`,
     ];
 }
 

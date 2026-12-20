@@ -8,6 +8,12 @@ interface Props {
     className?: string;
 }
 
+// Keep the calculations at full precision. If a displayed operand or result
+// was rounded, the numbers readers see may no longer give an exact equality.
+export function relation(places: number, ...numbers: number[]) {
+    return numbers.some((n) => Math.abs(n - Number(n.toFixed(places))) > 1e-10) ? '\\approx' : '=';
+}
+
 // A calculation worked one step per line, with the equals signs lined up.
 // Wide lines scroll sideways inside the card instead of widening the page.
 export function Derivation({ lines, compact = false, className = '' }: Props) {

@@ -177,7 +177,7 @@ export function EstimateCurve({ sample, coverage = false }: { sample: Sample; co
                                 </th>
                                 <th scope="col">Lower</th>
                                 <th scope="col">Upper</th>
-                                <th scope="col">Inside</th>
+                                <th scope="col">Area</th>
                             </tr>
                         </thead>
                         <tbody className="font-mono">
@@ -197,9 +197,9 @@ export function EstimateCurve({ sample, coverage = false }: { sample: Sample; co
                         </tbody>
                     </table>
                     <LessonText name="cat-estimated-proportions" className="mt-3 text-sm text-ink-2">
-                        These percentages describe the fitted normal curve. If the few cats we sample happen to travel
-                        similar distances, we may underestimate the standard error. Our ranges would then be too narrow
-                        and could contain fewer sample means than the table suggests.
+                        These percentages describe the fitted normal curve. Even if we knew the standard error exactly,
+                        our sample mean could differ from the population mean. That would shift all three ranges away
+                        from the center of the sampling distribution.
                     </LessonText>
                 </>
             )}

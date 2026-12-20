@@ -254,6 +254,8 @@ test('normal coverage comes before estimating uncertainty from a single sample',
         /confidence interval|p-value|hypothesized mean/i,
     );
     expect(html).toContain('These percentages describe the fitted normal curve.');
+    expect(html).toContain('>Area</th>');
+    expect(html).toContain('our sample mean could differ from the population mean');
     expect(html).toContain(String.raw`\frac{s}{\sqrt{n}}`);
     expect(html.match(/Estimated normal curve/g)).toHaveLength(2);
     for (const pct of ['68.27%', '95.45%', '99.00%']) expect(html).toContain(pct);

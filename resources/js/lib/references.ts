@@ -25,17 +25,16 @@ export interface Reference {
 }
 
 export const REFERENCES = {
-    novaCatTales2020: {
-        authors: 'NOVA',
-        year: 2020,
-        title: 'Cat Tales',
-        venue: 'PBS',
-        url: 'https://www.youtube.com/watch?v=8ImtbHTX9gc',
-        verify: {
-            at: 'https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=8ImtbHTX9gc&format=json',
-            text: 'Cat Tales | Full Documentary | NOVA | PBS',
-        },
-        supports: ['The documentary that inspired the simulated village in the confidence interval example.'],
+    catTracking2013: {
+        authors: 'University of Birmingham',
+        year: 2013,
+        title: 'The Secret Life of the Cat',
+        venue: 'University of Birmingham',
+        url: 'https://www.birmingham.ac.uk/news-archive/2013/the-secret-life-of-the-cat',
+        verify: { text: 'GPS/activity collars onto 50 cats' },
+        supports: [
+            'A member of the research team describes tracking 50 cats in Shamley Green with GPS collars (section on involvement in the Horizon programme).',
+        ],
     },
     catHorizon2013: {
         authors: 'University of Bristol',

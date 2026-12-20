@@ -6,11 +6,20 @@ import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
 import { Stepper } from '@/components/controls/Stepper';
-import { Derivation } from '@/components/math/Derivation';
+import { Derivation, relation } from '@/components/math/Derivation';
 import { CritterIcon } from '@/components/viz/Critters';
 import { type Column, DataFrame, columnName } from '@/components/viz/DataFrame';
 import { PairPlot } from '@/components/viz/PairPlot';
-import { type CovarianceState, PAIR_SIZES, SCATTER, axesOf, covarianceOf, meanOf, pairsOf } from '@/lib/covariance';
+import {
+    type CovarianceState,
+    PAIR_SIZES,
+    SCATTER,
+    axesOf,
+    covarianceOf,
+    deviation,
+    meanOf,
+    pairsOf,
+} from '@/lib/covariance';
 import { type Critter, type CritterId, SUBJECTS, fixed } from '@/lib/spread';
 
 import { LessonText } from './LessonText';
@@ -52,9 +61,9 @@ export function CovarianceWalkthrough({ state, update }: Props) {
     const [selected, setSelected] = useState(0);
     const chosen = Math.min(selected, n - 1);
     const focus = pairs[chosen];
-    const dx = focus.x - mx;
-    const dy = focus.y - my;
-    const agreeing = pairs.filter((pair) => (pair.x - mx) * (pair.y - my) >= 0).length;
+    const dx = deviation(focus.x, mx);
+    const dy = deviation(focus.y, my);
+    const atMean = [dx === 0 && xAxis.measure, dy === 0 && yAxis.measure].filter(Boolean).join(' and ');
 
     const drawAgain = () => update({ seed: (state.seed + 1) % 1_000_000 });
     const line = { left: state.left, right: state.right };
@@ -206,16 +215,16 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         >
                             <Derivation
                                 lines={[
-                                    `x_{${chosen + 1}} &= ${tex(focus.x, xAxis.digits)}\\text{ ${xAxis.unit}}`,
-                                    `y_{${chosen + 1}} &= ${tex(focus.y, yAxis.digits)}\\text{ ${yAxis.unit}}`,
+                                    `x_{${chosen + 1}} &${relation(xAxis.digits, focus.x)} ${tex(focus.x, xAxis.digits)}\\text{ ${xAxis.unit}}`,
+                                    `y_{${chosen + 1}} &${relation(yAxis.digits, focus.y)} ${tex(focus.y, yAxis.digits)}\\text{ ${yAxis.unit}}`,
                                 ]}
                             />
                         </Field>
                         <Field editKey="centroid" heading="Centroid">
                             <Derivation
                                 lines={[
-                                    `\\bar{x} &= \\frac{1}{n}\\sum_{i=1}^{n} x_i = ${tex(mx, xPlaces)}\\text{ ${xAxis.unit}}`,
-                                    `\\bar{y} &= \\frac{1}{n}\\sum_{i=1}^{n} y_i = ${tex(my, yPlaces)}\\text{ ${yAxis.unit}}`,
+                                    `\\bar{x} &= \\frac{1}{n}\\sum_{i=1}^{n} x_i ${relation(xPlaces, mx)} ${tex(mx, xPlaces)}\\text{ ${xAxis.unit}}`,
+                                    `\\bar{y} &= \\frac{1}{n}\\sum_{i=1}^{n} y_i ${relation(yPlaces, my)} ${tex(my, yPlaces)}\\text{ ${yAxis.unit}}`,
                                 ]}
                             />
                         </Field>
@@ -235,7 +244,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     >
                         {plot(
                             { ...pick, means: true, quadrants: true, arrows: true },
-                            `with ${agreeing} points agreeing in sign, ${n - agreeing} disagreeing, and ${one} ${chosen + 1}'s deviations drawn as arrows`,
+                            `with ${one} ${chosen + 1}'s deviations drawn as arrows`,
                         )}
                     </Field>
                     <Field
@@ -246,13 +255,19 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             </>
                         }
                     >
-                        <LessonText name="covariance-point-and-than-average" className="text-[15px] text-ink-2">
-                            Point <>{chosen + 1}</> <>{xWords}</> and <>{yWords}</> than average.
-                        </LessonText>
+                        {atMean ? (
+                            <LessonText name="covariance-point-on-mean" className="text-[15px] text-ink-2">
+                                Point <>{chosen + 1}</> is at the mean for <>{atMean}</>.
+                            </LessonText>
+                        ) : (
+                            <LessonText name="covariance-point-and-than-average" className="text-[15px] text-ink-2">
+                                Point <>{chosen + 1}</> <>{xWords}</> and <>{yWords}</> than average.
+                            </LessonText>
+                        )}
                         <Derivation
                             lines={[
-                                `x_{${chosen + 1}} - \\bar{x} &= ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
-                                `y_{${chosen + 1}} - \\bar{y} &= ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
+                                `x_{${chosen + 1}} - \\bar{x} &${relation(xPlaces, dx)} ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
+                                `y_{${chosen + 1}} - \\bar{y} &${relation(yPlaces, dy)} ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
                             ]}
                         />
                     </Field>
@@ -319,9 +334,9 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         <Derivation
                             lines={[
                                 `\\textstyle\\sum_{i=1}^{${n}} (x_i - \\bar{x})(y_i - \\bar{y})`,
-                                `&= ${tex(covariance * n, productPlaces)}\\text{ ${productUnit}}`,
-                                `\\text{Cov}(x, y) &= \\frac{${tex(covariance * n, productPlaces)}}{${n}}`,
-                                `&= ${tex(covariance, productPlaces)}\\text{ ${productUnit}}`,
+                                `&${relation(productPlaces, covariance * n)} ${tex(covariance * n, productPlaces)}\\text{ ${productUnit}}`,
+                                `\\text{Cov}(x, y) &${relation(productPlaces, covariance * n)} \\frac{${tex(covariance * n, productPlaces)}}{${n}}`,
+                                `&${relation(productPlaces, covariance)} ${tex(covariance, productPlaces)}\\text{ ${productUnit}}`,
                             ]}
                         />
                     </Field>
@@ -340,11 +355,11 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     <Field editKey="full-calculation-2" heading="Full calculation">
                         <Derivation
                             lines={[
-                                `\\text{Cov}(x, y) &= ${tex(covariance, productPlaces)}\\text{ ${productUnit}}`,
-                                `\\text{SD}_x &= ${tex(sdx, xPlaces)}\\text{ ${xAxis.unit}}`,
-                                `\\text{SD}_y &= ${tex(sdy, yPlaces)}\\text{ ${yAxis.unit}}`,
-                                `r &= \\frac{${tex(covariance, productPlaces)}}{${tex(sdx, xPlaces)} \\times ${tex(sdy, yPlaces)}}`,
-                                `&= ${tex(correlation, 2)}`,
+                                `\\text{Cov}(x, y) &${relation(productPlaces, covariance)} ${tex(covariance, productPlaces)}\\text{ ${productUnit}}`,
+                                `\\text{SD}_x &${relation(xPlaces, sdx)} ${tex(sdx, xPlaces)}\\text{ ${xAxis.unit}}`,
+                                `\\text{SD}_y &${relation(yPlaces, sdy)} ${tex(sdy, yPlaces)}\\text{ ${yAxis.unit}}`,
+                                `r &\\approx \\frac{${tex(covariance, productPlaces)}}{${tex(sdx, xPlaces)} \\times ${tex(sdy, yPlaces)}}`,
+                                `&\\approx ${tex(correlation, 2)}`,
                             ]}
                         />
                     </Field>
@@ -369,8 +384,8 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         <Derivation
                             lines={[
                                 `\\text{Cov}(x, x) &= \\frac{1}{${n}} \\sum_{i=1}^{${n}} (x_i - \\bar{x})^2`,
-                                `&= ${tex(sdx ** 2, xPlaces + 1)}\\text{ ${xAxis.unit}}^2`,
-                                `\\text{SD}_x &= \\sqrt{${tex(sdx ** 2, xPlaces + 1)}} = ${tex(sdx, xPlaces)}\\text{ ${xAxis.unit}}`,
+                                `&${relation(xPlaces + 1, sdx ** 2)} ${tex(sdx ** 2, xPlaces + 1)}\\text{ ${xAxis.unit}}^2`,
+                                `\\text{SD}_x &${relation(xPlaces + 1, sdx ** 2)} \\sqrt{${tex(sdx ** 2, xPlaces + 1)}} \\approx ${tex(sdx, xPlaces)}\\text{ ${xAxis.unit}}`,
                             ]}
                         />
                     </Field>
@@ -430,17 +445,18 @@ function tex(value: number, places: number): string {
 // One critter's two deviations and their product.
 function productLines(xAxis: Critter, yAxis: Critter, pair: Pair, mx: number, my: number, index: number): string[] {
     const i = index + 1;
-    const dx = pair.x - mx;
-    const dy = pair.y - my;
+    const dx = deviation(pair.x, mx);
+    const dy = deviation(pair.y, my);
     const xPlaces = xAxis.digits + 1;
     const yPlaces = yAxis.digits + 1;
+    const eq = relation(xPlaces, dx) === '=' ? relation(yPlaces, dy) : '\\approx';
     const paren = (value: string) => `(${value})`;
 
     return [
-        `x_{${i}} - \\bar{x} &= ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
-        `y_{${i}} - \\bar{y} &= ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
-        `(x_{${i}} - \\bar{x})(y_{${i}} - \\bar{y}) &= ${paren(tex(dx, xPlaces))}${paren(tex(dy, yPlaces))}`,
-        `&= ${tex(dx * dy, Math.max(xPlaces, yPlaces))}\\text{ ${xAxis.unit}·${yAxis.unit}}`,
+        `x_{${i}} - \\bar{x} &${relation(xPlaces, dx)} ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
+        `y_{${i}} - \\bar{y} &${relation(yPlaces, dy)} ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
+        `(x_{${i}} - \\bar{x})(y_{${i}} - \\bar{y}) &${eq} ${paren(tex(dx, xPlaces))}${paren(tex(dy, yPlaces))}`,
+        `&${eq === '=' ? relation(Math.max(xPlaces, yPlaces), dx * dy) : eq} ${tex(dx * dy, Math.max(xPlaces, yPlaces))}\\text{ ${xAxis.unit}·${yAxis.unit}}`,
     ];
 }
 

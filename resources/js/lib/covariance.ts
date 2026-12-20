@@ -106,6 +106,11 @@ export function pairsOf(state: CovarianceState): { x: number; y: number }[] {
 
 export const meanOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
+// A mean computed after unit conversion can differ from a point on the line by a few ulps.
+export function deviation(value: number, center: number) {
+    return Math.abs(value - center) < 1e-10 ? 0 : value - center;
+}
+
 // The covariance, dividing by n as the standard deviation page does.
 export function covarianceOf(pairs: { x: number; y: number }[]): number {
     const mx = meanOf(pairs.map((pair) => pair.x));

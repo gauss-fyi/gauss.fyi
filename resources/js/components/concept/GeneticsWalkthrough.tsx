@@ -258,7 +258,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                     </p>
                     <p>
                         Average height also depends on living conditions. Over the century studied, women in South Korea
-                        became on average about {cm(20)} taller. Height changed little in some other countries{' '}
+                        became on average about {cm(20.2)} taller. Height changed little in some other countries{' '}
                         <Cite id="ncdrisc2016" />.
                     </p>
                     <p>
