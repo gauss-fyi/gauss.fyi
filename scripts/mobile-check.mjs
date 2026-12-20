@@ -629,7 +629,7 @@ async function checkPage(page, path, failures) {
             assert.match(await area.textContent(), /2.8609.*t 99.00%/);
             assert.doesNotMatch(await page.locator('body').innerText(), /\[\[|\{\{|<- link/);
         }
-        if (path === '/concepts/why-t-draft/sampling-error') {
+        if (path === '/concepts/why-t') {
             const button = (name) => page.getByRole('button', { name, exact: true });
             const rates = () =>
                 page
@@ -792,7 +792,7 @@ async function checkPage(page, path, failures) {
                 await details.locator('summary').tap();
             }
         }
-        if (path === '/concepts/why-t' && id === 'from-z-to-t') {
+        if (path === '/concepts/why-t/cat-whiskers' && id === 'from-z-to-t') {
             const scores = page.getByRole('img', { name: /^[zt] histogram/ });
             await scores.last().waitFor();
             assert.equal(await scores.count(), 2);
@@ -800,7 +800,7 @@ async function checkPage(page, path, failures) {
             outsideNormalCutoffs = Number.parseFloat(await rates.last().locator('strong').textContent());
             assert.ok(outsideNormalCutoffs > Number.parseFloat(await rates.first().locator('strong').textContent()));
         }
-        if (path === '/concepts/why-t' && id === 'confidence-intervals') {
+        if (path === '/concepts/why-t/cat-whiskers' && id === 'confidence-intervals') {
             const differences = page.getByRole('button', { name: /Show differences/ });
             await differences.waitFor();
             const intervals = page.getByRole('img', { name: /confidence intervals for mean whisker length/ });
@@ -904,7 +904,7 @@ async function checkPage(page, path, failures) {
         await next.tap();
         await page.waitForFunction((old) => document.querySelector('h2[id]')?.id !== old, id);
     }
-    if (path === '/concepts/why-t-draft/sampling-error') {
+    if (path === '/concepts/why-t') {
         const labels = await page.locator('nav[aria-label="Steps"] button > span:nth-child(2)').allTextContents();
         assert.deepEqual(
             await stepPicker.locator('option').allTextContents(),

@@ -28,9 +28,9 @@
         "path": "/concepts/normal-distribution/formula",
         "redirects": ["/concepts/normal-curve", "/concepts/normal-curve/formula"]
     },
-    "why-t/cat-whiskers": {
+    "why-t-draft/sampling-error": {
         "path": "/concepts/why-t",
-        "redirects": ["/concepts/why-t/cat-whiskers"]
+        "redirects": ["/concepts/why-t-draft", "/concepts/why-t-draft/sampling-error"]
     },
     "student-t/overview": {
         "path": "/concepts/t-distribution",

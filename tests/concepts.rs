@@ -27,8 +27,8 @@ async fn the_index_lists_concepts_in_order(app: Application) {
     app.get("/sitemap.xml")
         .await
         .assert_ok()
-        .assert_see("/concepts/why-t-draft/sampling-error")
-        .assert_dont_see("/concepts/why-t</loc>")
+        .assert_see("/concepts/why-t</loc>")
+        .assert_dont_see("/concepts/why-t/cat-whiskers")
         .assert_dont_see("/concepts/why-t/sampling-error")
         .assert_dont_see("/concepts/t-distribution/formula");
 }
@@ -158,7 +158,7 @@ async fn student_t_lessons_have_their_own_editable_steps(app: Application) {
         ("t-distribution", "formula", "step-1", "Two curves"),
         ("why-t", "cat-whiskers", "step-1", "From z to t"),
         ("why-t", "sampling-error", "clinical-trial", "A small experiment"),
-        ("why-t-draft", "sampling-error", "step-1", "Sampling"),
+        ("why-t-draft", "sampling-error", "step-1", "Sampling uncertainty"),
     ] {
         app.get(app::routes::lesson_urls::path(slug, page))
             .await

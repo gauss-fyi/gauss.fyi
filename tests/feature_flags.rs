@@ -25,7 +25,7 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 10)
+        .has_count("concepts", 12)
         .equals("concepts.0.slug", "standard-deviation")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "correlation")
@@ -55,8 +55,10 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
         .equals("concepts.7.title", "What is a p-value?")
         .equals("concepts.8.slug", "normal-curve")
         .equals("concepts.8.title", "What is the formula for the normal distribution?")
-        .equals("concepts.9.slug", "normal-distributions-in-nature")
-        .has_count("topics", 10)
+        .equals("concepts.9.slug", "student-t")
+        .equals("concepts.10.slug", "why-t-draft")
+        .equals("concepts.11.slug", "normal-distributions-in-nature")
+        .has_count("topics", 12)
         .equals("topics.2.slug", "correlation")
         .equals("topics.4.slug", "normal-distribution")
         .equals("topics.5.slug", "sampling-distribution")
@@ -129,9 +131,6 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
 #[laravel::test(app = production_defaults_app)]
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
-        "t-distribution",
-        "why-t",
-        "why-t-draft",
         "central-limit-theorem",
         "sampling-distributions",
         "linear-regression",
@@ -144,6 +143,25 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         app.get(format!("/concepts/{slug}")).await.assert_not_found();
     }
 
+    app.get("/concepts/t-distribution")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("simulation", "overview");
+    app.get("/concepts/why-t")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals(
+            "concept.title",
+            "Why do we use Student’s t-distribution instead of the normal distribution?",
+        )
+        .equals(
+            "content.sampling-error.blocks.step-3.label",
+            "What the t-distribution does",
+        );
+    app.get("/concepts/why-t/cat-whiskers").await.assert_not_found();
+    app.get("/concepts/why-t/sampling-error").await.assert_not_found();
     app.get("/concepts/t-distribution/formula").await.assert_not_found();
     app.get("/concepts/sampling-distributions/averages")
         .await
@@ -167,8 +185,9 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&format!("<loc>{}</loc>", url::to("/concepts/normal-distribution")))
         .assert_dont_see("/concepts/standard-error")
         .assert_see(&url::to("/concepts/normal-distribution/formula"))
-        .assert_dont_see("/concepts/t-distribution")
-        .assert_dont_see("/concepts/why-t")
+        .assert_see("/concepts/t-distribution</loc>")
+        .assert_see("/concepts/why-t</loc>")
+        .assert_dont_see("/concepts/why-t-draft")
         .assert_see(&url::to("/concepts/normal-distributions-in-nature/genetics"))
         .assert_see(&url::to("/concepts/sampling-distribution/sample-means"))
         .assert_dont_see("/concepts/sampling-distributions")

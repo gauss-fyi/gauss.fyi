@@ -1000,7 +1000,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
         (2, json!(["seEstimate", "rates"])),
-        (3, json!(["products", "cutoffs", "rate"])),
+        (3, json!(["products", "cutoffs"])),
     ] {
         let block: Value = app
             .get(format!("/admin/concepts/why-t-draft/sampling-error/steps/step-{step}"))
@@ -1011,7 +1011,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         assert_eq!(block["slots"], slots);
         let body = block["body"].as_str().unwrap();
         if step == 1 {
-            assert_eq!(block["title"], "Sampling and the null hypothesis");
+            assert_eq!(block["title"], "Sampling uncertainty and the null hypothesis");
             assert!(body.contains("random samples of {{sampleSize}} cats"));
             assert!(body.contains("same estimated standard error"));
             assert!(!body.contains("calculate two test statistics"));
@@ -1029,10 +1029,9 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(!body.contains("Type I error"));
         }
         if step == 2 {
-            assert_eq!(block["label"], "Nature of problem");
-            assert!(body.ends_with(
-                "{{rates}}\n\nOn the next page, we explain *how* the t-distribution addresses the above problem."
-            ));
+            assert_eq!(block["label"], "Quantifying the problem");
+            assert!(body.contains("{{rates}}\n\n### The test statistic has its own sampling distribution"));
+            assert!(body.ends_with("On the next page, we explain *how* the t-distribution is derived."));
             assert!(body.contains("](/concepts/degrees-of-freedom/free-values)"));
             assert!(body.contains(r"$s^2$ an unbiased estimate of $\sigma^2$"));
             assert!(body.contains("both the sample mean and the estimated standard error vary"));
@@ -1042,7 +1041,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(body.contains("expected rejection rates"));
         }
         if step == 3 {
-            assert_eq!(block["label"], "How it is fixed");
+            assert_eq!(block["label"], "What the t-distribution does");
             let (intro, result) = body.split_once("{{cutoffs}}").unwrap();
             assert!(intro.contains(r"\frac{t}{z}&=\frac{3}{1.5}"));
             assert!(intro.contains(r"\frac{0.3}{0.1}\div\frac{0.3}{0.2}"));
@@ -1056,18 +1055,14 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             let (derivation, _) = after_ratio
                 .split_once("If we underestimate the population variance")
                 .unwrap();
-            assert!(derivation.contains(r"t&=\frac{\bar{x}-\mu_0}{s/\sqrt{n}}"));
-            assert!(derivation.contains(r"(\bar{x}-\mu_0)\times\frac{\sqrt{n}}{s}"));
-            assert!(derivation.contains(r"\frac{(\bar{x}-\mu_0)\sqrt{n}}{s}\times\frac{\sigma}{\sigma}"));
-            assert!(derivation.contains(r"\frac{(\bar{x}-\mu_0)\sqrt{n}}{\sigma}\times\frac{\sigma}{s}"));
-            assert!(derivation.contains(r"\underbrace{\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}}_{z}"));
-            assert!(derivation.contains(r"&=z\times\frac{\sigma}{s}"));
-            assert!(intro.contains("**weighted average**"));
+            assert!(derivation.contains(r"t = z \times \frac{\sigma}{s}"));
+            assert!(intro.contains(r"\sigma = 0.2\sqrt{n}"));
+            assert!(intro.contains(r"z = \frac{\bar{x} - 2}{0.2}"));
             assert!(!intro.contains("a weighted mixture of normal distributions"));
             let (samples, choice) = intro.split_once("{{products}}").unwrap();
             assert!(samples.contains("### Simulating the t-distribution"));
-            assert!(choice.contains("### Choosing the critical value"));
-            assert!(intro.contains(r"multiply $z$ by that sample’s $\sigma/s$"));
+            assert!(choice.contains("### Comparing simulated and exact t critical values"));
+            assert!(intro.contains(r"multiply each $z$ by its corresponding $\sigma/s$"));
             assert!(intro.contains(r"|t|=\left|z\times\frac{\sigma}{s}\right|"));
             assert!(result.contains("**95th percentile** of $|t|$"));
             assert!(!body.contains("The average multiplier"));
@@ -1076,8 +1071,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(!body.contains("{{simulation}}"));
             assert!(!result.contains("sample just beyond the simulated cutoff"));
             assert!(result.contains("With larger samples"));
-            assert!(result.ends_with("back to **{{rate}}**, the significance level we chose."));
-            assert!(body.contains("one or both tails"));
+            assert!(result.contains("two-sided test at the 5% level"));
             assert!(!body.contains("10,000 samples"));
             assert!(!body.contains("cats"));
             assert!(body.contains(":::details Calculating the critical values without simulation"));
@@ -1089,8 +1083,8 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
                 "How the t-distribution accounts for uncertainty in the estimated standard error"
             );
         }
-        if step != 3 {
-            assert!(!body.contains("from a normal population"));
+        if step == 2 {
+            assert!(body.contains("from a normal population"));
         }
         assert!(!body.contains("follow a normal distribution"));
         assert!(!body.contains("whisker"));

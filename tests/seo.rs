@@ -234,12 +234,7 @@ async fn lesson_aliases_redirect_permanently_to_their_canonical_pages(app: Appli
             .assert_head()
             .link("canonical", &canonical)
             .meta("og:url", &canonical);
-        let entry = format!("<loc>{canonical}</loc>");
-        if slug == "why-t" {
-            sitemap.assert_dont_see(&entry);
-        } else {
-            sitemap.assert_see(&entry);
-        }
+        sitemap.assert_see(&format!("<loc>{canonical}</loc>"));
         let fragment = lesson.redirect_fragment.map_or_else(String::new, |id| format!("#{id}"));
         for &old in &lesson.redirects {
             sitemap.assert_dont_see(&format!("<loc>{}</loc>", url::to(old)));
