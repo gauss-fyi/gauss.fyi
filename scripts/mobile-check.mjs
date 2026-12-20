@@ -698,7 +698,8 @@ async function checkPage(page, path, failures) {
                 assert.equal(id, 'critical-values');
                 const sim = page.getByRole('figure', { name: 'Finding the t critical value by simulation' });
                 const chart = sim.getByRole('img');
-                const df = sim.getByRole('group', { name: 'Degrees of freedom' });
+                const products = page.getByRole('figure', { name: 'Simulated ratios and products' });
+                const df = products.getByRole('group', { name: 'Degrees of freedom' });
                 const area = sim.getByRole('radiogroup', { name: 'Significance level' });
                 const test = sim.getByRole('radiogroup', { name: 'Test' });
                 const verify = async (exact, percentile = '95th') => {
@@ -714,7 +715,17 @@ async function checkPage(page, path, failures) {
                     return chart.locator('rect').evaluateAll((bars) => bars.map((bar) => bar.getAttribute('height')));
                 };
                 await verify('±2.093');
-                const samples = sim.getByRole('table', { name: 'First five simulated samples' });
+                const plots = products.getByRole('img');
+                assert.equal(await plots.count(), 2);
+                assert.match(await plots.first().getAttribute('aria-label'), /σ\/s with its theoretical curve/);
+                assert.match(await plots.last().getAttribute('aria-label'), /t-statistics with its theoretical curve/);
+                const curvePaths = () =>
+                    plots.evaluateAll((plots) =>
+                        plots.map((plot) => plot.querySelector('rect ~ g path')?.getAttribute('d')),
+                    );
+                const initialCurves = await curvePaths();
+                assert.ok(initialCurves.every((path) => path && !/NaN|Infinity/.test(path)));
+                const samples = products.getByRole('table', { name: 'First five simulated samples' });
                 const rows = samples.locator('tbody tr');
                 assert.equal(await rows.count(), 5);
                 assert.equal(await samples.locator('thead th').count(), 6);
@@ -731,6 +742,7 @@ async function checkPage(page, path, failures) {
                 await df.getByRole('button', { name: '4', exact: true }).tap();
                 const initial = await verify('±2.776');
                 const firstDraws = await rows.allTextContents();
+                assert.notDeepEqual(await curvePaths(), initialCurves);
                 await sim.locator('summary').tap();
                 assert.equal(await area.getByRole('radio', { checked: true }).innerText(), '0.05');
                 await test.getByRole('radio', { name: 'One-sided (left)' }).tap();
@@ -747,9 +759,11 @@ async function checkPage(page, path, failures) {
                 await df.getByRole('button', { name: '10', exact: true }).tap();
                 const previous = await verify('±2.228');
                 const previousDraws = await rows.allTextContents();
+                const previousCurves = await curvePaths();
                 await button('Simulate again').tap();
                 assert.notDeepEqual(await verify('±2.228'), previous);
                 assert.notDeepEqual(await rows.allTextContents(), previousDraws);
+                assert.deepEqual(await curvePaths(), previousCurves);
                 await df.getByRole('button', { name: '100', exact: true }).tap();
                 await verify('±1.984');
                 await area.getByRole('radio', { name: '0.001', exact: true }).tap();

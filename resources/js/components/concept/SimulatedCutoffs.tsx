@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Prose } from './Prose';
 import { Choices } from '@/components/controls/Choices';
 import { Tex } from '@/components/math/Tex';
 import { TCutoffHistogram, cutoffLabel } from '@/components/viz/TCutoffHistogram';
@@ -8,7 +9,7 @@ import { randomSeed } from '@/lib/examples';
 import { alternative } from '@/lib/pValues';
 import { DistKind, type Stats } from '@/lib/stats';
 import { TAIL_AREAS, VILLAGE_SAMPLE_SIZE, VILLAGE_SD, type StudentProps } from '@/lib/studentT';
-import { CUTOFF_DRAWS, type tPercentiles } from '@/lib/tPercentiles';
+import { CUTOFF_DRAWS, type sampleProducts } from '@/lib/tPercentiles';
 import { createModuleWorker } from '@/lib/worker';
 import workerUrl from '@/workers/tPercentiles.worker?worker&url';
 
@@ -25,23 +26,45 @@ const row = 'flex flex-wrap items-center justify-center gap-x-2 gap-y-2';
 const pill =
     'min-h-8 min-w-8 rounded-full border-2 border-rule bg-card px-2 max-[370px]:px-1 font-mono text-xs text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card';
 
-export function cutoffSlots(props: StudentProps, stats: Stats | undefined) {
-    return {
-        rate: percent(props.state.tailArea),
-        cutoffs: stats && <CriticalValues {...props} stats={stats} />,
-    };
+type Results = ReturnType<typeof sampleProducts>;
+
+function useProducts(n: number, seed: number) {
+    const [run, setRun] = useState<{ n: number; seed: number; results?: Results; failed?: boolean }>();
+    useEffect(() => {
+        const worker = createModuleWorker(workerUrl, 't-percentiles');
+        worker.onmessage = ({ data }: MessageEvent<Results>) => {
+            setRun({ n, seed, results: data });
+            worker.terminate();
+        };
+        worker.onerror = () => {
+            worker.terminate();
+            setRun({ n, seed, failed: true });
+        };
+        worker.postMessage({ n, seed, levels: TAIL_AREAS });
+        return () => worker.terminate();
+    }, [n, seed]);
+    return run?.n === n && run.seed === seed ? run : undefined;
 }
 
-function CriticalValues({ state, update, stats }: StudentProps & { stats: Stats }) {
+export function SimulatedCutoffs({ state, update, stats, text }: StudentProps & { stats?: Stats; text: string }) {
     const { criticalN: n, tailArea: p, side } = state;
     const df = n - 1;
-    const seed = state.criticalSeed || state.seed;
+    const run = useProducts(n, state.criticalSeed || state.seed);
+    const results = run?.results;
+    const data = results?.histograms[side][p];
     const choices = degrees.includes(df) ? degrees : [...degrees, df].sort((a, b) => a - b);
     const quantile = side === 'less' ? p : 1 - p / (side === 'two-sided' ? 2 : 1);
-    const [student] = stats.quantile_grid(DistKind.StudentT, [df], [quantile]);
-
-    return (
-        <figure aria-label="Finding the t critical value by simulation" className="flex min-w-0 flex-col gap-3">
+    const student = stats?.quantile_grid(DistKind.StudentT, [df], [quantile])[0];
+    const sign = side === 'two-sided' ? '±' : '';
+    const pending = run?.failed ? (
+        <div role="alert">Couldn’t simulate the samples. Try Simulate again.</div>
+    ) : (
+        <div role="status" className="grid h-96 place-items-center">
+            Simulating samples…
+        </div>
+    );
+    const products = (
+        <figure aria-label="Simulated ratios and products" className="@container flex min-w-0 flex-col gap-3">
             <div role="group" aria-label="Degrees of freedom" className={row + ' max-sm:gap-1 max-[370px]:gap-x-0.5'}>
                 <span className="text-sm font-semibold text-ink max-sm:w-full max-sm:text-center">
                     Degrees of freedom
@@ -58,6 +81,40 @@ function CriticalValues({ state, update, stats }: StudentProps & { stats: Stats 
                     </button>
                 ))}
             </div>
+            <div className="text-center text-sm tabular-nums">
+                {CUTOFF_DRAWS.toLocaleString('en-US')} samples of size {n} · df = {df}
+            </div>
+
+            {stats && results && data ? (
+                <>
+                    <SampleRows components={results.components} cutoff={data.cutoff} side={side} />
+                    <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+                        <span className="flex items-center gap-1.5">
+                            <span className="size-2.5 rounded-sm bg-series-1/80" />
+                            Simulated samples
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                            <span className="h-0.5 w-4 bg-ink" />
+                            Theoretical curve
+                        </span>
+                    </div>
+                    <div className="grid gap-3 @min-[35rem]:grid-cols-2">
+                        <TCutoffHistogram kind="ratio" stats={stats} df={df} data={results.ratios} />
+                        <TCutoffHistogram kind="product" stats={stats} df={df} data={results.products} />
+                    </div>
+                </>
+            ) : (
+                pending
+            )}
+            <div className={row}>
+                <button type="button" className="btn btn-sm" onClick={() => update({ criticalSeed: randomSeed() })}>
+                    Simulate again
+                </button>
+            </div>
+        </figure>
+    );
+    const cutoffs = (
+        <figure aria-label="Finding the t critical value by simulation" className="flex min-w-0 flex-col gap-3">
             <details className="text-center text-sm">
                 <summary className="cursor-pointer font-semibold hover:underline">
                     {tests.find((test) => test.key === side)?.label} · α = {alphaLabel(p)}
@@ -87,78 +144,34 @@ function CriticalValues({ state, update, stats }: StudentProps & { stats: Stats 
                     </div>
                 </div>
             </details>
-            <div className="text-center text-sm tabular-nums">
-                {CUTOFF_DRAWS.toLocaleString('en-US')} samples of size {n} · df = {df}
-            </div>
-            <Simulation key={df + '-' + seed} n={n} seed={seed} student={student} side={side} alpha={p} />
-            <div className={row}>
-                <button type="button" className="btn btn-sm" onClick={() => update({ criticalSeed: randomSeed() })}>
-                    Simulate again
-                </button>
-            </div>
+
+            {stats && data && student !== undefined ? (
+                <>
+                    <TCutoffHistogram kind="cutoff" stats={stats} df={df} data={data} side={side} />
+                    <output className="flex flex-wrap justify-evenly gap-2 rounded-2xl bg-paper-2 px-2 py-3 text-sm tabular-nums text-ink">
+                        <span>
+                            Simulated cutoff{' '}
+                            <strong className="font-mono">
+                                {sign}
+                                {cutoffLabel(data.cutoff)}
+                            </strong>
+                        </span>
+                        <span>
+                            Exact t cutoff{' '}
+                            <strong className="font-mono">
+                                {sign}
+                                {cutoffLabel(student)}
+                            </strong>
+                        </span>
+                    </output>
+                </>
+            ) : (
+                pending
+            )}
         </figure>
     );
-}
-
-interface Results {
-    components: Float64Array;
-    histograms: ReturnType<typeof tPercentiles>;
-}
-
-interface Props {
-    n: number;
-    seed: number;
-    student: number;
-    side: StudentProps['state']['side'];
-    alpha: number;
-}
-
-function Simulation({ n, seed, student, side, alpha }: Props) {
-    const [results, setResults] = useState<Results>();
-    const [failed, setFailed] = useState(false);
-    useEffect(() => {
-        const worker = createModuleWorker(workerUrl, 't-percentiles');
-        worker.onmessage = ({ data }: MessageEvent<Results>) => {
-            setResults(data);
-            worker.terminate();
-        };
-        worker.onerror = () => {
-            worker.terminate();
-            setFailed(true);
-        };
-        worker.postMessage({ n, seed, levels: TAIL_AREAS });
-        return () => worker.terminate();
-    }, [n, seed]);
-    if (failed) return <div role="alert">Couldn’t simulate the samples. Try Simulate again.</div>;
-    if (!results)
-        return (
-            <div role="status" className="grid h-96 place-items-center">
-                Simulating samples…
-            </div>
-        );
-    const data = results.histograms[side][alpha];
-    const sign = side === 'two-sided' ? '±' : '';
     return (
-        <>
-            <SampleRows components={results.components} cutoff={data.cutoff} side={side} />
-            <TCutoffHistogram data={data} side={side} />
-            <output className="flex flex-wrap justify-evenly gap-2 rounded-2xl bg-paper-2 px-2 py-3 text-sm tabular-nums text-ink">
-                <span>
-                    Simulated cutoff{' '}
-                    <strong className="font-mono">
-                        {sign}
-                        {cutoffLabel(data.cutoff)}
-                    </strong>
-                </span>
-                <span>
-                    Exact t cutoff{' '}
-                    <strong className="font-mono">
-                        {sign}
-                        {cutoffLabel(student)}
-                    </strong>
-                </span>
-            </output>
-        </>
+        <Prose className="flex max-w-2xl flex-col gap-4" text={text} slots={{ products, cutoffs, rate: percent(p) }} />
     );
 }
 
@@ -166,7 +179,7 @@ function SampleRows({
     components,
     cutoff,
     side,
-}: Pick<Results, 'components'> & { cutoff: number; side: Props['side'] }) {
+}: Pick<Results, 'components'> & { cutoff: number; side: StudentProps['state']['side'] }) {
     const distance = measurement(useUnits(), 'km');
     const sigma = distance.value(VILLAGE_SD);
     return (

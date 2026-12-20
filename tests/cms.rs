@@ -1000,7 +1000,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
         (2, json!(["seEstimate", "rates"])),
-        (3, json!(["cutoffs", "rate"])),
+        (3, json!(["products", "cutoffs", "rate"])),
     ] {
         let block: Value = app
             .get(format!("/admin/concepts/why-t-draft/sampling-error/steps/step-{step}"))
@@ -1063,6 +1063,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(derivation.contains(r"\underbrace{\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}}_{z}"));
             assert!(derivation.contains(r"&=z\times\frac{\sigma}{s}"));
             assert!(intro.contains("**weighted average**"));
+            assert!(!intro.contains("a weighted mixture of normal distributions"));
+            let (samples, choice) = intro.split_once("{{products}}").unwrap();
+            assert!(samples.contains("### Simulating the t-distribution"));
+            assert!(choice.contains("### Choosing the critical value"));
             assert!(intro.contains(r"multiply $z$ by that sample’s $\sigma/s$"));
             assert!(intro.contains(r"|t|=\left|z\times\frac{\sigma}{s}\right|"));
             assert!(result.contains("**95th percentile** of $|t|$"));

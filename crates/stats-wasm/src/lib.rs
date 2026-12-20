@@ -83,10 +83,10 @@ pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<
     Ok(stats_core::student::normal_sample_stats(n, start, count, seed)?)
 }
 
-/// Interleaved z and s/σ for the first samples in a t simulation.
+/// Interleaved z and s/σ for a chunk of samples in a t simulation.
 #[wasm_bindgen]
-pub fn normal_t_components(n: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
-    Ok(stats_core::student::normal_t_components(n, 0, count, seed)?
+pub fn normal_t_components(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::normal_t_components(n, start, count, seed)?
         .flatten()
         .collect())
 }

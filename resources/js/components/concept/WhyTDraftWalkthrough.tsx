@@ -13,7 +13,7 @@ import { randomSeed } from '@/lib/examples';
 import { type Stats } from '@/lib/stats';
 import { VILLAGE_DRAWS, VILLAGE_SD, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
-import { cutoffSlots } from './SimulatedCutoffs';
+import { SimulatedCutoffs } from './SimulatedCutoffs';
 import { Prose } from './Prose';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -240,7 +240,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             previousAnchor: ['the-extra-mistakes', 'a-randomized-trial'],
             label: 'How it is fixed',
             title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
-            slots: cutoffSlots(props, stats),
+            renderBody: (text) => <SimulatedCutoffs text={text} {...props} stats={stats} />,
             figure: null,
         },
     ];
