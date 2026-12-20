@@ -4,7 +4,6 @@ import { useWidth } from './useWidth';
 const limits = { min: -60, max: 60, step: 1 };
 const examples = [
     { error: -50, label: '50% too low' },
-    { error: 0, label: 'True SE' },
     { error: 50, label: '50% too high' },
 ];
 
@@ -147,7 +146,7 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                         className="rounded-full border-2 border-rule px-2.5 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card max-[390px]:px-1.5 max-[390px]:text-xs"
                         key={x}
                         aria-pressed={error === x}
-                        onClick={() => onChange(x)}
+                        onClick={() => onChange(error === x ? 0 : x)}
                     >
                         {label}
                     </button>
