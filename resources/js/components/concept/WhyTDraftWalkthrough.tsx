@@ -160,7 +160,7 @@ function ExpectedRates({ n, stats }: { n: number; stats: Stats }) {
             <thead className="text-ink">
                 <tr>
                     <th scope="col" className="py-2 text-left">
-                        Cats per sample
+                        Sample size
                     </th>
                     <th scope="col">Normal cutoffs</th>
                     <th scope="col">t cutoffs</th>
