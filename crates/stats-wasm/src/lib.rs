@@ -83,16 +83,18 @@ pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<
     Ok(stats_core::student::normal_sample_stats(n, start, count, seed)?)
 }
 
+/// Interleaved z and s/σ for the first samples in a t simulation.
+#[wasm_bindgen]
+pub fn normal_t_components(n: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::student::normal_t_components(n, 0, count, seed)?
+        .flatten()
+        .collect())
+}
+
 /// One t-statistic per sample, for paired comparisons of critical values.
 #[wasm_bindgen]
 pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
     Ok(stats_core::student::normal_sample_t(n, start, count, seed)?)
-}
-
-/// Simulated counts and sums of σ/s at 0.001 resolution.
-#[wasm_bindgen]
-pub fn t_ratio_grid(df: u32, draws: u32, seed: u32) -> Result<Vec<f64>, JsError> {
-    Ok(stats_core::student::t_ratio_grid(df, draws, seed)?)
 }
 
 /// Standardized score means and variances, one pair per curriculum group.

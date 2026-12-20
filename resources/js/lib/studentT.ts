@@ -1,3 +1,4 @@
+import { measurement } from './units';
 import { percentages } from './normalArea';
 import { snap } from './normalCurve';
 import { alternative, type Alternative } from './pValues';
@@ -22,6 +23,7 @@ export const DF = { min: 1, max: 200, step: 1 };
 export const TAIL_AREAS = [0.5, 0.2, 0.1, 0.05, 0.025, 0.01, 0.001];
 export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
+export const VILLAGE_SD = measurement('us', 'km').source(0.4);
 export const VILLAGE_SAMPLE_SIZE = 20;
 export const VILLAGE_SIZES = [5, 10, 20, 50, 100, 1000];
 export const VILLAGE_DRAWS = 1_000_000;

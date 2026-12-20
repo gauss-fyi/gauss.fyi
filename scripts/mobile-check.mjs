@@ -696,63 +696,64 @@ async function checkPage(page, path, failures) {
                 assert.equal(await consequence.locator('strong').count(), 0);
             } else {
                 assert.equal(id, 'critical-values');
-                const sim = page.getByRole('figure', { name: 'Weighted average of σ/s' });
-                assert.equal(
-                    await page.getByRole('img', { name: /Histogram of 10,000 simulated t-statistics/ }).count(),
-                    0,
-                );
-                const comparison = page.getByRole('table', { name: 'Weighted ratios by range' });
+                const sim = page.getByRole('figure', { name: 'Finding the t critical value by simulation' });
+                const chart = sim.getByRole('img');
                 const df = sim.getByRole('group', { name: 'Degrees of freedom' });
                 const area = sim.getByRole('radiogroup', { name: 'Significance level' });
                 const test = sim.getByRole('radiogroup', { name: 'Test' });
-                const twoSided = test.getByRole('radio', { name: 'Two-sided' });
-                const verify = async (exact, z) => {
-                    await comparison.waitFor();
+                const verify = async (exact, percentile = '95th') => {
+                    await chart.waitFor();
                     const text = await sim.locator('output').innerText();
-                    assert.ok(text.includes(exact), text + ' expected ' + exact);
-                    assert.ok(text.includes(z));
+                    assert.ok(text.includes('Exact t cutoff ' + exact), text + ' expected ' + exact);
+                    const label = await chart.getAttribute('aria-label');
+                    assert.ok(label.includes(percentile + ' percentile'), label);
+                    const number = (value) => Number(value.replace('±', '').replace('−', '-'));
+                    const simulated = label.match(/≈ (−?[\d.]+)\. /)[1];
+                    assert.ok(Math.abs(number(simulated) - number(exact)) < 0.06, text);
+                    assert.ok(text.includes('Simulated cutoff ' + (exact.startsWith('±') ? '±' : '') + simulated));
+                    return chart.locator('rect').evaluateAll((bars) => bars.map((bar) => bar.getAttribute('height')));
                 };
-                await verify('±2.09302', '±1.95996');
-                const totals = comparison.locator('tfoot td');
-                const initial = await totals.allTextContents();
-                const mean = Number(initial.at(-1));
-                assert.ok(Math.abs(mean - 1.04176) < 0.001);
-                const calculation = await sim.locator('output').innerText();
-                assert.ok(calculation.includes(initial.at(-1)));
-                const product = Number(calculation.match(/≈\s*±([\d.]+)/)[1]);
-                assert.ok(Math.abs(product - 1.959964 * mean) < 0.00002);
-                assert.equal(await comparison.locator('thead th').count(), 4);
-                const bin = (name) => comparison.getByRole('button', { name, exact: true });
-                await bin('0.9–1.0').tap();
-                await bin('0.90–0.91').tap();
-                await comparison.getByText('0.900–0.901', { exact: true }).waitFor();
-                assert.deepEqual(await totals.allTextContents(), initial);
-                assert.ok(await comparison.evaluate((t) => t.clientWidth <= t.parentElement.clientWidth + 1));
-                await bin('0.9–1.0').tap();
-                assert.equal(await bin('0.90–0.91').count(), 0);
+                await verify('±2.093');
+                const samples = sim.getByRole('table', { name: 'First five simulated samples' });
+                const rows = samples.locator('tbody tr');
+                assert.equal(await rows.count(), 5);
+                assert.equal(await samples.locator('thead th').count(), 6);
+                assert.ok(await samples.evaluate((t) => t.clientWidth <= t.parentElement.clientWidth + 1));
+                for (const sample of await rows.all()) {
+                    const [z, sigma, s, ratio, product] = (await sample.locator('td').allTextContents()).map((v) =>
+                        Number(v.replace('−', '-')),
+                    );
+                    // Each displayed factor can differ from its full-precision value by 0.0005.
+                    assert.ok(Math.abs(s * ratio - sigma) < 0.00051 * (1 + s + ratio));
+                    assert.ok(Math.abs(z * ratio - product) < 0.00051 * (1 + Math.abs(z) + ratio));
+                }
+                assert.match(await chart.getAttribute('aria-label'), /absolute t-statistics.*5% above/);
                 await df.getByRole('button', { name: '4', exact: true }).tap();
-                await verify('±2.77645', '±1.95996');
-                assert.equal(await comparison.locator('tbody tr').count(), 12);
+                const initial = await verify('±2.776');
+                const firstDraws = await rows.allTextContents();
+                await sim.locator('summary').tap();
                 assert.equal(await area.getByRole('radio', { checked: true }).innerText(), '0.05');
                 await test.getByRole('radio', { name: 'One-sided (left)' }).tap();
-                await verify('−2.13185', '−1.64485');
+                await verify('−2.132', '5th');
+                assert.match(await chart.getAttribute('aria-label'), /5% below/);
                 await test.getByRole('radio', { name: 'One-sided (right)' }).tap();
-                await verify('2.13185', '1.64485');
-                await twoSided.tap();
+                await verify('2.132');
+                await test.getByRole('radio', { name: 'Two-sided' }).tap();
                 await area.getByRole('radio', { name: '0.01', exact: true }).tap();
-                await verify('±4.60409', '±2.57583');
+                await verify('±4.604', '99th');
                 await area.getByRole('radio', { name: '0.05', exact: true }).tap();
-                await verify('±2.77645', '±1.95996');
+                assert.deepEqual(await verify('±2.776'), initial);
+                assert.deepEqual(await rows.allTextContents(), firstDraws);
                 await df.getByRole('button', { name: '10', exact: true }).tap();
-                await verify('±2.22814', '±1.95996');
-                const previous = await comparison.innerText();
+                const previous = await verify('±2.228');
+                const previousDraws = await rows.allTextContents();
                 await button('Simulate again').tap();
-                await verify('±2.22814', '±1.95996');
-                assert.notEqual(await comparison.innerText(), previous);
+                assert.notDeepEqual(await verify('±2.228'), previous);
+                assert.notDeepEqual(await rows.allTextContents(), previousDraws);
                 await df.getByRole('button', { name: '100', exact: true }).tap();
-                await verify('±1.98397', '±1.95996');
+                await verify('±1.984');
                 await area.getByRole('radio', { name: '0.001', exact: true }).tap();
-                await verify('±3.39049', '±3.29053');
+                await verify('±3.390', '99.9th');
                 await page.getByText(/back to 0\.1%, the significance level we chose/).waitFor();
 
                 const details = page

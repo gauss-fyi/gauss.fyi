@@ -11,7 +11,7 @@ import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import { randomSeed } from '@/lib/examples';
 import { type Stats } from '@/lib/stats';
-import { VILLAGE_DRAWS, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
+import { VILLAGE_DRAWS, VILLAGE_SD, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
 import { cutoffSlots } from './SimulatedCutoffs';
 import { Prose } from './Prose';
@@ -20,7 +20,6 @@ import { type Step, Walkthrough } from './Walkthrough';
 const row = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-2';
 const percent = (v: number) => (100 * v).toFixed(2) + '%';
 const villageMean = measurement('us', 'km').source(2);
-const villageSD = measurement('us', 'km').source(0.4);
 const normalCut = 1.96;
 type Props = StudentProps & { stats: Stats };
 
@@ -127,7 +126,7 @@ function Experiment({ state, stats, update }: Props) {
 function StandardErrorExample({ n }: { n: number }) {
     const [error, setError] = useState(0);
     const distance = measurement(useUnits(), 'km');
-    const trueSE = villageSD / Math.sqrt(n);
+    const trueSE = VILLAGE_SD / Math.sqrt(n);
     const baseline = 1.5;
     const difference = baseline * trueSE;
     const estimate = trueSE * (1 + error / 100);
@@ -214,7 +213,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
                 ),
                 sampleSize: n,
                 mean: distance.format(villageMean),
-                sd: distance.format(villageSD),
+                sd: distance.format(VILLAGE_SD),
                 scores: stats && <Experiment key={n} {...props} stats={stats} />,
             },
             figure: null,

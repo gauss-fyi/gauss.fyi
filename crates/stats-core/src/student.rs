@@ -57,7 +57,8 @@ pub fn normal_sample_stats(n: u32, start: u32, count: u32, seed: u32) -> Result<
 
 /// For normal samples the standardized mean and sample variance are independent.
 /// Simulate their exact joint distribution in constant time per sample, even at n = 1,000.
-pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
+/// Each pair is [z, s/σ], so the same draw can be inspected or reduced to t.
+pub fn normal_t_components(n: u32, start: u32, count: u32, seed: u32) -> Result<impl Iterator<Item = [f64; 2]>> {
     let df = f64::from(n) - 1.0;
     let sum_squares = ChiSquared::new(df).map_err(|_| Error::OutOfRange {
         name: "n",
@@ -65,48 +66,18 @@ pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<
         min: 2.0,
         max: u32::MAX.into(),
     })?;
-    Ok((0..count)
-        .map(|offset| {
-            let mut rng = DrawRng::new(seed, start.wrapping_add(offset));
-            let standardized_mean = rng.sample(&StandardNormal);
-            let sample_variance = rng.sample(&sum_squares) / df;
-            standardized_mean / sample_variance.sqrt()
-        })
-        .collect())
+    Ok((0..count).map(move |offset| {
+        let mut rng = DrawRng::new(seed, start.wrapping_add(offset));
+        let standardized_mean = rng.sample(&StandardNormal);
+        let sample_variance = rng.sample(&sum_squares) / df;
+        [standardized_mean, sample_variance.sqrt()]
+    }))
 }
 
-/// Store (bin index, count, sum of σ/s) triples. The bins are only for
-/// display; the weighted mean uses the unrounded ratios from every draw.
-pub fn t_ratio_grid(df: u32, draws: u32, seed: u32) -> Result<Vec<f64>> {
-    let df = positive("df", f64::from(df))?;
-    let squares = ChiSquared::new(df).expect("validated degrees of freedom");
-    let mut ratios = vec![(0u32, 0.0); 5000];
-    // Small df can produce very large ratios. Never allocate up to the largest index.
-    let mut tail = std::collections::BTreeMap::new();
-    for i in 0..draws {
-        let mut rng = DrawRng::new(seed, i);
-        let ratio = (df / rng.sample(&squares)).sqrt();
-        let bin = (ratio * 1000.0) as u64;
-        let entry = if bin < ratios.len() as u64 {
-            &mut ratios[bin as usize]
-        } else {
-            tail.entry(bin).or_default()
-        };
-        entry.0 += 1;
-        entry.1 += ratio;
-    }
-    let mut grid = Vec::new();
-    for (i, (count, sum)) in ratios
-        .into_iter()
-        .enumerate()
-        .map(|(i, bin)| (i as u64, bin))
-        .chain(tail)
-    {
-        if count > 0 {
-            grid.extend([i as f64, f64::from(count), sum]);
-        }
-    }
-    Ok(grid)
+pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
+    Ok(normal_t_components(n, start, count, seed)?
+        .map(|[z, sd_ratio]| z / sd_ratio)
+        .collect())
 }
 
 /// Standardized group scores. Truncate symmetrically and restore unit variance
@@ -148,25 +119,6 @@ fn sample_stats(n: u32, start: u32, count: u32, seed: u32, quantile: impl Fn(f64
 mod tests {
     use super::*;
     use approx::assert_abs_diff_eq;
-
-    #[test]
-    fn ratio_grid_keeps_unrounded_sums_including_the_sparse_tail() {
-        assert!(t_ratio_grid(0, 100, 42).is_err());
-        for df in [1, 4, 19, 100] {
-            let grid = t_ratio_grid(df, 100_000, 42).unwrap();
-            assert_eq!(grid.chunks_exact(3).map(|bin| bin[1]).sum::<f64>(), 100_000.0);
-            for bin in grid.chunks_exact(3) {
-                let mean = bin[2] / bin[1];
-                assert_eq!((mean * 1000.0).floor(), bin[0]);
-            }
-            if df == 1 {
-                assert!(grid[grid.len() - 3] > 5000.0);
-            } else if df == 19 {
-                let mean = grid.chunks_exact(3).map(|bin| bin[2]).sum::<f64>() / 100_000.0;
-                assert_abs_diff_eq!(mean, 1.04176, epsilon = 0.003);
-            }
-        }
-    }
 
     #[test]
     fn t_areas_match_known_cutoffs() {
@@ -212,9 +164,18 @@ mod tests {
     #[test]
     fn fast_normal_samples_match_the_two_sided_rates_and_replay_in_chunks() {
         assert!(normal_sample_t(1, 0, 1, 42).is_err());
-        for (n, cutoff, normal_rate) in [(2, 12.7062, 0.3003), (5, 2.77645, 0.1216), (1000, 1.96234, 0.0503)] {
+        for (n, cutoff, normal_rate) in [
+            (2, 12.7062, 0.3003),
+            (5, 2.77645, 0.1216),
+            (20, 2.09302, 0.06483),
+            (1000, 1.96234, 0.0503),
+        ] {
             let scores = normal_sample_t(n, 0, 100_000, 42).unwrap();
             assert_eq!(normal_sample_t(n, 100, 20, 42).unwrap(), scores[100..120]);
+            for ([z, sd_ratio], t) in normal_t_components(n, 0, 5, 42).unwrap().zip(&scores) {
+                assert!(sd_ratio > 0.0);
+                assert_abs_diff_eq!(z * sd_ratio.recip(), *t, epsilon = 1e-12);
+            }
             let rejection_rate =
                 |limit: f64| scores.iter().filter(|t| t.abs() > limit).count() as f64 / scores.len() as f64;
             assert_abs_diff_eq!(rejection_rate(1.96), normal_rate, epsilon = 0.005);

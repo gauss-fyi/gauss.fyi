@@ -1,10 +1,16 @@
-import { RatioTable } from './RatioTable';
+import { useEffect, useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { Tex } from '@/components/math/Tex';
+import { TCutoffHistogram, cutoffLabel } from '@/components/viz/TCutoffHistogram';
+import { useUnits } from '@/hooks/useUnits';
+import { measurement } from '@/lib/units';
 import { randomSeed } from '@/lib/examples';
 import { alternative } from '@/lib/pValues';
 import { DistKind, type Stats } from '@/lib/stats';
-import { TAIL_AREAS, VILLAGE_SAMPLE_SIZE, type StudentProps } from '@/lib/studentT';
+import { TAIL_AREAS, VILLAGE_SAMPLE_SIZE, VILLAGE_SD, type StudentProps } from '@/lib/studentT';
+import { CUTOFF_DRAWS, type tPercentiles } from '@/lib/tPercentiles';
+import { createModuleWorker } from '@/lib/worker';
+import workerUrl from '@/workers/tPercentiles.worker?worker&url';
 
 const degrees = [4, 5, 10, VILLAGE_SAMPLE_SIZE - 1, 25, 50, 100];
 const tests = [
@@ -17,7 +23,8 @@ const levels = TAIL_AREAS.map((area) => ({ key: String(area), label: alphaLabel(
 const percent = (p: number) => Number((100 * p).toFixed(3)) + '%';
 const row = 'flex flex-wrap items-center justify-center gap-x-2 gap-y-2';
 const pill =
-    'min-h-8 min-w-8 rounded-full border-2 border-rule bg-card px-2 font-mono text-xs text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card';
+    'min-h-8 min-w-8 rounded-full border-2 border-rule bg-card px-2 max-[370px]:px-1 font-mono text-xs text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card';
+
 export function cutoffSlots(props: StudentProps, stats: Stats | undefined) {
     return {
         rate: percent(props.state.tailArea),
@@ -32,10 +39,10 @@ function CriticalValues({ state, update, stats }: StudentProps & { stats: Stats 
     const choices = degrees.includes(df) ? degrees : [...degrees, df].sort((a, b) => a - b);
     const quantile = side === 'less' ? p : 1 - p / (side === 'two-sided' ? 2 : 1);
     const [student] = stats.quantile_grid(DistKind.StudentT, [df], [quantile]);
-    const [normal] = stats.quantile_grid(DistKind.Normal, [0, 1], [quantile]);
+
     return (
-        <figure aria-label="Weighted average of σ/s" className="flex min-w-0 flex-col gap-3">
-            <div role="group" aria-label="Degrees of freedom" className={row + ' max-sm:gap-1'}>
+        <figure aria-label="Finding the t critical value by simulation" className="flex min-w-0 flex-col gap-3">
+            <div role="group" aria-label="Degrees of freedom" className={row + ' max-sm:gap-1 max-[370px]:gap-x-0.5'}>
                 <span className="text-sm font-semibold text-ink max-sm:w-full max-sm:text-center">
                     Degrees of freedom
                 </span>
@@ -51,33 +58,169 @@ function CriticalValues({ state, update, stats }: StudentProps & { stats: Stats 
                     </button>
                 ))}
             </div>
-            <div className="@container flex justify-center @max-md:[&_[role=radiogroup]]:flex-col">
-                <Choices
-                    label="Test"
-                    options={tests}
-                    selected={side}
-                    onSelect={(key) => update({ side: alternative(key) })}
-                />
+            <details className="text-center text-sm">
+                <summary className="cursor-pointer font-semibold hover:underline">
+                    {tests.find((test) => test.key === side)?.label} · α = {alphaLabel(p)}
+                </summary>
+                <div className="mt-3 flex flex-col gap-2">
+                    <div className="@container flex justify-center @max-md:[&_[role=radiogroup]]:flex-col">
+                        <Choices
+                            label="Test"
+                            options={tests}
+                            selected={side}
+                            onSelect={(key) => update({ side: alternative(key) })}
+                        />
+                    </div>
+                    <div
+                        className={
+                            row +
+                            ' [&_[role=radiogroup]]:justify-center [&_[role=radio]]:px-2 [&_[role=radio]]:font-mono'
+                        }
+                    >
+                        <Tex>\alpha =</Tex>
+                        <Choices
+                            label="Significance level"
+                            options={levels}
+                            selected={String(p)}
+                            onSelect={(key) => update({ tailArea: Number(key) })}
+                        />
+                    </div>
+                </div>
+            </details>
+            <div className="text-center text-sm tabular-nums">
+                {CUTOFF_DRAWS.toLocaleString('en-US')} samples of size {n} · df = {df}
             </div>
-            <div
-                className={
-                    row + ' [&_[role=radiogroup]]:justify-center [&_[role=radio]]:px-2 [&_[role=radio]]:font-mono'
-                }
-            >
-                <Tex>\alpha =</Tex>
-                <Choices
-                    label="Significance level"
-                    options={levels}
-                    selected={String(p)}
-                    onSelect={(key) => update({ tailArea: Number(key) })}
-                />
-            </div>
-            <RatioTable key={df + '-' + seed} df={df} seed={seed} normal={normal} student={student} side={side} />
+            <Simulation key={df + '-' + seed} n={n} seed={seed} student={student} side={side} alpha={p} />
             <div className={row}>
                 <button type="button" className="btn btn-sm" onClick={() => update({ criticalSeed: randomSeed() })}>
                     Simulate again
                 </button>
             </div>
         </figure>
+    );
+}
+
+interface Results {
+    components: Float64Array;
+    histograms: ReturnType<typeof tPercentiles>;
+}
+
+interface Props {
+    n: number;
+    seed: number;
+    student: number;
+    side: StudentProps['state']['side'];
+    alpha: number;
+}
+
+function Simulation({ n, seed, student, side, alpha }: Props) {
+    const [results, setResults] = useState<Results>();
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        const worker = createModuleWorker(workerUrl, 't-percentiles');
+        worker.onmessage = ({ data }: MessageEvent<Results>) => {
+            setResults(data);
+            worker.terminate();
+        };
+        worker.onerror = () => {
+            worker.terminate();
+            setFailed(true);
+        };
+        worker.postMessage({ n, seed, levels: TAIL_AREAS });
+        return () => worker.terminate();
+    }, [n, seed]);
+    if (failed) return <div role="alert">Couldn’t simulate the samples. Try Simulate again.</div>;
+    if (!results)
+        return (
+            <div role="status" className="grid h-96 place-items-center">
+                Simulating samples…
+            </div>
+        );
+    const data = results.histograms[side][alpha];
+    const sign = side === 'two-sided' ? '±' : '';
+    return (
+        <>
+            <SampleRows components={results.components} cutoff={data.cutoff} side={side} />
+            <TCutoffHistogram data={data} side={side} />
+            <output className="flex flex-wrap justify-evenly gap-2 rounded-2xl bg-paper-2 px-2 py-3 text-sm tabular-nums text-ink">
+                <span>
+                    Simulated cutoff{' '}
+                    <strong className="font-mono">
+                        {sign}
+                        {cutoffLabel(data.cutoff)}
+                    </strong>
+                </span>
+                <span>
+                    Exact t cutoff{' '}
+                    <strong className="font-mono">
+                        {sign}
+                        {cutoffLabel(student)}
+                    </strong>
+                </span>
+            </output>
+        </>
+    );
+}
+
+function SampleRows({
+    components,
+    cutoff,
+    side,
+}: Pick<Results, 'components'> & { cutoff: number; side: Props['side'] }) {
+    const distance = measurement(useUnits(), 'km');
+    const sigma = distance.value(VILLAGE_SD);
+    return (
+        <div className="@container overflow-x-auto">
+            <table
+                aria-label="First five simulated samples"
+                className="w-full whitespace-nowrap text-right text-[11px] tabular-nums @min-[19rem]:text-xs @min-[24rem]:text-sm [&_th]:font-semibold [&_th]:text-ink [&_td]:py-1.5 [&_th]:py-1.5"
+            >
+                <thead>
+                    <tr>
+                        <th scope="col" className="text-left">
+                            Sim #
+                        </th>
+                        <th scope="col">
+                            <Tex>z</Tex>
+                        </th>
+                        <th scope="col">
+                            <Tex>\sigma</Tex> <span className="text-[0.85em] font-normal">({distance.symbol})</span>
+                        </th>
+                        <th scope="col">
+                            <Tex>s</Tex> <span className="text-[0.85em] font-normal">({distance.symbol})</span>
+                        </th>
+                        <th scope="col">
+                            <Tex>\sigma/s</Tex>
+                        </th>
+                        <th scope="col">
+                            <Tex>z\times\sigma/s</Tex>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {Array.from({ length: components.length / 2 }, (_, i) => {
+                        const z = components[2 * i];
+                        const relativeSD = components[2 * i + 1];
+                        const t = z / relativeSD;
+                        const extreme =
+                            side === 'two-sided' ? Math.abs(t) > cutoff : side === 'less' ? t < cutoff : t > cutoff;
+                        return (
+                            <tr key={i} className="border-t border-rule">
+                                <th scope="row" className="text-left">
+                                    {i + 1}
+                                </th>
+                                <td>{cutoffLabel(z)}</td>
+                                <td>{cutoffLabel(sigma)}</td>
+                                <td>{cutoffLabel(sigma * relativeSD)}</td>
+                                <td>{cutoffLabel(1 / relativeSD)}</td>
+                                <td className={extreme ? 'font-bold text-red' : 'font-bold text-series-1'}>
+                                    {cutoffLabel(t)}
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
     );
 }
