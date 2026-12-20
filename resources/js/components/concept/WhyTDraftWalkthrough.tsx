@@ -11,14 +11,7 @@ import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import { randomSeed } from '@/lib/examples';
 import { type Stats } from '@/lib/stats';
-import {
-    CUTOFF_DRAWS,
-    simulatedCutoffs,
-    VILLAGE_DRAWS,
-    VILLAGE_SIZES,
-    villageRejections,
-    type StudentProps,
-} from '@/lib/studentT';
+import { VILLAGE_DRAWS, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
 import { cutoffSlots } from './SimulatedCutoffs';
 import { Prose } from './Prose';
@@ -202,16 +195,7 @@ function ExpectedRates({ n, stats }: { n: number; stats: Stats }) {
 export function WhyTDraftWalkthrough(props: StudentProps) {
     const stats = useStats();
     const distance = measurement(useUnits(), 'km');
-    const { n, step, criticalN, side } = props.state;
-    const { values, received, error } = useDraws(
-        { kind: 'normal-stats', sampleSize: criticalN },
-        step === 2 ? CUTOFF_DRAWS : 0,
-        props.state.criticalSeed || props.state.seed,
-    );
-    const sample = useMemo(
-        () => (received === CUTOFF_DRAWS ? simulatedCutoffs(values, criticalN, side) : undefined),
-        [values, received, criticalN, side],
-    );
+    const { n, step } = props.state;
     const steps: Step[] = [
         {
             anchor: 'sample-means',
@@ -257,7 +241,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
             previousAnchor: ['the-extra-mistakes', 'a-randomized-trial'],
             label: 'How it is fixed',
             title: 'How the t-distribution accounts for uncertainty in the estimated standard error',
-            slots: cutoffSlots(props, stats, sample, error),
+            slots: cutoffSlots(props, stats),
             figure: null,
         },
     ];

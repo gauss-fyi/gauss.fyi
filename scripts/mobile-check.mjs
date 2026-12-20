@@ -696,23 +696,23 @@ async function checkPage(page, path, failures) {
                 assert.equal(await consequence.locator('strong').count(), 0);
             } else {
                 assert.equal(id, 'critical-values');
-                const sim = page.getByRole('figure', { name: 'Finding the simulated t critical values' });
-                const output = sim.locator('output');
+                const sim = page.getByRole('figure', { name: 'Weighted rejection rates' });
+                assert.equal(
+                    await page.getByRole('img', { name: /Histogram of 10,000 simulated t-statistics/ }).count(),
+                    0,
+                );
                 const comparison = page.getByRole('table', { name: 'Weighted rejection rates by ratio' });
                 const df = sim.getByRole('group', { name: 'Degrees of freedom' });
                 const area = sim.getByRole('radiogroup', { name: 'Significance level' });
                 const test = sim.getByRole('radiogroup', { name: 'Test' });
                 const twoSided = test.getByRole('radio', { name: 'Two-sided' });
-                const verify = async (count, exact, z) => {
-                    await output.waitFor();
+                const verify = async (exact, z) => {
                     await comparison.waitFor();
                     const headers = await comparison.locator('thead tr').first().locator('th').allTextContents();
                     assert.ok(headers.at(-1).includes(exact), headers.at(-1) + ' expected ' + exact);
                     assert.ok(headers.at(-3).includes(z));
-                    assert.ok((await output.innerText()).includes(count + ' / 10,000 in red'));
                 };
-                await sim.getByText('10,000 samples of size 20 · df = 19').waitFor();
-                await verify('500', '±2.09302', '±1.95996');
+                await verify('±2.09302', '±1.95996');
                 const totals = comparison.locator('tfoot tr').first().locator('td');
                 const initial = await totals.allTextContents();
                 assert.ok(Math.abs(parseFloat(initial.at(-1)) - 5) < 0.05);
@@ -732,32 +732,30 @@ async function checkPage(page, path, failures) {
                 await bin('0.9–1.0').tap();
                 assert.equal(await bin('0.90–0.91').count(), 0);
                 await df.getByRole('button', { name: '4', exact: true }).tap();
-                await verify('500', '±2.77645', '±1.95996');
+                await verify('±2.77645', '±1.95996');
                 assert.equal(await comparison.locator('tbody tr').count(), 12);
                 assert.equal(await area.getByRole('radio', { checked: true }).innerText(), '0.05');
                 await test.getByRole('radio', { name: 'One-sided (left)' }).tap();
-                await verify('500', '−2.13185', '−1.64485');
-                assert.match(await sim.getByRole('img').getAttribute('aria-label'), /below/);
+                await verify('−2.13185', '−1.64485');
                 await test.getByRole('radio', { name: 'One-sided (right)' }).tap();
-                await verify('500', '2.13185', '1.64485');
-                assert.match(await sim.getByRole('img').getAttribute('aria-label'), /above/);
+                await verify('2.13185', '1.64485');
                 await twoSided.tap();
                 await area.getByRole('radio', { name: '0.01', exact: true }).tap();
-                await verify('100', '±4.60409', '±2.57583');
+                await verify('±4.60409', '±2.57583');
                 await area.getByRole('radio', { name: '0.05', exact: true }).tap();
-                await verify('500', '±2.77645', '±1.95996');
+                await verify('±2.77645', '±1.95996');
                 await df.getByRole('button', { name: '10', exact: true }).tap();
-                await sim.getByText('10,000 samples of size 11 · df = 10').waitFor();
-                await verify('500', '±2.22814', '±1.95996');
+                await verify('±2.22814', '±1.95996');
                 const previous = await comparison.innerText();
                 await button('Simulate again').tap();
-                await verify('500', '±2.22814', '±1.95996');
+                await verify('±2.22814', '±1.95996');
                 assert.notEqual(await comparison.innerText(), previous);
                 await df.getByRole('button', { name: '100', exact: true }).tap();
-                await verify('500', '±1.98397', '±1.95996');
+                await verify('±1.98397', '±1.95996');
                 await area.getByRole('radio', { name: '0.001', exact: true }).tap();
-                await verify('10', '±3.39049', '±3.29053');
+                await verify('±3.39049', '±3.29053');
                 await page.getByText(/back to 0\.1%, the significance level we chose/).waitFor();
+
                 const details = page
                     .locator('details')
                     .filter({ hasText: 'Calculating the critical values without simulation' });

@@ -1000,23 +1000,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             json!(["cat", "mean", "mean", "mean", "mean", "sd", "sampleSize", "scores"]),
         ),
         (2, json!(["seEstimate", "rates"])),
-        (
-            3,
-            json!([
-                "df",
-                "alpha",
-                "critical",
-                "tail",
-                "sampleSize",
-                "outside",
-                "extreme",
-                "simulation",
-                "estimated",
-                "critical",
-                "cutoffs",
-                "rate"
-            ]),
-        ),
+        (3, json!(["cutoffs", "rate"])),
     ] {
         let block: Value = app
             .get(format!("/admin/concepts/why-t-draft/sampling-error/steps/step-{step}"))
@@ -1059,7 +1043,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
         }
         if step == 3 {
             assert_eq!(block["label"], "How it is fixed");
-            let (intro, result) = body.split_once("{{simulation}}").unwrap();
+            let (intro, result) = body.split_once("{{cutoffs}}").unwrap();
             assert!(intro.contains(r"\frac{t}{z}&=\frac{3}{1.5}"));
             assert!(intro.contains(r"\frac{0.3}{0.1}\div\frac{0.3}{0.2}"));
             assert_eq!(intro.matches(r"\cancel{0.3}").count(), 2);
@@ -1079,13 +1063,13 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(derivation.contains(r"\underbrace{\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}}_{z}"));
             assert!(derivation.contains(r"&=z\times\frac{\sigma}{s}"));
             assert!(intro.contains("**weighted average**"));
-            assert!(result.contains("10 million values"));
-            assert!(result.contains("{{cutoffs}}"));
+            assert!(intro.contains("10 million values"));
+            assert!(!body.contains("{{simulation}}"));
             assert!(!result.contains("sample just beyond the simulated cutoff"));
             assert!(result.contains("With larger samples"));
             assert!(result.ends_with("back to **{{rate}}**, the significance level we chose."));
             assert!(body.contains("one or both tails"));
-            assert!(body.contains("samples of size {{sampleSize}}"));
+            assert!(!body.contains("10,000 samples"));
             assert!(!body.contains("cats"));
             assert!(body.contains(":::details Calculating the critical values without simulation"));
             assert!(body.contains(r"\frac{\sigma}{s}=\sqrt{\frac{\nu}{Q}}"));

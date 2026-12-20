@@ -24,7 +24,6 @@ export const POINT = { min: -5, max: 5, step: 0.05 };
 export const SAMPLE_SIZE = { min: 2, max: 100, step: 1 };
 export const VILLAGE_SAMPLE_SIZE = 20;
 export const VILLAGE_SIZES = [5, 10, 20, 50, 100, 1000];
-export const CUTOFF_DRAWS = 10_000;
 export const VILLAGE_DRAWS = 1_000_000;
 export const TRIAL_SIZE = { min: 4, max: 10_000, step: 2 };
 export const MAX_SAMPLES = 50_000;
@@ -115,24 +114,6 @@ export function parseStudentState(saved: unknown, inference: boolean, draft = fa
         }
     }
     return state;
-}
-
-export const formatCutoff = (v: number, side?: Alternative) =>
-    (side === 'two-sided' ? '±' : '') + v.toFixed(3).replace('-0.000', '0.000').replace('-', '−');
-
-// The worker returns (mean, sample variance) pairs from the standardized village.
-export function simulatedCutoffs(pairs: Float64Array, n: number, side: Alternative = 'two-sided') {
-    const scores = Float64Array.from(
-        { length: pairs.length / 2 },
-        (_, i) => pairs[2 * i] * Math.sqrt(n / pairs[2 * i + 1]),
-    );
-    const values = (side === 'two-sided' ? scores.map(Math.abs) : scores.slice()).sort();
-    const cutoffs = TAIL_AREAS.map((p) => {
-        const count = Math.round(values.length * p);
-        const rank = side === 'less' ? count : values.length - count;
-        return (values[rank - 1] + values[rank]) / 2;
-    });
-    return { scores, cutoffs };
 }
 
 export function villageRejections(scores: Float64Array, count: number, normalCut: number, tCut: number) {
