@@ -1063,7 +1063,10 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(derivation.contains(r"\underbrace{\frac{\bar{x}-\mu_0}{\sigma/\sqrt{n}}}_{z}"));
             assert!(derivation.contains(r"&=z\times\frac{\sigma}{s}"));
             assert!(intro.contains("**weighted average**"));
-            assert!(intro.contains("10 million values"));
+            assert!(intro.contains(r"10 million values of $\sigma/s$"));
+            assert!(intro.contains("multiply the normal critical value"));
+            assert!(result.contains("rough approximation"));
+            assert!(!result.contains("grid cutoff"));
             assert!(!body.contains("{{simulation}}"));
             assert!(!result.contains("sample just beyond the simulated cutoff"));
             assert!(result.contains("With larger samples"));

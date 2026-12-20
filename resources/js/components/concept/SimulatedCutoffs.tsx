@@ -34,7 +34,7 @@ function CriticalValues({ state, update, stats }: StudentProps & { stats: Stats 
     const [student] = stats.quantile_grid(DistKind.StudentT, [df], [quantile]);
     const [normal] = stats.quantile_grid(DistKind.Normal, [0, 1], [quantile]);
     return (
-        <figure aria-label="Weighted rejection rates" className="flex min-w-0 flex-col gap-3">
+        <figure aria-label="Weighted average of σ/s" className="flex min-w-0 flex-col gap-3">
             <div role="group" aria-label="Degrees of freedom" className={row + ' max-sm:gap-1'}>
                 <span className="text-sm font-semibold text-ink max-sm:w-full max-sm:text-center">
                     Degrees of freedom
@@ -72,16 +72,7 @@ function CriticalValues({ state, update, stats }: StudentProps & { stats: Stats 
                     onSelect={(key) => update({ tailArea: Number(key) })}
                 />
             </div>
-            <RatioTable
-                key={df + '-' + seed}
-                df={df}
-                seed={seed}
-                normal={normal}
-                student={student}
-                side={side}
-                alpha={p}
-                stats={stats}
-            />
+            <RatioTable key={df + '-' + seed} df={df} seed={seed} normal={normal} student={student} side={side} />
             <div className={row}>
                 <button type="button" className="btn btn-sm" onClick={() => update({ criticalSeed: randomSeed() })}>
                     Simulate again

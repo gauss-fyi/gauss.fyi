@@ -1,24 +1,17 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Choices } from '@/components/controls/Choices';
+import { useEffect, useMemo, useState } from 'react';
 import type { Alternative } from '@/lib/pValues';
-import type { Stats } from '@/lib/stats';
 import { ratioGrid, type RatioBin } from '@/lib/tRatioGrid';
 import { createModuleWorker } from '@/lib/worker';
 import workerUrl from '@/workers/tRatio.worker?worker&url';
 
-const methods = ['Normal', 'Adjusted', 'Student’s t'];
-const options = methods.map((label, i) => ({ key: String(i), label }));
 const percent = (value: number) => (value > 0 && value < 0.00005 ? '<0.01' : (100 * value).toFixed(2)) + '%';
-const points = (value: number) => (value > 0 && value < 0.0000001 ? '<0.00001' : (100 * value).toFixed(5));
 type Grid = ReturnType<typeof ratioGrid>;
 interface Props {
     df: number;
     seed: number;
     side: Alternative;
-    alpha: number;
     normal: number;
     student: number;
-    stats: Stats;
 }
 function label({ lo, hi }: RatioBin) {
     if (hi === Infinity) return '≥ ' + lo / 1000;
@@ -26,9 +19,7 @@ function label({ lo, hi }: RatioBin) {
     const digits = hi - lo === 1 ? 3 : hi - lo === 10 ? 2 : 1;
     return (lo / 1000).toFixed(digits) + '–' + (hi / 1000).toFixed(digits);
 }
-const col = (i: number, selected: number) =>
-    (i === selected ? '' : '@max-[39rem]:hidden ') + (i === 1 ? 'bg-series-1/10 ' : '');
-function BinRow({ bin, grid, selected, depth = 0 }: { bin: RatioBin; grid: Grid; selected: number; depth?: number }) {
+function BinRow({ bin, grid, depth = 0 }: { bin: RatioBin; grid: Grid; depth?: number }) {
     const [open, setOpen] = useState(false);
     const expandable = bin.hi - bin.lo > 1;
     const children = useMemo(() => (open ? grid.children(bin) : []), [grid, bin, open]);
@@ -71,34 +62,19 @@ function BinRow({ bin, grid, selected, depth = 0 }: { bin: RatioBin; grid: Grid;
                     {percent(bin.weight)}
                     <span className="block text-[10px] text-ink-2">{bin.count.toLocaleString('en-US')}</span>
                 </td>
-                <td className="@max-[19rem]:hidden">{bin.weightedRatio.toFixed(5)}</td>
-                {bin.contributions.map((v, i) => (
-                    <Fragment key={methods[i]}>
-                        <td className={col(i, selected) + 'border-l border-rule'}>{percent(v / bin.weight)}</td>
-                        <td className={col(i, selected)}>
-                            <span className="relative inline-block min-w-full py-1">
-                                {points(v)}
-                                <span
-                                    aria-hidden="true"
-                                    className="absolute bottom-0 left-0 h-[3px] rounded-full bg-series-1/80"
-                                    style={{ width: (v / grid.maxContribution) * 100 + '%' }}
-                                />
-                            </span>
-                        </td>
-                    </Fragment>
-                ))}
+                <td>{bin.mean.toFixed(5)}</td>
+                <td className="bg-series-1/10">{bin.weightedRatio.toFixed(5)}</td>
             </tr>
             {children.map((child) => (
-                <BinRow key={child.lo} bin={child} grid={grid} selected={selected} depth={depth + 1} />
+                <BinRow key={child.lo} bin={child} grid={grid} depth={depth + 1} />
             ))}
         </>
     );
 }
 
 // The parent keys this component by df and seed. Changing the test or alpha
-// reuses the same marginal counts, including the currently expanded bins.
-export function RatioTable({ df, seed, normal, student, side, alpha, stats }: Props) {
-    const [selected, setSelected] = useState(1);
+// reuses the same simulated ratios, including the currently expanded bins.
+export function RatioTable({ df, seed, normal, student, side }: Props) {
     const [data, setData] = useState<Float64Array>();
     const [failed, setFailed] = useState(false);
     useEffect(() => {
@@ -114,10 +90,7 @@ export function RatioTable({ df, seed, normal, student, side, alpha, stats }: Pr
         worker.postMessage({ df, seed });
         return () => worker.terminate();
     }, [df, seed]);
-    const grid = useMemo(
-        () => data && ratioGrid(data, normal, student, side === 'two-sided', alpha),
-        [data, normal, student, side, alpha],
-    );
+    const grid = useMemo(() => data && ratioGrid(data), [data]);
     if (failed) return <div role="alert">Couldn’t simulate the ratios. Try Simulate again.</div>;
     if (!grid)
         return (
@@ -125,120 +98,65 @@ export function RatioTable({ df, seed, normal, student, side, alpha, stats }: Pr
                 Simulating 10,000,000 ratios…
             </div>
         );
-    const { cutoffs, total } = grid;
-    const exact = stats
-        .t_cdf_grid(
-            df,
-            cutoffs.map((c) => -Math.abs(c)),
-        )
-        .map((p) => p * (side === 'two-sided' ? 2 : 1));
+    const { total } = grid;
     const sign = side === 'two-sided' ? '±' : '';
     const fmt = (v: number) => sign + v.toFixed(5).replace('-0.00000', '0.00000').replace('-', '−');
     return (
         <div className="@container min-w-0 text-ink tabular-nums">
-            <div className="mb-3 rounded-2xl bg-paper-2 px-2 py-3 text-center text-sm">
-                <div className="font-semibold">Normal cutoff × mean σ/s</div>
-                <div className="font-mono">
-                    {fmt(normal)} × {total.weightedRatio.toFixed(5)} ≈ {fmt(cutoffs[1])}
-                </div>
-            </div>
-            <div className="mb-2 flex justify-center @min-[39rem]:hidden [&_[role=radiogroup]]:justify-center [&_[role=radio]]:px-2 [&_[role=radio]]:text-xs">
-                <Choices
-                    label="Cutoff to compare"
-                    selected={String(selected)}
-                    options={options}
-                    onSelect={(k) => setSelected(Number(k))}
-                />
-            </div>
-            <div className="overflow-x-auto">
-                <table
-                    aria-label="Weighted rejection rates by ratio"
-                    className="w-full text-right text-[11px] @min-[22rem]:text-xs [&_td]:px-1 [&_th]:px-1 [&_th]:py-1"
-                >
-                    <thead>
-                        <tr>
-                            <th scope="col" rowSpan={2} className="text-left">
-                                σ/s
-                            </th>
-                            <th scope="col" rowSpan={2}>
-                                Weight
-                                <br />N
-                            </th>
-                            <th scope="col" rowSpan={2} className="@max-[19rem]:hidden">
-                                Weighted
-                                <br />
-                                σ/s
-                            </th>
-                            {methods.map((name, i) => (
-                                <th
-                                    key={name}
-                                    scope="colgroup"
-                                    colSpan={2}
-                                    className={col(i, selected) + 'border-l border-rule text-center'}
-                                >
-                                    {name}
-                                    <br />
-                                    {fmt(cutoffs[i])}
-                                </th>
-                            ))}
-                        </tr>
-                        <tr>
-                            {methods.map((name, i) => (
-                                <Fragment key={name}>
-                                    <th scope="col" className={col(i, selected) + 'border-l border-rule'}>
-                                        Rejected
-                                        <br />
-                                        in bin
-                                    </th>
-                                    <th scope="col" className={col(i, selected)}>
-                                        Added
-                                        <br />
-                                        (pp)
-                                    </th>
-                                </Fragment>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {grid.rows.map((bin) => (
-                            <BinRow key={bin.lo} bin={bin} grid={grid} selected={selected} />
-                        ))}
-                    </tbody>
-                    <tfoot className="border-t-2 border-ink-2 font-semibold">
-                        <tr>
-                            <th scope="row" className="text-left">
-                                Grid total
-                            </th>
-                            <td>100%</td>
-                            <td className="@max-[19rem]:hidden">{total.weightedRatio.toFixed(5)}</td>
-                            {total.contributions.map((v, i) => (
-                                <td key={methods[i]} colSpan={2} className={col(i, selected)}>
-                                    {(100 * v).toFixed(4)}%
-                                </td>
-                            ))}
-                        </tr>
-                        <tr>
-                            <th scope="row" colSpan={2} className="text-left">
-                                Exact rate
-                            </th>
-                            <td className="@max-[19rem]:hidden" />
-                            {methods.map((name, i) => (
-                                <td key={name} colSpan={2} className={col(i, selected)}>
-                                    {(100 * exact[i]).toFixed(4)}%
-                                </td>
-                            ))}
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-            <div className="mt-4 flex flex-wrap justify-evenly gap-2 rounded-2xl bg-paper-2 px-2 py-3 text-center text-sm">
-                <span>
-                    Grid cutoff <strong>{fmt(grid.simulated)}</strong>
+            <table
+                aria-label="Weighted ratios by range"
+                className="w-full text-right text-[11px] @min-[22rem]:text-sm [&_td]:px-0.5 [&_th]:px-0.5 [&_th]:py-1 @min-[25rem]:[&_td]:px-3 @min-[25rem]:[&_th]:px-3"
+            >
+                <thead>
+                    <tr>
+                        <th scope="col" className="text-left">
+                            σ/s range
+                        </th>
+                        <th scope="col">
+                            Weight
+                            <br />N
+                        </th>
+                        <th scope="col">
+                            Mean
+                            <br />
+                            σ/s
+                        </th>
+                        <th scope="col" className="bg-series-1/10">
+                            Weighted
+                            <br />
+                            σ/s
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {grid.rows.map((bin) => (
+                        <BinRow key={bin.lo} bin={bin} grid={grid} />
+                    ))}
+                </tbody>
+                <tfoot className="border-t-2 border-ink-2 font-semibold">
+                    <tr>
+                        <th scope="row" className="text-left">
+                            Total
+                        </th>
+                        <td>
+                            100%
+                            <span className="block text-[10px] text-ink-2">{total.count.toLocaleString('en-US')}</span>
+                        </td>
+                        <td>—</td>
+                        <td className="bg-series-1/10">{total.weightedRatio.toFixed(5)}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <output className="mt-4 flex flex-col items-center gap-1 rounded-2xl bg-paper-2 px-2 py-3 text-center text-xs @min-[22rem]:text-sm">
+                <span>Normal cutoff × weighted average of σ/s</span>
+                <span className="font-mono">
+                    {fmt(normal)} × {total.weightedRatio.toFixed(5)} ≈{' '}
+                    <strong>{fmt(normal * total.weightedRatio)}</strong>
                 </span>
-                <span>
-                    Exact t cutoff <strong>{fmt(student)}</strong>
+                <span className="mt-1">
+                    Exact t cutoff ({df} df) <strong className="font-mono">{fmt(student)}</strong>
                 </span>
-            </div>
+            </output>
         </div>
     );
 }

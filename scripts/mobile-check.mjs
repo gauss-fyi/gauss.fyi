@@ -696,39 +696,38 @@ async function checkPage(page, path, failures) {
                 assert.equal(await consequence.locator('strong').count(), 0);
             } else {
                 assert.equal(id, 'critical-values');
-                const sim = page.getByRole('figure', { name: 'Weighted rejection rates' });
+                const sim = page.getByRole('figure', { name: 'Weighted average of σ/s' });
                 assert.equal(
                     await page.getByRole('img', { name: /Histogram of 10,000 simulated t-statistics/ }).count(),
                     0,
                 );
-                const comparison = page.getByRole('table', { name: 'Weighted rejection rates by ratio' });
+                const comparison = page.getByRole('table', { name: 'Weighted ratios by range' });
                 const df = sim.getByRole('group', { name: 'Degrees of freedom' });
                 const area = sim.getByRole('radiogroup', { name: 'Significance level' });
                 const test = sim.getByRole('radiogroup', { name: 'Test' });
                 const twoSided = test.getByRole('radio', { name: 'Two-sided' });
                 const verify = async (exact, z) => {
                     await comparison.waitFor();
-                    const headers = await comparison.locator('thead tr').first().locator('th').allTextContents();
-                    assert.ok(headers.at(-1).includes(exact), headers.at(-1) + ' expected ' + exact);
-                    assert.ok(headers.at(-3).includes(z));
+                    const text = await sim.locator('output').innerText();
+                    assert.ok(text.includes(exact), text + ' expected ' + exact);
+                    assert.ok(text.includes(z));
                 };
                 await verify('±2.09302', '±1.95996');
-                const totals = comparison.locator('tfoot tr').first().locator('td');
+                const totals = comparison.locator('tfoot td');
                 const initial = await totals.allTextContents();
-                assert.ok(Math.abs(parseFloat(initial.at(-1)) - 5) < 0.05);
-                assert.ok(Math.abs(parseFloat(initial.at(-2)) - 5.53) < 0.05);
-                assert.ok(Math.abs(parseFloat(initial.at(-3)) - 6.483) < 0.05);
+                const mean = Number(initial.at(-1));
+                assert.ok(Math.abs(mean - 1.04176) < 0.001);
+                const calculation = await sim.locator('output').innerText();
+                assert.ok(calculation.includes(initial.at(-1)));
+                const product = Number(calculation.match(/≈\s*±([\d.]+)/)[1]);
+                assert.ok(Math.abs(product - 1.959964 * mean) < 0.00002);
+                assert.equal(await comparison.locator('thead th').count(), 4);
                 const bin = (name) => comparison.getByRole('button', { name, exact: true });
                 await bin('0.9–1.0').tap();
                 await bin('0.90–0.91').tap();
                 await comparison.getByText('0.900–0.901', { exact: true }).waitFor();
                 assert.deepEqual(await totals.allTextContents(), initial);
                 assert.ok(await comparison.evaluate((t) => t.clientWidth <= t.parentElement.clientWidth + 1));
-                const controls = page.getByRole('radiogroup', { name: 'Cutoff to compare' });
-                if (await controls.isVisible()) {
-                    await controls.getByRole('radio', { name: 'Normal' }).tap();
-                    assert.match(await comparison.locator('thead').innerText(), /1\.95996/);
-                }
                 await bin('0.9–1.0').tap();
                 assert.equal(await bin('0.90–0.91').count(), 0);
                 await df.getByRole('button', { name: '4', exact: true }).tap();

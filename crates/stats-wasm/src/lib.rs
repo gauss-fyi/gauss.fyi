@@ -89,7 +89,7 @@ pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<
     Ok(stats_core::student::normal_sample_t(n, start, count, seed)?)
 }
 
-/// Simulated marginal histograms of |Z| and σ/s at 0.001 resolution.
+/// Simulated counts and sums of σ/s at 0.001 resolution.
 #[wasm_bindgen]
 pub fn t_ratio_grid(df: u32, draws: u32, seed: u32) -> Result<Vec<f64>, JsError> {
     Ok(stats_core::student::t_ratio_grid(df, draws, seed)?)

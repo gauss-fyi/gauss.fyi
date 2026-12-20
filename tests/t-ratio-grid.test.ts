@@ -1,36 +1,30 @@
 import { expect, test } from 'vite-plus/test';
 import { ratioGrid, type RatioBin } from '../resources/js/lib/tRatioGrid';
 
-// Hand-enumerable grid, including a sparse upper tail and a partially occupied bin.
-const z = [0, 900, 1400, 1900, 2100, 2500, 3000, 3100];
-const r = [500, 900, 905, 918, 918, 1020, 1740, 12000];
-const counts = Array<number>(3101).fill(0);
-for (const i of z) counts[i]++;
+// Triples of bin index, count and sum of unrounded ratios.
 const data = Float64Array.from([
-    counts.length,
-    ...counts,
-    ...Array.from(new Set(r)).flatMap((i) => [i, r.filter((v) => v === i).length]),
+    500, 1, 0.50013, 900, 1, 0.90031, 905, 1, 0.90599, 918, 2, 1.8363, 1020, 1, 1.0204, 1740, 1, 1.7401, 12000, 1,
+    12.0008,
 ]);
 
-test('weighted rejection probabilities match enumerating every rectangle', () => {
-    const grid = ratioGrid(data, 1.96, 2.093, true, 0.05);
-    const values = z.flatMap((i) => r.map((j) => ((i + 0.5) * (j + 0.5)) / 1e6)).sort((a, b) => a - b);
-    expect(grid.total.weightedRatio).toBeCloseTo(r.reduce((s, i) => s + i + 0.5, 0) / (1000 * r.length), 12);
-    expect(grid.cutoffs[1]).toBeCloseTo(1.96 * grid.total.weightedRatio, 12);
-    grid.cutoffs.forEach((cutoff, i) =>
-        expect(grid.total.contributions[i]).toBeCloseTo(values.filter((v) => v > cutoff).length / values.length, 12),
+test('each contribution is the mean ratio in the bin times its share of all samples', () => {
+    const grid = ratioGrid(data);
+    const row = grid.rows.find((row) => row.lo === 900)!;
+    expect(row.count).toBe(4);
+    expect(row.weight).toBe(0.5);
+    expect(row.mean).toBeCloseTo((0.90031 + 0.90599 + 1.8363) / 4, 12);
+    expect(row.weightedRatio).toBeCloseTo(row.mean * row.weight, 12);
+    expect(grid.total.weightedRatio).toBeCloseTo(
+        (0.50013 + 0.90031 + 0.90599 + 1.8363 + 1.0204 + 1.7401 + 12.0008) / 8,
+        12,
     );
-    expect(grid.simulated).toBeCloseTo(values[Math.ceil(values.length * 0.95) - 1], 7);
 });
 
 test('all subdivisions add back up to their parent, down to width 0.001', () => {
-    const grid = ratioGrid(data, 1.96, 2.093, true, 0.05);
+    const grid = ratioGrid(data);
     function check(parent: RatioBin, rows: RatioBin[]) {
         expect(rows.reduce((s, row) => s + row.count, 0)).toBe(parent.count);
         expect(rows.reduce((s, row) => s + row.weightedRatio, 0)).toBeCloseTo(parent.weightedRatio, 12);
-        parent.contributions.forEach((p, i) =>
-            expect(rows.reduce((s, row) => s + row.contributions[i], 0)).toBeCloseTo(p, 12),
-        );
         for (const row of rows) {
             const children = grid.children(row);
             if (children.length) check(row, children);
@@ -38,14 +32,4 @@ test('all subdivisions add back up to their parent, down to width 0.001', () => 
         }
     }
     check(grid.total, grid.rows);
-});
-
-test('left and right tests use the same weights and split the two-sided probability', () => {
-    const both = ratioGrid(data, 1.96, 2.093, true, 0.1);
-    for (const sign of [-1, 1]) {
-        const one = ratioGrid(data, sign * 1.96, sign * 2.093, false, 0.05);
-        expect(one.simulated).toBeCloseTo(sign * both.simulated, 8);
-        expect(one.total.contributions).toEqual(both.total.contributions.map((v) => v / 2));
-    }
-    expect(ratioGrid(data, 0, 0, false, 0.5).simulated).toBe(0);
 });

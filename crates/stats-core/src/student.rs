@@ -75,37 +75,36 @@ pub fn normal_sample_t(n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<
         .collect())
 }
 
-/// For normal samples Z and σ/s are independent. Keep only the two marginal
-/// histograms, so a 0.001 grid never needs an array of all possible pairs.
-/// Layout: number of |Z| bins, their counts, then (ratio bin index, count) pairs.
+/// Store (bin index, count, sum of σ/s) triples. The bins are only for
+/// display; the weighted mean uses the unrounded ratios from every draw.
 pub fn t_ratio_grid(df: u32, draws: u32, seed: u32) -> Result<Vec<f64>> {
     let df = positive("df", f64::from(df))?;
     let squares = ChiSquared::new(df).expect("validated degrees of freedom");
-    let mut z = Vec::new();
-    let mut ratios = vec![0u32; 5000];
+    let mut ratios = vec![(0u32, 0.0); 5000];
     // Small df can produce very large ratios. Never allocate up to the largest index.
     let mut tail = std::collections::BTreeMap::new();
     for i in 0..draws {
         let mut rng = DrawRng::new(seed, i);
-        let k = (rng.sample(&StandardNormal).abs() * 1000.0) as usize;
-        if k >= z.len() {
-            z.resize(k + 1, 0.0);
-        }
-        z[k] += 1.0;
-        let bin = ((df / rng.sample(&squares)).sqrt() * 1000.0) as u64;
-        if bin < ratios.len() as u64 {
-            ratios[bin as usize] += 1;
+        let ratio = (df / rng.sample(&squares)).sqrt();
+        let bin = (ratio * 1000.0) as u64;
+        let entry = if bin < ratios.len() as u64 {
+            &mut ratios[bin as usize]
         } else {
-            *tail.entry(bin).or_insert(0u32) += 1;
+            tail.entry(bin).or_default()
+        };
+        entry.0 += 1;
+        entry.1 += ratio;
+    }
+    let mut grid = Vec::new();
+    for (i, (count, sum)) in ratios
+        .into_iter()
+        .enumerate()
+        .map(|(i, bin)| (i as u64, bin))
+        .chain(tail)
+    {
+        if count > 0 {
+            grid.extend([i as f64, f64::from(count), sum]);
         }
-    }
-    let mut grid = vec![z.len() as f64];
-    grid.extend(z);
-    for (i, count) in ratios.into_iter().enumerate().filter(|&(_, n)| n > 0) {
-        grid.extend([i as f64, f64::from(count)]);
-    }
-    for (i, count) in tail {
-        grid.extend([i as f64, f64::from(count)]);
     }
     Ok(grid)
 }
@@ -151,22 +150,19 @@ mod tests {
     use approx::assert_abs_diff_eq;
 
     #[test]
-    fn ratio_grid_keeps_both_marginals_including_the_sparse_tail() {
+    fn ratio_grid_keeps_unrounded_sums_including_the_sparse_tail() {
         assert!(t_ratio_grid(0, 100, 42).is_err());
         for df in [1, 4, 19, 100] {
             let grid = t_ratio_grid(df, 100_000, 42).unwrap();
-            let (z, ratios) = grid[1..].split_at(grid[0] as usize);
-            assert_eq!(z.iter().sum::<f64>(), 100_000.0);
-            assert_eq!(ratios.chunks_exact(2).map(|pair| pair[1]).sum::<f64>(), 100_000.0);
-            assert!(ratios.windows(3).step_by(2).all(|pair| pair[0] < pair[2]));
+            assert_eq!(grid.chunks_exact(3).map(|bin| bin[1]).sum::<f64>(), 100_000.0);
+            for bin in grid.chunks_exact(3) {
+                let mean = bin[2] / bin[1];
+                assert_eq!((mean * 1000.0).floor(), bin[0]);
+            }
             if df == 1 {
-                assert!(ratios[ratios.len() - 2] > 5000.0);
+                assert!(grid[grid.len() - 3] > 5000.0);
             } else if df == 19 {
-                let mean = ratios
-                    .chunks_exact(2)
-                    .map(|pair| (pair[0] + 0.5) * pair[1])
-                    .sum::<f64>()
-                    / 1e8;
+                let mean = grid.chunks_exact(3).map(|bin| bin[2]).sum::<f64>() / 100_000.0;
                 assert_abs_diff_eq!(mean, 1.04176, epsilon = 0.003);
             }
         }
