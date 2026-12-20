@@ -3,7 +3,7 @@ import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
 import { CatTrail } from '@/components/viz/CatTrail';
 import { RejectionRates } from '@/components/viz/RejectionRates';
-import { StandardErrorPlot, signedPercent } from '@/components/viz/StandardErrorPlot';
+import { StandardErrorPlot, errorPair, signedPercent } from '@/components/viz/StandardErrorPlot';
 import { cutoffs, tailAreas } from '@/components/viz/StudentPlot';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { useDraws } from '@/hooks/useSimulation';
@@ -11,7 +11,14 @@ import { useStats } from '@/hooks/useStats';
 import { useUnits } from '@/hooks/useUnits';
 import { randomSeed } from '@/lib/examples';
 import { type Stats } from '@/lib/stats';
-import { VILLAGE_DRAWS, VILLAGE_SD, VILLAGE_SIZES, villageRejections, type StudentProps } from '@/lib/studentT';
+import {
+    EXAMPLE_SE,
+    VILLAGE_DRAWS,
+    VILLAGE_SD,
+    VILLAGE_SIZES,
+    villageRejections,
+    type StudentProps,
+} from '@/lib/studentT';
 import { measurement } from '@/lib/units';
 import { SimulatedCutoffs } from './SimulatedCutoffs';
 import { Prose } from './Prose';
@@ -123,28 +130,33 @@ function Experiment({ state, stats, update }: Props) {
     );
 }
 
-function StandardErrorExample({ n }: { n: number }) {
+function StandardErrorExample() {
     const [error, setError] = useState(0);
     const distance = measurement(useUnits(), 'km');
-    const trueSE = VILLAGE_SD / Math.sqrt(n);
     const baseline = 1.5;
-    const difference = baseline * trueSE;
-    const estimate = trueSE * (1 + error / 100);
-    const score = difference / estimate;
-    const change = signedPercent(100 * (score / baseline - 1));
+    const difference = baseline * EXAMPLE_SE;
     return (
         <figure aria-label="Effect of estimating the standard error" className="flex min-w-0 flex-col gap-3">
             <StandardErrorPlot error={error} baseline={baseline} onChange={setError} />
-            <output className="flex flex-wrap items-center justify-evenly gap-3 rounded-2xl bg-paper-2 px-3 py-4 text-sm tabular-nums text-ink">
-                <Tex>{String.raw`\displaystyle t=\frac{${distance.number(villageMean + difference, 4)}-${distance.number(villageMean, 4)}}{${distance.number(estimate, 4)}}\approx ${score.toFixed(2)}`}</Tex>
-                <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-ink-2">
-                    <span>SE error</span>
-                    <strong className="text-right font-mono text-ink">{signedPercent(error)}</strong>
-                    <span>
-                        Change in <Tex>t</Tex>
-                    </span>
-                    <strong className="text-right font-mono text-ink">{change}</strong>
-                </div>
+            <output className="flex flex-col divide-y divide-rule rounded-2xl bg-paper-2 px-3 text-sm tabular-nums text-ink">
+                {errorPair(error).map((offset) => {
+                    const estimate = EXAMPLE_SE * (1 + offset / 100);
+                    const score = difference / estimate;
+                    const change = signedPercent(100 * (score / baseline - 1));
+                    return (
+                        <div key={Math.sign(offset)} className="flex flex-wrap items-center justify-evenly gap-3 py-4">
+                            <Tex>{String.raw`\displaystyle t=\frac{${distance.number(villageMean + difference, 4)}-${distance.number(villageMean, 4)}}{${distance.number(estimate, 4)}}\approx ${score.toFixed(2)}`}</Tex>
+                            <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-ink-2">
+                                <span>SE error</span>
+                                <strong className="text-right font-mono text-ink">{signedPercent(offset)}</strong>
+                                <span>
+                                    Change in <Tex>t</Tex>
+                                </span>
+                                <strong className="text-right font-mono text-ink">{change}</strong>
+                            </div>
+                        </div>
+                    );
+                })}
             </output>
         </figure>
     );
@@ -228,7 +240,7 @@ export function WhyTDraftWalkthrough(props: StudentProps) {
                     text={text}
                     className="flex max-w-2xl flex-col gap-4 [&>h3]:mt-5 [&>h3]:text-xl [&>h3]:font-bold [&>p_strong]:text-inherit"
                     slots={{
-                        seEstimate: <StandardErrorExample n={n} />,
+                        seEstimate: <StandardErrorExample />,
                         rates: stats && <ExpectedRates n={n} stats={stats} />,
                     }}
                 />

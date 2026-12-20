@@ -3,9 +3,14 @@ import { useWidth } from './useWidth';
 
 const limits = { min: -60, max: 60, step: 1 };
 const examples = [
-    { error: -50, label: '50% too low' },
-    { error: 50, label: '50% too high' },
+    { error: 0, label: 'True SE' },
+    { error: 50, label: '50% off' },
 ];
+
+export function errorPair(error: number) {
+    const magnitude = Math.abs(error);
+    return magnitude === 0 ? [0] : [-magnitude, magnitude];
+}
 
 export function signedPercent(value: number) {
     return (value > 0 ? '+' : value < 0 ? '−' : '') + Number(Math.abs(value).toFixed(1)) + '%';
@@ -26,8 +31,7 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
     const points = grid(limits.min, limits.max, 81).map((x): [number, number] => [f.x(x), f.y(score(x))]);
     const value = score(error).toFixed(2);
     const magnitude = Math.abs(error);
-    const offsets = error === 0 ? [0] : [-magnitude, magnitude];
-    const annotations = offsets.map((offset) => {
+    const annotations = errorPair(error).map((offset) => {
         const x = f.x(offset);
         const y = f.y(score(offset));
         const halfLabel = narrow ? 48 : 63;
@@ -81,12 +85,12 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                                 y1={y}
                                 y2={f.bottom}
                                 strokeDasharray="3 4"
-                                className={offset === error ? 'stroke-series-2' : 'stroke-ink-3'}
+                                className="stroke-series-2"
                             />
                             <path
                                 d={`M${labelX},${labelY + 7} L${x},${Math.min(labelY + 28, y - 10)} V${y}`}
                                 fill="none"
-                                className={offset === error ? 'stroke-series-2' : 'stroke-ink-3'}
+                                className="stroke-series-2"
                                 strokeWidth={1.4}
                             />
                             <text
@@ -106,7 +110,7 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                             >
                                 {statistic} ({change})
                             </text>
-                            {offset !== error && <Dot x={x} y={y} color="series-1" size={11} />}
+                            <Dot x={x} y={y} size={17} />
                         </g>
                     ))}
                     {error !== 0 && (
@@ -125,7 +129,6 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                             </text>
                         </>
                     )}
-                    <Dot x={f.x(error)} y={f.y(score(error))} size={17} />
                 </svg>
                 <Track
                     label="Error in the SE estimate"
@@ -145,8 +148,8 @@ export function StandardErrorPlot({ error, baseline, onChange }: Props) {
                         type="button"
                         className="rounded-full border-2 border-rule px-2.5 py-1 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card max-[390px]:px-1.5 max-[390px]:text-xs"
                         key={x}
-                        aria-pressed={error === x}
-                        onClick={() => onChange(error === x ? 0 : x)}
+                        aria-pressed={magnitude === x}
+                        onClick={() => onChange(x)}
                     >
                         {label}
                     </button>

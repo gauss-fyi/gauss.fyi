@@ -668,18 +668,20 @@ async function checkPage(page, path, failures) {
                 assert.match(await graph.textContent(), /SE 0%1\.50 \(0%\)/);
                 assert.doesNotMatch(await graph.textContent(), /SE [−+]50%/);
                 assert.equal(await seFigure.getByRole('button').count(), 2);
-                await button('50% too low').tap();
-                assert.equal(await estimate.getAttribute('aria-valuetext'), '−50%, t = 3.00');
-                assert.match(await seFigure.locator('output').innerText(), /\+100%/);
+                assert.equal(await button('True SE').getAttribute('aria-pressed'), 'true');
+                await button('50% off').tap();
+                assert.equal(await button('50% off').getAttribute('aria-pressed'), 'true');
+                const changes = seFigure.locator('output strong');
+                assert.deepEqual(await changes.allTextContents(), ['−50%', '+100%', '+50%', '−33.3%']);
                 assert.match(await graph.textContent(), /SE −50%3.00 \(\+100%\).*SE \+50%1.00 \(−33\.3%\)/);
-                await button('50% too high').tap();
-                assert.equal(await estimate.getAttribute('aria-valuetext'), '+50%, t = 1.00');
-                assert.match(await seFigure.locator('output').innerText(), /−33\.3%/);
                 await estimate.press('ArrowLeft');
                 assert.equal(await estimate.getAttribute('aria-valuenow'), '49');
                 assert.match(await graph.textContent(), /SE −49%2.94 \(\+96.1%\).*SE \+49%1.01 \(−32.9%\)/);
-                await button('50% too high').tap();
-                await button('50% too high').tap();
+                await estimate.press('Home');
+                await estimate.press('ArrowRight');
+                assert.deepEqual(await changes.allTextContents(), ['−59%', '+143.9%', '+59%', '−37.1%']);
+                await button('True SE').tap();
+                assert.deepEqual(await changes.allTextContents(), ['0%', '0%']);
                 assert.equal(await estimate.getAttribute('aria-valuenow'), '0');
                 assert.match(await graph.textContent(), /SE 0%1\.50 \(0%\)/);
                 assert.doesNotMatch(await graph.textContent(), /SE [−+]50%/);
@@ -733,6 +735,13 @@ async function checkPage(page, path, failures) {
                 assert.equal(await rows.count(), 5);
                 assert.equal(await samples.locator('thead th').count(), 6);
                 assert.ok(await samples.evaluate((t) => t.clientWidth <= t.parentElement.clientWidth + 1));
+                const verifySE = async (n) => {
+                    const metric = (await samples.locator('thead').textContent()).includes('(km)');
+                    const trueSE = metric ? 0.3218688 : 0.2;
+                    const sigma = Number(await rows.first().locator('td').nth(1).textContent());
+                    assert.ok(Math.abs(sigma - trueSE * Math.sqrt(n)) < 0.00051);
+                };
+                await verifySE(20);
                 for (const sample of await rows.all()) {
                     const [z, sigma, s, ratio, product] = (await sample.locator('td').allTextContents()).map((v) =>
                         Number(v.replace('−', '-')),
@@ -744,6 +753,7 @@ async function checkPage(page, path, failures) {
                 assert.match(await chart.getAttribute('aria-label'), /absolute t-statistics.*5% above/);
                 await df.getByRole('button', { name: '4', exact: true }).tap();
                 const initial = await verify('±2.776');
+                await verifySE(5);
                 const firstDraws = await rows.allTextContents();
                 assert.notDeepEqual(await curvePaths(), initialCurves);
                 await sim.locator('summary').tap();
@@ -769,9 +779,10 @@ async function checkPage(page, path, failures) {
                 assert.deepEqual(await curvePaths(), previousCurves);
                 await df.getByRole('button', { name: '100', exact: true }).tap();
                 await verify('±1.984');
+                await verifySE(101);
                 await area.getByRole('radio', { name: '0.001', exact: true }).tap();
                 await verify('±3.390', '99.9th');
-                await page.getByText(/back to 0\.1%, the significance level we chose/).waitFor();
+                assert.match(await chart.getAttribute('aria-label'), /0\.1% above/);
 
                 const details = page
                     .locator('details')
@@ -913,7 +924,11 @@ async function checkPage(page, path, failures) {
         assert.equal(await selected.innerText(), '20');
         await page.getByRole('button', { name: 'Miles', exact: true }).tap();
         const se = page.getByRole('figure', { name: 'Effect of estimating the standard error' });
-        assert.match(await se.locator('output').textContent(), /0\.0894/);
+        const equations = se.locator('output annotation').filter({ hasText: 'frac' });
+        assert.match(await equations.textContent(), /\\frac\{2\.3-2\}\{0\.2\}/);
+        await se.getByRole('button', { name: '50% off' }).tap();
+        assert.match(await equations.first().textContent(), /\{0\.1\}\\approx 3\.00/);
+        assert.match(await equations.last().textContent(), /\{0\.3\}\\approx 1\.00/);
     }
     const edit = page.getByRole('button', { name: 'Edit data', exact: true });
     if (await edit.count()) {

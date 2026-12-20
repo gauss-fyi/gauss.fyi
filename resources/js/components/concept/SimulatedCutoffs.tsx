@@ -8,7 +8,7 @@ import { measurement } from '@/lib/units';
 import { randomSeed } from '@/lib/examples';
 import { alternative } from '@/lib/pValues';
 import { DistKind, type Stats } from '@/lib/stats';
-import { TAIL_AREAS, VILLAGE_SAMPLE_SIZE, VILLAGE_SD, type StudentProps } from '@/lib/studentT';
+import { EXAMPLE_SE, TAIL_AREAS, VILLAGE_SAMPLE_SIZE, type StudentProps } from '@/lib/studentT';
 import { CUTOFF_DRAWS, type sampleProducts } from '@/lib/tPercentiles';
 import { createModuleWorker } from '@/lib/worker';
 import workerUrl from '@/workers/tPercentiles.worker?worker&url';
@@ -49,6 +49,8 @@ function useProducts(n: number, seed: number) {
 export function SimulatedCutoffs({ state, update, stats, text }: StudentProps & { stats?: Stats; text: string }) {
     const { criticalN: n, tailArea: p, side } = state;
     const df = n - 1;
+    const distance = measurement(useUnits(), 'km');
+    const sigma = EXAMPLE_SE * Math.sqrt(n);
     const run = useProducts(n, state.criticalSeed || state.seed);
     const results = run?.results;
     const data = results?.histograms[side][p];
@@ -83,11 +85,14 @@ export function SimulatedCutoffs({ state, update, stats, text }: StudentProps & 
             </div>
             <div className="text-center text-sm tabular-nums">
                 {CUTOFF_DRAWS.toLocaleString('en-US')} samples of size {n} · df = {df}
+                <div>
+                    True SE = {distance.format(EXAMPLE_SE, 4)} · σ ≈ {distance.format(sigma, 3)}
+                </div>
             </div>
 
             {stats && results && data ? (
                 <>
-                    <SampleRows components={results.components} cutoff={data.cutoff} side={side} />
+                    <SampleRows sigma={sigma} components={results.components} cutoff={data.cutoff} side={side} />
                     <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
                         <span className="flex items-center gap-1.5">
                             <span className="size-2.5 rounded-sm bg-series-1/80" />
@@ -176,12 +181,12 @@ export function SimulatedCutoffs({ state, update, stats, text }: StudentProps & 
 }
 
 function SampleRows({
+    sigma,
     components,
     cutoff,
     side,
-}: Pick<Results, 'components'> & { cutoff: number; side: StudentProps['state']['side'] }) {
+}: Pick<Results, 'components'> & { sigma: number; cutoff: number; side: StudentProps['state']['side'] }) {
     const distance = measurement(useUnits(), 'km');
-    const sigma = distance.value(VILLAGE_SD);
     return (
         <div className="@container overflow-x-auto">
             <table
@@ -223,8 +228,8 @@ function SampleRows({
                                     {i + 1}
                                 </th>
                                 <td>{cutoffLabel(z)}</td>
-                                <td>{cutoffLabel(sigma)}</td>
-                                <td>{cutoffLabel(sigma * relativeSD)}</td>
+                                <td>{cutoffLabel(distance.value(sigma))}</td>
+                                <td>{cutoffLabel(distance.value(sigma * relativeSD))}</td>
                                 <td>{cutoffLabel(1 / relativeSD)}</td>
                                 <td className={extreme ? 'font-bold text-red' : 'font-bold text-series-1'}>
                                     {cutoffLabel(t)}
