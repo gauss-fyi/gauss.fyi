@@ -22,7 +22,8 @@ const pages = {
     'normal-distributions-in-nature/measurement': 'Measurement',
     'normal-distributions-in-nature/diffusion': 'Diffusion',
     'sampling-distribution/sample-means': 'CatSampling',
-    'central-limit-theorem/sample-means': 'Outline',
+    'central-limit-theorem/sample-means': 'CentralLimit',
+    'when-the-clt-fails/examples': 'CentralLimitCases',
     'confidence-intervals/mean': 'ConfidenceIntervals',
     'p-values/null-hypothesis': 'PValues',
     'sampling-distributions/averages': 'Averages',
@@ -140,6 +141,20 @@ function collect(page, walkthrough) {
 }
 
 const catalog = Object.fromEntries(Object.entries(pages).map(([page, name]) => [page, collect(page, name)]));
+// Shared walkthroughs contain both common text and passages specific to one distribution.
+for (const [family, kinds] of [
+    ['Discrete', ['binomial', 'geometric', 'poisson']],
+    ['Continuous', ['beta', 'gamma', 'chi-square', 'weibull', 'cauchy']],
+]) {
+    const blocks = collect(family, family + 'Distribution');
+    for (const kind of kinds) {
+        catalog[kind + '-distribution/overview'] = blocks.filter(({ key }) => {
+            if (kind === 'binomial' && key === 'inline-discrete-tail') return false;
+            if ((kind === 'beta' || kind === 'cauchy') && key === 'inline-continuous-tail') return false;
+            return key.startsWith('inline-' + kind + '-') || key.startsWith('inline-' + family.toLowerCase() + '-');
+        });
+    }
+}
 for (const file of readdirSync(directory)) {
     if (!file.endsWith('.tsx') || visited.has(file.slice(0, -4)) || file === 'Walkthrough.tsx') continue;
     if (file.endsWith('Walkthrough.tsx') || readFileSync(directory + '/' + file, 'utf8').includes('<LessonText'))

@@ -1,3 +1,4 @@
+import { massGrid, type DiscreteModel } from '@/lib/discreteDistribution';
 import { People } from './ExampleIllustration';
 import { CatTrail } from './CatTrail';
 import { Critter } from './Critters';
@@ -870,11 +871,130 @@ function Freedom() {
     );
 }
 
+function CountDistribution({ model, cutoff }: { model: DiscreteModel; cutoff: number }) {
+    const masses = massGrid(model);
+    const peak = Math.max(...masses.map((m) => m.probability));
+    const width = 200 / masses.length;
+    return (
+        <>
+            {masses.map(({ k, probability }, i) => {
+                const height = (96 * probability) / peak;
+                const tone = k <= cutoff ? 'series-1' : 'series-2';
+                return (
+                    <Sketch
+                        key={k}
+                        drawable={sketch.rectangle(12 + i * width, BASE - height, width - 4, height, {
+                            fill: tone,
+                            fillStyle: 'solid',
+                            strokeWidth: 1.1,
+                            roughness: 0.65,
+                            seed: 851 + i,
+                        })}
+                        stroke={tone}
+                        fill={tone}
+                    />
+                );
+            })}
+            {axis(850)}
+        </>
+    );
+}
+
+// Draw two shapes for each family, normalized to fit the card.
+function DensityPair({ curves }: { curves: [(x: number) => number, (x: number) => number] }) {
+    return (
+        <>
+            {curves.map((curve, i) => {
+                const heights = Array.from({ length: 81 }, (_, j) => curve(j / 80));
+                const peak = Math.max(...heights);
+                const points = heights.map((h, j): [number, number] => [
+                    10 + j * 2.5,
+                    BASE - ((96 - 22 * i) * h) / peak,
+                ]);
+                const tone = i ? 'series-2' : 'series-1';
+                return (
+                    <g key={i}>
+                        <Sketch
+                            drawable={sketch.polygon([[10, BASE], ...points, [210, BASE]], {
+                                strokeWidth: 0,
+                                fill: tone,
+                                fillStyle: 'hachure',
+                                hachureAngle: i ? 38 : -38,
+                                hachureGap: 6,
+                                fillWeight: 1.2,
+                                seed: 861 + i,
+                            })}
+                            fill={tone}
+                        />
+                        <Sketch
+                            drawable={sketch.curve(points, { strokeWidth: 2.6, roughness: 0.55, seed: 865 + i })}
+                            stroke={tone}
+                        />
+                    </g>
+                );
+            })}
+            {axis(860)}
+        </>
+    );
+}
+
+function CentralLimit() {
+    return (
+        <>
+            {[0, 1, 2].map((i) => {
+                const heights = [
+                    [10, 4, 3, 2, 1, 1, 0],
+                    [2, 6, 8, 5, 3, 1, 0],
+                    [1, 3, 7, 9, 7, 3, 1],
+                ][i];
+                return (
+                    <g key={i} transform={`translate(${i * 79} 0)`}>
+                        {heights.map((height, j) =>
+                            Array.from({ length: height }, (_, k) =>
+                                dot(7 + j * 8, 96 - k * 8, 6, 'series-1', 870 + j + k * 10),
+                            ),
+                        )}
+                        <Sketch drawable={sketch.line(1, 102, 61, 102, { seed: 992 + i, strokeWidth: 1.6 })} />
+                    </g>
+                );
+            })}
+            <Sketch
+                drawable={sketch.curve(
+                    Array.from({ length: 31 }, (_, i): [number, number] => [
+                        158 + 2 * i,
+                        98 - 79 * normal((i - 15) / 5.3),
+                    ]),
+                    { seed: 995, strokeWidth: 2.2 },
+                )}
+                stroke="series-2"
+            />
+        </>
+    );
+}
+
 const PICTURES: Record<string, () => React.JSX.Element> = {
     'standard-deviation': Spread,
     covariance: Covariance,
     correlation: Correlation,
     'degrees-of-freedom': Freedom,
+    'central-limit-theorem': CentralLimit,
+    'when-the-clt-fails': () => (
+        <DensityPair curves={[(x) => normal((x - 0.5) * 9), (x) => 1 / (1 + ((x - 0.5) * 9) ** 2)]} />
+    ),
+    'binomial-distribution': () => <CountDistribution model={{ kind: 'binomial', n: 10, p: 0.6 }} cutoff={6} />,
+    'geometric-distribution': () => <CountDistribution model={{ kind: 'geometric', p: 0.35 }} cutoff={3} />,
+    'poisson-distribution': () => <CountDistribution model={{ kind: 'poisson', lambda: 3 }} cutoff={3} />,
+    'beta-distribution': () => <DensityPair curves={[(x) => x ** 3 * (1 - x), (x) => x * (1 - x) ** 3]} />,
+    'gamma-distribution': () => (
+        <DensityPair curves={[(x) => x ** 2 * Math.exp(-12 * x), (x) => x ** 5 * Math.exp(-12 * x)]} />
+    ),
+    'chi-square-distribution': () => <DensityPair curves={[(x) => Math.exp(-7 * x), (x) => x * Math.exp(-7 * x)]} />,
+    'cauchy-distribution': () => (
+        <DensityPair curves={[(x) => 1 / (1 + ((x - 0.4) * 14) ** 2), (x) => 1 / (1 + ((x - 0.6) * 7) ** 2)]} />
+    ),
+    'weibull-distribution': () => (
+        <DensityPair curves={[(x) => x ** 5 * Math.exp(-((1.8 * x) ** 6)), (x) => x * Math.exp(-((1.8 * x) ** 2))]} />
+    ),
     'normal-distribution': () => <NormalCurve showArea />,
     'normal-curve': NormalCurve,
     'student-t': StudentT,

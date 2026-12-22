@@ -1,5 +1,7 @@
+import { ProductionCopy } from '@/components/concept/ProductionCopy';
 import { Link, usePage } from '@inertiajs/react';
 
+import { PangramCheck } from '@/components/concept/PangramCheck';
 import { EditText } from '@/components/concept/EditText';
 import { Prose } from '@/components/concept/Prose';
 import { GaussPortrait } from '@/components/viz/GaussPortrait';
@@ -49,13 +51,19 @@ export default function About({ page, previewingDraft }: Props) {
                         {intro?.title ?? 'About gauss.fyi'}
                         {intro && <EditText blockKey={intro.key} text={intro.title} field="title" />}
                     </h1>
-                    {isEditor && !previewingDraft && (
-                        <Link
-                            href="/admin/concepts/site/about"
-                            className="mt-1 rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
-                        >
-                            Edit page
-                        </Link>
+                    {isEditor && (
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                            {!previewingDraft && (
+                                <Link
+                                    href="/admin/concepts/site/about"
+                                    className="rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
+                                >
+                                    Edit page
+                                </Link>
+                            )}
+                            <ProductionCopy editUrl="/admin/concepts/site/about" draft={previewingDraft} />
+                            <PangramCheck editUrl="/admin/concepts/site/about" draft={previewingDraft} />
+                        </div>
                     )}
                 </div>
                 {intro && <Prose blockKey={intro.key} text={intro.body} />}

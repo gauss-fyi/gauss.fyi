@@ -1,3 +1,5 @@
+import type { Stats } from './stats';
+import { quickselect } from 'd3-array';
 import { SHAPES, shapeHeights } from './populations';
 import { measurement } from './units';
 import { seeded } from './spread';
@@ -214,6 +216,84 @@ export function catSampleStats(values: Float64Array) {
     return { values, average, sd, se: sd / Math.sqrt(values.length) };
 }
 
+export const villageMoments = catPopulation(CAT_WEIGHTS).moments;
+
+// Match the village's mean and SD. For normal samples, z and s/σ are independent.
+export function normalIntervals(stats: Stats, seed: number, n: number, start: number, count: number) {
+    const pairs = stats.normal_t_components(n, start, count, seed);
+    const se = villageMoments.sd / Math.sqrt(n);
+    for (let i = 0; i < pairs.length; i += 2) {
+        pairs[i] = villageMoments.mean + pairs[i] * se;
+        pairs[i + 1] *= se;
+    }
+    return pairs;
+}
+
+// The worker stores one mean and standard error per sample.
+export function catEstimateAt(samples: Float64Array, index: number) {
+    return { average: samples[2 * index], se: samples[2 * index + 1] };
+}
+
+export function catInterval(sample: ReturnType<typeof catEstimateAt>, mu: number, critical: number) {
+    const mean = sample.average;
+    const half = critical * sample.se;
+    return { mean, half, misses: mu < mean - half || mu > mean + half };
+}
+
+export function intervalStatistics(samples: Float64Array, mu: number, critical: number, level: number) {
+    // Place bin boundaries at both critical values so each red bar counts only misses.
+    const central = Math.max(4, Math.min(16, Math.round(critical / 0.25)));
+    const step = critical / central;
+    const side = Math.max(central + 4, Math.round(5 / step));
+    const edge = side * step;
+    const bins = Array<number>(2 * side).fill(0);
+    const size = samples.length / 2;
+    const scores = new Float64Array(size);
+    let count = 0;
+    let contained = 0;
+    let below = 0;
+    let extent = 0;
+    for (let i = 0; i < size; i++) {
+        const sample = catEstimateAt(samples, i);
+        const { mean, half, misses } = catInterval(sample, mu, critical);
+        if (!misses) contained++;
+        else if (mean < mu) below++;
+        extent = Math.max(extent, Math.abs(mean - mu) + half);
+        if (sample.se === 0) continue;
+        const t = (mean - mu) / sample.se;
+        scores[count++] = t;
+        const distance = Math.floor(Math.abs(t) / step);
+        const offset = Math.min(side - 1, misses ? Math.max(central, distance) : Math.min(central - 1, distance));
+        bins[t < 0 ? side - 1 - offset : side + offset]++;
+    }
+    const tail = (100 - level) / 2;
+    const percentile = (p: number) => {
+        const rank = ((count - 1) * p) / 100;
+        // Select only the two neighboring scores, without sorting a million values on every frame.
+        const k = Math.floor(rank);
+        quickselect(scores, k, 0, count - 1);
+        const lower = scores[k];
+        if (rank === k) return lower;
+        quickselect(scores, k + 1, k + 1, count - 1);
+        return lower + (rank - k) * (scores[k + 1] - lower);
+    };
+    const bounds = count > 1 ? [percentile(tail), percentile(100 - tail)] : undefined;
+    return {
+        bins,
+        central,
+        step,
+        edge,
+        count,
+        excluded: size - count,
+        bounds,
+        tail,
+        contained,
+        below,
+        above: size - contained - below,
+        extent,
+    };
+}
+
 type CatState = ReturnType<typeof parseCatState>;
 
 // Only the most recent seed and the sample sizes are needed to replay the draws.
@@ -244,7 +324,7 @@ export function catStatistics(
     weights: number[],
     seed: number,
     size: number,
-    statistic: Statistic,
+    statistic: Statistic | 'interval',
     start: number,
     count: number,
 ) {
@@ -257,9 +337,10 @@ export function catStatistics(
         while (first < weights.length - 1 && (i / lookup.length) * total >= cumulative[first]) first++;
         lookup[i] = first;
     }
-    const spread = statistic === 'variance' || statistic === 'sd';
+    const pairs = statistic === 'interval';
+    const spread = pairs || statistic === 'variance' || statistic === 'sd';
     const frequencies = new Uint16Array(weights.length);
-    const values = new Float64Array(count);
+    const values = new Float64Array(pairs ? count * 2 : count);
     for (let i = 0; i < count; i++) {
         let sum = 0;
         let squares = 0;
@@ -277,7 +358,12 @@ export function catStatistics(
         if (statistic === 'maximum') values[i] = max * KM;
         if (spread) {
             const variance = ((size * squares - sum * sum) * KM ** 2) / (size * (size - 1));
-            values[i] = statistic === 'sd' ? Math.sqrt(variance) : variance;
+            if (pairs) {
+                values[2 * i] = (sum * KM) / size;
+                values[2 * i + 1] = Math.sqrt(variance / size);
+            } else {
+                values[i] = statistic === 'sd' ? Math.sqrt(variance) : variance;
+            }
         }
         if (statistic === 'median') {
             values[i] = medianFromCounts(frequencies, size, KM);

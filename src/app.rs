@@ -3,7 +3,7 @@ use laravel::head::{Head, Media, OgImage, OgType, Robots, TwitterCard};
 use laravel::{Application, inertia, model};
 
 use crate::config::proxies::Proxies;
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, tunnel_asset_reload};
 use crate::models::User;
 use crate::routes;
 use crate::seo;
@@ -44,8 +44,8 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             middleware.trust_proxies(config.section::<Proxies>().trusted());
             middleware.web(|web| {
-                web.append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                web.append(tunnel_asset_reload)
+                    .append(inertia::middleware(HandleInertiaRequests));
             });
         })
 }

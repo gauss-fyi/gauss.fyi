@@ -1,3 +1,4 @@
+import { IntervalStrip, intervalColumns as columns } from './IntervalStrip';
 import { RejectionRates } from './RejectionRates';
 import { useEffect, useRef, useState } from 'react';
 import { trialAt, type compareTrials, type TrialScenario } from '@/lib/studentT';
@@ -137,24 +138,11 @@ function TrialDetails({ trial, close, scenario }: { trial: Trial; close: () => v
     );
 }
 
-const rowHeight = 32;
-const visible = 4;
-const columns = 'grid grid-cols-[4rem_minmax(0,1fr)_6.25rem] items-center gap-x-1';
-
 export function TrialIntervals({ methods, span, count, df, values, scenario }: Props) {
     const unit = scenario === 'drug' ? 'minutes' : 'points';
     const [selected, setSelected] = useState<number>();
     const [details, setDetails] = useState<Trial>();
     const panels = useRef<(HTMLDivElement | null)[]>([]);
-    const [scroll, setScroll] = useState(0);
-    // Keep the scroll track within browser height limits at a million experiments.
-    const stride = count > 500_000 ? rowHeight / 2 : rowHeight;
-    const first = Math.min(Math.floor(scroll / stride), Math.max(0, count - visible));
-    const start = Math.max(0, first - 1);
-    const end = Math.min(count, first + visible + 2);
-    const rows = Array.from({ length: end - start }, (_, i) => trialAt(values, count - start - i, df + 2, methods));
-    const position = (value: number) => 50 + (50 * value) / span;
-    const active = rows.some((r) => r.number === selected) ? selected : count - first;
     return (
         <div className="@container min-w-0">
             <div className="grid gap-y-5 @xl:grid-cols-2 @xl:divide-x @xl:divide-rule">
@@ -173,77 +161,34 @@ export function TrialIntervals({ methods, span, count, df, values, scenario }: P
                             <span className="text-center">95% CI</span>
                             <span className="text-right">Decision</span>
                         </div>
-                        <div
-                            ref={(element) => {
+                        <IntervalStrip
+                            panelRef={(element) => {
                                 panels.current[index] = element;
                             }}
-                            role="region"
-                            aria-label={`${names[index]} trial history`}
-                            tabIndex={0}
-                            className="relative overflow-y-auto [overflow-anchor:none] [scrollbar-width:thin]"
-                            style={{ height: visible * rowHeight }}
-                            onScroll={(event) => {
-                                const top = Math.max(0, event.currentTarget.scrollTop);
+                            label={`${names[index]} trial history`}
+                            count={count}
+                            span={span}
+                            selected={selected}
+                            onHighlight={setSelected}
+                            onScroll={(top) => {
                                 const other = panels.current[1 - index];
                                 if (other && other.scrollTop !== top) other.scrollTop = top;
-                                setScroll(top);
                             }}
-                        >
-                            <div
-                                className="relative overflow-clip"
-                                style={{ height: visible * rowHeight + Math.max(0, count - visible) * stride }}
-                            >
-                                <div
-                                    aria-hidden="true"
-                                    className={`${columns} pointer-events-none sticky top-0`}
-                                    style={{ height: visible * rowHeight }}
-                                >
-                                    <span className="col-start-2 h-full justify-self-center border-l-2 border-dotted border-ink-2" />
-                                </div>
-                                {rows.map((trial, i) => {
-                                    const { number, mean } = trial;
-                                    const { half, rejects } = trial.intervals[index];
-                                    return (
-                                        <button
-                                            type="button"
-                                            key={number}
-                                            aria-label={`Trial ${number}, ${names[index]}, 95% CI ${decimal(mean - half)} to ${decimal(mean + half)} ${unit}, ${decision(rejects)}`}
-                                            aria-haspopup="dialog"
-                                            onPointerEnter={() => setSelected(number)}
-                                            onFocus={() => setSelected(number)}
-                                            onClick={() => setDetails(trial)}
-                                            style={{
-                                                top: first * stride + (start + i - first) * rowHeight,
-                                                height: rowHeight,
-                                            }}
-                                            className={`${columns} absolute inset-x-0 w-full cursor-pointer rounded-sm text-xs focus-visible:-outline-offset-2 ${number === active ? 'bg-ink/10' : ''} ${rejects ? 'text-red' : 'text-series-1'}`}
-                                        >
-                                            <span className="text-left text-ink-2 tabular-nums">
-                                                {number.toLocaleString('en-US')}
-                                            </span>
-                                            <span className="relative mx-1 h-full">
-                                                <span
-                                                    className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-current"
-                                                    style={{
-                                                        left: `${position(mean - half)}%`,
-                                                        right: `${100 - position(mean + half)}%`,
-                                                    }}
-                                                />
-                                                <span
-                                                    className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"
-                                                    style={{ left: `${position(mean)}%` }}
-                                                />
-                                            </span>
-                                            <span
-                                                className={`text-right whitespace-nowrap ${rejects ? 'font-semibold' : 'text-ink'}`}
-                                            >
-                                                {decision(rejects)}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                            rowAt={(number) => {
+                                const trial = trialAt(values, number, df + 2, methods);
+                                const { mean } = trial;
+                                const { half, rejects } = trial.intervals[index];
+                                return {
+                                    mean,
+                                    half,
+                                    misses: rejects,
+                                    decision: decision(rejects),
+                                    description: `Trial ${number}, ${names[index]}, 95% CI ${decimal(mean - half)} to ${decimal(mean + half)} ${unit}, ${decision(rejects)}`,
+                                    dialog: true,
+                                    select: () => setDetails(trial),
+                                };
+                            }}
+                        />
                         <div className={columns}>
                             <div className="col-start-2 mx-1 text-center text-xs text-ink-2">
                                 <div className="relative flex justify-between pt-1 font-mono text-[10px] @xs:text-xs">

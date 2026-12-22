@@ -1,0 +1,550 @@
+{
+    "standard-deviation/spread": {
+        "step-4": {
+            "italicI": "i"
+        },
+        "step-5": {
+            "squaredUnit": "kg²",
+            "df": "df"
+        },
+        "inline-heading-how-many": ["cats"],
+        "inline-hint-draw-a-distribution": ["cat"],
+        "inline-heading-deviation-of-point": ["1"],
+        "inline-heading-squared-deviation-of-point": ["1"]
+    },
+    "covariance/paired-data": {
+        "step-2": {
+            "subject": "cat",
+            "xMeasure": "weight",
+            "yMeasure": "sleep"
+        },
+        "inline-heading-how-many": ["cats"],
+        "inline-heading-point": ["1"],
+        "inline-heading-point-2": ["1"],
+        "inline-covariance-point-and-than-average": ["1", "is 1.42 kg lighter", "sleeps 3.50 hours less"],
+        "inline-heading-product-for-point": ["1"],
+        "inline-covariance-point-on-mean": ["1", "weight"]
+    },
+    "degrees-of-freedom/free-values": {
+        "sample-mean": {
+            "sampleSize": "10",
+            "sampleMean": "5.28",
+            "unit": "kg"
+        },
+        "step-3": {
+            "sampleMean": "5.28",
+            "unit": "kg",
+            "firstStepLink": "the first step"
+        },
+        "inline-freedom-mean-fixed-title": ["9"],
+        "inline-freedom-mean-fixed-line-2": ["cat"],
+        "inline-freedom-mean-fixed-line-3": ["cat"],
+        "inline-freedom-mean-fixed-line-4": ["cat"],
+        "inline-freedom-mean-fixed-line-5": ["cat"],
+        "inline-freedom-mean-free-title": ["10"],
+        "inline-freedom-line-free-line-1": ["10"],
+        "inline-freedom-mean-free-line-1": ["10"],
+        "inline-freedom-mean-free-line-2": ["cat"],
+        "inline-heading-point-forced-by-the-mean": ["10"],
+        "inline-heading-deviation-of-point": ["10"],
+        "inline-heading-value-of-point-at-the-fixed-mean": ["10"],
+        "inline-freedom-drag-or-its-bar-to": ["an unlocked", "cat", "weight"],
+        "variance-bias": {
+            "populationMean": "5",
+            "sampleSize": "5",
+            "divisor": "5",
+            "expectedEstimate": "2.4 on average",
+            "expectedMiss": "20% below",
+            "exampleMean": "5",
+            "populationSS": "7.5",
+            "referenceMean": "5",
+            "sampleSS": "2.5",
+            "sampleMean": "4",
+            "difference": "5",
+            "firstObservation": "7",
+            "residual": "7 - 8 = -1",
+            "error": "8 - 5 = 3",
+            "samplingDistribution": "sampling distribution of the mean",
+            "mean": "5",
+            "expectedSum": "25",
+            "observedSum": "35",
+            "observedMean": "35 / 5 = 7"
+        },
+        "inline-variance-example-in-samples-2-and-4": ["1", "5", "45"],
+        "inline-variance-experiment-for-this-sample-the-sum": ["10.083", "9.524"],
+        "inline-freedom-line-fixed-title": ["8"],
+        "inline-freedom-line-fixed-line-2": ["cat"],
+        "inline-freedom-line-fixed-line-3": ["cats"],
+        "inline-freedom-line-free-title": ["10"],
+        "inline-freedom-line-free-line-2": ["cat"]
+    },
+    "sampling-distribution/sample-means": {
+        "step-standard-error": {
+            "populationSD": "1.0027 mi",
+            "catsPerSample": "20 cats",
+            "drawCount": "10,000",
+            "simulatedSD": "0.2233 mi",
+            "difference": "0.001 mi"
+        },
+        "inline-cat-population": ["mi"],
+        "inline-cat-sample-distance": ["mi"],
+        "inline-cat-more-distances": ["50"],
+        "inline-cat-draw-history": ["mi"],
+        "inline-cat-sampling-error": ["2 mi", "1.0027 mi"],
+        "inline-cat-reference-statistic": ["mean"],
+        "inline-cat-average-statistic": ["means"],
+        "inline-cat-statistic-spread": ["means"],
+        "step-1": {
+            "cat": ""
+        }
+    },
+    "central-limit-theorem/sample-means": {
+        "inline-clt-population": ["mi"],
+        "inline-clt-zero-means": ["358 (35.8%)"],
+        "inline-clt-se": ["0.842 mi"]
+    },
+    "confidence-intervals/mean": {
+        "step-1": {
+            "drawCount": "10,000",
+            "sampleSize": "20",
+            "tail95": "250",
+            "lower95": "1.6311 mi",
+            "upper95": "2.5166 mi",
+            "width": "0.8855 mi",
+            "quarterWidth": "0.2214 mi",
+            "sd": "0.2242 mi"
+        },
+        "step-3": {
+            "sampleSize": "20",
+            "df": "19",
+            "withinTwo": "94.00%",
+            "level": "95",
+            "criticalValue": "2.093",
+            "sampleMean": "1.7398 mi",
+            "lowerBound": "1.3895 mi",
+            "upperBound": "2.0902 mi"
+        },
+        "inline-cat-population": ["mi"]
+    },
+    "p-values/null-hypothesis": {
+        "step-1": {
+            "populationMean": "2 mi",
+            "sampleMean": "2.1593 mi"
+        },
+        "step-2": {
+            "sampleSize": "20",
+            "populationMean": "2 mi",
+            "criterion": "at least as far from 2 mi as our sample mean of 2.1593 mi, in either direction",
+            "comparison": "at least as far from the mean specified in the null hypothesis as our observed sample mean was",
+            "sided": "two-sided",
+            "extreme": "at least as extreme as",
+            "sampleMean": "2.1593 mi",
+            "extremeCount": "4,709",
+            "percentage": "47.09%"
+        },
+        "step-3": {
+            "nullMean": "2 mi",
+            "df": "19",
+            "sampleMean": "2.1593 mi"
+        },
+        "inline-cat-population": ["mi"],
+        "inline-interpret-p": ["2 mi", "about 47.67%", "20"],
+        "inline-test-decision": ["0.4767", "0.05", "fail to reject"]
+    },
+    "why-t-draft/sampling-error": {
+        "step-1": {
+            "cat": "",
+            "mean": "2 mi",
+            "sd": "0.4 mi",
+            "sampleSize": "20"
+        }
+    },
+    "bayes-rule/librarian-or-farmer": {
+        "step-4": {
+            "fitLibrariansText": "4 librarians",
+            "fitFarmersText": "20 farmers",
+            "posteriorFraction": "4/24",
+            "posteriorPercent": "about 16.7%",
+            "verdictText": "Steve is more likely to be a farmer. A librarian is more likely than a farmer to fit the description. Steve is still more likely to be a farmer because the grid has many more farmers."
+        },
+        "step-7": {
+            "librariansCount": "10",
+            "farmersCount": "200",
+            "priorOdds": "1/20",
+            "fitLibrariansTenths": "4/10",
+            "fitFarmersTenths": "1/10",
+            "likelihoodRatio": "4",
+            "posteriorOdds": "1/5",
+            "fitLibrariansText": "4 librarians",
+            "fitFarmersText": "20 farmers",
+            "posteriorOddsN": "1",
+            "posteriorOddsD": "5",
+            "posteriorFraction": "1/6"
+        },
+        "step-8": {
+            "secondLibrariansPct": "90%",
+            "secondFarmersPct": "30%",
+            "posteriorOdds": "1/5",
+            "secondRatio": "3",
+            "secondOdds": "3/5",
+            "secondPosterior": "3/8",
+            "secondPosteriorPct": "37.5%"
+        },
+        "inline-bayes-the-people-who-fit-the": ["24"],
+        "inline-bayes-each-count-comes-from-a": [
+            "4 librarians",
+            "fit",
+            "are",
+            "210",
+            "10",
+            "210",
+            "4",
+            "20 farmers",
+            "fit",
+            "are",
+            "210",
+            "200",
+            "210",
+            "1",
+            "210"
+        ]
+    },
+    "linear-regression/heights": {
+        "step-1": {
+            "peopleCount": "544",
+            "adultCount": "352",
+            "adultAge": "18",
+            "womenCount": "187",
+            "menCount": "165",
+            "bandCount": "54",
+            "bandHalf": "1.5 kg",
+            "bandCenter": "45 kg",
+            "bandStats": "Their heights range from 141.6 cm to 164.47 cm. The mean is 154.24 cm and the standard deviation (SD) is 5.06 cm.",
+            "bandBin": "2"
+        },
+        "step-2": {
+            "bandWidth": "3",
+            "minBandSd": "4.54 cm",
+            "maxBandSd": "6.45 cm"
+        },
+        "step-3": {
+            "weightModelText": "The line for the adults in Howell's records has an intercept of 113.88 and a slope of 0.905. The SD of the heights around the line is 5.09 cm.",
+            "weightUnit": "kg",
+            "bandHalf": "1.5 kg"
+        },
+        "step-4": {
+            "weightMean": "44.99 kg",
+            "weightSd": "6.46 kg"
+        },
+        "step-6": {
+            "equivalentWeightNote": "With these numbers a man has the same linear predictor as a woman who is 10.14 kg heavier."
+        },
+        "step-7": {
+            "sampleSize": "50"
+        },
+        "step-8": {
+            "sampleSize": "50",
+            "fitLines": "40",
+            "fitSamples": "2,000"
+        },
+        "step-9": {
+            "sampleSize": "50",
+            "residualSigmaNote": "The estimate in this sample is 4.39 cm. The true value is 4.27 cm."
+        },
+        "step-10": {
+            "adultCount": "352",
+            "spreadDoubling": "13 kg"
+        },
+        "inline-regression-the-least-squares-estimates-with": [
+            "\\beta_0 = 122.70",
+            "\\beta_1 = 0.641",
+            "\\beta_2 = 6.50",
+            "\\sigma = 4.27",
+            "6.5 cm",
+            "taller"
+        ],
+        "inline-regression-with-weight-alone-the-slope": ["0.905", "48.59 kg", "160.36 cm", "41.81 kg", "149.51 cm"],
+        "inline-regression-the-approximation-improves-as-the": [
+            "0.098",
+            "The SD of the 2,000 slope estimates shown is 0.095."
+        ]
+    },
+    "interaction-effects/blood-pressure": {
+        "step-1": {
+            "peopleCount": "5,543",
+            "ageMin": "20",
+            "ageMax": "79",
+            "additiveB1": "−4.96"
+        },
+        "step-2": {
+            "fullB3": "0.263"
+        },
+        "step-3": {
+            "fullB1": "−18.75",
+            "ageMin": "20",
+            "fullB2": "0.250",
+            "meanAge": "52.4",
+            "centeredB1": "−4.97"
+        },
+        "step-4": {
+            "regionSentence": "With 5,543 participants the interval excludes zero below age 67.0 and above age 77.2."
+        },
+        "step-5": {
+            "meanAge": "52.4",
+            "ageLow": "36",
+            "ageHigh": "69",
+            "ageSpan": "32.7",
+            "sdRatioSentence": "In the 300 samples shown the SD of the second estimate is 2.0 times the SD of the first."
+        },
+        "step-6": {
+            "highPressure": "130",
+            "logisticCenter": "50"
+        },
+        "inline-interaction-the-residual-sd-at-this": [
+            "16.02",
+            "It is 16.16 at β₃ = 0 and 16.02 at the least-squares estimate."
+        ],
+        "inline-interaction-at-age-the-two-changes": ["20", "rising", "falling"]
+    },
+    "logit/log-odds": {
+        "step-1": {
+            "probability": "0.20",
+            "filled": "20"
+        },
+        "step-2": {
+            "oddsSentence": "At a probability of 0.20 the odds are 0.2500. The outcome happens 0.2500 times for each time it does not."
+        },
+        "step-3": {
+            "logitSentence": "At a probability of 0.20 the odds are 0.2500 and the logit is −1.386."
+        },
+        "step-6": {
+            "divideByFourTex": "\\beta_1 / 4 = 0.2000"
+        },
+        "step-8": {
+            "probitScale": "1.702",
+            "probitB0": "\\beta_0 / 1.702",
+            "probitB1": "\\beta_1 / 1.702"
+        },
+        "step-9": {
+            "observationCount": "200",
+            "interceptValue": "−4.0",
+            "slopeValue": "0.80"
+        },
+        "step-10": {
+            "challengerForecast": "31",
+            "coldestFlight": "53",
+            "challengerProbSentence": "The fitted probability of thermal distress at 31 °F is 0.9996.",
+            "extrapolationGap": "22",
+            "oRingFitSummary": "The fitted line is 15.04 − 0.232 × temperature on the log-odds scale. Each additional degree Fahrenheit multiplies the odds of thermal distress by 0.793. The fitted probability is 0.5 at 64.8 °F. The estimates are uncertain with 23 flights. The standard error of the slope is 0.108."
+        },
+        "inline-logit-it-adds-to-the-log": ["\\beta_1 = 0.80"],
+        "inline-logit-it-multiplies-the-odds-by": ["e^{\\beta_1} = 2.226"],
+        "inline-logit-it-changes-the-probability-by": ["x = 3.0", "x = 4.0", "+0.1420"]
+    },
+    "odds-ratio-collapsibility/trial": {
+        "step-2": {
+            "conditionalOr": "8.00",
+            "tableSize": "2,400"
+        },
+        "step-3": {
+            "marginalOr": "4.82",
+            "conditionalOr": "8.00"
+        },
+        "step-5": {
+            "drugOr": "8.00",
+            "curveNumbers": "The dashed curve multiplies the odds of the pooled placebo probability, 18.7%. An odds ratio of 8.00 would raise that probability to 64.7%. The average of the subgroups on the new drug is 52.5%. That corresponds to an odds ratio of 4.82."
+        },
+        "step-7": {
+            "trialSize": "2,000",
+            "marginalOr": "4.82",
+            "conditionalOr": "8.00",
+            "trialCount": "2,000"
+        },
+        "inline-collapsibility-the-odds-are-in-group": ["0.25", "1.00", "1.00", "0.25", "4.00", "2.50"],
+        "inline-collapsibility-the-conditional-odds-ratio-is": ["8.00", "4.82", "0.60"]
+    },
+    "marginalization/treatment-study": {
+        "step-1": {
+            "peopleCount": "400"
+        },
+        "step-2": {
+            "groupingSymbol": "sex",
+            "peopleCount": "400",
+            "firstGroupLabel": "women"
+        },
+        "step-3": {
+            "peopleCount": "400",
+            "iterations": "6"
+        },
+        "step-4": {
+            "who": "Person 1",
+            "description": "a 46-year-old woman who was not treated and recovered"
+        },
+        "step-5": {
+            "peopleCount": "400"
+        },
+        "step-6": {
+            "who": "Person 1",
+            "personOdds": "3.91",
+            "marginalOddsRatio": "3.21"
+        },
+        "step-7": {
+            "targetAgeLabel": "Mean age of the target population"
+        },
+        "step-8": {
+            "peopleCount": "400",
+            "replicatesTotal": "2,000"
+        },
+        "inline-marginalization-is": ["Person 1", "a 46-year-old woman who was not treated and recovered"],
+        "inline-marginalization-summing-the-joint-distribution-of": ["sex"],
+        "inline-marginalization-has-age-and-female-the": ["Person 1", "46", "1"],
+        "inline-marginalization-is-years-old-the-weight": ["Person 1", "46"],
+        "inline-marginalization-the-estimates-had-not-converged": ["50"],
+        "inline-marginalization-with-a-true-treated-age": ["\\exp(1.1) = 3.00", "2.69"]
+    },
+    "normal-distributions-in-nature/genetics": {
+        "step-2": {
+            "variants": "12,000",
+            "perCopy": "0.40 mm"
+        },
+        "step-3": {
+            "person": "1",
+            "tallerAlleles": "11,820 tall-linked alleles",
+            "shorterAlleles": "12,180 short-linked alleles",
+            "variantCount": "12,000 variants",
+            "alleleDifference": "360",
+            "geneticEffect": "−14.55 cm",
+            "environmentEffect": "−1.14 cm",
+            "height": "147 cm"
+        },
+        "step-7": {
+            "meanHeight": "163",
+            "sdHeight": "7"
+        },
+        "inline-genetics-copy-effect": ["0.40 mm"],
+        "inline-genetics-environment-effect": ["3.1 cm"]
+    },
+    "normal-distributions-in-nature/measurement": {
+        "step-2": {
+            "sightingNumber": "1",
+            "miss": "−0.01″"
+        },
+        "step-3": {
+            "errorSources": "6"
+        },
+        "inline-measurement-combined-spread": ["6", "0.71"],
+        "inline-measurement-here-the-average-of-sightings": ["5,000", "+0.02″", "0.71″"]
+    },
+    "normal-distributions-in-nature/diffusion": {
+        "step-2": {
+            "bumpCount": "0 bumps",
+            "particlePosition": "+0 mm"
+        },
+        "step-3": {
+            "totalBumps": "100",
+            "particleNumber": "1",
+            "finalPosition": "+5.3 mm"
+        },
+        "step-4": {
+            "totalBumps": "100"
+        }
+    },
+    "student-t/overview": {
+        "inline-critical-values": ["95%", "95%", "4", "degrees", "2.776", "1.960"]
+    },
+    "geometric-distribution/overview": {
+        "inline-discrete-tail": ["0.42%"]
+    },
+    "poisson-distribution/overview": {
+        "inline-discrete-tail": ["0.28%"]
+    },
+    "gamma-distribution/overview": {
+        "inline-continuous-tail": ["0.28%"]
+    },
+    "chi-square-distribution/overview": {
+        "inline-continuous-tail": ["0.30%"]
+    },
+    "cauchy-distribution/overview": {
+        "inline-cauchy-tails": ["3.17%", "3.17%"],
+        "inline-cauchy-averages": ["our simulation of sample means"]
+    },
+    "weibull-distribution/overview": {
+        "inline-continuous-tail": ["0.43%"]
+    },
+    "normal-curve/formula": {
+        "inline-normal-complete": ["1.5"]
+    },
+    "why-t/cat-whiskers": {
+        "step-1": {
+            "mean": "2.76 in",
+            "sd": "0.39 in",
+            "size": "5"
+        },
+        "step-2": {
+            "mean": "2.76 in"
+        },
+        "inline-score-key": ["4", "degrees"]
+    },
+    "why-t/sampling-error": {
+        "clinical-trial": {
+            "studentsPerGroup": "5"
+        },
+        "inline-trial-count-key": ["10", "32", "positives"]
+    },
+    "sampling-distributions/averages": {
+        "step-2": {
+            "sampleNumber": "1",
+            "sampleMembers": "10 workers",
+            "sampleMean": "24.5 min",
+            "populationMean": "30.0 min"
+        },
+        "step-3": {
+            "sampleMembers": "10 workers",
+            "rowCount": "10"
+        },
+        "step-5": {
+            "sampleMembers": "10 workers"
+        },
+        "step-6": {
+            "sampleCount": "10,000"
+        },
+        "step-8": {
+            "quadruplingExample": "With this population the standard error is 11.22 min at n = 4, 5.61 min at n = 16, and 2.81 min at n = 64."
+        },
+        "step-9": {
+            "zCap": "50,000"
+        },
+        "step-10": {
+            "sampleNumber": "1",
+            "intervalMembers": "10 workers",
+            "loneMean": "24.5 min",
+            "loneSd": "13.6 min",
+            "loneError": "4.31 min"
+        },
+        "step-11": {
+            "z95": "1.96",
+            "ladderCount": "100",
+            "sampleCount": "10,000"
+        },
+        "step-12": {
+            "z95": "1.96",
+            "intervalSize": "10",
+            "tMultiplier": "2.262"
+        },
+        "step-13": {
+            "z95": "1.96",
+            "pollSe": "1.6",
+            "pollMargin": "3.1"
+        },
+        "inline-averages-this-sample": ["16.6 min + 30.4 min + 54.7 min + … + 25.9 min", "10", "24.5 min"],
+        "inline-averages-the-population-has-skewness-and": [
+            "22.44 min",
+            "1.62",
+            "2.72",
+            "10",
+            "22.44 min",
+            "10",
+            "7.10 min"
+        ]
+    }
+}

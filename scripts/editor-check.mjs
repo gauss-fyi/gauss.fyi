@@ -117,13 +117,107 @@ async function checkEditor(page) {
     assert.equal(await body.inputValue(), 'insert {{curve}}');
 }
 
+async function checkProductionCopy(page) {
+    const copy = (body) => ({
+        title: 'Intervals',
+        summary: 'Summary',
+        page: { blocks: { 'step-1': { label: 'Sampling', title: 'Example', body } } },
+    });
+    await page.route('**/production-copy*', async (route) => {
+        assert.equal(route.request().method(), 'GET');
+        await route.fulfill({
+            json: {
+                url: 'https://gauss.fyi/concepts/confidence-intervals',
+                local: copy('The population. We estimate the population mean.'),
+                production: copy('The population mean.'),
+            },
+        });
+    });
+    await page.goto('/concepts/confidence-intervals');
+    await page.getByRole('button', { name: 'Production differs · 1', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare with production' });
+    await dialog.getByText('Production', { exact: true }).waitFor();
+    assert.ok((await dialog.innerText()).includes('We estimate the population mean.'));
+    await dialog.getByRole('button', { name: 'Close comparison' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+}
+
+async function checkPangram(page) {
+    let submissions = 0;
+    const fingerprint = 'a'.repeat(64);
+    const text = 'All saved paragraphs.\n\nAnother paragraph.';
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                writeText: async (value) => {
+                    window.copiedText = value;
+                },
+            },
+        });
+    });
+    // Read the real extraction before switching to the mock for score submissions.
+    await page.goto('/concepts/normal-distributions-in-nature/genetics');
+    await page.getByRole('button', { name: /^(Check with Pangram|Pangram ·)/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Check with Pangram' });
+    const genetics = await dialog.getByLabel('Saved lesson text').inputValue();
+    assert.match(genetics, /12,000 variants/);
+    assert.match(genetics, /mean is 163 cm/);
+    assert.match(genetics, /standard deviation of 7 cm/);
+    assert.match(genetics, /adds or subtracts 0\.40 mm/);
+    assert.match(genetics, /standard deviation of 3\.1 cm\.$/);
+    await dialog.getByText('Copy all text').click();
+    assert.equal(await page.evaluate(() => window.copiedText), genetics);
+
+    await page.route('**/pangram*', async (route) => {
+        const request = route.request();
+        if (request.method() === 'POST') {
+            assert.equal(request.headers()['x-pangram-text'], fingerprint);
+            assert.deepEqual(request.postDataJSON(), { percent: 99.8 });
+            submissions++;
+        }
+        const json = submissions
+            ? { state: 'scored', text, percent: 99.8, passed: true, checkedAt: new Date().toISOString() }
+            : { state: 'unchecked', text, sha256: fingerprint };
+        await route.fulfill({ json });
+    });
+    const check = page.getByRole('button', { name: 'Check with Pangram' });
+    await page.goto('/admin/concepts/normal-distribution/bell-curve');
+    await check.waitFor();
+    await page.goto('/concepts/normal-distribution?draft=1');
+    await check.click();
+    assert.equal(await dialog.getByLabel('Saved lesson text').inputValue(), text);
+    await dialog.getByText('Copy all text').click();
+    assert.equal(await page.evaluate(() => window.copiedText), text);
+    assert.equal(await dialog.getByRole('link').getAttribute('href'), 'https://www.pangram.com/');
+    const input = dialog.getByLabel('Human (%)');
+    await input.fill('102');
+    await dialog.getByText('Save score').click();
+    await dialog.getByRole('alert').waitFor();
+    assert.equal(submissions, 0);
+    await input.fill('99.8%');
+    const post = page.waitForRequest((r) => r.method() === 'POST');
+    await dialog.getByText('Save score').click();
+    assert.equal(new URL((await post).url()).search, '?draft=1');
+    const score = page.getByText('Pangram · 99.8% human · Pass');
+    await score.waitFor();
+    await page.reload();
+    await score.waitFor();
+    assert.equal(await check.count(), 0);
+    await score.click();
+    await dialog.waitFor();
+    assert.equal(await dialog.getByText('Save score').count(), 0);
+    assert.equal(submissions, 1);
+}
+
 for (const engine of [chromium, webkit]) {
     const browser = await engine.launch();
     try {
         const page = await browser.newPage({ baseURL: process.argv[2] ?? 'http://127.0.0.1:8100' });
         page.setDefaultTimeout(5000);
+        await checkProductionCopy(page);
         await checkEditor(page);
-        console.log(engine.name() + ' editor undo and redo passed');
+        await checkPangram(page);
+        console.log(engine.name() + ' editor undo, redo, and manual Pangram check passed');
     } finally {
         await browser.close();
     }

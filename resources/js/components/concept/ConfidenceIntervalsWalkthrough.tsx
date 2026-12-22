@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { compact, NumberControl, NumberPresets } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
@@ -9,10 +10,13 @@ import { randomSeed } from '@/lib/examples';
 import type { Stats } from '@/lib/stats';
 import { studentCurve, studentMeanInterval } from '@/lib/studentT';
 import { measurement } from '@/lib/units';
+import type { ConceptPageProps } from '@/types/concept';
 import { PopulationEditor } from './CatPopulation';
 import { CatPrecision, useCatMeans } from './CatPrecision';
 import { EstimateSE, SampleStatistics } from './CatUncertainty';
+import { IntervalCoverage } from './IntervalCoverage';
 import { LessonText } from './LessonText';
+import { Prose } from './Prose';
 import { Walkthrough } from './Walkthrough';
 
 type State = Pick<
@@ -24,6 +28,8 @@ interface Props {
     seed: number;
     update: (changes: Partial<State>) => void;
 }
+
+const levels = [68, 90, 95, 99];
 
 export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
     const model = useCatMeans(state, seed, state.step === 0, state.precisionDraws);
@@ -38,42 +44,93 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
         onChange: (precisionSize: number) => update({ precisionSize }),
     };
     const sampleSeed = state.uncertaintySeed < 0 ? seed : state.uncertaintySeed;
+    const drawSample = () => update({ uncertaintySeed: randomSeed() });
+    const changeLevel = (level: number) => update({ level });
     const sample = useMemo(() => oneCatSample(state.weights, sampleSeed, n), [state.weights, sampleSeed, n]);
     const stats = useStats();
     const reference = useMemo(
-        () => (stats && state.step === 1 ? studentReference(stats, n - 1) : undefined),
+        () => (stats && state.step === 2 ? studentReference(stats, n - 1) : undefined),
         [stats, state.step, n],
     );
     const ci =
-        stats && state.step === 1 ? studentMeanInterval(stats, sample.average, sample.se, n, state.level) : undefined;
+        stats && state.step === 2 ? studentMeanInterval(stats, sample.average, sample.se, n, state.level) : undefined;
     const criticalValue = ci ? +ci.critical.toFixed(4) : '—';
+    const coverage = (population: 'village' | 'normal') =>
+        stats &&
+        state.step === 1 && (
+            <IntervalCoverage
+                key={population + '-' + n}
+                stats={stats}
+                population={population}
+                seed={sampleSeed}
+                level={state.level}
+                levels={levels}
+                changeLevel={changeLevel}
+                sampleSizes={sampleSizes}
+            />
+        );
+    const samplingDistribution = {
+        anchor: 'sampling-distribution',
+        previousAnchor: 'step-1',
+        label: 'Sampling distribution',
+        title: 'How do we get from the sampling distribution to confidence intervals?',
+        figure: null,
+        slots: {
+            drawCount: draws.toLocaleString('en-US'),
+            sampleSize: model.size.toLocaleString('en-US'),
+            population: (
+                <PopulationEditor compact weights={state.weights} onChange={(weights) => update({ weights })} />
+            ),
+            samples: <CatPrecision model={model} update={update} coverage="simulated" interval={interval} />,
+            sd: endpoint(interval && model.simulatedSD),
+            tail95: interval?.tail.toLocaleString('en-US') ?? '—',
+            kept95: interval?.kept.toLocaleString('en-US') ?? '—',
+            lower95: endpoint(interval?.lower),
+            upper95: endpoint(interval?.upper),
+            width: endpoint(interval?.width),
+            quarterWidth: endpoint(interval && interval.width / 4),
+        },
+    };
+    const { topics } = usePage().props as Partial<ConceptPageProps>;
+    const hasCltExamples = topics?.some((topic) => topic.slug === 'when-the-clt-fails');
+    const coverageSlots = {
+        intervalCoverage: coverage('village'),
+        normalCoverage: (
+            <div className="flex min-w-0 flex-col gap-4">
+                <LessonText name="interval-coverage-select" className="text-center text-sm text-ink-2">
+                    Select an interval to see its calculation and locate its test statistic on the histogram.
+                </LessonText>
+                {coverage('normal')}
+            </div>
+        ),
+    };
     const steps = [
+        samplingDistribution,
         {
-            anchor: 'sampling-distribution',
-            previousAnchor: 'step-1',
-            label: 'Sampling distribution',
-            title: 'How do we get from the sampling distribution to confidence intervals?',
+            anchor: 'interval-properties',
+            previousAnchor: ['repeated-samples', 'step-2'],
+            label: 'Interval properties',
+            title: 'How often do confidence intervals contain the population mean?',
             figure: null,
-            slots: {
-                drawCount: draws.toLocaleString('en-US'),
-                sampleSize: model.size.toLocaleString('en-US'),
-                population: (
-                    <PopulationEditor compact weights={state.weights} onChange={(weights) => update({ weights })} />
-                ),
-                samples: <CatPrecision model={model} update={update} coverage="simulated" interval={interval} />,
-                sd: endpoint(interval && model.simulatedSD),
-                tail95: interval?.tail.toLocaleString('en-US') ?? '—',
-                kept95: interval?.kept.toLocaleString('en-US') ?? '—',
-                lower95: endpoint(interval?.lower),
-                upper95: endpoint(interval?.upper),
-                width: endpoint(interval?.width),
-                quarterWidth: endpoint(interval && interval.width / 4),
-            },
+            slots: coverageSlots,
+            renderBody: (markdown: string) => (
+                <Prose
+                    text={
+                        hasCltExamples
+                            ? markdown
+                            : markdown.replace(
+                                  '/concepts/when-the-clt-fails#skewed-populations',
+                                  '/concepts/sampling-distribution/sample-means#normal-approximation',
+                              )
+                    }
+                    slots={coverageSlots}
+                />
+            ),
         },
         {
-            anchor: 'confidence-intervals',
-            previousAnchor: ['repeated-samples', 'step-2', 'interval-width', 'step-3'],
-            label: 'Confidence intervals',
+            anchor: 'constructing-intervals',
+            previousAnchor: ['confidence-intervals', 'interval-width', 'step-3'],
+            label: 'Constructing intervals',
             title: 'Using the standard error of a sample to construct confidence intervals',
             figure: null,
             slots: {
@@ -90,11 +147,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                                 format={compact}
                                 {...sampleSizes}
                             />
-                            <button
-                                type="button"
-                                className="btn btn-primary btn-sm"
-                                onClick={() => update({ uncertaintySeed: randomSeed() })}
-                            >
+                            <button type="button" className="btn btn-primary btn-sm" onClick={drawSample}>
                                 Draw Sample
                             </button>
                         </div>
@@ -120,8 +173,8 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                             min={1}
                             max={99}
                             value={state.level}
-                            presets={[68, 90, 95, 99]}
-                            onChange={(level) => update({ level })}
+                            presets={levels}
+                            onChange={changeLevel}
                         />
                     </div>
                 ),

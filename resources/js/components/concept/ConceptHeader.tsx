@@ -1,8 +1,10 @@
+import { ProductionCopy } from '@/components/concept/ProductionCopy';
 import { lessonUrl } from '@/lib/lessonUrl';
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import { UnitSwitch } from '@/components/controls/UnitSwitch';
+import { PangramCheck } from '@/components/concept/PangramCheck';
 import { EditText } from './EditText';
 import { formatSlugLabel } from '@/components/site/ConceptCard';
 import type { Concept, ResolvedPage } from '@/types/concept';
@@ -59,13 +61,19 @@ export function ConceptHeader({
                     {title}
                     <EditText field="page_title" blockKey="page" previous={pageContent?.title ?? null} text={title} />
                 </h1>
-                {isEditor && !previewingDraft && (
-                    <Link
-                        href={editUrl}
-                        className="mt-1 rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
-                    >
-                        Edit page
-                    </Link>
+                {isEditor && (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                        {!previewingDraft && (
+                            <Link
+                                href={editUrl}
+                                className="rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
+                            >
+                                Edit page
+                            </Link>
+                        )}
+                        <ProductionCopy editUrl={editUrl} draft={previewingDraft} />
+                        <PangramCheck editUrl={editUrl} draft={previewingDraft} />
+                    </div>
                 )}
             </div>
             {children}

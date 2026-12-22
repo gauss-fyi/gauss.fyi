@@ -1,7 +1,9 @@
+import { ProductionCopy } from '@/components/concept/ProductionCopy';
 import { lessonUrl } from '@/lib/lessonUrl';
 import { Link, router, usePage } from '@inertiajs/react';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
+import { PangramCheck } from '@/components/concept/PangramCheck';
 import { InlineProse } from '@/components/concept/Prose';
 import { insertSlot, wordUndo } from '@/lib/wordUndo';
 import { useSaveShortcut } from '@/hooks/useSaveShortcut';
@@ -381,6 +383,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                         >
                             Preview draft
                         </a>
+
+                        <ProductionCopy editUrl={base} draft unsaved={dirty} />
+                        <PangramCheck editUrl={base} draft unsaved={dirty} />
 
                         <button
                             type="button"

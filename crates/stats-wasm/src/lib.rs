@@ -24,6 +24,7 @@
 #![forbid(unsafe_code)]
 
 pub mod collapsibility;
+pub mod continuous;
 pub mod interaction;
 pub mod logit;
 

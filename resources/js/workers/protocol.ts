@@ -37,7 +37,9 @@ export interface SlopeParams {
 // t statistic, (x̄ − center) / (s / √n): an interval x̄ ± c·s/√n contains
 // `center` exactly when |t| ≤ c.
 export type DrawSource =
-    | { kind: 'cat-statistic'; weights: number[]; sampleSize: number; statistic: Statistic }
+    | { kind: 'cat-statistic'; weights: number[]; sampleSize: number; statistic: Statistic | 'interval' }
+    | { kind: 'normal-interval'; sampleSize: number }
+    | { kind: 'cauchy-means'; sampleSize: number }
     | { kind: 'normal-t'; sampleSize: number }
     | { kind: 'normal-stats'; sampleSize: number }
     | { kind: 'score-stats'; sampleSize: number }

@@ -22,7 +22,7 @@ export default function ConfidenceIntervals({ concept, content, exploration, pre
             precisionDraws,
             uncertaintySeed,
             level: typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 99 ? level : 95,
-            step: step === 1 || step === 2 ? 1 : 0,
+            step: step <= 2 ? step : 0,
         };
     });
     const [seed] = useState(() => (exploration ? parseSeed(exploration.seed) : randomSeed()));

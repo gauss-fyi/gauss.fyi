@@ -39,6 +39,10 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Every lesson must expose its text blocks in the full editor and the inline popup before anyone edits it. Register new walkthroughs in `scripts/lesson-blocks.mjs`. Use `LessonText` with a stable, unique name for each paragraph, heading and list item. Give `Field` an `editKey` for its heading and hint. Wrap each live expression in a fragment so the editor preserves its position as a slot.
 - Run `npm run lessons:build` after changing lesson text and commit `resources/lesson-blocks.json` with the source. Both frontend builds regenerate the catalog. Run `npm run lessons:check` and `cargo test --test cms` to verify the editor sees the blocks.
 
+## Before shipping to production
+
+Before a production release, CMS publication, or visibility change puts new or changed prose online, verify a saved Pangram score **above 99% human** for each affected page’s final copy. Follow the `writing` skill. Erik uses **Check with Pangram** to copy saved text, paste it into Pangram himself, and record the human percentage locally. Never run a scan, use API credits, or enter a score on his behalf. Reuse saved results, including failures. Block publication if a passing score is missing. Keep credentials and checks on this Mac, outside CI and production.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
@@ -51,5 +55,5 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
-- `writing` — Review agent-written prose with Gemini 4 Neon after a substantial batch of writing. Skip prose Erik wrote himself unless he explicitly asks Gemini to review it. A general request to review a page doesn’t count.
+- `writing` — Follow the project’s writing conventions, preserve Erik’s wording, and check final copy with Pangram before production.
 - `citations` — Use sources for matters of fact, including empirical data, reported statistics, research findings, and historical claims. Do not cite common statistical techniques. Link and verify each source through `resources/js/lib/references.ts` and run `npm run refs:check`.

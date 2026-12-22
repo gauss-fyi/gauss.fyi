@@ -387,6 +387,21 @@
             "key": "inline-bell-probability-between",
             "kind": "Text",
             "body": "Probability between"
+        },
+        {
+            "key": "inline-normal-cdf-heading",
+            "kind": "Heading",
+            "body": "The cumulative distribution function"
+        },
+        {
+            "key": "inline-normal-cdf",
+            "kind": "Text",
+            "body": "The cumulative distribution function (CDF) gives the probability of a value at or below a cutoff. The shaded area under the normal curve equals the height of the CDF at that cutoff."
+        },
+        {
+            "key": "inline-normal-cdf-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
         }
     ],
     "normal-curve/formula": [
@@ -436,6 +451,21 @@
             "key": "inline-critical-values",
             "kind": "Text",
             "body": "The endpoints of the middle {{value1}} are the **critical values** for a two-sided {{value2}} confidence interval. With {{value3}} {{value4}} of freedom, they’re approximately ±{{value5}} for t and ±{{value6}} for the standard normal distribution."
+        },
+        {
+            "key": "inline-student-cdf-heading",
+            "kind": "Heading",
+            "body": "The cumulative distribution function"
+        },
+        {
+            "key": "inline-student-cdf",
+            "kind": "Text",
+            "body": "The cumulative distribution function (CDF) gives the probability of a t-score at or below a cutoff. Its height equals the area under the t-distribution to the left of that cutoff, including the part of the tail beyond the left edge of the graph."
+        },
+        {
+            "key": "inline-student-cdf-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
         }
     ],
     "t-distribution/formula": [],
@@ -651,7 +681,24 @@
             "body": "Every cat travels the same distance, so every sample has the same mean."
         }
     ],
-    "central-limit-theorem/sample-means": [],
+    "central-limit-theorem/sample-means": [
+        {
+            "key": "inline-clt-zero-means",
+            "kind": "Text",
+            "body": "Samples with a mean of zero {{value1}}"
+        },
+        {
+            "key": "inline-clt-se",
+            "kind": "Text",
+            "body": "Standard error {{value1}}"
+        },
+        {
+            "key": "inline-clt-population",
+            "kind": "Heading",
+            "body": "Daily distance outdoors per cat ({{value1}})"
+        }
+    ],
+    "when-the-clt-fails/examples": [],
     "confidence-intervals/mean": [
         {
             "key": "inline-cat-population",
@@ -662,6 +709,11 @@
             "key": "inline-cat-draw",
             "kind": "Text",
             "body": "Drag across the graph to reshape the population."
+        },
+        {
+            "key": "inline-interval-coverage-select",
+            "kind": "Text",
+            "body": "Select an interval to see its calculation and locate its test statistic on the histogram."
         },
         {
             "key": "inline-interval-lower-bound",
@@ -883,6 +935,347 @@
             "key": "inline-bayes-the-people-who-fit-the",
             "kind": "Heading",
             "body": "The {{value1}} people who fit the description"
+        }
+    ],
+    "binomial-distribution/overview": [
+        {
+            "key": "inline-binomial-definition",
+            "kind": "Text",
+            "body": "The **binomial distribution** describes the number of successes in a fixed number of independent trials. Each trial has two possible outcomes, success or failure."
+        },
+        {
+            "key": "inline-binomial-parameters",
+            "kind": "Text",
+            "body": "The two parameters are the number of trials $n$ and the probability of success $p$, which is the same for each trial. The number of successes $X$ can range from 0 to $n$."
+        },
+        {
+            "key": "inline-discrete-formula-title",
+            "kind": "Text",
+            "body": "Probability mass function"
+        },
+        {
+            "key": "inline-binomial-formula",
+            "kind": "Text",
+            "body": "One particular sequence of $k$ successes and $n-k$ failures has probability $p^k(1-p)^{n-k}$. We multiply by the number of ways to arrange those successes."
+        },
+        {
+            "key": "inline-discrete-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-discrete-pmf",
+            "kind": "Text",
+            "body": "The **probability mass function** (PMF) gives the probability that $X$ equals a particular value $k$."
+        },
+        {
+            "key": "inline-discrete-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-discrete-cdf",
+            "kind": "Text",
+            "body": "The **cumulative distribution function** (CDF) gives the probability that $X$ is less than or equal to $k$. Its jump at $k$ equals the height of the corresponding bar above."
+        }
+    ],
+    "geometric-distribution/overview": [
+        {
+            "key": "inline-geometric-definition",
+            "kind": "Text",
+            "body": "The **geometric distribution** describes the number of independent trials it takes to observe the first success. The probability of success $p$ is the same on each trial."
+        },
+        {
+            "key": "inline-geometric-count",
+            "kind": "Text",
+            "body": "We include the successful trial in the count $X$. If the first trial is a success, $X=1$."
+        },
+        {
+            "key": "inline-discrete-formula-title",
+            "kind": "Text",
+            "body": "Probability mass function"
+        },
+        {
+            "key": "inline-geometric-formula",
+            "kind": "Text",
+            "body": "For the first success to occur on trial $k$, we need $k-1$ failures followed by one success. We multiply their probabilities because the trials are independent."
+        },
+        {
+            "key": "inline-discrete-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-discrete-pmf",
+            "kind": "Text",
+            "body": "The **probability mass function** (PMF) gives the probability that $X$ equals a particular value $k$."
+        },
+        {
+            "key": "inline-discrete-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-discrete-cdf",
+            "kind": "Text",
+            "body": "The **cumulative distribution function** (CDF) gives the probability that $X$ is less than or equal to $k$. Its jump at $k$ equals the height of the corresponding bar above."
+        },
+        {
+            "key": "inline-discrete-tail",
+            "kind": "Text",
+            "body": "Larger counts are possible. Values beyond the right edge have total probability {{value1}}."
+        }
+    ],
+    "poisson-distribution/overview": [
+        {
+            "key": "inline-poisson-definition",
+            "kind": "Text",
+            "body": "The **Poisson distribution** describes the number of events $X$ in a fixed interval when events occur independently, one at a time, at a constant average rate."
+        },
+        {
+            "key": "inline-poisson-parameters",
+            "kind": "Text",
+            "body": "Its only parameter, $\\lambda$, is the expected number of events in the interval. It is also the variance of $X$."
+        },
+        {
+            "key": "inline-discrete-formula-title",
+            "kind": "Text",
+            "body": "Probability mass function"
+        },
+        {
+            "key": "inline-poisson-formula",
+            "kind": "Text",
+            "body": "Here $k$ is the number of events. When $k=0$, the formula reduces to $P(X=0)=e^{-\\lambda}$."
+        },
+        {
+            "key": "inline-discrete-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-discrete-pmf",
+            "kind": "Text",
+            "body": "The **probability mass function** (PMF) gives the probability that $X$ equals a particular value $k$."
+        },
+        {
+            "key": "inline-discrete-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-discrete-cdf",
+            "kind": "Text",
+            "body": "The **cumulative distribution function** (CDF) gives the probability that $X$ is less than or equal to $k$. Its jump at $k$ equals the height of the corresponding bar above."
+        },
+        {
+            "key": "inline-discrete-tail",
+            "kind": "Text",
+            "body": "Larger counts are possible. Values beyond the right edge have total probability {{value1}}."
+        }
+    ],
+    "beta-distribution/overview": [
+        {
+            "key": "inline-beta-definition",
+            "kind": "Text",
+            "body": "The **beta distribution** is a continuous probability distribution on the interval from 0 to 1. We often use it to model proportions and probabilities."
+        },
+        {
+            "key": "inline-beta-shapes",
+            "kind": "Text",
+            "body": "When the two shape parameters $\\alpha$ and $\\beta$ are equal, the distribution is symmetric around 0.5. Increasing $\\alpha$ alone shifts probability toward 1. Increasing $\\beta$ alone shifts it toward 0."
+        },
+        {
+            "key": "inline-continuous-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-continuous-cdf",
+            "kind": "Text",
+            "body": "The area under the density curve to the left of a cutoff is the probability of a value at or below that cutoff. The **cumulative distribution function** (CDF) gives us this probability for each cutoff."
+        },
+        {
+            "key": "inline-continuous-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-continuous-density-heading",
+            "kind": "Text",
+            "body": "Probability density function"
+        }
+    ],
+    "gamma-distribution/overview": [
+        {
+            "key": "inline-gamma-definition",
+            "kind": "Text",
+            "body": "The **gamma distribution** is a continuous distribution for positive values. We often use it to model waiting times."
+        },
+        {
+            "key": "inline-gamma-parameters",
+            "kind": "Text",
+            "body": "We use two parameters, the shape $k$ and the scale $\\theta$. As $k$ increases, the distribution becomes less skewed. Doubling the scale while holding the shape constant doubles both the mean and the standard deviation."
+        },
+        {
+            "key": "inline-continuous-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-continuous-cdf",
+            "kind": "Text",
+            "body": "The area under the density curve to the left of a cutoff is the probability of a value at or below that cutoff. The **cumulative distribution function** (CDF) gives us this probability for each cutoff."
+        },
+        {
+            "key": "inline-continuous-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-continuous-tail",
+            "kind": "Text",
+            "body": "The probability of a value beyond the right edge is {{value1}}."
+        },
+        {
+            "key": "inline-continuous-density-heading",
+            "kind": "Text",
+            "body": "Probability density function"
+        }
+    ],
+    "chi-square-distribution/overview": [
+        {
+            "key": "inline-chi-square-squares",
+            "kind": "Text",
+            "body": "If we square $k$ independent standard normal random variables and add them together, the sum follows a **chi-square distribution** with $k$ degrees of freedom."
+        },
+        {
+            "key": "inline-continuous-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-continuous-cdf",
+            "kind": "Text",
+            "body": "The area under the density curve to the left of a cutoff is the probability of a value at or below that cutoff. The **cumulative distribution function** (CDF) gives us this probability for each cutoff."
+        },
+        {
+            "key": "inline-continuous-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-continuous-tail",
+            "kind": "Text",
+            "body": "The probability of a value beyond the right edge is {{value1}}."
+        },
+        {
+            "key": "inline-continuous-density-heading",
+            "kind": "Text",
+            "body": "Probability density function"
+        }
+    ],
+    "weibull-distribution/overview": [
+        {
+            "key": "inline-weibull-definition",
+            "kind": "Text",
+            "body": "The **Weibull distribution** is a continuous distribution for positive values. We often use it to model the time until an event occurs."
+        },
+        {
+            "key": "inline-weibull-shape",
+            "kind": "Text",
+            "body": "The rate at which the event occurs, given that it hasn’t occurred yet, is called the **hazard rate**. It depends on the shape parameter $k$. The rate decreases over time when $k<1$, stays constant when $k=1$, and increases when $k>1$."
+        },
+        {
+            "key": "inline-weibull-scale",
+            "kind": "Text",
+            "body": "At the time given by the scale parameter $\\lambda$, the probability that the event has occurred is about 63.2% for any value of $k$."
+        },
+        {
+            "key": "inline-continuous-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-continuous-cdf",
+            "kind": "Text",
+            "body": "The area under the density curve to the left of a cutoff is the probability of a value at or below that cutoff. The **cumulative distribution function** (CDF) gives us this probability for each cutoff."
+        },
+        {
+            "key": "inline-continuous-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-continuous-tail",
+            "kind": "Text",
+            "body": "The probability of a value beyond the right edge is {{value1}}."
+        },
+        {
+            "key": "inline-continuous-density-heading",
+            "kind": "Text",
+            "body": "Probability density function"
+        }
+    ],
+    "cauchy-distribution/overview": [
+        {
+            "key": "inline-cauchy-definition",
+            "kind": "Text",
+            "body": "The **Cauchy distribution** is a symmetric, continuous probability distribution with heavy tails. Values far from the center occur much more often than they do under the normal distribution."
+        },
+        {
+            "key": "inline-cauchy-parameters",
+            "kind": "Text",
+            "body": "The location parameter $x_0$ is the median. The scale parameter $\\gamma$ tells us how far the 25th and 75th percentiles are from the median. Half of the observations fall between $x_0-\\gamma$ and $x_0+\\gamma$."
+        },
+        {
+            "key": "inline-cauchy-standard",
+            "kind": "Text",
+            "body": "The **standard Cauchy distribution** has a location of 0 and a scale of 1. It’s the t-distribution with one degree of freedom."
+        },
+        {
+            "key": "inline-continuous-simulation",
+            "kind": "Heading",
+            "body": "Simulation with 1,000 draws"
+        },
+        {
+            "key": "inline-continuous-cdf",
+            "kind": "Text",
+            "body": "The area under the density curve to the left of a cutoff is the probability of a value at or below that cutoff. The **cumulative distribution function** (CDF) gives us this probability for each cutoff."
+        },
+        {
+            "key": "inline-continuous-drag",
+            "kind": "Text",
+            "body": "Drag either orange dot to change the cutoff."
+        },
+        {
+            "key": "inline-cauchy-tails",
+            "kind": "Text",
+            "body": "The graph leaves out {{value1}} of the probability to the left and {{value2}} to the right. The CDF includes the probability to the left of the graph."
+        },
+        {
+            "key": "inline-cauchy-mean-heading",
+            "kind": "Heading",
+            "body": "Why doesn’t the Cauchy distribution have a mean?"
+        },
+        {
+            "key": "inline-cauchy-mean",
+            "kind": "Text",
+            "body": "To calculate the population mean, we average all possible values, weighting each by its probability density. For the Cauchy distribution, the contribution from each tail grows without bound as we include more extreme values. Even though the distribution is symmetric, we can’t subtract one infinity from another to get a mean."
+        },
+        {
+            "key": "inline-cauchy-compare",
+            "kind": "Text",
+            "body": "We can still calculate the mean and variance of a sample. Draw several samples of 1,000 observations and compare how much the sample mean and median change from one sample to the next."
+        },
+        {
+            "key": "inline-cauchy-averages",
+            "kind": "Text",
+            "body": "The mean of 1,000 independent draws from a Cauchy distribution has the same distribution as a single draw. You can see what happens as you increase the sample size in {{value1}}."
+        },
+        {
+            "key": "inline-continuous-density-heading",
+            "kind": "Text",
+            "body": "Probability density function"
         }
     ]
 }

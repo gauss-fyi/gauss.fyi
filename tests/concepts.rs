@@ -16,13 +16,18 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .equals("concepts.2.slug", "correlation")
         .equals("concepts.3.slug", "degrees-of-freedom")
         .equals("concepts.3.level", "Intermediate")
-        .equals("concepts.4.slug", "normal-distribution")
-        .equals("concepts.5.slug", "sampling-distribution")
-        .equals("concepts.6.slug", "confidence-intervals")
-        .equals("concepts.7.slug", "p-values")
-        .equals("concepts.8.slug", "normal-curve")
-        .equals("concepts.9.slug", "student-t")
-        .equals("concepts.10.slug", "why-t-draft");
+        .equals("concepts.4.slug", "sampling-distribution")
+        .equals("concepts.5.slug", "central-limit-theorem")
+        .equals("concepts.6.slug", "when-the-clt-fails")
+        .equals("concepts.7.slug", "confidence-intervals")
+        .equals("concepts.8.slug", "p-values")
+        .equals("concepts.9.slug", "why-t-draft")
+        .equals("concepts.16.slug", "normal-distribution")
+        .equals("concepts.17.slug", "normal-curve")
+        .equals("concepts.18.slug", "normal-distributions-in-nature")
+        .equals("concepts.19.slug", "student-t")
+        .equals("concepts.26.slug", "weibull-distribution")
+        .equals("concepts.27.slug", "cauchy-distribution");
 
     app.get("/sitemap.xml")
         .await
@@ -270,8 +275,8 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .await
         .assert_inertia()
         .equals("topics.0.slug", "standard-deviation")
-        .equals("topics.11.slug", "normal-distributions-in-nature")
-        .equals("topics.11.simulations.0.label", "Genetics");
+        .equals("topics.18.slug", "normal-distributions-in-nature")
+        .equals("topics.18.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]
@@ -282,7 +287,7 @@ async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/BayesRule")
         .equals("concept.title", "How does Bayes' rule work?")
-        .equals("concept.position", 12)
+        .equals("concept.position", 10)
         .equals("concept.simulations", json!(["librarian-or-farmer"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -308,7 +313,7 @@ async fn the_marginalization_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/Marginalization")
         .equals("concept.title", "What does it mean to marginalize?")
-        .equals("concept.position", 17)
+        .equals("concept.position", 15)
         .equals("concept.simulations", json!(["treatment-study"]))
         .equals("exploration", serde_json::Value::Null);
 }
@@ -333,7 +338,7 @@ async fn the_interaction_effects_concept_renders_its_own_page(app: Application) 
         .component("Concepts/InteractionEffects")
         .equals("concept.level", "Advanced")
         .equals("concept.title", "How do interaction effects work in regression?")
-        .equals("concept.position", 14)
+        .equals("concept.position", 12)
         .equals("concept.simulations", json!(["blood-pressure"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -426,17 +431,55 @@ async fn the_index_groups_questions_into_sections(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("sections", 3)
-        .equals("sections.0.title", "Statistical fundamentals")
+        .has_count("sections", 6)
+        .equals("sections.0.title", "Statistics Basics")
+        .has_count("sections.0.concepts", 3)
         .equals("sections.0.concepts.0.slug", "standard-deviation")
         .equals("sections.0.concepts.1.slug", "covariance")
         .equals("sections.0.concepts.2.slug", "correlation")
-        .equals("sections.0.concepts.3.slug", "degrees-of-freedom")
-        .equals("sections.1.title", "Least squares regression")
-        .equals("sections.1.concepts.0.slug", "linear-regression")
-        .equals("sections.2.title", "Logistic regression")
-        .equals("sections.2.concepts.0.slug", "logit")
-        .has_count("sections.2.concepts", 3);
+        .equals("sections.1.title", "Basics of Frequentist Statistical Inference")
+        .equals("sections.1.concepts.0.slug", "degrees-of-freedom")
+        .equals("sections.1.concepts.1.slug", "sampling-distribution")
+        .equals("sections.1.concepts.2.slug", "central-limit-theorem")
+        .equals("sections.1.concepts.3.slug", "when-the-clt-fails")
+        .equals("sections.1.concepts.6.slug", "why-t-draft")
+        .equals("sections.2.concepts.0.slug", "bayes-rule")
+        .equals("sections.3.title", "Least squares regression")
+        .equals("sections.3.concepts.0.slug", "linear-regression")
+        .equals("sections.4.title", "Logistic regression")
+        .equals("sections.4.concepts.0.slug", "logit")
+        .has_count("sections.4.concepts", 3)
+        .equals("sections.5.title", "Probability Distributions")
+        .has_count("sections.5.concepts", 12)
+        .equals("sections.5.concepts.0.slug", "normal-distribution")
+        .equals("sections.5.concepts.3.slug", "student-t");
+}
+
+#[laravel::test]
+async fn distribution_drafts_have_one_canonical_url_and_an_editable_introduction(app: Application) {
+    for kind in [
+        "binomial",
+        "geometric",
+        "poisson",
+        "beta",
+        "gamma",
+        "chi-square",
+        "weibull",
+        "cauchy",
+    ] {
+        let path = format!("/concepts/{kind}-distribution");
+        app.get(&path)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("Concepts/Distribution")
+            .equals("simulation", "overview")
+            .equals("content.overview.blocks.step-1.body", "{{distribution}}");
+        app.get(format!("{path}/overview"))
+            .await
+            .assert_moved_permanently()
+            .assert_redirect_to(&path);
+    }
 }
 
 #[laravel::test]

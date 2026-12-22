@@ -1,47 +1,32 @@
 ---
 name: writing
-description: Reviews agent-written prose for gauss.fyi with Gemini 4 Neon after a substantial batch of writing. Skip Erik’s own prose unless he explicitly asks for it to be reviewed.
+description: Apply Erik’s writing conventions to gauss.fyi and verify saved local Pangram scores before shipping prose to production.
 ---
 
-# Writing review with Gemini
+# Writing for gauss.fyi
 
-A second model reads the site's text against Erik's writing rules and proposes edits. The agent that wrote the text reviews every proposal and applies only the ones that keep the meaning and facts intact.
+Read [the project writing rules](project-rules.md) and follow Erik’s global writing rules when drafting lessons, summaries, labels, and documentation.
 
-## When to run
+Preserve Erik’s wording and examples unless he asks for a rewrite. Correct typos, spelling, punctuation, and grammar. Flag substantive concerns separately.
 
-- After a substantial batch of writing: a new concept page or walkthrough, a pass over several components' copy, or a rewrite of `docs/`.
-- Before merging a branch that changed a lot of reader-facing text.
-- Not after each step or small edit. A review costs a minute or two of Gemini time, and its suggestions are most useful on finished text.
+Check that the wording matches the math, units, and behavior of the example. Keep lesson text editable as described in AGENTS.md.
 
-## What it reads
+Only request an editorial review from another model when Erik asks for one.
 
-Skip prose Erik wrote himself unless he explicitly asks Gemini to review it. A general request to review a page doesn’t count. This includes passages Erik supplied in chat, even after light copyediting or formatting. In a mixed draft, review only the passages the agent wrote or substantially developed from notes. If authorship is unclear, leave the passage out.
+## Required local check before production
 
-Reader-facing text only. That covers JSX text, labels, captions, button text, aria labels, and step copy in `resources/js/`. It also covers concept titles and summaries in `database/migrations/`, and prose in `docs/` when you ask for it. Code, identifiers, class names, and math notation are out of scope.
+Before shipping, identify every page whose prose will go live or change, including newly enabled pages, summaries, and edits made through the CMS. Use the final copy regardless of who wrote it. Drafting and local saves need no score.
 
-## Rules it applies
+1. Bring the local preview on port 8100 up to date and run `npm run lessons:check`. Check each affected page separately, including every changed subpage of a series.
+2. Use `--preview` to verify that the local CMS content and inline lesson defaults match the final copy. The script omits widgets, displayed equations, and link destinations. It fills live values from `scripts/pangram-examples.json` so checks stay reproducible. When adding or changing live prose, capture a consistent example from the lesson. Use named values for CMS steps and arrays in fragment order for inline text. Resolve any remaining bracketed slots before checking. Use `?draft=1` to check a saved draft.
+3. Run `npm run pangram:check` with the affected paths. This only looks up saved scores. A completed score **strictly above 99% human** passes. Use the unrounded score for each page. A score of exactly 99%, a missing result, or an error blocks publication. Tell Erik which pages need attention.
+4. Erik opens **Check with Pangram** on a local lesson, saved draft, or About page. He copies the text, pastes it into Pangram, then enters the human percentage and chooses **Save score**. Never send text to Pangram, use the API, or record a result on his behalf. Leave edited copy available for him to check.
 
-1. Erik's global writing rules in `~/.claude/skills/writing/SKILL.md`. The script reads that file, so the rules stay in one place.
-2. This project's rules in `project-rules.md`, next to this file.
+```sh
+npm run pangram:check -- --preview /concepts/binomial-distribution
+npm run pangram:check -- /concepts/binomial-distribution /about
+npm run pangram:check -- '/concepts/p-values?draft=1'
+npm run pangram:check -- --history
+```
 
-## Steps
-
-1. Identify the eligible passages before sending anything to Gemini. The script sends entire files. For mixed files, copy only the eligible excerpts into temporary files and review those. Apply accepted edits only to the corresponding passages in the originals.
-2. Run the review. It prints JSON with one entry per proposed edit (`file`, `find`, `replace`, `rule`):
-
-   ```sh
-   node .agents/skills/writing/scripts/gemini-review.mjs resources/js/lib/examples.ts resources/js/components/concept/MeasurementWalkthrough.tsx > /tmp/writing-review.json
-   ```
-
-   It uses `agy` (the Antigravity CLI) with the `gemini-4-neon-high` model. Override the model with `GEMINI_MODEL`. Gemini runs in print mode and only returns text, so it never edits files.
-
-3. Review every proposal before applying it. Apply an edit only if:
-   - the facts, numbers, units, and history stay correct (Gemini may "simplify" a date, a quantity, or a claim into something false)
-   - it still reads naturally where it appears (a button, a narrow label, a step title)
-   - it only changes text, not code
-   - `find` occurs exactly once in the file
-
-   Reject the rest. A rejected suggestion with a good point can still prompt your own rewrite.
-
-4. Apply the accepted edits with your editor tools. Then run `npm run types:check` and `npm run check`, and look at the changed pages in the browser.
-5. In your report, say how many edits Gemini proposed and how many you applied, and name any you rejected for being wrong.
+Reuse scores for identical submitted text across drafts, published pages, and worktrees, including failed scores. A changed text needs its own result. History alone cannot establish that today's copy passed. The cache in `~/.local/share/gauss.fyi/pangram/` stores the text fingerprint, page path, source, time, score, and pass status. Keep the cache on this Mac, outside CI and production.

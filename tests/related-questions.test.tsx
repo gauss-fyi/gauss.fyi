@@ -18,6 +18,18 @@ const topics: Topic[] = [
     ['confidence-intervals', 'mean'],
     ['p-values', 'null-hypothesis'],
     ['normal-curve', 'formula'],
+    ['central-limit-theorem', 'sample-means'],
+    ['when-the-clt-fails', 'examples'],
+    ['student-t', 'overview'],
+    ['why-t-draft', 'sampling-error'],
+    ['binomial-distribution', 'overview'],
+    ['geometric-distribution', 'overview'],
+    ['poisson-distribution', 'overview'],
+    ['gamma-distribution', 'overview'],
+    ['chi-square-distribution', 'overview'],
+    ['beta-distribution', 'overview'],
+    ['weibull-distribution', 'overview'],
+    ['cauchy-distribution', 'overview'],
     ['normal-distributions-in-nature', 'genetics', 'measurement', 'diffusion'],
 ].map(([slug, ...pages]) => ({ slug, title: slug, simulations: pages.map((page) => ({ slug: page, label: page })) }));
 

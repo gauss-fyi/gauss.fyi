@@ -61,15 +61,49 @@ Give these four questions their own short series. Reuse the same example in both
 
 ### A separate route through computation
 
-Readers can get to Bayesian regression before learning every sampler. Use one posterior with a known answer for the grid and Metropolis examples, then a correlated intercept–slope posterior for Hamiltonian Monte Carlo.
+Readers can get to Bayesian regression before learning every sampler. Use one posterior with a known answer for the grid and Metropolis examples. Decide later whether an HMC demonstration adds enough to warrant a separate lesson.
 
 1. **What is Metropolis sampling?** Step through proposals, rejections, and repeated states. Change proposal width and compare the chain histogram with the known posterior.
 2. **What is Hamiltonian Monte Carlo?** Show how momentum and gradients move a proposal around the joint posterior. Compare paths with a random walk. Show the acceptance step.
 3. **How many useful draws do we have?** Compare several chains, autocorrelation, effective sample size, and Monte Carlo standard error for the same posterior mean. Revisit the distinction between more observations and more computation.
+
+## Repurpose the Academic.page drafts for gauss.fyi
+
+Keep the Academic.page posts unpublished. Adapt their worked examples into short, interactive lessons here. The drafts follow family SES and adult SES through a single regression. For gauss.fyi, try the same sequence with one simulated sample of 50 people from the height and weight lesson. Keep the sample on screen as the reader changes methods.
+
+- **Likelihood.** Click one person. Show where the proposed line puts their mean height and read the density at their observed height. Add everyone else’s log densities. With the error SD fixed, drag the line and watch the log likelihood rise as the sum of squared residuals falls. Reveal the OLS line at the maximum.
+- **Priors.** Compare two proposed sets of priors. Draw lines first, then individuals around each line. Ask which simulated heights seem plausible. Fit to data with known parameters and check how much the answer changes with the priors.
+- **Computation.** Follow one proposed intercept, slope, and error SD from the likelihood calculation into a grid cell. Use that same point to start Metropolis. Let the reader make two moves by hand, then show twenty steps, including the repeated states.
+
+Keep the binomial example as a quick way to check the grid against a known posterior. Save the SES example for a later question about what we can infer from an observed association.
+
+### Rust work as each lesson needs it
+
+Keep the calculations in [stats-core](../../crates/stats-core/src/lib.rs) and expose them to the browser through [stats-wasm](../../crates/stats-wasm/src/lib.rs). Use the worked examples in the drafts to check numerical results.
+
+1. **Conditional means.** The current regression simulator draws a new X for each observation. Add a way to draw many outcomes at one fixed X using the existing `mean_at`, `sd_at`, and seeded generator. Reuse the existing OLS fit.
+2. **Likelihood.** Calculate each observation’s normal log density and sum the contributions. Check that the fitted OLS line maximizes the total at fixed residual SD. Let the reader inspect the contribution of any point.
+3. **Bayesian regression.** Add log prior densities to the same log likelihood. Use that calculation for both the grid and Metropolis. With a normal slope prior and fixed intercept and residual SD, check both against the analytic normal posterior for the slope.
+4. **Optional HMC demo.** Use the existing crates. Fit just the intercept and slope with normal priors and a fixed residual SD. Precompute the sums needed for the Gaussian log likelihood once per data set. Write out the two gradients and check them numerically. Show one leapfrog trajectory and the acceptance decision. Compare with Metropolis on this same posterior and check both against its known mean and covariance. Add another model only when a lesson needs it.
+
+### Multilevel models, measurement, and item response theory
+
+Start each lesson with simulated data and a known answer. Let readers change one feature of the data and predict what will happen to the estimate and its uncertainty.
+
+- **What is partial pooling?** Simulate students in schools. Give two schools the same observed mean but different enrollments. Hold the overall mean and both variance components fixed. Show the exact posterior mean for each school alongside its raw mean. Change enrollment and the between-school SD. This first example needs no sampler.
+- **How do we estimate the variation between schools?** Let the model learn the overall mean and both SDs. Start with varying intercepts. Try a non-centered model with each school effect written as the between-school SD times a standard normal draw. Compare with the centered version as information per school changes. Save varying slopes and their correlation with intercepts for later.
+- **How can we measure something we cannot observe directly?** Simulate one latent trait and several noisy continuous indicators. Fix the trait’s mean and variance and anchor its direction with one positive loading. Add an indicator or change its noise and watch one person’s estimated trait and uncertainty change.
+- **What is item response theory?** Start with a Rasch model. Fix item difficulties and plot the likelihood for one person’s ability as responses come in. A one-dimensional grid suffices. Then estimate abilities and difficulties jointly, fixing the ability distribution to set the scale. Add item discrimination later.
+
+**How far to take HMC.** Reuse one Rust implementation of momentum draws, leapfrog steps, and the acceptance decision. Each model supplies its log posterior and gradient in unconstrained coordinates. Include the change of variables for SDs with priors on the original scale. Start with hand-coded gradients and revisit automatic differentiation if model variants multiply.
+
+Before offering live fits, compare with reference fits from Stan across the slider ranges, including sparse groups and near-zero between-school variation. Check multiple chains, divergences, effective sample sizes, and browser runtime. Use precomputed draws for slow examples. Keep the first implementation limited to the models the lessons need.
+
+Implementation references include Stan’s [hierarchical parameterizations](https://mc-stan.org/docs/stan-users-guide/efficiency-tuning.html), [item response models](https://mc-stan.org/docs/stan-users-guide/regression.html), and [HMC tuning](https://mc-stan.org/docs/reference-manual/mcmc.html).
 
 ## Pickup notes
 
 - [Regression walkthrough](../../resources/js/components/concept/RegressionWalkthrough.tsx), [saved state and steps](../../resources/js/lib/regression.ts), [simulation and OLS](../../crates/stats-core/src/regression.rs). The engine already supports a single predictor, an optional group, repeated seeded samples, and changing error spread. Preserve shared links when splitting the draft.
 - [Bayes’ rule draft](../../resources/js/components/concept/BayesWalkthrough.tsx) already introduces priors, likelihoods for two hypotheses, updating, and odds. Link from there to the likelihood as a function of a continuous parameter.
 - [Interaction effects](../plans/interaction-effects.md) follow the second predictor lesson. Save partial pooling for the grouped-data example.
-- Still open: match these ideas to Erik’s existing Academic.page materials when available, decide how much of the Howell example to keep, and choose whether workflow needs its own homepage section. Start with the conditional mean simulation before committing to the whole series.
+- Start with the conditional mean simulation. Then decide how much of the Howell example to keep and whether workflow needs its own homepage section.

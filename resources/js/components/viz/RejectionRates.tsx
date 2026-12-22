@@ -4,27 +4,39 @@ interface Props {
     names: string[];
     errors: number[];
     count: number;
+    targetPercent?: number;
+    outcome?: string;
+    compact?: boolean;
 }
 
-export function RejectionRates({ title, subtitle, names, errors, count }: Props) {
+export function RejectionRates({
+    title,
+    subtitle,
+    names,
+    errors,
+    count,
+    targetPercent = 5,
+    outcome = 'rejections',
+    compact,
+}: Props) {
     const rates = errors.map((errors) => (count ? (100 * errors) / count : 0));
-    const highest = Math.max(...rates);
+    const highest = Math.max(targetPercent * 1.25, ...rates);
     const limit = highest <= 15 ? 15 : highest <= 20 ? 20 : highest <= 40 ? 40 : 100;
     const ticks = limit === 15 ? 3 : 4;
-    const target = `${(5 / limit) * 100}%`;
+    const target = `${(targetPercent / limit) * 100}%`;
 
     return (
-        <div className="mt-6">
+        <div className={compact ? undefined : 'mt-6'}>
             <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <strong className="text-base text-ink sm:text-lg">{title}</strong>
                 <span className="text-xs text-ink-2 tabular-nums">{subtitle}</span>
             </div>
-            <div className="relative isolate mt-4 pt-6">
+            <div className={compact ? 'relative isolate mt-1 pt-6' : 'relative isolate mt-4 pt-6'}>
                 <span
                     className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-ink"
-                    style={{ left: `max(2rem, ${target})` }}
+                    style={{ left: `clamp(2.25rem, ${target}, 100% - 2.25rem)` }}
                 >
-                    5% target
+                    {targetPercent}% target
                 </span>
                 {errors.map((errors, i) => (
                     <div className="mt-4 first-of-type:mt-0" key={i}>
@@ -46,8 +58,8 @@ export function RejectionRates({ title, subtitle, names, errors, count }: Props)
                             role="img"
                             aria-label={
                                 count
-                                    ? `${names[i]} rejections: ${rates[i].toFixed(2)}% against a 5% target`
-                                    : `${names[i]} rejections: no results yet`
+                                    ? `${names[i]} ${outcome}: ${rates[i].toFixed(2)}% against a ${targetPercent}% target`
+                                    : `${names[i]} ${outcome}: no results yet`
                             }
                         >
                             <div

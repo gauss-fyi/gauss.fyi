@@ -169,6 +169,65 @@ async function checkPage(page, path, failures) {
             if (id === 'direction-and-strength') await checkCorrelationDrag(page);
             if (id === 'the-normal-curve') await checkPeakDrag(page);
         }
+        if (/^\/concepts\/(normal|t|beta|gamma|chi-square|weibull|cauchy)-distribution$/.test(path)) {
+            const cutoff = page.getByRole('slider', { name: 'Cumulative probability cutoff', exact: true });
+            const chart = page.getByRole('img', { name: /height of the CDF/ });
+            const initial = await chart.getAttribute('aria-label');
+            await cutoff.press('ArrowRight');
+            assert.notEqual(await chart.getAttribute('aria-label'), initial);
+            await cutoff.press('ArrowLeft');
+            assert.equal(await chart.getAttribute('aria-label'), initial);
+        }
+        if (path === '/concepts/cauchy-distribution') {
+            const location = page.getByRole('slider', { name: 'Location (x₀)' });
+            await location.press('ArrowLeft');
+            await page.getByRole('button', { name: 'Simulate 1,000', exact: true }).tap();
+            const table = page.getByRole('table').first();
+            assert.match(await table.getByRole('row', { name: /^Median / }).innerText(), /-0.5/);
+            assert.match(await table.getByRole('row', { name: /^Mean / }).innerText(), /Undefined\s+-?[0-9]/);
+            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            await page.getByRole('button', { name: 'Simulate 1,000', exact: true }).waitFor();
+        }
+        if (/^\/concepts\/(binomial|poisson|geometric)-distribution$/.test(path)) {
+            const mass = page.getByRole('slider', { name: 'Probability mass function cutoff' });
+            const cumulative = page.getByRole('slider', { name: 'Cumulative distribution function cutoff' });
+            const initial = Number(await mass.getAttribute('aria-valuenow'));
+            await cumulative.press('ArrowRight');
+            assert.equal(Number(await mass.getAttribute('aria-valuenow')), initial + 1);
+            await mass.press('ArrowLeft');
+            assert.equal(Number(await cumulative.getAttribute('aria-valuenow')), initial);
+        }
+        if (path === '/concepts/when-the-clt-fails') {
+            if (id === 'skewed-populations') {
+                await page.getByRole('img', { name: /^Standardized sample mean for 100,000/ }).waitFor();
+                await page.getByRole('radio', { name: 'Estimated SE' }).tap();
+                await page.getByRole('img', { name: /^t-statistic .*df = 4$/ }).waitFor();
+                await page.getByRole('radio', { name: '50,000', exact: true }).tap();
+                await page.getByText('50', { exact: true }).and(page.locator('dd')).waitFor();
+            } else if (id === 'heavy-tails') {
+                await page.getByRole('radio', { name: '10,000', exact: true }).tap();
+                await page
+                    .getByRole('img', { name: /^Sample mean for 5,000 samples compared with Standard Cauchy/ })
+                    .waitFor();
+            } else if (id === 'dependent-observations') {
+                await page.getByRole('radio', { name: 'Account for groups' }).tap();
+                await page.getByRole('img', { name: /Normal · SE = 0.155$/ }).waitFor();
+                await page
+                    .getByText('How do we calculate the standard error in this simulation?', { exact: true })
+                    .tap();
+                assert.equal(await page.locator('.katex-error').count(), 0);
+            }
+        }
+        if (path === '/concepts/central-limit-theorem') {
+            const samples = page.getByRole('radiogroup', { name: 'Number of samples' });
+            const size = page.getByRole('radiogroup', { name: 'Sample size' });
+            const chart = page.getByRole('img', { name: /^Standardized means of / });
+            await samples.getByRole('radio', { name: '10,000', exact: true }).tap();
+            assert.match(await chart.getAttribute('aria-label'), /10000 samples of 2 cats/);
+            await size.getByRole('radio', { name: '100', exact: true }).tap();
+            assert.match(await chart.getAttribute('aria-label'), /10000 samples of 100 cats/);
+            await page.getByText('Samples with a mean of zero 0 (0%)', { exact: true }).waitFor();
+        }
         if (path === '/concepts/correlation' && id === 'pearsons-r') {
             const generate = page.getByRole('button', { name: 'Generate data', exact: true });
             const table = page.getByRole('table', { name: 'Pearson’s r calculation' });
@@ -507,7 +566,12 @@ async function checkPage(page, path, failures) {
             assert.deepEqual(colors, [['red'], ['blue'], ['red']]);
             const original = await chart.getAttribute('aria-label');
             assert.equal(await page.getByRole('group', { name: 'Population shape presets' }).count(), 0);
-            assert.equal(await page.locator('a[href="https://www.youtube.com/watch?v=8ImtbHTX9gc"]').count(), 1);
+            assert.equal(
+                await page
+                    .locator('a[href="https://www.birmingham.ac.uk/news-archive/2013/the-secret-life-of-the-cat"]')
+                    .count(),
+                1,
+            );
             await page.getByRole('slider', { name: 'Population shape' }).press('ArrowUp');
             await page.getByRole('img', { name: original, exact: true }).waitFor({ state: 'detached' });
             await draws.waitFor();
@@ -532,7 +596,47 @@ async function checkPage(page, path, failures) {
             await page.getByRole('button', { name: 'Redraw', exact: true }).tap();
             await draws.waitFor();
         }
-        if (path === '/concepts/confidence-intervals' && id === 'confidence-intervals') {
+        if (path === '/concepts/confidence-intervals' && id === 'interval-properties') {
+            const coverage = page.getByRole('region', { name: 'Normal population coverage' });
+            await coverage.waitFor();
+            assert.equal(await page.getByRole('region', { name: /population coverage/ }).count(), 1);
+            const sizes = coverage.getByRole('group', { name: 'Sample size for repeated samples' });
+            await sizes.getByRole('button', { name: '20', exact: true }).tap();
+            const history = coverage.getByRole('region', { name: 'Sample interval history' });
+            await history.getByRole('button', { name: /^Sample 1, 95% CI/ }).waitFor();
+            const newRun = coverage.getByRole('button', { name: 'New Run', exact: true });
+            assert.equal(await newRun.count(), 0);
+            const coverageLevels = coverage.getByRole('group', { name: 'Confidence level for repeated samples' });
+            await coverage.getByRole('button', { name: 'Add 100', exact: true }).tap();
+            await coverage.getByText(/Sample 101 · n = 20/).waitFor();
+            await coverage.getByText(/Entirely below μ/).waitFor();
+            await coverage.getByText(/Entirely above μ/).waitFor();
+            await coverage.getByText('5% target', { exact: true }).waitFor();
+            await history.getByRole('button', { name: /^Sample 100, 95% CI/ }).tap();
+            await coverage.getByText(/Sample 100 · n = 20/).waitFor();
+            await coverage.getByRole('button', { name: 'Show 10,000' }).tap();
+            await coverage.getByText(/of 10,000 contain μ/).waitFor({ timeout: 20000 });
+            const histogram = coverage.getByRole('img', { name: /^Histogram of 10,000 t-statistics/ });
+            await histogram.waitFor();
+            assert.match(await histogram.getAttribute('aria-label'), /19 degrees of freedom.*±2.093/);
+            await coverage.getByRole('columnheader', { name: '2.5th', exact: true }).waitFor();
+            await coverageLevels.getByRole('button', { name: '90' }).tap();
+            await coverage.getByText('10% target', { exact: true }).waitFor();
+            await coverage.getByRole('columnheader', { name: '5th', exact: true }).waitFor();
+            assert.match(await histogram.getAttribute('aria-label'), /±1.729/);
+            await history.getByRole('button', { name: /^Sample 10,000, 90% CI/ }).waitFor();
+            await history.evaluate((panel) => panel.scrollTo(0, panel.scrollHeight));
+            await history.getByRole('button', { name: /^Sample 1, 90% CI/ }).tap();
+            await coverage.getByText(/Sample 1 · n = 20/).waitFor();
+            await newRun.tap();
+            await coverage.getByText(/Sample 10,000 · n = 20/).waitFor();
+            await newRun.waitFor();
+            await coverage.getByText('10% target', { exact: true }).waitFor();
+            await coverageLevels.getByRole('button', { name: '95', exact: true }).tap();
+            await sizes.getByRole('button', { name: '50', exact: true }).tap();
+            await coverage.getByText(/Sample 1 · n = 50/).waitFor();
+        }
+        if (path === '/concepts/confidence-intervals' && id === 'constructing-intervals') {
             const reference = page.getByRole('img', { name: /^Student’s t reference curve with / });
             await reference.waitFor();
             const guides = await reference
@@ -596,15 +700,14 @@ async function checkPage(page, path, failures) {
             assert.match(await area.textContent(), /−1 ≤ score ≤ 1.05/);
             await page.getByRole('button', { name: 'Middle 95%' }).tap();
             assert.match(await area.textContent(), /2.7764.*t 95.00%.*Normal 99.45%/);
-            await page.getByRole('group', { name: 'Degrees of freedom presets' }).getByText('1', { exact: true }).tap();
+            const presets = page.getByRole('group', { name: 'Degrees of freedom presets' });
+            await presets.first().getByText('1', { exact: true }).tap();
+            await presets.last().getByRole('button', { name: '1', exact: true, pressed: true }).waitFor();
             await page.getByRole('button', { name: '−1 and 1' }).tap();
             assert.match(await area.textContent(), /t 50.00%.*Normal 68.27%/);
             await page.getByRole('button', { name: 'Middle 99%' }).tap();
             assert.match(await area.textContent(), /63.6567.*t 99.00%/);
-            await page
-                .getByRole('group', { name: 'Degrees of freedom presets' })
-                .getByText('19', { exact: true })
-                .tap();
+            await presets.last().getByText('19', { exact: true }).tap();
             assert.match(await area.textContent(), /2.8609.*t 99.00%/);
             const animation = page.getByRole('group', { name: /^Student’s t distribution/ }).last();
             const animatedArea = areas.last();
@@ -621,7 +724,7 @@ async function checkPage(page, path, failures) {
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             await page.getByRole('button', { name: 'Play', exact: true }).tap();
             assert.match(await animatedArea.textContent(), /t 95.00%.*Normal 95.00%/);
-            await page.getByRole('slider', { name: 'Degrees of freedom' }).last().press('ArrowLeft');
+            await page.getByRole('slider', { name: 'Degrees of freedom' }).nth(1).press('ArrowLeft');
             assert.match(await animatedArea.textContent(), /t 94.99%.*Normal 95.00%/);
             await page.getByRole('button', { name: 'Reset', exact: true }).tap();
             assert.match(await animation.getAttribute('aria-label'), /df = 1\)/);
@@ -816,15 +919,18 @@ async function checkPage(page, path, failures) {
         if (path === '/concepts/normal-distribution') {
             await page.getByText('Probability between', { exact: true }).waitFor();
             const plot = page.getByRole('img', { name: /^Curve centered at/ });
-            const probability = page.locator('section output').filter({ hasText: '%' });
+            const probability = page.locator('section output').filter({ hasText: /^≈/ });
             await plot.getByText('z-score', { exact: true }).waitFor();
             assert.match(await probability.textContent(), /68.27%/);
             await page.getByRole('button', { name: 'Middle 95%' }).tap();
             assert.match(await probability.textContent(), /95.00%/);
-            await page.getByRole('slider', { name: /^Mean / }).press('ArrowRight');
+            await page
+                .getByRole('slider', { name: /^Mean / })
+                .first()
+                .press('ArrowRight');
             await plot.getByText('x', { exact: true }).waitFor();
             assert.match(await probability.textContent(), /95.00%/);
-            await page.getByRole('button', { name: 'Reset', exact: true }).tap();
+            await page.getByRole('button', { name: 'Reset', exact: true }).first().tap();
             await page.getByRole('button', { name: '−2 and 2' }).tap();
             assert.match(await probability.textContent(), /95.45%/);
             await plot.evaluate((el) => el.scrollIntoView({ block: 'center' }));
@@ -974,9 +1080,11 @@ async function checkPage(page, path, failures) {
         await sizes.getByRole('button', { name: '10', exact: true }).tap();
         await page.getByText('10,000 samples of 10', { exact: true }).waitFor();
         await page.goto(new URL(path + '?n=10&level=90&draws=200#confidence-intervals', base).href);
-        await page.locator('h2#confidence-intervals').waitFor();
+        await page.locator('h2#constructing-intervals').waitFor();
         await sizes.getByRole('button', { name: '10', exact: true, pressed: true }).waitFor();
         await page.getByText('Here, the 90% confidence interval is').waitFor();
+        await page.getByRole('button', { name: 'Back', exact: true }).last().tap();
+        await page.locator('h2#interval-properties').waitFor();
         await page.getByRole('button', { name: 'Back', exact: true }).last().tap();
         await page.getByText('200 samples of size 10').waitFor();
     }
@@ -1027,6 +1135,7 @@ async function run(engine) {
                 reducedMotion: 'reduce',
                 colorScheme: engine === webkit ? 'light' : 'dark',
             });
+            await page.route('**/production-copy*', (route) => route.fulfill({ json: { production: null } }));
             page.setDefaultTimeout(8000);
             const failures = [];
             page.on('pageerror', (error) => failures.push(`${label} ${page.url()} ${error.message}`));

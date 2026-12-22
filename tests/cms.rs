@@ -39,6 +39,36 @@ fn preview_app(environment: &'static str) -> Application {
         .create()
 }
 
+#[laravel::test(app = production_app)]
+async fn even_signed_in_editors_cannot_use_pangram_in_production(app: Application) {
+    let url = "/admin/concepts/normal-distribution/bell-curve/pangram";
+    let session = json!({"cms_authenticated": true});
+    app.get(url).with_session(session.clone()).await.assert_not_found();
+    app.post(url).with_session(session).await.assert_not_found();
+}
+
+#[laravel::test(app = local_app)]
+async fn local_pangram_submission_requires_the_copy_fingerprint(app: Application) {
+    app.post("/admin/concepts/normal-distribution/bell-curve/pangram")
+        .header("host", "localhost:8100")
+        .with_ip([127, 0, 0, 1])
+        .await
+        .assert_status(StatusCode::BAD_REQUEST);
+}
+
+#[laravel::test(app = local_app)]
+async fn pangram_scores_must_be_percentages(app: Application) {
+    for percent in [json!(-1), json!(100.1), json!(null)] {
+        app.post("/admin/concepts/normal-distribution/bell-curve/pangram")
+            .header("host", "localhost:8100")
+            .header("x-pangram-text", "a".repeat(64))
+            .with_ip([127, 0, 0, 1])
+            .json(json!({"percent":percent}))
+            .await
+            .assert_unprocessable();
+    }
+}
+
 #[laravel::test(app = local_app)]
 async fn direct_local_editor_needs_no_token_and_mcp_stays_locked(app: Application) {
     let local = [127, 0, 0, 1];
@@ -52,6 +82,23 @@ async fn direct_local_editor_needs_no_token_and_mcp_stays_locked(app: Applicatio
         .json(json!({}))
         .await
         .assert_status(StatusCode::UNAUTHORIZED);
+}
+
+#[laravel::test(app = local_app)]
+async fn stale_inertia_tabs_reload_on_the_configured_https_tunnel(app: Application) {
+    app.get("/concepts/standard-deviation/spread?draft=1")
+        .with_ip([127, 0, 0, 1])
+        .header("host", "gauss-worktree.test")
+        .header("x-forwarded-host", "gauss-worktree.pequod.dev")
+        .header("x-forwarded-proto", "http")
+        .header("x-inertia", "true")
+        .header("x-inertia-version", "before-rebuild")
+        .await
+        .assert_status(StatusCode::CONFLICT)
+        .assert_header(
+            "x-inertia-location",
+            "https://gauss-worktree.pequod.dev/concepts/standard-deviation/spread?draft=1",
+        );
 }
 
 #[laravel::test(app = local_app)]
@@ -144,7 +191,7 @@ async fn admin_routes_require_a_valid_token_session(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Admin/Index")
-        .has_count("series", 22);
+        .has_count("series", 31);
 
     app.get("/admin/concepts/normal-distributions-in-nature/genetics")
         .with_cookies_from(&signed_in)
@@ -509,8 +556,17 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
         ("sampling-distribution", "sample-means", 7),
-        ("central-limit-theorem", "sample-means", 3),
-        ("confidence-intervals", "mean", 2),
+        ("central-limit-theorem", "sample-means", 1),
+        ("when-the-clt-fails", "examples", 3),
+        ("binomial-distribution", "overview", 1),
+        ("geometric-distribution", "overview", 1),
+        ("poisson-distribution", "overview", 1),
+        ("beta-distribution", "overview", 1),
+        ("gamma-distribution", "overview", 1),
+        ("chi-square-distribution", "overview", 1),
+        ("weibull-distribution", "overview", 1),
+        ("cauchy-distribution", "overview", 1),
+        ("confidence-intervals", "mean", 3),
         ("p-values", "null-hypothesis", 3),
         ("sampling-distributions", "averages", 13),
         ("linear-regression", "heights", 10),
@@ -1277,7 +1333,8 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
         .assert_inertia()
         .component("Concepts/ConfidenceIntervals")
         .equals("content.mean.blocks.step-1.label", "Sampling distribution")
-        .equals("content.mean.blocks.step-2.label", "Confidence intervals");
+        .equals("content.mean.blocks.step-2.label", "Simulating intervals")
+        .equals("content.mean.blocks.step-3.label", "Constructing intervals");
 
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let step: Value = app
@@ -1291,6 +1348,9 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     assert!(body.contains(
         "[The Secret Life of the Cat](https://www.birmingham.ac.uk/news-archive/2013/the-secret-life-of-the-cat)"
     ));
+    assert!(body.contains("[next page](/concepts/confidence-intervals#interval-properties)"));
+    assert!(body.contains("[normal distribution](/concepts/normal-distribution)"));
+    assert!(body.contains("[standard error](/concepts/sampling-distribution/sample-means#standard-error)"));
     assert!(!body.contains("{{normalCoverage}}"));
     assert!(body.contains("between {{lower95}} and {{upper95}}."));
     assert_eq!(
@@ -1311,8 +1371,21 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
         ]
     );
 
-    let intervals: Value = app
+    let properties: Value = app
         .get("/admin/concepts/confidence-intervals/mean/steps/step-2")
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    let body = properties["body"].as_str().unwrap();
+    assert_eq!(app::cms::extract_slots(body), ["normalCoverage"]);
+    assert!(body.contains("[normally distributed population](/concepts/normal-distribution)"));
+    assert!(body.contains("/concepts/when-the-clt-fails#skewed-populations"));
+    assert!(body.contains("10,000 independent samples of size $n$"));
+    assert!(body.contains("[next page](/concepts/confidence-intervals#constructing-intervals)"));
+
+    let intervals: Value = app
+        .get("/admin/concepts/confidence-intervals/mean/steps/step-3")
         .with_cookies_from(&login)
         .await
         .assert_ok()
@@ -1320,8 +1393,11 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     let body = intervals["body"].as_str().unwrap();
     assert!(!body.contains("[["));
     assert!(body.contains(":::details Why do we divide the SD"));
-    assert!(body.contains("of those intervals to contain the population mean"));
-    assert!(body.contains("Student’s $t$-distribution with $n-1$ degrees of freedom"));
+    assert!(body.contains(":::details What if some observations"));
+    assert!(body.contains("the actual coverage depends on the population"));
+    assert!(body.contains("[Student’s $t$-distribution](/concepts/t-distribution) with $n-1$ degrees of freedom"));
+    assert!(body.contains("[degrees of freedom](/concepts/degrees-of-freedom/free-values)"));
+    assert!(body.contains("[last page](/concepts/confidence-intervals#interval-properties)"));
     assert!(!body.contains("$z^*$"));
     assert!(!body.contains("standard normal curve"));
     assert!(body.contains("the critical value $t^*$ for a {{level}}% confidence interval is **{{criticalValue}}**"));
@@ -1350,7 +1426,6 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
             "level",
             "lowerBound",
             "upperBound",
-            "sampleSize",
             "level",
         ]
     );
@@ -1414,7 +1489,7 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
 }
 
 #[laravel::test(app = cms_app)]
-async fn central_limit_outline_accepts_the_first_inline_edit(app: Application) {
+async fn central_limit_inline_edit_keeps_the_population_and_experiment(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let path = "central-limit-theorem/sample-means";
     let (slug, page) = path.split_once('/').unwrap();
@@ -1422,15 +1497,17 @@ async fn central_limit_outline_accepts_the_first_inline_edit(app: Application) {
         .await
         .assert_ok()
         .assert_inertia()
-        .component("Concepts/Outline")
-        .has_count(&format!("content.{page}.blocks"), 3)
-        .equals(&format!("content.{page}.blocks.step-1.body"), "")
-        .equals(&format!("content.{page}.blocks.step-2.body"), "")
-        .equals(&format!("content.{page}.blocks.step-3.body"), "");
+        .component("Concepts/CentralLimit")
+        .equals(
+            &format!("content.{page}.blocks.step-1.title"),
+            "What happens as the sample size increases?",
+        );
     let url = format!("/admin/concepts/{path}/steps/step-1");
     let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
     let mut step = original.clone();
-    step["body"] = json!("First paragraph");
+    assert!(original["body"].as_str().unwrap().contains("#normal-approximation"));
+    let replacement = "First paragraph\n\n{{population}}\n\n{{experiment}}";
+    step["body"] = json!(replacement);
     app.put(&url)
         .with_cookies_from(&login)
         .json(json!({"previous": original, "step": step}))
@@ -1439,7 +1516,7 @@ async fn central_limit_outline_accepts_the_first_inline_edit(app: Application) {
     app.get(format!("/concepts/{slug}"))
         .await
         .assert_inertia()
-        .equals(&format!("content.{page}.blocks.step-1.body"), "First paragraph");
+        .equals(&format!("content.{page}.blocks.step-1.body"), replacement);
 }
 
 #[laravel::test(app = cms_app)]
@@ -1571,4 +1648,14 @@ async fn cat_sampling_keeps_single_and_repeated_draws_in_separate_editable_steps
         assert_eq!(block.slots.0, app::cms::extract_slots(&block.body));
     }
     Ok(())
+}
+
+#[laravel::test(app = production_app)]
+async fn production_comparisons_are_local_even_for_signed_in_editors(app: Application) {
+    let http = laravel::http::client::fake();
+    app.get("/admin/concepts/confidence-intervals/mean/production-copy")
+        .with_session(json!({"cms_authenticated":true}))
+        .await
+        .assert_not_found();
+    http.assert_sent_count(0);
 }

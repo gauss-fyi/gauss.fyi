@@ -34,37 +34,39 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
             "Learn about statistical correlation and explore different ways of measuring it.",
         )
         .equals("concepts.3.slug", "degrees-of-freedom")
-        .equals("concepts.4.slug", "normal-distribution")
-        .equals("concepts.4.title", "What is the normal distribution?")
+        .equals("concepts.4.slug", "sampling-distribution")
+        .equals("concepts.4.title", "What is the sampling distribution?")
         .equals(
             "concepts.4.summary",
-            "A brief explanation of the normal distribution and its properties.",
-        )
-        .equals("concepts.5.slug", "sampling-distribution")
-        .equals("concepts.5.title", "What is the sampling distribution?")
-        .equals(
-            "concepts.5.summary",
             "Learn what sampling distributions are and how they make frequentist statistical inference possible.",
         )
-        .equals("concepts.6.slug", "confidence-intervals")
+        .equals("concepts.5.slug", "confidence-intervals")
         .equals(
-            "concepts.6.summary",
+            "concepts.5.summary",
             "Learn how the sampling distribution is used to construct confidence intervals.",
         )
-        .equals("concepts.7.slug", "p-values")
-        .equals("concepts.7.title", "What is a p-value?")
-        .equals("concepts.8.slug", "normal-curve")
-        .equals("concepts.8.title", "What is the formula for the normal distribution?")
-        .equals("concepts.9.slug", "student-t")
-        .equals("concepts.10.slug", "why-t-draft")
-        .equals("concepts.11.slug", "normal-distributions-in-nature")
+        .equals("concepts.6.slug", "p-values")
+        .equals("concepts.6.title", "What is a p-value?")
+        .equals("concepts.7.slug", "why-t-draft")
+        .equals("concepts.8.slug", "normal-distribution")
+        .equals("concepts.8.title", "What is the normal distribution?")
+        .equals(
+            "concepts.8.summary",
+            "A brief explanation of the normal distribution and its properties.",
+        )
+        .equals("concepts.9.slug", "normal-curve")
+        .equals("concepts.9.title", "What is the formula for the normal distribution?")
+        .equals("concepts.10.slug", "normal-distributions-in-nature")
+        .equals("concepts.11.slug", "student-t")
+        .has_count("sections", 3)
+        .equals("sections.2.title", "Probability Distributions")
         .has_count("topics", 12)
         .equals("topics.2.slug", "correlation")
-        .equals("topics.4.slug", "normal-distribution")
-        .equals("topics.5.slug", "sampling-distribution")
-        .equals("topics.6.slug", "confidence-intervals")
-        .equals("topics.7.slug", "p-values")
-        .equals("topics.8.slug", "normal-curve");
+        .equals("topics.4.slug", "sampling-distribution")
+        .equals("topics.5.slug", "confidence-intervals")
+        .equals("topics.6.slug", "p-values")
+        .equals("topics.8.slug", "normal-distribution")
+        .equals("topics.9.slug", "normal-curve");
 
     app.get("/concepts/p-values")
         .await
@@ -132,6 +134,15 @@ async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Applicatio
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
         "central-limit-theorem",
+        "when-the-clt-fails",
+        "binomial-distribution",
+        "geometric-distribution",
+        "poisson-distribution",
+        "beta-distribution",
+        "gamma-distribution",
+        "chi-square-distribution",
+        "weibull-distribution",
+        "cauchy-distribution",
         "sampling-distributions",
         "linear-regression",
         "interaction-effects",
@@ -183,6 +194,10 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         .assert_see(&url::to("/concepts/p-values"))
         .assert_see(&url::to("/concepts/degrees-of-freedom/free-values"))
         .assert_see(&format!("<loc>{}</loc>", url::to("/concepts/normal-distribution")))
+        .assert_dont_see("/concepts/central-limit-theorem")
+        .assert_dont_see("/concepts/when-the-clt-fails")
+        .assert_dont_see("/concepts/cauchy-distribution")
+        .assert_dont_see("/concepts/binomial-distribution")
         .assert_dont_see("/concepts/standard-error")
         .assert_see(&url::to("/concepts/normal-distribution/formula"))
         .assert_see("/concepts/t-distribution</loc>")
@@ -239,8 +254,8 @@ async fn published_topics_env_selects_an_explicit_subset(app: Application) {
         .assert_ok()
         .assert_inertia()
         .has_count("concepts", 2)
-        .equals("concepts.0.slug", "normal-distributions-in-nature")
-        .equals("concepts.1.slug", "bayes-rule");
+        .equals("concepts.0.slug", "bayes-rule")
+        .equals("concepts.1.slug", "normal-distributions-in-nature");
 
     app.get("/concepts/linear-regression").await.assert_not_found();
     app.get("/concepts/bayes-rule").await.assert_ok();

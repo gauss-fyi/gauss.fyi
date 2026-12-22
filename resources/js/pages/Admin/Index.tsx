@@ -1,3 +1,4 @@
+import { ProductionCopy } from '@/components/concept/ProductionCopy';
 import { lessonUrl } from '@/lib/lessonUrl';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -38,6 +39,7 @@ interface FlashProps {
 export default function AdminIndex({ series, sitePages, localEditor }: Props) {
     const { status, error } = usePage().props as FlashProps;
 
+    const [comparison, setComparison] = useState(0);
     const [pendingSlug, setPendingSlug] = useState<string | null>(null);
 
     const toggleVisibility = (slug: string, visible: boolean) => {
@@ -66,6 +68,11 @@ export default function AdminIndex({ series, sitePages, localEditor }: Props) {
                             <code className="font-mono text-xs text-ink">POST /mcp</code> with your Bearer token.
                         </p>
                     </div>
+                    {localEditor && (
+                        <button type="button" className="btn" onClick={() => setComparison((value) => value + 1)}>
+                            Compare all with production
+                        </button>
+                    )}
                     {!localEditor && (
                         <button type="button" onClick={signOut} className="btn">
                             Sign out
@@ -102,6 +109,7 @@ export default function AdminIndex({ series, sitePages, localEditor }: Props) {
                                 {sitePages.map((page) => (
                                     <PageCard
                                         key={page.id}
+                                        batch={comparison}
                                         page={page}
                                         path={`/${page.slug}`}
                                         editUrl={`/admin/concepts/site/${page.slug}`}
@@ -164,6 +172,7 @@ export default function AdminIndex({ series, sitePages, localEditor }: Props) {
                                 {pages.map((page) => (
                                     <PageCard
                                         key={page.id}
+                                        batch={comparison}
                                         page={page}
                                         path={`/${concept.slug}/${page.slug}`}
                                         editUrl={`/admin/concepts/${concept.slug}/${page.slug}`}
@@ -181,13 +190,14 @@ export default function AdminIndex({ series, sitePages, localEditor }: Props) {
 
 interface PageCardProps {
     page: PageOverview;
+    batch: number;
     path: string;
     editUrl: string;
     previewUrl: string;
 }
 
 // One editable page: its label, path, block count, and links to edit and preview it.
-function PageCard({ page, path, editUrl, previewUrl }: PageCardProps) {
+function PageCard({ page, path, editUrl, previewUrl, batch }: PageCardProps) {
     return (
         <div className="flex flex-col justify-between gap-3 rounded-2xl border border-rule bg-paper-2/60 p-4">
             <div className="flex flex-col gap-1">
@@ -208,6 +218,7 @@ function PageCard({ page, path, editUrl, previewUrl }: PageCardProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
+                <ProductionCopy editUrl={editUrl} draft={page.has_draft} batch={batch} />
                 <Link href={editUrl} className="btn btn-primary text-xs">
                     Edit page
                 </Link>

@@ -56,8 +56,13 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
         if (!instance) return;
 
         const [source, seed] = JSON.parse(key) as [DrawSource, number];
-        // Each group or normal sample contributes a pair (mean, variance). All counts and offsets stay in samples.
-        const stride = source.kind === 'normal-stats' || source.kind === 'score-stats' ? 2 : 1;
+        // Paired statistics share one sample index, including the mean and SE for each interval.
+        const pairs =
+            source.kind === 'normal-stats' ||
+            source.kind === 'normal-interval' ||
+            source.kind === 'score-stats' ||
+            (source.kind === 'cat-statistic' && source.statistic === 'interval');
+        const stride = pairs ? 2 : 1;
         const current = store.current;
         const fresh = current.key !== key;
         if (fresh) {
@@ -65,7 +70,9 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
         } else if (current.values.length < n * stride) {
             // Grow by at least doubling, so adding a few draws at a time stays cheap.
             const capacity = Math.max(n * stride, current.values.length * 2);
-            const grown = new Float64Array(source.kind === 'cat-statistic' ? Math.min(DRAWS, capacity) : capacity);
+            const grown = new Float64Array(
+                source.kind === 'cat-statistic' ? Math.min(DRAWS * stride, capacity) : capacity,
+            );
             grown.set(current.values.subarray(0, current.received * stride));
             current.values = grown;
         }
@@ -108,7 +115,11 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 
     // A sample readout and chart must never combine draws from different settings.
     if (
-        (source.kind === 'cat-statistic' || source.kind === 'normal-stats' || source.kind === 'normal-t') &&
+        (source.kind === 'cat-statistic' ||
+            source.kind === 'normal-stats' ||
+            source.kind === 'cauchy-means' ||
+            source.kind === 'normal-t' ||
+            source.kind === 'normal-interval') &&
         simulation.key !== key
     ) {
         return { values: new Float64Array(0), received: 0, done: false };
@@ -121,8 +132,9 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 // of re-renders. Coin shocks are read 64 at a time, so each costs about 1/64
 // as much. A sampled value costs about as much as a shock.
 function costOf(source: DrawSource): number {
-    if (source.kind === 'normal-t') return 32; // Direct mean and variance draws cost the same at every n.
-    if (source.kind === 'normal-stats' || source.kind === 'score-stats') return 4 * source.sampleSize;
+    if (source.kind === 'normal-t' || source.kind === 'normal-interval') return 32; // Direct mean and variance draws cost the same at every n.
+    if (source.kind === 'cauchy-means' || source.kind === 'normal-stats' || source.kind === 'score-stats')
+        return 4 * source.sampleSize;
     if ('weights' in source) return Math.max(1, source.sampleSize);
     // A regression observation is two normal values and a share of the fit.
     if (source.kind === 'regression-slopes') return 4 * source.sampleSize;

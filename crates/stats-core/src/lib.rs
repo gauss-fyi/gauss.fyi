@@ -8,6 +8,7 @@
 
 pub mod additive;
 pub mod collapsibility;
+pub mod continuous;
 pub mod density;
 pub mod interaction;
 pub mod logit;

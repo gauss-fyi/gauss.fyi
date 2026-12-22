@@ -7,6 +7,10 @@
         "path": "/concepts/central-limit-theorem",
         "redirects": ["/concepts/central-limit-theorem/sample-means"]
     },
+    "when-the-clt-fails/examples": {
+        "path": "/concepts/when-the-clt-fails",
+        "redirects": ["/concepts/when-the-clt-fails/examples"]
+    },
     "p-values/null-hypothesis": {
         "path": "/concepts/p-values",
         "redirects": ["/concepts/p-values/null-hypothesis"]
@@ -35,5 +39,37 @@
     "student-t/overview": {
         "path": "/concepts/t-distribution",
         "redirects": ["/concepts/student-t", "/concepts/student-t/overview"]
+    },
+    "binomial-distribution/overview": {
+        "path": "/concepts/binomial-distribution",
+        "redirects": ["/concepts/binomial-distribution/overview"]
+    },
+    "geometric-distribution/overview": {
+        "path": "/concepts/geometric-distribution",
+        "redirects": ["/concepts/geometric-distribution/overview"]
+    },
+    "poisson-distribution/overview": {
+        "path": "/concepts/poisson-distribution",
+        "redirects": ["/concepts/poisson-distribution/overview"]
+    },
+    "beta-distribution/overview": {
+        "path": "/concepts/beta-distribution",
+        "redirects": ["/concepts/beta-distribution/overview"]
+    },
+    "gamma-distribution/overview": {
+        "path": "/concepts/gamma-distribution",
+        "redirects": ["/concepts/gamma-distribution/overview"]
+    },
+    "chi-square-distribution/overview": {
+        "path": "/concepts/chi-square-distribution",
+        "redirects": ["/concepts/chi-square-distribution/overview"]
+    },
+    "cauchy-distribution/overview": {
+        "path": "/concepts/cauchy-distribution",
+        "redirects": ["/concepts/cauchy-distribution/overview"]
+    },
+    "weibull-distribution/overview": {
+        "path": "/concepts/weibull-distribution",
+        "redirects": ["/concepts/weibull-distribution/overview"]
     }
 }

@@ -18,7 +18,7 @@ use crate::features;
 use crate::models::{Concept, ConceptPage, ContentBlock, ContentRevision, RevisionBlock, RevisionSnapshot};
 
 /// Resolved text for one block, passed to public concept pages via Inertia props.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ResolvedBlock {
     pub label: String,
     pub title: String,
@@ -26,7 +26,7 @@ pub struct ResolvedBlock {
 }
 
 /// Resolved text for one sub-page (simulation) of a concept.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ResolvedPage {
     pub title: Option<String>,
     pub summary: Option<String>,
@@ -233,13 +233,13 @@ pub async fn load_concept_content(concept_id: i64, include_draft: bool) -> larav
 
 /// A site page, such as About, with its blocks in order: each block's title is a
 /// section heading and its body the section's text.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SitePage {
     pub has_draft: bool,
     pub blocks: Vec<SiteBlock>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SiteBlock {
     pub key: String,
     pub title: String,

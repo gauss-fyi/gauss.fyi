@@ -3,7 +3,7 @@ import { DistKind, type Stats } from './stats';
 
 export const percentages = [50, 75, 90, 95, 99];
 export const distances = [1, 2, 3];
-export const initialArea = { mean: 0, sd: 1, middle: 0, lower: -1, upper: 1 };
+export const initialArea = { mean: 0, sd: 1, middle: 0, lower: -1, upper: 1, cdfCutoff: 1 };
 export type AreaState = typeof initialArea;
 
 export function areaState(saved: unknown): AreaState {
@@ -20,6 +20,7 @@ export function areaState(saved: unknown): AreaState {
     const max = MEAN.max + 4 * SD.max;
     state.lower = Math.min(max, Math.max(min, state.lower));
     state.upper = Math.min(max, Math.max(min, state.upper));
+    state.cdfCutoff = Math.min(max, Math.max(min, state.cdfCutoff));
     if (state.lower > state.upper) [state.lower, state.upper] = [state.upper, state.lower];
     return state;
 }

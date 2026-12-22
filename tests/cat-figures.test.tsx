@@ -14,7 +14,19 @@ import {
     studentReference,
     StudentIntervalCurve,
 } from '../resources/js/components/concept/ConfidenceIntervalsWalkthrough';
-import { catSampleStats, catPopulation, catStatistics, middle95, parseCatState } from '../resources/js/lib/catSampling';
+import {
+    CAT_WEIGHTS,
+    catEstimateAt,
+    catInterval,
+    intervalStatistics,
+    normalIntervals,
+    sampleCats,
+    catSampleStats,
+    catPopulation,
+    catStatistics,
+    middle95,
+    parseCatState,
+} from '../resources/js/lib/catSampling';
 
 import { studentMeanInterval } from '../resources/js/lib/studentT';
 import * as stats from '../resources/js/wasm/stats_wasm.js';
@@ -189,4 +201,106 @@ test('two-sided intervals use n − 1 degrees of freedom and unrounded critical 
         expect(interval.lower).toBeCloseTo(3 - 0.25 * expected, 6);
         expect(interval.upper).toBeCloseTo(3 + 0.25 * expected, 6);
     }
+});
+
+test('replaying intervals in batches uses the same samples and t intervals as the worked example', () => {
+    const n = 20;
+    const seed = 0xfadacafe;
+    const { mean: mu } = catPopulation(CAT_WEIGHTS).moments;
+    const samples = new Float64Array(2_000);
+    samples.set(catStatistics(CAT_WEIGHTS, seed, n, 'interval', 0, 1));
+    samples.set(catStatistics(CAT_WEIGHTS, seed, n, 'interval', 1, 999), 2);
+    const draws = sampleCats(CAT_WEIGHTS, seed, n, samples.length / 2);
+    const observed = Array.from(draws.means, (_, i) => catSampleStats(draws.values.subarray(i * n, (i + 1) * n)));
+    observed.forEach(({ average, se }, i) => {
+        expect(catEstimateAt(samples, i).average).toBe(average);
+        expect(catEstimateAt(samples, i).se).toBeCloseTo(se, 12);
+    });
+    const scores = observed.map(({ average, se }) => (average - mu) / se).sort((a, b) => a - b);
+    let previous = 0;
+    for (const level of [68, 90, 95, 99]) {
+        const expected = observed.map(({ average, se }) => studentMeanInterval(stats, average, se, n, level));
+        const { critical } = expected[0];
+        const { contained, extent, bins, central, count, excluded, bounds } = intervalStatistics(
+            samples,
+            mu,
+            critical,
+            level,
+        );
+        for (const [i, percent] of [(100 - level) / 2, (100 + level) / 2].entries()) {
+            const rank = ((scores.length - 1) * percent) / 100;
+            const lo = scores[Math.floor(rank)];
+            expect(bounds?.[i]).toBeCloseTo(lo + (rank % 1) * (scores[Math.ceil(rank)] - lo), 10);
+        }
+        expect(contained).toBe(expected.filter(({ lower, upper }) => lower <= mu && upper >= mu).length);
+        const middle = bins.slice(bins.length / 2 - central, bins.length / 2 + central);
+        expect(count).toBe(observed.length);
+        expect(excluded).toBe(0);
+        expect(bins.reduce((sum, bin) => sum + bin)).toBe(count);
+        expect(middle.reduce((sum, bin) => sum + bin)).toBe(contained);
+        expect(contained).toBeGreaterThan(previous);
+        expect(contained).toBeLessThan(observed.length);
+        expect(expected.every(({ lower, upper }) => lower >= mu - extent - 1e-10 && upper <= mu + extent + 1e-10)).toBe(
+            true,
+        );
+        previous = contained;
+    }
+});
+
+test('coverage includes both endpoints and checks zero-width intervals against the actual population', () => {
+    expect(catInterval({ average: 3, se: 0.5 }, 2, 2).misses).toBe(false);
+    expect(catInterval({ average: 1, se: 0.5 }, 2, 2).misses).toBe(false);
+    const weights = CAT_WEIGHTS.map((_, i) => Number(i === 8));
+    const samples = catStatistics(weights, 13, 2, 'interval', 0, 30);
+    expect(intervalStatistics(samples, 2, 12.706, 95)).toMatchObject({ contained: 30, extent: 0 });
+    expect(intervalStatistics(samples, 2.01, 12.706, 95).contained).toBe(0);
+});
+
+test('the simulated miss rate is calculated from the village, not forced to match the target', () => {
+    const { mean: mu } = catPopulation(CAT_WEIGHTS).moments;
+    const misses = (n: number) => {
+        const { critical } = studentMeanInterval(stats, 0, 1, n, 95);
+        const samples = catStatistics(CAT_WEIGHTS, 123456, n, 'interval', 0, 20000);
+        return 1 - intervalStatistics(samples, mu, critical, 95).contained / 20000;
+    };
+    const small = misses(5);
+    const large = misses(100);
+    expect(misses(20)).toBeLessThan(small);
+    expect(small).toBeGreaterThan(0.06);
+    expect(large).toBeGreaterThan(0.04);
+    expect(large).toBeLessThan(0.06);
+});
+
+test('normal intervals match the village moments and split misses between the two tails', () => {
+    const { mean, sd } = catPopulation(CAT_WEIGHTS).moments;
+    const n = 5;
+    const seed = 987;
+    const draws = 100_000;
+    const { critical } = studentMeanInterval(stats, mean, 1, n, 95);
+    const samples = normalIntervals(stats, seed, n, 0, draws);
+    expect(samples.slice(200, 220)).toEqual(normalIntervals(stats, seed, n, 100, 10));
+    const [z, ratio] = stats.normal_t_components(n, 0, 1, seed);
+    expect(samples[0]).toBeCloseTo(mean + (z * sd) / Math.sqrt(n), 10);
+    expect(samples[1]).toBeCloseTo((ratio * sd) / Math.sqrt(n), 10);
+    const normal = intervalStatistics(samples, mean, critical, 95);
+    expect(normal.contained + normal.below + normal.above).toBe(draws);
+    expect(normal.below / draws).toBeCloseTo(0.025, 2);
+    expect(normal.above / draws).toBeCloseTo(0.025, 2);
+    const village = intervalStatistics(catStatistics(CAT_WEIGHTS, seed, n, 'interval', 0, draws), mean, critical, 95);
+    expect(village.below / draws).toBeCloseTo(0.055, 2);
+    expect(village.above / draws).toBeCloseTo(0.011, 2);
+});
+
+test('t percentiles use the unbinned scores, including extreme tails and excluding zero SE', () => {
+    const samples = Float64Array.of(...[-100, -2, 0, 1, 2, 10].flatMap((t) => [2 + t / 2, 0.5]), 2, 0);
+    const { bins, bounds, count, excluded, central } = intervalStatistics(samples, 2, 2, 95);
+    expect([count, excluded]).toEqual([6, 1]);
+    expect(bounds).toEqual([-87.75, 9]);
+    expect(bins[0]).toBe(1);
+    expect(bins.at(-1)).toBe(1);
+    expect(bins[bins.length / 2 - central]).toBe(1);
+    expect(bins[bins.length / 2 + central - 1]).toBe(1);
+    const empty = intervalStatistics(Float64Array.of(2, 0), 2, 2, 95);
+    expect(empty.bounds).toBeUndefined();
+    expect(empty.count).toBe(0);
 });

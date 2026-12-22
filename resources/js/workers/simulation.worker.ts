@@ -5,7 +5,8 @@
 // Each draw depends only on its parameters, its index, and the seed, so chunks
 // can be any size and arrive in order without changing the result. A new run, or a
 // cancel, stops the previous run at its next chunk boundary.
-import { catStatistics } from '@/lib/catSampling';
+import { catStatistics, normalIntervals } from '@/lib/catSampling';
+import { cauchyMeans } from '@/lib/centralLimitCases';
 import { loadStats, type Stats } from '@/lib/stats';
 import { toShockKind } from '@/lib/shock-kind';
 import type { FromWorker, RunRequest, ToWorker } from './protocol';
@@ -54,7 +55,9 @@ function simulate(
     start: number,
     count: number,
 ): Float64Array {
+    if (source.kind === 'cauchy-means') return cauchyMeans(source.sampleSize, seed, start, count);
     if (source.kind === 'score-stats') return wasm.score_sample_stats(source.sampleSize, start, count, seed);
+    if (source.kind === 'normal-interval') return normalIntervals(wasm, seed, source.sampleSize, start, count);
     if (source.kind === 'normal-t') return wasm.normal_sample_t(source.sampleSize, start, count, seed);
     if (source.kind === 'normal-stats') return wasm.normal_sample_stats(source.sampleSize, start, count, seed);
 

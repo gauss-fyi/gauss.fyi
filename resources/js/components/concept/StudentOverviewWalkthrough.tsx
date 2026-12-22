@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { NumberControl } from '@/components/controls/NumberControl';
+import { ContinuousCdf } from '@/components/viz/ContinuousCdf';
 import { NormalPlot } from '@/components/viz/NormalPlot';
+import { grid } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
 import { centralNormalCutoff, formatArea, intervalPercent } from '@/lib/normalArea';
-import { DF, type StudentProps } from '@/lib/studentT';
+import { DF, POINT, type StudentProps } from '@/lib/studentT';
 import { DistKind, type Stats } from '@/lib/stats';
 import { LessonText } from './LessonText';
 import { AreaPresets } from './NormalDistributionWalkthrough';
@@ -146,6 +148,19 @@ function Convergence() {
     );
 }
 
+function DegreesOfFreedom({ state, update }: StudentProps) {
+    return (
+        <NumberControl
+            label="Degrees of freedom"
+            {...DF}
+            log
+            value={state.df}
+            presets={[1, 2, 4, 9, 19, 49, 199]}
+            onChange={(df) => update({ df })}
+        />
+    );
+}
+
 function Comparison({ state, update }: StudentProps) {
     const stats = useStats();
     if (!stats) return <div role="status">Loading curves…</div>;
@@ -157,14 +172,7 @@ function Comparison({ state, update }: StudentProps) {
     const select = (lower: number, upper: number) => update({ middle: 0, lower, upper });
     return (
         <div className="flex min-w-0 flex-col items-center gap-3">
-            <NumberControl
-                label="Degrees of freedom"
-                {...DF}
-                log
-                value={df}
-                presets={[1, 2, 4, 9, 19, 49, 199]}
-                onChange={(df) => update({ df })}
-            />
+            <DegreesOfFreedom state={state} update={update} />
             <CurveComparison stats={stats} df={df} lower={lower} upper={upper} step={0.05} select={select} />
             <LessonText name="drag-range" className="text-center text-sm text-ink-2">
                 Drag across the graph to shade a range or move either orange dot.
@@ -191,6 +199,40 @@ function Comparison({ state, update }: StudentProps) {
     );
 }
 
+function CumulativeProbability({ state, update }: StudentProps) {
+    const stats = useStats();
+    if (!stats) return <div role="status">Loading curves…</div>;
+    const { df, x: cutoff } = state;
+    const xs = [...grid(POINT.min, POINT.max, 401), cutoff].sort((a, b) => a - b);
+    const density = stats.pdf_grid(DistKind.StudentT, [df], xs);
+    const cdf = stats.t_cdf_grid(df, xs);
+    return (
+        <section className="flex min-w-0 flex-col gap-4 leading-relaxed text-ink-2">
+            <LessonText name="student-cdf-heading" as="h3" className="text-lg leading-snug font-semibold text-ink">
+                The cumulative distribution function
+            </LessonText>
+            <LessonText name="student-cdf">
+                The cumulative distribution function (CDF) gives the probability of a t-score at or below a cutoff. Its
+                height equals the area under the t-distribution to the left of that cutoff, including the part of the
+                tail beyond the left edge of the graph.
+            </LessonText>
+            <div className="flex justify-center">
+                <DegreesOfFreedom state={state} update={update} />
+            </div>
+            <LessonText name="student-cdf-drag" className="text-center text-sm">
+                Drag either orange dot to change the cutoff.
+            </LessonText>
+            <ContinuousCdf
+                points={xs.map((x, i) => ({ x, density: density[i], cdf: cdf[i] }))}
+                cutoff={cutoff}
+                step={POINT.step}
+                symbol="T"
+                onChange={(x) => update({ x })}
+            />
+        </section>
+    );
+}
+
 export function StudentOverviewWalkthrough(props: StudentProps) {
     return (
         <Walkthrough
@@ -198,7 +240,7 @@ export function StudentOverviewWalkthrough(props: StudentProps) {
                 {
                     label: 'Heavier tails',
                     title: 'How does the t-distribution differ from the normal distribution?',
-                    figure: null,
+                    figure: <CumulativeProbability {...props} />,
                     slots: { comparison: <Comparison {...props} />, convergence: <Convergence /> },
                 },
             ]}

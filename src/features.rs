@@ -24,6 +24,46 @@ pub fn topic_degrees_of_freedom(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("degrees-of-freedom")
 }
 
+#[flag(name = "topic:binomial-distribution")]
+pub fn topic_binomial_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("binomial-distribution")
+}
+
+#[flag(name = "topic:geometric-distribution")]
+pub fn topic_geometric_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("geometric-distribution")
+}
+
+#[flag(name = "topic:poisson-distribution")]
+pub fn topic_poisson_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("poisson-distribution")
+}
+
+#[flag(name = "topic:beta-distribution")]
+pub fn topic_beta_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("beta-distribution")
+}
+
+#[flag(name = "topic:gamma-distribution")]
+pub fn topic_gamma_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("gamma-distribution")
+}
+
+#[flag(name = "topic:chi-square-distribution")]
+pub fn topic_chi_square_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("chi-square-distribution")
+}
+
+#[flag(name = "topic:cauchy-distribution")]
+pub fn topic_cauchy_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("cauchy-distribution")
+}
+
+#[flag(name = "topic:weibull-distribution")]
+pub fn topic_weibull_distribution(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("weibull-distribution")
+}
+
 #[flag(name = "topic:normal-distribution")]
 pub fn topic_normal_distribution(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("normal-distribution")
@@ -67,6 +107,11 @@ pub fn topic_sampling_distribution(topics: Section<Topics>) -> bool {
 #[flag(name = "topic:central-limit-theorem")]
 pub fn topic_central_limit_theorem(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("central-limit-theorem")
+}
+
+#[flag(name = "topic:when-the-clt-fails")]
+pub fn topic_when_the_clt_fails(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("when-the-clt-fails")
 }
 
 #[flag(name = "topic:confidence-intervals")]
@@ -124,6 +169,14 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "covariance" => feature::active(topic_covariance).await,
         "correlation" => feature::active(topic_correlation).await,
         "degrees-of-freedom" => feature::active(topic_degrees_of_freedom).await,
+        "binomial-distribution" => feature::active(topic_binomial_distribution).await,
+        "geometric-distribution" => feature::active(topic_geometric_distribution).await,
+        "poisson-distribution" => feature::active(topic_poisson_distribution).await,
+        "beta-distribution" => feature::active(topic_beta_distribution).await,
+        "gamma-distribution" => feature::active(topic_gamma_distribution).await,
+        "chi-square-distribution" => feature::active(topic_chi_square_distribution).await,
+        "cauchy-distribution" => feature::active(topic_cauchy_distribution).await,
+        "weibull-distribution" => feature::active(topic_weibull_distribution).await,
         "normal-distribution" => feature::active(topic_normal_distribution).await,
         "normal-curve" => feature::active(topic_normal_curve).await,
         "student-t" => feature::active(topic_student_t).await,
@@ -133,6 +186,7 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "normal-distributions-in-nature" => feature::active(topic_normal_distributions_in_nature).await,
         "sampling-distribution" => feature::active(topic_sampling_distribution).await,
         "central-limit-theorem" => feature::active(topic_central_limit_theorem).await,
+        "when-the-clt-fails" => feature::active(topic_when_the_clt_fails).await,
         "confidence-intervals" => feature::active(topic_confidence_intervals).await,
         "p-values" => feature::active(topic_p_values).await,
         "sampling-distributions" => feature::active(topic_sampling_distributions).await,

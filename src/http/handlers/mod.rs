@@ -7,6 +7,8 @@ pub mod explorations;
 pub mod inline_edits;
 pub mod mcp;
 pub mod og_cards;
+pub mod pangram;
+pub mod production_copy;
 pub mod robots;
 pub mod sitemap;
 pub mod step_edits;

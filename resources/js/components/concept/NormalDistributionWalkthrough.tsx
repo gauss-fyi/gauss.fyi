@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { NumberControl } from '@/components/controls/NumberControl';
+import { ContinuousCdf } from '@/components/viz/ContinuousCdf';
 import { NormalPlot } from '@/components/viz/NormalPlot';
+import { grid } from '@/components/viz/chart';
 import { useStats } from '@/hooks/useStats';
 import { areaRange, distances, initialArea, percentages, selectedArea, type AreaState } from '@/lib/normalArea';
 import { MEAN, SD } from '@/lib/normalCurve';
+import { DistKind } from '@/lib/stats';
 import { LessonText } from './LessonText';
 import { Walkthrough } from './Walkthrough';
 
@@ -16,6 +19,18 @@ const row = 'flex flex-wrap items-center justify-center gap-2';
 const button =
     'min-h-9 rounded-full border-2 border-rule px-3 text-sm font-semibold text-ink-2 hover:border-ink-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-card';
 const fmt = (v: number) => String(+v.toFixed(4)).replace('-', '−');
+
+function Parameters({ state: { mean, sd }, update }: Props) {
+    return (
+        <div className={row}>
+            <NumberControl label="Mean (μ)" {...MEAN} value={mean} onChange={(mean) => update({ mean })} />
+            <NumberControl label="Standard deviation (σ)" {...SD} value={sd} onChange={(sd) => update({ sd })} />
+            <button type="button" className="btn btn-sm" onClick={() => update(initialArea)}>
+                Reset
+            </button>
+        </div>
+    );
+}
 
 function Curve({ state, update }: Props) {
     const stats = useStats();
@@ -32,13 +47,7 @@ function Curve({ state, update }: Props) {
     };
     return (
         <div className="flex min-w-0 flex-col gap-3">
-            <div className={row}>
-                <NumberControl label="Mean (μ)" {...MEAN} value={mean} onChange={(mean) => update({ mean })} />
-                <NumberControl label="Standard deviation (σ)" {...SD} value={sd} onChange={(sd) => update({ sd })} />
-                <button type="button" className="btn btn-sm" onClick={() => update(initialArea)}>
-                    Reset
-                </button>
-            </div>
+            <Parameters state={state} update={update} />
             <LessonText name="bell-standard" className="text-center text-sm text-ink-2">
                 When the mean is 0 and the standard deviation is 1, we have the{' '}
                 <strong>standard normal distribution</strong>. The values on the horizontal axis are then{' '}
@@ -157,6 +166,37 @@ export function AreaPresets({
     );
 }
 
+function CumulativeProbability({ state, update }: Props) {
+    const stats = useStats();
+    if (!stats) return <div role="status">Loading curves…</div>;
+    const { mean, sd, cdfCutoff } = state;
+    const { min, max } = areaRange(state);
+    const cutoff = Math.min(max, Math.max(min, cdfCutoff));
+    const xs = [...grid(min, max, 601), cutoff].sort((a, b) => a - b);
+    const density = stats.pdf_grid(DistKind.Normal, [mean, sd], xs);
+    const cdf = stats.normal_cdf_grid(xs.map((x) => (x - mean) / sd));
+    return (
+        <section className="flex min-w-0 flex-col gap-4 leading-relaxed text-ink-2">
+            <LessonText name="normal-cdf-heading" as="h3" className="text-lg leading-snug font-semibold text-ink">
+                The cumulative distribution function
+            </LessonText>
+            <LessonText name="normal-cdf">
+                The cumulative distribution function (CDF) gives the probability of a value at or below a cutoff. The
+                shaded area under the normal curve equals the height of the CDF at that cutoff.
+            </LessonText>
+            <Parameters state={state} update={update} />
+            <LessonText name="normal-cdf-drag" className="text-center text-sm">
+                Drag either orange dot to change the cutoff.
+            </LessonText>
+            <ContinuousCdf
+                points={xs.map((x, i) => ({ x, density: density[i], cdf: cdf[i] }))}
+                cutoff={cutoff}
+                onChange={(cdfCutoff) => update({ cdfCutoff })}
+            />
+        </section>
+    );
+}
+
 export function NormalDistributionWalkthrough(props: Props) {
     return (
         <Walkthrough
@@ -164,7 +204,7 @@ export function NormalDistributionWalkthrough(props: Props) {
                 {
                     label: 'The bell curve',
                     title: 'The bell curve',
-                    figure: null,
+                    figure: <CumulativeProbability {...props} />,
                     slots: { curve: <Curve {...props} /> },
                 },
             ]}
