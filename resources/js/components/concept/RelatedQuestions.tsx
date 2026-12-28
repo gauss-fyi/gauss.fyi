@@ -16,6 +16,7 @@ const groups = [
     ['student-t', 'why-t-draft', 'confidence-intervals', 'p-values'],
     ['student-t', 'normal-distribution'],
     ['why-t-draft', 'sampling-distribution'],
+    ['law-of-large-numbers', 'sampling-distribution', 'central-limit-theorem'],
     ['central-limit-theorem', 'confidence-intervals'],
     ['central-limit-theorem', 'binomial-distribution'],
     ['cauchy-distribution', 'central-limit-theorem', 'student-t'],

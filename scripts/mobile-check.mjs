@@ -197,6 +197,34 @@ async function checkPage(page, path, failures) {
             await mass.press('ArrowLeft');
             assert.equal(Number(await cumulative.getAttribute('aria-valuenow')), initial);
         }
+        if (path === '/concepts/law-of-large-numbers') {
+            const panel = (name) => page.getByRole('region', { name, exact: true });
+            const coin = panel('Coin flips');
+            await coin.getByRole('button', { name: 'Add 1' }).tap();
+            assert.match(await coin.innerText(), /Flips\s+11/);
+            const die = panel('Die rolls');
+            const faces = die.getByRole('button', { name: /^Face / });
+            assert.equal(await faces.count(), 20);
+            await faces.last().tap();
+            assert.match(await die.innerText(), /Face 20 .* of 10 rolls/);
+            await panel('Heights').getByRole('button', { name: 'Reset' }).tap();
+            assert.match(await panel('Heights').innerText(), /People\s+0/);
+            const income = panel('Annual incomes');
+            await income.getByRole('button', { name: 'Run simulation' }).tap();
+            await income.getByRole('button', { name: 'Pause' }).tap();
+            if (page.viewportSize().width === 320) {
+                await income.getByRole('button', { name: 'Run simulation' }).tap();
+                const restart = income.getByRole('button', { name: 'New run' });
+                await restart.waitFor({ timeout: 20000 });
+                assert.match(await income.innerText(), /People\s+1,000,000/);
+                assert.equal(await income.getByRole('button', { name: 'Add 1' }).isDisabled(), true);
+                await restart.tap();
+                await income.getByRole('button', { name: 'Pause' }).tap();
+                assert.doesNotMatch(await income.innerText(), /People\s+1,000,000/);
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+            }
+            assert.match(await coin.innerText(), /Flips\s+11/);
+        }
         if (path === '/concepts/central-limit-theorem') {
             const standardized = page.getByRole('img', {
                 name: /^Standardized sample mean for 10,000 samples compared with Standard normal/,

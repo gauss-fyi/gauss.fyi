@@ -104,6 +104,11 @@ pub fn topic_sampling_distribution(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("sampling-distribution")
 }
 
+#[flag(name = "topic:law-of-large-numbers")]
+pub fn topic_law_of_large_numbers(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("law-of-large-numbers")
+}
+
 #[flag(name = "topic:central-limit-theorem")]
 pub fn topic_central_limit_theorem(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("central-limit-theorem")
@@ -185,6 +190,7 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "why-t-draft" => feature::active(topic_why_t_draft).await,
         "normal-distributions-in-nature" => feature::active(topic_normal_distributions_in_nature).await,
         "sampling-distribution" => feature::active(topic_sampling_distribution).await,
+        "law-of-large-numbers" => feature::active(topic_law_of_large_numbers).await,
         "central-limit-theorem" => feature::active(topic_central_limit_theorem).await,
         "when-the-clt-fails" => feature::active(topic_when_the_clt_fails).await,
         "confidence-intervals" => feature::active(topic_confidence_intervals).await,

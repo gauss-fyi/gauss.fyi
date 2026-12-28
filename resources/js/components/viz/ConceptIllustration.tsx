@@ -938,6 +938,29 @@ function DensityPair({ curves }: { curves: [(x: number) => number, (x: number) =
     );
 }
 
+function LargeNumbers() {
+    const paths = [
+        [21, 39, 30, 51, 44, 55, 50, 54, 58, 55, 59, 58, 61, 60, 59, 61, 60, 60],
+        [98, 70, 84, 68, 76, 64, 71, 63, 66, 61, 65, 62, 60, 63, 61, 60, 61, 60],
+    ];
+    return (
+        <>
+            <Sketch drawable={sketch.line(7, 60, 215, 60, { strokeWidth: 2 })} stroke="series-2" dashed />
+            {paths.map((path, index) => (
+                <Sketch
+                    key={index}
+                    drawable={sketch.path(
+                        path.map((y, i) => [8 + 12 * i, y]),
+                        { roughness: 0.65, strokeWidth: 2.4, seed: 91 + index },
+                    )}
+                    stroke={index ? 'series-1' : 'series-3'}
+                />
+            ))}
+            {dot(212, 60, 8, 'series-2', 102)}
+        </>
+    );
+}
+
 function CentralLimit() {
     return (
         <>
@@ -977,6 +1000,7 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     covariance: Covariance,
     correlation: Correlation,
     'degrees-of-freedom': Freedom,
+    'law-of-large-numbers': LargeNumbers,
     'central-limit-theorem': CentralLimit,
     'when-the-clt-fails': () => (
         <DensityPair curves={[(x) => normal((x - 0.5) * 9), (x) => 1 / (1 + ((x - 0.5) * 9) ** 2)]} />

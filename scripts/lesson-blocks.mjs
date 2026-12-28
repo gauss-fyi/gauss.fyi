@@ -22,6 +22,7 @@ const pages = {
     'normal-distributions-in-nature/measurement': 'Measurement',
     'normal-distributions-in-nature/diffusion': 'Diffusion',
     'sampling-distribution/sample-means': 'CatSampling',
+    'law-of-large-numbers/overview': 'LawOfLargeNumbers',
     'central-limit-theorem/sample-means': 'CentralLimit',
     'when-the-clt-fails/examples': 'CentralLimitCases',
     'confidence-intervals/mean': 'ConfidenceIntervals',

@@ -681,6 +681,7 @@
             "body": "Every cat travels the same distance, so every sample has the same mean."
         }
     ],
+    "law-of-large-numbers/overview": [],
     "central-limit-theorem/sample-means": [
         {
             "key": "inline-clt-draw",

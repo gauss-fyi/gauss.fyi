@@ -3,6 +3,10 @@
         "path": "/concepts/confidence-intervals",
         "redirects": ["/concepts/confidence-intervals/mean"]
     },
+    "law-of-large-numbers/overview": {
+        "path": "/concepts/law-of-large-numbers",
+        "redirects": ["/concepts/law-of-large-numbers/overview"]
+    },
     "central-limit-theorem/sample-means": {
         "path": "/concepts/central-limit-theorem",
         "redirects": [
