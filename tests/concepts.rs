@@ -18,16 +18,15 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .equals("concepts.3.level", "Intermediate")
         .equals("concepts.4.slug", "sampling-distribution")
         .equals("concepts.5.slug", "central-limit-theorem")
-        .equals("concepts.6.slug", "when-the-clt-fails")
-        .equals("concepts.7.slug", "confidence-intervals")
-        .equals("concepts.8.slug", "p-values")
-        .equals("concepts.9.slug", "why-t-draft")
-        .equals("concepts.16.slug", "normal-distribution")
-        .equals("concepts.17.slug", "normal-curve")
-        .equals("concepts.18.slug", "normal-distributions-in-nature")
-        .equals("concepts.19.slug", "student-t")
-        .equals("concepts.26.slug", "weibull-distribution")
-        .equals("concepts.27.slug", "cauchy-distribution");
+        .equals("concepts.6.slug", "confidence-intervals")
+        .equals("concepts.7.slug", "p-values")
+        .equals("concepts.8.slug", "why-t-draft")
+        .equals("concepts.15.slug", "normal-distribution")
+        .equals("concepts.16.slug", "normal-curve")
+        .equals("concepts.17.slug", "normal-distributions-in-nature")
+        .equals("concepts.18.slug", "student-t")
+        .equals("concepts.25.slug", "weibull-distribution")
+        .equals("concepts.26.slug", "cauchy-distribution");
 
     app.get("/sitemap.xml")
         .await
@@ -196,6 +195,10 @@ async fn a_concept_renders_its_own_page(app: Application) {
 #[laravel::test]
 async fn every_concept_has_a_page_component(app: Application) -> laravel::Result<()> {
     for concept in Concept::query().get().await? {
+        if concept.slug == "when-the-clt-fails" {
+            // The old URLs redirect. Its component still renders saved explorations.
+            continue;
+        }
         app.get(app::routes::lesson_urls::path(&concept.slug, &concept.simulations[0]))
             .await
             .assert_ok()
@@ -275,8 +278,8 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .await
         .assert_inertia()
         .equals("topics.0.slug", "standard-deviation")
-        .equals("topics.18.slug", "normal-distributions-in-nature")
-        .equals("topics.18.simulations.0.label", "Genetics");
+        .equals("topics.17.slug", "normal-distributions-in-nature")
+        .equals("topics.17.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]
@@ -360,7 +363,7 @@ async fn the_blood_pressure_simulation_has_its_own_url(app: Application) {
 
 #[laravel::test]
 async fn the_topics_menu_lists_interaction_effects(app: Application) -> laravel::Result<()> {
-    let topics = Concept::query().order_by(Concept::position.asc()).get().await?;
+    let topics = app::features::visible_concepts().await?;
     let place = topics
         .iter()
         .position(|concept| concept.slug == "interaction-effects")
@@ -441,8 +444,7 @@ async fn the_index_groups_questions_into_sections(app: Application) {
         .equals("sections.1.concepts.0.slug", "degrees-of-freedom")
         .equals("sections.1.concepts.1.slug", "sampling-distribution")
         .equals("sections.1.concepts.2.slug", "central-limit-theorem")
-        .equals("sections.1.concepts.3.slug", "when-the-clt-fails")
-        .equals("sections.1.concepts.6.slug", "why-t-draft")
+        .equals("sections.1.concepts.5.slug", "why-t-draft")
         .equals("sections.2.concepts.0.slug", "bayes-rule")
         .equals("sections.3.title", "Least squares regression")
         .equals("sections.3.concepts.0.slug", "linear-regression")
@@ -517,8 +519,11 @@ async fn sample_spread_and_variance_bias_use_deviations(app: Application) -> lar
     assert!(!spread.body.contains("residual"));
 
     let bias = app::cms::editable_step("degrees-of-freedom", "free-values", "variance-bias").await?;
-    assert!(bias.body.contains("$d_i$ for the deviation from the sample mean"));
-    assert!(bias.body.contains("The deviations add up to zero"));
+    assert!(
+        bias.body
+            .contains(r"deviation from the sample mean $(x_i - \bar{x})$ as $d_i$")
+    );
+    assert!(bias.body.contains("The deviations sum to zero"));
     assert!(!bias.body.contains("$r_i$"));
     assert!(
         !bias
@@ -567,7 +572,7 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
             let (_, after_table) = step.body.split_once("{{counts}}").unwrap();
             let (explanation, _) = after_table.split_once("{{phiCalculation}}").unwrap();
             assert!(explanation.contains("marginal totals"));
-            assert!(explanation.contains("four observed counts $a$, $b$, $c$, and $d$"));
+            assert!(explanation.contains("values of $a$, $b$, $c$, and $d$ from a two-by-two table"));
             assert!(explanation.contains(r"$$\phi="));
         }
         if key == "step-6" {
@@ -586,4 +591,30 @@ async fn correlation_has_one_editable_step_per_method(app: Application) -> larav
         assert_eq!(step.body.contains("en.wikipedia.org/wiki/"), key == "step-6");
     }
     Ok(())
+}
+
+#[laravel::test]
+async fn central_limit_examples_share_one_lesson(app: Application) {
+    for path in ["/concepts/when-the-clt-fails", "/concepts/when-the-clt-fails/examples"] {
+        app.get(path)
+            .await
+            .assert_moved_permanently()
+            .assert_redirect_to("/concepts/central-limit-theorem");
+    }
+    app.get("/concepts/central-limit-theorem")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("content.sample-means.blocks.step-2.label", "Population shape & N")
+        .equals(
+            "content.sample-means.blocks.step-2.title",
+            "Relationship between population shape and sample size",
+        )
+        .equals("content.sample-means.blocks.step-4.label", "Why standard normal?")
+        .equals("content.sample-means.blocks.step-5.label", "Why finite variance?")
+        .equals("content.sample-means.blocks.step-6.label", "Dependent observations");
+    app.get("/sitemap.xml")
+        .await
+        .assert_ok()
+        .assert_dont_see("when-the-clt-fails");
 }

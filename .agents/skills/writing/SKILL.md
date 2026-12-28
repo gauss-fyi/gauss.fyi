@@ -7,7 +7,7 @@ description: Apply Erik’s writing conventions to gauss.fyi and verify saved lo
 
 Read [the project writing rules](project-rules.md) and follow Erik’s global writing rules when drafting lessons, summaries, labels, and documentation.
 
-Preserve Erik’s wording and examples unless he asks for a rewrite. Correct typos, spelling, punctuation, and grammar. Flag substantive concerns separately.
+Make only the edits to Erik’s writing that he explicitly authorized in advance. For anything else, including typos, punctuation, grammar, or factual corrections, flag the issue and wait for his approval before editing.
 
 Check that the wording matches the math, units, and behavior of the example. Keep lesson text editable as described in AGENTS.md.
 

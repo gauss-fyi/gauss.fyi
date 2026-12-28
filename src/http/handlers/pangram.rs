@@ -14,7 +14,7 @@ pub async fn show(
     request: Request,
 ) -> laravel::Result<Response> {
     laravel::abort_if(!is_local_editor(&request), 404)?;
-    check(params, query, None).await
+    check(params, query, Check::Status).await
 }
 
 #[laravel::input]
@@ -30,16 +30,40 @@ pub async fn store(
     request: Request,
 ) -> laravel::Result<Response> {
     laravel::abort_if(!is_local_editor(&request), 404)?;
+    let expected = copy_hash(&request)?;
+    let score: PangramScore = request.validate().await?;
+    check(params, query, Check::Save(expected, score.percent)).await
+}
+
+pub async fn anagram(
+    Params(params): Params<PageRouteParams>,
+    Query(query): Query<DraftQuery>,
+    request: Request,
+) -> laravel::Result<Response> {
+    laravel::abort_if(!is_local_editor(&request), 404)?;
+    let expected = copy_hash(&request)?;
+    // Load only one copy of the local CPU model at a time.
+    static MODEL: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let _permit = MODEL.try_acquire().ok().or_abort(429)?;
+    check(params, query, Check::Anagram(expected)).await
+}
+
+fn copy_hash(request: &Request) -> laravel::Result<&str> {
     let expected = request.header("x-pangram-text").or_abort(400)?;
     laravel::abort_if(
         expected.len() != 64 || !expected.bytes().all(|c| c.is_ascii_hexdigit()),
         400,
     )?;
-    let score: PangramScore = request.validate().await?;
-    check(params, query, Some((expected, score.percent))).await
+    Ok(expected)
 }
 
-async fn check(params: PageRouteParams, query: DraftQuery, result: Option<(&str, f64)>) -> laravel::Result<Response> {
+enum Check<'a> {
+    Status,
+    Save(&'a str, f64),
+    Anagram(&'a str),
+}
+
+async fn check(params: PageRouteParams, query: DraftQuery, action: Check<'_>) -> laravel::Result<Response> {
     let draft = query.draft.as_deref() == Some("1");
     // Resolve the copy here so the browser can only request a check of a saved page.
     let (mut path, props) = if params.concept == "site" && params.page == "about" {
@@ -61,19 +85,25 @@ async fn check(params: PageRouteParams, query: DraftQuery, result: Option<(&str,
         path.push_str("?draft=1");
     }
     let mut input = json!({"path": path, "props": props});
-    if let Some((hash, percent)) = result {
+    if let Check::Save(hash, percent) = action {
         input["percent"] = json!(percent);
         input["expected"] = json!(hash);
     }
-    let status = local_status(input).await.ok().or_abort(503)?;
+    let script = if let Check::Anagram(hash) = action {
+        input["expected"] = json!(hash);
+        ".agents/skills/writing/scripts/anagram.mjs"
+    } else {
+        ".agents/skills/writing/scripts/pangram.mjs"
+    };
+    let status = local_status(script, input).await.ok().or_abort(503)?;
     Ok(Json(status)
         .into_response()
         .with_header("cache-control", "private, no-store"))
 }
 
-async fn local_status(input: Value) -> std::io::Result<Value> {
+async fn local_status(script: &str, input: Value) -> std::io::Result<Value> {
     let mut child = Command::new("node")
-        .args([".agents/skills/writing/scripts/pangram.mjs", "--browser"])
+        .args([script, "--browser"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

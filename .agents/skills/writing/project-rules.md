@@ -2,7 +2,7 @@
 
 These add to Erik's global writing rules.
 
-- **Keep Erik’s wording.** When Erik supplies text to use, correct only typos, spelling, punctuation, and grammar, including subject–verb agreement. Preserve his phrasing and examples unless he explicitly asks for a rewrite. Flag any substantive concern separately.
+- **Keep Erik’s writing intact.** Preserve his text, headings, examples, and formatting wherever he supplied them, including chat and the CMS. Make only the changes he explicitly authorized in advance. Otherwise, flag the issue and wait for his approval, even for spelling, punctuation, grammar, or factual corrections. A request to review a draft, build an interactive, or fill in missing sections gives no permission to revise existing text.
 - **Whimsy is visual, never verbal.** Hand-drawn charts, paper colors, and illustrations carry the personality. The text is plain and matter-of-fact: no jokes, puns, exclamation points, cute names, or playful labels.
 - **Write in the first person plural.** The walkthroughs are something we work through together with the reader: "we need some values", "let's make a small data set", "we can see the mean sits in the middle". Use "you" only for what the reader alone does with the controls, and keep "I" out.
 - **Critters are for the pictures, not the math.** The cats, lobsters, and people are whimsy in the figures. Explanations, headings, and worked math refer to points, values, or observations: "Point 3", "Select any point to see its deviations", not "Cat 3". Data labels (a `cat_id` column, an axis of critters) can keep the critter's name.

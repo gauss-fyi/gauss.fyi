@@ -40,6 +40,7 @@ pub fn routes(route: &mut Router) {
         route.get("/concepts/{concept}/{page}/production-copy", production_copy::show);
         route.get("/concepts/{concept}/{page}/pangram", pangram::show);
         route.post("/concepts/{concept}/{page}/pangram", pangram::store);
+        route.post("/concepts/{concept}/{page}/anagram", pangram::anagram);
         route.put("/concepts/{concept}/{page}/inline", inline_edits::update);
         route.get("/concepts/{concept}/{page}/steps/{step}", step_edits::edit);
         route.put("/concepts/{concept}/{page}/steps/{step}", step_edits::update);

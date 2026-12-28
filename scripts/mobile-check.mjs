@@ -197,36 +197,326 @@ async function checkPage(page, path, failures) {
             await mass.press('ArrowLeft');
             assert.equal(Number(await cumulative.getAttribute('aria-valuenow')), initial);
         }
-        if (path === '/concepts/when-the-clt-fails') {
-            if (id === 'skewed-populations') {
-                await page.getByRole('img', { name: /^Standardized sample mean for 100,000/ }).waitFor();
-                await page.getByRole('radio', { name: 'Estimated SE' }).tap();
-                await page.getByRole('img', { name: /^t-statistic .*df = 4$/ }).waitFor();
-                await page.getByRole('radio', { name: '50,000', exact: true }).tap();
-                await page.getByText('50', { exact: true }).and(page.locator('dd')).waitFor();
-            } else if (id === 'heavy-tails') {
-                await page.getByRole('radio', { name: '10,000', exact: true }).tap();
+        if (path === '/concepts/central-limit-theorem') {
+            const standardized = page.getByRole('img', {
+                name: /^Standardized sample mean for 10,000 samples compared with Standard normal/,
+            });
+            if (id === 'population-shape') {
+                assert.equal(await stepPicker.locator('option').count(), 5);
+                assert.equal(await page.getByRole('slider', { name: 'Population shape' }).count(), 0);
+                const group = (name) => page.getByRole('group', { name, exact: true });
+                const normal = group('Normal population');
+                const skewed = group('Skewed population');
+                const bimodal = group('Bimodal population');
+                const commute = group('Zero-inflated population');
+                const checked = async (panel, name) =>
+                    assert.equal(
+                        await panel.getByRole('radio', { name, exact: true }).getAttribute('aria-checked'),
+                        'true',
+                    );
+                const curve = async (chart) => {
+                    await chart.locator('g[stroke-dasharray] path.stroke-series-2').first().waitFor();
+                    const path = await chart.locator('path.stroke-series-1').first().getAttribute('d');
+                    assert.ok(path && !path.includes('NaN'));
+                    return path;
+                };
+                const normalChart = normal.getByRole('img', {
+                    name: /^Standardized sample mean for 1,000 samples compared with Standard normal/,
+                });
+                const skewChart = skewed.locator(standardized);
+                const bimodalChart = bimodal.locator(standardized);
+                await checked(normal, '1');
+                await checked(skewed, '5');
+                await checked(skewed, 'Heavy right skew');
+                await checked(bimodal, '5');
+                const initialNormal = await curve(normalChart);
+                const initialBimodal = await curve(bimodalChart);
+                const sampleCounts = normal.getByRole('radiogroup', { name: 'Number of samples' });
+                await checked(sampleCounts, '1,000');
+                for (const amount of ['10,000', '100,000', '1,000']) {
+                    await sampleCounts.getByRole('radio', { name: amount, exact: true }).tap();
+                    await checked(normal, '1');
+                    const updated = await curve(
+                        normal.getByRole('img', {
+                            name: 'Standardized sample mean for ' + amount + ' samples compared with Standard normal',
+                            exact: true,
+                        }),
+                    );
+                    assert.notEqual(updated, initialNormal);
+                }
+                const afterCountChange = await curve(normalChart);
+                await sampleCounts.getByRole('radio', { name: '1,000', exact: true }).tap();
+                const repeatedCount = await curve(normalChart);
+                assert.notEqual(repeatedCount, afterCountChange);
+                await normal.getByRole('radio', { name: '2', exact: true }).tap();
+                const refreshedNormal = await curve(normalChart);
+                assert.notEqual(refreshedNormal, repeatedCount);
+                let previous = await curve(skewChart);
+                for (const name of ['Moderate right skew', 'Moderate left skew', 'Heavy left skew', '100']) {
+                    await skewed.getByRole('radio', { name, exact: true }).tap();
+                    const next = await curve(skewChart);
+                    assert.notEqual(next, previous);
+                    previous = next;
+                }
+                await skewed.getByRole('button', { name: 'Plot again' }).tap();
+                assert.notEqual(await curve(skewChart), previous);
+                assert.equal(await curve(normalChart), refreshedNormal);
+                assert.equal(await curve(bimodalChart), initialBimodal);
+                await bimodal.getByRole('radio', { name: '2', exact: true }).tap();
+                assert.notEqual(await curve(bimodalChart), initialBimodal);
+                const lottery = group('Daily lottery');
+                await checked(lottery, '0.005%');
+                await checked(lottery, '80');
+                await checked(lottery, '1,000,000');
+                const earnings = lottery.getByRole('img', {
+                    name: /^Average daily earnings .*for 1,000,000 people compared with Normal approximation/,
+                });
+                const firstEarnings = await curve(earnings);
+                await lottery.getByText('29,200', { exact: true }).waitFor();
+                await lottery.getByText('$34.25', { exact: true }).waitFor();
+                const earningsSummary = lottery.locator('dl').filter({ hasText: 'Mean error' });
+                const daily = await earningsSummary.locator('dd').allTextContents();
+                assert.equal(daily[0], '$50.00');
+                await lottery.getByRole('radio', { name: 'Standardized', exact: true }).tap();
+                const lotteryChart = lottery.getByRole('img', {
+                    name: /^Standardized earnings for 1,000,000 people compared with Standard normal/,
+                });
+                await curve(lotteryChart);
+                assert.deepEqual(await earningsSummary.locator('dd').allTextContents(), daily);
+                await lottery.getByRole('radio', { name: 'Dollars per day', exact: true }).tap();
+                assert.equal(await curve(earnings), firstEarnings);
+                await lottery.getByRole('radio', { name: '0.5%', exact: true }).tap();
+                await lottery.getByText('146.00', { exact: true }).waitFor();
+                assert.notEqual(await curve(earnings), firstEarnings);
+                assert.equal((await earningsSummary.locator('dd').allTextContents())[0], '$5,000.00');
+                await lottery.getByRole('radio', { name: '0.005%', exact: true }).tap();
+                await lottery.getByRole('radio', { name: '1', exact: true }).tap();
+                assert.notEqual(await curve(earnings), firstEarnings);
+                await lottery.getByText('365', { exact: true }).waitFor();
+                await lottery.getByRole('radio', { name: '80', exact: true }).tap();
+                await lottery.getByRole('radio', { name: '10,000', exact: true }).tap();
+                const shorter = lottery.getByRole('img', { name: /^Average daily earnings .*for 10,000 people/ });
+                const previousEarnings = await curve(shorter);
+                await lottery.getByRole('button', { name: 'Simulate again' }).tap();
+                assert.notEqual(await curve(shorter), previousEarnings);
+                const changeCount = async (panel, amount) => {
+                    const counts = panel.getByRole('radiogroup', { name: 'Number of samples' });
+                    await counts.getByRole('radio', { name: amount, exact: true }).tap();
+                    await checked(counts, amount);
+                    return curve(
+                        panel.getByRole('img', {
+                            name: new RegExp('for ' + amount + ' samples compared with Standard normal'),
+                        }),
+                    );
+                };
+                await checked(commute, '25%');
+                await checked(commute, '5');
+                const commuteChart = commute.locator(standardized);
+                let commuteCurve = await curve(commuteChart);
+                for (const name of ['0%', '75%', '1']) {
+                    await commute.getByRole('radio', { name, exact: true }).tap();
+                    const next = await curve(commuteChart);
+                    assert.notEqual(next, commuteCurve);
+                    commuteCurve = next;
+                }
+                for (const panel of [skewed, bimodal, commute]) {
+                    const first = await changeCount(panel, '1,000');
+                    assert.notEqual(await changeCount(panel, '1,000'), first);
+                }
+                assert.equal(await curve(normalChart), refreshedNormal);
+                const village = group('Standard error comparison');
+                await checked(village, '5');
+                const seCurves = async (count, size) => {
+                    const chart = village.getByRole('img', {
+                        name:
+                            'True SE and estimated SE for ' +
+                            count +
+                            ' samples of size ' +
+                            size +
+                            ' compared with the standard normal density',
+                    });
+                    const paths = await Promise.all(
+                        ['series-3', 'series-1', 'series-2'].map((tone) =>
+                            chart
+                                .locator('path.stroke-' + tone)
+                                .first()
+                                .getAttribute('d'),
+                        ),
+                    );
+                    for (const path of paths) assert.ok(path && !path.includes('NaN'));
+                    assert.notEqual(paths[0], paths[1]);
+                    return paths;
+                };
+                await seCurves('100,000', 5);
+                await village.getByRole('radio', { name: '10,000', exact: true }).tap();
+                const initialCurves = await seCurves('10,000', 5);
+                const meanSummary = async (panel) => {
+                    const values = await panel
+                        .locator('dl')
+                        .filter({ hasText: 'Mean error' })
+                        .locator('dd')
+                        .allTextContents();
+                    const [population, average, error] = values.map((value) =>
+                        Number.parseFloat(value.replace('−', '-')),
+                    );
+                    const tolerance = 0.00016;
+                    assert.ok(Math.abs(average - population - error) < tolerance, values.join(', '));
+                    return values;
+                };
+                for (const panel of [normal, skewed, bimodal, commute]) await meanSummary(panel);
+                await meanSummary(village);
+                const shares = village.getByRole('table');
+                assert.equal(await shares.getByRole('row').count(), 4);
+                assert.equal(
+                    await shares
+                        .getByRole('row', { name: /^True SE/ })
+                        .getByRole('cell')
+                        .first()
+                        .innerText(),
+                    '0%',
+                );
+                await village.getByRole('radio', { name: '100', exact: true }).tap();
+                const changedCurves = await seCurves('10,000', 100);
+                assert.notEqual(changedCurves[0], initialCurves[0]);
+                assert.notEqual(changedCurves[1], initialCurves[1]);
+                await village.getByRole('button', { name: 'Simulate again' }).tap();
+                assert.notDeepEqual(await seCurves('10,000', 100), changedCurves);
+            } else if (id === 'standard-normal') {
+                const pair = page.getByRole('group', { name: 'Sample means and standardized means', exact: true });
+                const raw = pair.getByRole('img', { name: /^Sample mean for 1,000,000 samples compared with Normal/ });
+                const scaled = pair.getByRole('img', {
+                    name: /^Standardized sample mean for 1,000,000 samples compared with Standard normal/,
+                });
+                const occupied = (chart) =>
+                    chart
+                        .locator('rect')
+                        .evaluateAll((nodes) => nodes.filter((node) => Number(node.getAttribute('height')) > 0).length);
+                const selected = (name) => pair.getByRole('radio', { name, exact: true, checked: true }).waitFor();
+                const press = (name) => pair.getByRole('button', { name, exact: true }).tap();
+                await selected('5');
+                await raw.waitFor();
+                await scaled.waitFor();
+                assert.ok((await occupied(raw)) > 50);
+                assert.ok((await occupied(scaled)) > 40);
+                await press('Play');
+                await selected('10');
+                await press('Pause');
+                await pair.getByRole('radio', { name: '100', exact: true }).tap();
+                await selected('100');
+                await page.getByText(/^(Why v|V)ariance collapses as sample sizes increase toward infinity$/).waitFor();
                 await page
-                    .getByRole('img', { name: /^Sample mean for 5,000 samples compared with Standard Cauchy/ })
+                    .getByText('Why variance collapse does not happen on the standard normal curve', { exact: true })
                     .waitFor();
+                if (page.viewportSize().width === 320 && page.context().browser().browserType() === chromium) {
+                    await press('Play');
+                    for (const n of ['1K', '10K', '100K', '1M', '10M', '100M']) await selected(n);
+                } else {
+                    await pair.getByRole('radio', { name: '100M', exact: true }).tap();
+                    await selected('100M');
+                }
+                await pair.getByText('0.0029', { exact: true }).waitFor();
+                assert.equal(await occupied(raw), 1);
+                assert.ok((await occupied(scaled)) > 40);
+                await press('Replay');
+                await selected('5');
+                await press('Pause');
+                assert.equal(await page.locator('.katex-error').count(), 0);
+            } else if (id === 'finite-variance') {
+                const variance = page.getByRole('group', { name: 'Variance of the sample mean' });
+                const means = variance.getByRole('img', { name: /^Sample mean for 1,000,000 samples/ });
+                await means.waitFor();
+                await variance.getByRole('radio', { name: '5', exact: true, checked: true }).waitFor();
+                await variance.getByRole('button', { name: 'Play' }).tap();
+                await variance.getByRole('radio', { name: '10', exact: true, checked: true }).waitFor();
+                await variance.getByRole('radio', { name: '100M', exact: true }).tap();
+                await variance.getByText('0.0029', { exact: true }).waitFor();
+                assert.equal(await variance.getByRole('img').count(), 1);
+                assert.equal(await page.getByRole('img', { name: /Standard Cauchy/ }).count(), 0);
+                assert.equal(await page.locator('.katex-error').count(), 0);
             } else if (id === 'dependent-observations') {
                 await page.getByRole('radio', { name: 'Account for groups' }).tap();
                 await page.getByRole('img', { name: /Normal · SE = 0.155$/ }).waitFor();
-                await page
-                    .getByText('How do we calculate the standard error in this simulation?', { exact: true })
-                    .tap();
                 assert.equal(await page.locator('.katex-error').count(), 0);
             }
         }
-        if (path === '/concepts/central-limit-theorem') {
+        if (path === '/concepts/central-limit-theorem' && id === 'sample-means') {
+            const shapes = page.getByRole('group', { name: 'Population shape presets' });
+            const layout = await shapes.evaluate((group) => ({
+                centers: Array.from(group.querySelectorAll('button'), (button) =>
+                    Math.round(button.offsetTop + button.offsetHeight / 2),
+                ),
+                width: group.clientWidth,
+                content: group.scrollWidth,
+            }));
+            assert.equal(layout.centers.length, 7);
+            assert.ok(Math.max(...layout.centers) - Math.min(...layout.centers) <= 1);
+            if (layout.width >= 672) assert.equal(layout.content, layout.width);
+            await shapes.getByRole('button', { name: 'LOL' }).tap();
             const samples = page.getByRole('radiogroup', { name: 'Number of samples' });
             const size = page.getByRole('radiogroup', { name: 'Sample size' });
-            const chart = page.getByRole('img', { name: /^Standardized means of / });
-            await samples.getByRole('radio', { name: '10,000', exact: true }).tap();
-            assert.match(await chart.getAttribute('aria-label'), /10000 samples of 2 cats/);
-            await size.getByRole('radio', { name: '100', exact: true }).tap();
-            assert.match(await chart.getAttribute('aria-label'), /10000 samples of 100 cats/);
-            await page.getByText('Samples with a mean of zero 0 (0%)', { exact: true }).waitFor();
+            const button = (name) => page.getByRole('button', { name, exact: true });
+            assert.equal(
+                await size.getByRole('radio', { name: '100', exact: true }).getAttribute('aria-checked'),
+                'true',
+            );
+            assert.equal(await button('Calculate means').count(), 0);
+            assert.equal(await button('Plot').count(), 0);
+            assert.equal(
+                await samples.getByRole('radio', { name: '10,000', exact: true }).getAttribute('aria-checked'),
+                'true',
+            );
+            const populationMean = async () =>
+                Number((await page.getByText(/^μ = /).last().textContent()).split(' = ')[1]);
+            await button('Right-skewed').tap();
+            const right = await populationMean();
+            await button('Left-skewed').tap();
+            assert.ok(right < 50 && Math.abs(right + (await populationMean()) - 100) < 0.001);
+            await button('Flat').tap();
+            await page.getByText('μ = 50.0000', { exact: true }).waitFor();
+            await button('Draw samples').tap();
+            await page.getByRole('button', { name: /^Sample 2 / }).tap();
+            const values = page.getByRole('list', { name: 'Values in sample 2' }).getByRole('listitem');
+            assert.equal(await values.count(), 100);
+            const mean =
+                (await values.allTextContents()).reduce((sum, text) => sum + Number(text.replace(/^\d+\./, '')), 0) /
+                100;
+            assert.equal(await button('Plot').count(), 0);
+            await button('Calculate means').tap();
+            const compare = button('Show normal curve');
+            assert.equal(await compare.count(), 0);
+            const cells = page
+                .getByRole('row')
+                .filter({ has: button('Use sample 2') })
+                .getByRole('cell');
+            assert.ok(Math.abs(Number(await cells.nth(1).textContent()) - mean) < 0.001);
+            assert.equal(await cells.count(), 2);
+            await button('Plot').tap();
+            const chart = page.getByRole('img', { name: /Standardized means of 10,000 samples of size 100 compared/ });
+            await compare.waitFor();
+            assert.equal(await chart.count(), 0);
+            await button('Show normal curve').tap();
+            await chart.waitFor();
+            const markers = page.locator('svg text').filter({ hasText: /^(Mean = 0|1 SD)$/ });
+            assert.equal(await markers.count(), 2);
+            await button('Hide normal curve').tap();
+            await compare.waitFor();
+            assert.equal(await markers.count(), 0);
+            assert.equal(await chart.count(), 0);
+            await button('Show normal curve').tap();
+            await chart.waitFor();
+            assert.equal(await page.locator('.katex-error').count(), 0);
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+            await size.getByRole('radio', { name: '2', exact: true }).tap();
+            assert.equal(await button('Calculate means').count(), 0);
+            assert.equal(await button('Plot').count(), 0);
+            assert.equal(await chart.count(), 0);
+            await size.getByRole('radio', { name: '1,000', exact: true }).tap();
+            await button('Draw samples').tap();
+            await page.getByRole('button', { name: /^Sample 1 / }).tap();
+            assert.equal(
+                await page.getByRole('list', { name: 'Values in sample 1' }).getByRole('listitem').count(),
+                1000,
+            );
         }
         if (path === '/concepts/correlation' && id === 'pearsons-r') {
             const generate = page.getByRole('button', { name: 'Generate data', exact: true });
@@ -1140,7 +1430,7 @@ async function run(engine) {
             const failures = [];
             page.on('pageerror', (error) => failures.push(`${label} ${page.url()} ${error.message}`));
             let count = 0;
-            for (const path of paths) {
+            for (const path of paths.filter((path) => !process.env.LESSON_PATH || path === process.env.LESSON_PATH)) {
                 try {
                     count += await checkPage(page, path, failures);
                 } catch (error) {

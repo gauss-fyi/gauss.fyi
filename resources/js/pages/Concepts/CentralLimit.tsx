@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { CentralLimitWalkthrough, centralLimitState } from '@/components/concept/CentralLimitWalkthrough';
+import { useEffect, useState } from 'react';
+import {
+    CentralLimitWalkthrough,
+    centralLimitState,
+    randomPopulation,
+} from '@/components/concept/CentralLimitWalkthrough';
 import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
@@ -12,10 +16,16 @@ export default function CentralLimit({ concept, content, exploration, previewing
     const [state, setState] = useState(() => centralLimitState(exploration?.state));
     const [seed, setSeed] = useState(() => parseSeed(exploration?.seed));
 
+    useEffect(() => {
+        if (!exploration) {
+            setState((current) => ({ ...current, weights: randomPopulation(randomSeed()) }));
+            setSeed(randomSeed());
+        }
+    }, [exploration]);
+
     return (
         <SiteLayout>
             <ConceptHeader
-                units={['km']}
                 concept={concept}
                 simulation={page}
                 pageContent={content?.[page]}

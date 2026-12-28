@@ -1,9 +1,12 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
-type Lesson =
+import { AnagramReview, type Review } from './AnagramReview';
+
+type Lesson = { anagramInstalled: boolean } & (
     | { state: 'unchecked'; text: string; sha256: string }
-    | { state: 'scored'; text: string; percent: number; passed: boolean; checkedAt: string };
+    | { state: 'scored'; text: string; sha256: string; percent: number; passed: boolean; checkedAt: string }
+);
 
 const pill = 'rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2';
 
@@ -19,11 +22,11 @@ function LocalCheck({ url, copy }: { url: string; copy: unknown }) {
     const [lesson, setLesson] = useState<Lesson>();
     const [failed, setFailed] = useState(false);
     const [retry, setRetry] = useState(0);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState<'pangram' | 'anagram' | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
-        setOpen(false);
+        setOpen(null);
         setLesson(undefined);
         setFailed(false);
         async function load() {
@@ -61,21 +64,32 @@ function LocalCheck({ url, copy }: { url: string; copy: unknown }) {
                         ? pill + ' cursor-pointer hover:border-ink'
                         : 'cursor-pointer rounded-full bg-ink px-3 py-1.5 font-mono text-xs font-semibold text-card hover:opacity-80'
                 }
-                onClick={() => setOpen(true)}
+                onClick={() => setOpen('pangram')}
                 title={scored ? 'View checked text and saved score' : 'Copy lesson text and enter your result'}
             >
                 {scored
                     ? `Pangram · ${lesson.percent}% human · ${lesson.passed ? 'Pass' : 'Blocked'}`
                     : 'Check with Pangram'}
             </button>
+            {lesson.anagramInstalled && (
+                <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    className={pill + ' cursor-pointer hover:border-ink'}
+                    onClick={() => setOpen('anagram')}
+                >
+                    Check with Anagram
+                </button>
+            )}
             {open && (
-                <PangramDialog
+                <CheckDialog
+                    standalone={open === 'anagram'}
                     url={url}
                     lesson={lesson}
-                    close={() => setOpen(false)}
+                    close={() => setOpen(null)}
                     saved={(result) => {
                         setLesson(result);
-                        setOpen(false);
+                        setOpen(null);
                     }}
                 />
             )}
@@ -83,12 +97,14 @@ function LocalCheck({ url, copy }: { url: string; copy: unknown }) {
     );
 }
 
-function PangramDialog({
+function CheckDialog({
+    standalone,
     url,
     lesson,
     close,
     saved,
 }: {
+    standalone: boolean;
     url: string;
     lesson: Lesson;
     close: () => void;
@@ -107,13 +123,66 @@ function PangramDialog({
         return () => element.close();
     }, []);
 
+    const [review, setReview] = useState<Review>();
+    const [highlight, setHighlight] = useState(false);
+    const [running, setRunning] = useState(false);
+    const [reviewError, setReviewError] = useState('');
+
+    const started = useRef(false);
+    const title = standalone ? 'Check with Anagram' : 'Check with Pangram';
+    useEffect(() => {
+        if (standalone && !started.current) {
+            started.current = true;
+            void firstPass();
+        }
+    }, [standalone]);
+
+    async function firstPass() {
+        if (review) {
+            setHighlight(!highlight);
+            return;
+        }
+        setRunning(true);
+        setReviewError('');
+        try {
+            const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1];
+            const response = await fetch(url.replace('/pangram', '/anagram'), {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Pangram-Text': lesson.sha256,
+                    'X-XSRF-TOKEN': decodeURIComponent(token ?? ''),
+                },
+            });
+            if (response.status === 429) {
+                setReviewError('Anagram is already checking another copy. Try again shortly.');
+                return;
+            }
+            if (!response.ok || response.redirected) throw new Error();
+            const result: Review | { state: 'changed' } = await response.json();
+            if (result.state === 'changed') {
+                setReviewError('The lesson changed. Refresh to review the latest text.');
+                return;
+            }
+            setReview(result);
+            setHighlight(true);
+        } catch {
+            setReviewError('Could not run Anagram locally. Check the installation on this Mac.');
+        } finally {
+            setRunning(false);
+        }
+    }
+
     async function copyText() {
         try {
             await navigator.clipboard.writeText(lesson.text);
             setMessage('Copied');
         } catch {
-            field.current?.focus();
-            field.current?.select();
+            setHighlight(false);
+            requestAnimationFrame(() => {
+                field.current?.focus();
+                field.current?.select();
+            });
             setMessage('Text selected. Use your device’s Copy command.');
         }
     }
@@ -154,12 +223,12 @@ function PangramDialog({
     return (
         <dialog
             ref={dialog}
-            aria-label="Check with Pangram"
+            aria-label={title}
             onCancel={close}
             className="m-auto w-[min(40rem,94vw)] max-w-none rounded-2xl border border-rule bg-card p-5 font-sans text-base text-ink shadow-xl backdrop:bg-black/40"
         >
             <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold">Check with Pangram</h2>
+                <h2 className="text-lg font-bold">{title}</h2>
                 <button
                     type="button"
                     aria-label="Close"
@@ -169,16 +238,39 @@ function PangramDialog({
                     ×
                 </button>
             </div>
-            <p className="mt-2 text-sm text-ink-2">
-                {lesson.state === 'scored'
-                    ? `Saved ${new Date(lesson.checkedAt).toLocaleString()} · ${lesson.percent}% human`
-                    : 'Copy the text, paste it into Pangram, then enter the human percentage here.'}
-            </p>
+            {!standalone && (
+                <p className="mt-2 text-sm text-ink-2">
+                    {lesson.state === 'scored'
+                        ? `Saved ${new Date(lesson.checkedAt).toLocaleString()} · ${lesson.percent}% human`
+                        : 'Copy the text, paste it into Pangram, then enter the human percentage here.'}
+                </p>
+            )}
             <p className="mt-1 text-sm text-ink-2">
                 {lesson.text.split(/\s+/).length.toLocaleString()} words
                 {url.startsWith('/admin/concepts/') && ' · Simulation values come from fixed examples.'}
             </p>
+            {lesson.anagramInstalled && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                    <button className="btn btn-sm" type="button" disabled={running} onClick={() => void firstPass()}>
+                        {running
+                            ? 'Checking locally…'
+                            : highlight
+                              ? 'Show plain text'
+                              : review
+                                ? 'Show Anagram results'
+                                : 'Check with Anagram'}
+                    </button>
+                    {!review && <span className="text-xs text-ink-2">Optional first pass on this Mac</span>}
+                </div>
+            )}
+            {reviewError && (
+                <p role="alert" className="mt-2 text-sm text-bias">
+                    {reviewError}
+                </p>
+            )}
+            {highlight && review && <AnagramReview result={review} text={lesson.text} />}
             <textarea
+                hidden={highlight}
                 aria-label="Saved lesson text"
                 ref={field}
                 className="my-3 h-[36dvh] w-full resize-none rounded-xl border border-rule bg-paper-2 p-3 text-sm leading-relaxed"
@@ -189,19 +281,21 @@ function PangramDialog({
                 <button type="button" className="btn" onClick={() => void copyText()}>
                     Copy all text
                 </button>
-                <a
-                    href="https://www.pangram.com/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline underline-offset-4"
-                >
-                    Open Pangram ↗
-                </a>
+                {!standalone && (
+                    <a
+                        href="https://www.pangram.com/"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-4"
+                    >
+                        Open Pangram ↗
+                    </a>
+                )}
                 <span role="status" className="text-ink-2">
                     {message}
                 </span>
             </div>
-            {lesson.state === 'unchecked' && (
+            {!standalone && lesson.state === 'unchecked' && (
                 <div className="mt-5 border-t border-rule pt-4 text-sm">
                     <div className="flex flex-wrap items-center gap-3">
                         <label className="flex items-center gap-2 font-semibold">

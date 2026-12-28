@@ -39,12 +39,16 @@ export interface SlopeParams {
 export type DrawSource =
     | { kind: 'cat-statistic'; weights: number[]; sampleSize: number; statistic: Statistic | 'interval' }
     | { kind: 'normal-interval'; sampleSize: number }
+    | { kind: 'uniform-mean-z'; sampleSize: number }
+    | { kind: 'normal-z'; sampleSize: number }
     | { kind: 'cauchy-means'; sampleSize: number }
     | { kind: 'normal-t'; sampleSize: number }
     | { kind: 'normal-stats'; sampleSize: number }
     | { kind: 'score-stats'; sampleSize: number }
     | ({ kind: 'process' } & ProcessParams)
     | ({ kind: 'sample-means' } & SampleMeanParams)
+    | ({ kind: 'sample-z'; standardError: number } & SampleMeanParams)
+    | ({ kind: 'sample-stats' } & Omit<SampleMeanParams, 'center'>)
     | ({ kind: 'sample-variance' } & Omit<SampleMeanParams, 'center'>)
     | ({ kind: 'sample-t' } & SampleMeanParams)
     | ({ kind: 'regression-slopes' } & SlopeParams);

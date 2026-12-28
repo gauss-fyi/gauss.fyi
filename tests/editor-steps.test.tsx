@@ -1,7 +1,14 @@
+import catalog from '../resources/lesson-blocks.json';
+import { appletLocation } from '../resources/js/pages/Admin/appletLocations';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vite-plus/test';
 
-import { type ContentBlockRecord, toEditableBlocks, isUnsaved } from '../resources/js/pages/Admin/editorSteps';
+import {
+    type ContentBlockRecord,
+    toEditableBlocks,
+    isUnsaved,
+    passageRange,
+} from '../resources/js/pages/Admin/editorSteps';
 import { StepFields } from '../resources/js/pages/Admin/StepFields';
 
 const path = 'degrees-of-freedom/free-values';
@@ -86,4 +93,28 @@ test('the variance proof uses d for sample deviations throughout the rendered eq
     expect(html).toContain('d_i');
     expect(html).toContain('d_n');
     expect(html).not.toMatch(/r_[i12n]|katex-error/);
+});
+
+test('every inline lesson block has a named applet and at least one page', () => {
+    for (const [lesson, blocks] of Object.entries(catalog)) {
+        for (const { key } of blocks) {
+            const location = appletLocation(lesson, key);
+            expect(location?.applet, lesson + ' ' + key).toBeTruthy();
+            expect(location?.steps.length).toBeGreaterThan(0);
+        }
+    }
+});
+
+test('plain text finds the original passage through markup and simulation values', () => {
+    const source = 'Intro. The **mean** of [these samples](/concepts/example) is {{value1}}. Done.';
+    const match = passageRange(source, 'the mean of these samples is 2 mi', ['2 mi']);
+    expect(source.slice(match?.start, match?.end)).toBe(
+        'The **mean** of [these samples](/concepts/example) is {{value1}}',
+    );
+    expect(passageRange(source, 'these samples is 5 mi', ['2 mi'])).toBeUndefined();
+    expect(passageRange('A {{sampleSize}} sample', 'A 100 cat sample', { sampleSize: '100 cat' })).toEqual({
+        start: 0,
+        end: 23,
+    });
+    expect(passageRange('One **word**', '')).toBeUndefined();
 });

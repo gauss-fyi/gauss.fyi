@@ -683,19 +683,9 @@
     ],
     "central-limit-theorem/sample-means": [
         {
-            "key": "inline-clt-zero-means",
+            "key": "inline-clt-draw",
             "kind": "Text",
-            "body": "Samples with a mean of zero {{value1}}"
-        },
-        {
-            "key": "inline-clt-se",
-            "kind": "Text",
-            "body": "Standard error {{value1}}"
-        },
-        {
-            "key": "inline-clt-population",
-            "kind": "Heading",
-            "body": "Daily distance outdoors per cat ({{value1}})"
+            "body": "Drag across the graph to reshape the population."
         }
     ],
     "when-the-clt-fails/examples": [],

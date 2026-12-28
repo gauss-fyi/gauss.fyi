@@ -5,11 +5,11 @@
     },
     "central-limit-theorem/sample-means": {
         "path": "/concepts/central-limit-theorem",
-        "redirects": ["/concepts/central-limit-theorem/sample-means"]
-    },
-    "when-the-clt-fails/examples": {
-        "path": "/concepts/when-the-clt-fails",
-        "redirects": ["/concepts/when-the-clt-fails/examples"]
+        "redirects": [
+            "/concepts/central-limit-theorem/sample-means",
+            "/concepts/when-the-clt-fails",
+            "/concepts/when-the-clt-fails/examples"
+        ]
     },
     "p-values/null-hypothesis": {
         "path": "/concepts/p-values",

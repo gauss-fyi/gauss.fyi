@@ -117,6 +117,48 @@ async function checkEditor(page) {
     assert.equal(await body.inputValue(), 'insert {{curve}}');
 }
 
+async function checkLessonLocations(page) {
+    const captions = ['inline-cat-zero-ranges', 'inline-cat-zero-spread', 'inline-cat-estimated-proportions'];
+    await page.goto('/admin/concepts/sampling-distribution/sample-means#' + captions[0]);
+    const filter = page.getByLabel('Filter by lesson page');
+    const find = page.getByRole('searchbox', { name: 'Find text' });
+    const select = page.getByRole('button', { name: 'Select passage', exact: true });
+    const target = page.locator('#' + captions[0] + ' textarea');
+    await target.waitFor();
+    assert.ok(await target.evaluate((el) => el.getBoundingClientRect().top < innerHeight));
+    const passage = await Promise.all(captions.map((id) => page.locator('#' + id + ' textarea').inputValue()));
+    await find.fill(passage.join(' '));
+    assert.equal(await select.count(), 3);
+    await find.fill('');
+    const selection = () =>
+        page.evaluate(() => {
+            const field = document.activeElement;
+            return field.value.slice(field.selectionStart, field.selectionEnd);
+        });
+    await filter.selectOption('step-3');
+    await page.getByText('Page 4', { exact: true }).waitFor();
+    await find.fill('Drag across the graph');
+    await page.getByRole('heading', { name: 'Population graph', exact: true }).waitFor();
+    assert.equal(await select.count(), 1);
+    await filter.selectOption('step-2');
+    await find.fill('The population mean is 2 mi and the population SD is 1.0027 mi');
+    await page.getByRole('heading', { name: 'Draw history', exact: true }).waitFor();
+    await select.click();
+    assert.equal(await selection(), 'The population mean is {{value1}} and the population SD is {{value2}}');
+    await find.fill('');
+    await filter.selectOption('step-quantifying-uncertainty');
+    await find.fill('For example, how often does a sample mean fall');
+    await select.click();
+    assert.equal(await selection(), 'For example, **how often does a sample mean fall');
+    await page.getByText('Page 7', { exact: true }).waitFor();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await find.fill('');
+    await filter.selectOption('applets');
+    assert.equal(await page.getByRole('heading', { name: 'Draw history', exact: true }).count(), 2);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1280, height: 720 });
+}
+
 async function checkProductionCopy(page) {
     const copy = (body) => ({
         title: 'Intervals',
@@ -144,6 +186,8 @@ async function checkProductionCopy(page) {
 
 async function checkPangram(page) {
     let submissions = 0;
+    let installed = false;
+    let checks = 0;
     const fingerprint = 'a'.repeat(64);
     const text = 'All saved paragraphs.\n\nAnother paragraph.';
     await page.addInitScript(() => {
@@ -178,18 +222,61 @@ async function checkPangram(page) {
         const json = submissions
             ? { state: 'scored', text, percent: 99.8, passed: true, checkedAt: new Date().toISOString() }
             : { state: 'unchecked', text, sha256: fingerprint };
-        await route.fulfill({ json });
+        await route.fulfill({ json: { ...json, anagramInstalled: installed, sha256: fingerprint } });
     });
     const check = page.getByRole('button', { name: 'Check with Pangram' });
+    const anagram = page.getByRole('button', { name: 'Check with Anagram', exact: true });
     await page.goto('/admin/concepts/normal-distribution/bell-curve');
     await check.waitFor();
+    assert.equal(await anagram.count(), 0);
+    await check.click();
+    assert.equal(await dialog.getByText('Check with Anagram').count(), 0);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    installed = true;
     await page.goto('/concepts/normal-distribution?draft=1');
     await check.click();
     assert.equal(await dialog.getByLabel('Saved lesson text').inputValue(), text);
     await dialog.getByText('Copy all text').click();
     assert.equal(await page.evaluate(() => window.copiedText), text);
     assert.equal(await dialog.getByRole('link').getAttribute('href'), 'https://www.pangram.com/');
+    await page.route('**/anagram*', async (route) => {
+        checks++;
+        const request = route.request();
+        assert.equal(request.method(), 'POST');
+        assert.equal(new URL(request.url()).search, '?draft=1');
+        assert.equal(request.headers()['x-pangram-text'], fingerprint);
+        await route.fulfill({
+            json: {
+                state: 'reviewed',
+                verdict: 'Mixed',
+                coverage: 1,
+                aiShare: 0.45,
+                ranges: [
+                    { start: 0, end: 3, label: 'AA' },
+                    { start: 23, end: 30, label: 'AG' },
+                ],
+            },
+        });
+    });
+    await dialog.getByText('Check with Anagram').click();
+    const highlighted = dialog.getByRole('region', { name: 'Anagram highlights' });
+    await highlighted.waitFor();
+    assert.equal(await highlighted.textContent(), text);
+    assert.deepEqual(await highlighted.locator('mark').allTextContents(), ['All', 'Another']);
+    await dialog.getByRole('button', { name: 'Next flag' }).click();
+    await dialog.getByText('2 of 2 · AI-generated').waitFor();
+    assert.equal(submissions, 0);
+    await dialog.getByText('Show plain text').click();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await anagram.click();
+    const standalone = page.getByRole('dialog', { name: 'Check with Anagram' });
+    await standalone.getByRole('region', { name: 'Anagram highlights' }).waitFor();
+    assert.equal(await standalone.getByLabel('Human (%)').count(), 0);
+    assert.equal(checks, 2);
+    await standalone.getByRole('button', { name: 'Close' }).click();
+    await check.click();
     const input = dialog.getByLabel('Human (%)');
+    assert.equal(await input.inputValue(), '');
     await input.fill('102');
     await dialog.getByText('Save score').click();
     await dialog.getByRole('alert').waitFor();
@@ -202,6 +289,7 @@ async function checkPangram(page) {
     await score.waitFor();
     await page.reload();
     await score.waitFor();
+    await anagram.waitFor();
     assert.equal(await check.count(), 0);
     await score.click();
     await dialog.waitFor();
@@ -216,6 +304,7 @@ for (const engine of [chromium, webkit]) {
         page.setDefaultTimeout(5000);
         await checkProductionCopy(page);
         await checkEditor(page);
+        await checkLessonLocations(page);
         await checkPangram(page);
         console.log(engine.name() + ' editor undo, redo, and manual Pangram check passed');
     } finally {

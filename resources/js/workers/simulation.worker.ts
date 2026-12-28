@@ -6,7 +6,7 @@
 // can be any size and arrive in order without changing the result. A new run, or a
 // cancel, stops the previous run at its next chunk boundary.
 import { catStatistics, normalIntervals } from '@/lib/catSampling';
-import { cauchyMeans } from '@/lib/centralLimitCases';
+import { cauchyMeans, normalScores, uniformMeanSampler } from '@/lib/centralLimitCases';
 import { loadStats, type Stats } from '@/lib/stats';
 import { toShockKind } from '@/lib/shock-kind';
 import type { FromWorker, RunRequest, ToWorker } from './protocol';
@@ -28,15 +28,12 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
 async function run(request: RunRequest): Promise<void> {
     try {
         const source = request.source;
-        const stats = source.kind === 'cat-statistic' ? undefined : await loadStats();
+        const draw = await prepareDraws(source, request.seed, request.start);
         for (let start = request.start; start < request.n; start += request.chunkSize) {
             if (request.runId !== activeRunId) return;
 
             const count = Math.min(request.chunkSize, request.n - start);
-            const values =
-                source.kind === 'cat-statistic'
-                    ? catStatistics(source.weights, request.seed, source.sampleSize, source.statistic, start, count)
-                    : simulate(stats!, source, request.seed, start, count);
+            const values = draw(start, count);
             post({ type: 'chunk', runId: request.runId, start, values }, [values.buffer]);
 
             await yieldToMessages();
@@ -48,13 +45,27 @@ async function run(request: RunRequest): Promise<void> {
     }
 }
 
+async function prepareDraws(source: RunRequest['source'], seed: number, first: number) {
+    if (source.kind === 'uniform-mean-z') {
+        const draw = uniformMeanSampler(source.sampleSize, seed, first);
+        return (_start: number, count: number) => draw(count);
+    }
+    if (source.kind === 'cat-statistic') {
+        return (start: number, count: number) =>
+            catStatistics(source.weights, seed, source.sampleSize, source.statistic, start, count);
+    }
+    const stats = await loadStats();
+    return (start: number, count: number) => simulate(stats, source, seed, start, count);
+}
+
 function simulate(
     wasm: Stats,
-    source: Exclude<RunRequest['source'], { kind: 'cat-statistic' }>,
+    source: Exclude<RunRequest['source'], { kind: 'cat-statistic' | 'uniform-mean-z' }>,
     seed: number,
     start: number,
     count: number,
 ): Float64Array {
+    if (source.kind === 'normal-z') return normalScores(source.sampleSize, seed, start, count);
     if (source.kind === 'cauchy-means') return cauchyMeans(source.sampleSize, seed, start, count);
     if (source.kind === 'score-stats') return wasm.score_sample_stats(source.sampleSize, start, count, seed);
     if (source.kind === 'normal-interval') return normalIntervals(wasm, seed, source.sampleSize, start, count);
@@ -77,16 +88,26 @@ function simulate(
     }
 
     const { lo, hi, weights, sampleSize } = source;
-    if (source.kind === 'sample-t' || source.kind === 'sample-variance') {
+    if (source.kind === 'sample-stats' || source.kind === 'sample-t' || source.kind === 'sample-variance') {
         const stats = wasm.simulate_sample_stats(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
         // The second half holds the sample SD with n − 1 degrees of freedom.
+        if (source.kind === 'sample-stats') {
+            // Keep each mean beside its SD when the worker appends another chunk.
+            const pairs = new Float64Array(2 * count);
+            for (let i = 0; i < count; i++) {
+                pairs[2 * i] = stats[i];
+                pairs[2 * i + 1] = stats[count + i];
+            }
+            return pairs;
+        }
         if (source.kind === 'sample-variance') return stats.subarray(count).map((sd) => sd * sd);
         const root = Math.sqrt(sampleSize);
         return Float64Array.from({ length: count }, (_, i) => ((stats[i] - source.center) * root) / stats[count + i]);
     }
 
     const means = wasm.simulate_sample_means(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
-    for (let i = 0; i < means.length; i++) means[i] -= source.center;
+    const scale = source.kind === 'sample-z' ? source.standardError : 1;
+    for (let i = 0; i < means.length; i++) means[i] = (means[i] - source.center) / scale;
 
     return means;
 }

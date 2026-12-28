@@ -98,11 +98,6 @@
             "cat": ""
         }
     },
-    "central-limit-theorem/sample-means": {
-        "inline-clt-population": ["mi"],
-        "inline-clt-zero-means": ["358 (35.8%)"],
-        "inline-clt-se": ["0.842 mi"]
-    },
     "confidence-intervals/mean": {
         "step-1": {
             "drawCount": "10,000",

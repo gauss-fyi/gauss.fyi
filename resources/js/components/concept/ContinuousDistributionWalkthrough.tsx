@@ -302,7 +302,7 @@ function Distribution({ kind }: { kind: Kind }) {
                     The mean of 1,000 independent draws from a Cauchy distribution has the same distribution as a single
                     draw. You can see what happens as you increase the sample size in{' '}
                     <>
-                        <a className="underline" href="/concepts/when-the-clt-fails#heavy-tails">
+                        <a className="underline" href="/concepts/central-limit-theorem#finite-variance">
                             our simulation of sample means
                         </a>
                     </>

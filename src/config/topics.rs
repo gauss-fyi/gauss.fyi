@@ -8,6 +8,7 @@ pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
     "correlation",
     "degrees-of-freedom",
     "sampling-distribution",
+    "central-limit-theorem",
     "normal-distribution",
     "normal-curve",
     "normal-distributions-in-nature",
@@ -66,6 +67,7 @@ mod tests {
         assert!(topics.is_published_in(&Environment::Production, "correlation"));
         assert!(topics.is_published_in(&Environment::Production, "degrees-of-freedom"));
         assert!(topics.is_published_in(&Environment::Production, "sampling-distribution"));
+        assert!(topics.is_published_in(&Environment::Production, "central-limit-theorem"));
         assert!(topics.is_published_in(&Environment::Production, "normal-distribution"));
         assert!(topics.is_published_in(&Environment::Production, "normal-curve"));
         assert!(!topics.is_published_in(&Environment::Production, "t-distribution"));

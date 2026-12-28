@@ -92,7 +92,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
         },
     };
     const { topics } = usePage().props as Partial<ConceptPageProps>;
-    const hasCltExamples = topics?.some((topic) => topic.slug === 'when-the-clt-fails');
+    const hasCltExamples = topics?.some((topic) => topic.slug === 'central-limit-theorem');
     const coverageSlots = {
         intervalCoverage: coverage('village'),
         normalCoverage: (
@@ -119,7 +119,7 @@ export function ConfidenceIntervalsWalkthrough({ state, seed, update }: Props) {
                         hasCltExamples
                             ? markdown
                             : markdown.replace(
-                                  '/concepts/when-the-clt-fails#skewed-populations',
+                                  '/concepts/central-limit-theorem#population-shape',
                                   '/concepts/sampling-distribution/sample-means#normal-approximation',
                               )
                     }

@@ -208,7 +208,7 @@ pub async fn visible_concepts() -> laravel::Result<Vec<Concept>> {
         // Keep unlisted lessons and saved explorations accessible by direct URL.
         if matches!(
             concept.slug.as_str(),
-            "sampling-distributions" | "why-t" | "t-distribution"
+            "sampling-distributions" | "why-t" | "t-distribution" | "when-the-clt-fails"
         ) {
             continue;
         }

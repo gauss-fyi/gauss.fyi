@@ -58,6 +58,7 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
         const [source, seed] = JSON.parse(key) as [DrawSource, number];
         // Paired statistics share one sample index, including the mean and SE for each interval.
         const pairs =
+            source.kind === 'sample-stats' ||
             source.kind === 'normal-stats' ||
             source.kind === 'normal-interval' ||
             source.kind === 'score-stats' ||
@@ -117,6 +118,10 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
     if (
         (source.kind === 'cat-statistic' ||
             source.kind === 'normal-stats' ||
+            source.kind === 'uniform-mean-z' ||
+            source.kind === 'normal-z' ||
+            source.kind === 'sample-stats' ||
+            source.kind === 'sample-z' ||
             source.kind === 'cauchy-means' ||
             source.kind === 'normal-t' ||
             source.kind === 'normal-interval') &&
@@ -132,8 +137,14 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 // of re-renders. Coin shocks are read 64 at a time, so each costs about 1/64
 // as much. A sampled value costs about as much as a shock.
 function costOf(source: DrawSource): number {
+    if (source.kind === 'uniform-mean-z') return 12;
     if (source.kind === 'normal-t' || source.kind === 'normal-interval') return 32; // Direct mean and variance draws cost the same at every n.
-    if (source.kind === 'cauchy-means' || source.kind === 'normal-stats' || source.kind === 'score-stats')
+    if (
+        source.kind === 'normal-z' ||
+        source.kind === 'cauchy-means' ||
+        source.kind === 'normal-stats' ||
+        source.kind === 'score-stats'
+    )
         return 4 * source.sampleSize;
     if ('weights' in source) return Math.max(1, source.sampleSize);
     // A regression observation is two normal values and a share of the fit.

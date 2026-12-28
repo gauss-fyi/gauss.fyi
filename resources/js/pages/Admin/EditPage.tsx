@@ -10,8 +10,21 @@ import { useSaveShortcut } from '@/hooks/useSaveShortcut';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import type { Concept } from '@/types/concept';
 
-import { type EditableBlock, type ContentBlockRecord, isUnsaved, toEditableBlocks } from './editorSteps';
+import {
+    type EditableBlock,
+    type ContentBlockRecord,
+    type ExampleValues,
+    captionMatches,
+    isUnsaved,
+    passageRange,
+    toEditableBlocks,
+} from './editorSteps';
+import { appletLocation } from './appletLocations';
 import { StepFields } from './StepFields';
+
+import examples from '../../../../.agents/skills/writing/scripts/pangram-examples.json';
+
+const reportExamples: Record<string, Record<string, ExampleValues>> = examples;
 
 interface ConceptPageRecord {
     id: number;
@@ -90,6 +103,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const { status, error } = usePage().props as FlashProps;
 
     const [search, setSearch] = useState('');
+    const [pageFilter, setPageFilter] = useState('');
     const [viewMode, setViewMode] = useState<ViewMode>('split');
     const [showMetadata, setShowMetadata] = useState(false);
     const [showRevisions, setShowRevisions] = useState(false);
@@ -277,20 +291,68 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     };
 
     const anyDraftOrUnsaved = page.has_draft || pageDirty;
-    const query = search.trim().toLowerCase();
-    // Keep the current result visible as the author replaces the matching words.
-    const matches = query
-        ? blocks.filter((block) =>
-              [block.saved_body, block.saved_label, block.saved_title, block.block_key].some((value) =>
-                  value.toLowerCase().includes(query),
-              ),
-          )
-        : blocks;
-    const secondary = (block: EditableBlock) => block.block_key.startsWith('inline-');
-    const results = matches.filter((block) => !secondary(block));
-    const other = matches.filter(secondary);
-    const totalSteps = blocks.filter((block) => !secondary(block)).length;
-    const isLesson = !!concept && totalSteps > 0;
+    const query = search.trim();
+    const path = concept ? concept.slug + '/' + page.slug : '';
+    const passageParts = captionMatches(blocks, query, reportExamples[path]);
+    const pages = blocks.filter((block) => !block.block_key.startsWith('inline-'));
+    const pageName = (block: EditableBlock) => 'Page ' + (pages.indexOf(block) + 1) + ' · ' + block.label;
+    // Search saved text so that typing over a match doesn't hide the active field.
+    const matches = (block: EditableBlock, context: string) =>
+        !query ||
+        [block.saved_body, block.saved_label, block.saved_title, block.block_key, context].some((value) =>
+            passageRange(value, query, reportExamples[path]?.[block.block_key]),
+        );
+    const results = pages.filter(
+        (block) => (!pageFilter || pageFilter === block.block_key) && matches(block, pageName(block)),
+    );
+    const captions = blocks.flatMap((block) => {
+        if (!block.block_key.startsWith('inline-')) return [];
+        const location = appletLocation(path, block.block_key);
+        const owners = pages.filter((step) => location?.steps.includes(step.block_key));
+        if (pageFilter && pageFilter !== 'applets' && !owners.some((step) => step.block_key === pageFilter)) return [];
+        const applet = location?.applet ?? block.block_key.slice(7).replaceAll('-', ' ');
+        const context = owners.map(pageName).join(' · ');
+        return passageParts.has(block.block_key) || matches(block, applet + ' ' + context)
+            ? [{ block, applet, context }]
+            : [];
+    });
+    const captionPanel = useRef<HTMLDetailsElement>(null);
+    useEffect(() => {
+        const reveal = () => {
+            const id = window.location.hash.slice(1);
+            if (!id.startsWith('inline-')) return;
+            const field = document.getElementById(id);
+            if (!field || !captionPanel.current?.contains(field)) return;
+            captionPanel.current.open = true;
+            field.scrollIntoView({ block: 'center' });
+        };
+        reveal();
+        window.addEventListener('hashchange', reveal);
+        return () => window.removeEventListener('hashchange', reveal);
+    }, [page.id]);
+    const selectPassage = (block: EditableBlock) => {
+        const range = passageRange(
+            block.body,
+            passageParts.get(block.block_key) ?? query,
+            reportExamples[path]?.[block.block_key],
+        );
+        if (!range || viewMode === 'preview') return null;
+        return (
+            <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                    const input = textareaRefs.current[block.block_key];
+                    if (!input) return;
+                    input.focus();
+                    input.setSelectionRange(range.start, range.end);
+                    input.scrollIntoView({ block: 'center' });
+                }}
+            >
+                Select passage
+            </button>
+        );
+    };
 
     return (
         <SiteLayout>
@@ -719,18 +781,50 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                 {/* All text blocks on this page */}
                 <div className="flex flex-col gap-5">
                     {blocks.length > 0 && (
-                        <label className="flex flex-wrap items-center gap-3 text-sm font-medium text-ink-2">
-                            Find text
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                className="min-w-0 flex-1 rounded-xl border border-rule bg-card px-3 py-2 text-base text-ink outline-none focus:border-ink"
-                            />
+                        <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-ink-2">
+                            {concept && (
+                                <select
+                                    aria-label="Filter by lesson page"
+                                    value={pageFilter}
+                                    onChange={(event) => setPageFilter(event.target.value)}
+                                    className="min-w-0 max-w-full rounded-xl border border-rule bg-card px-3 py-2 text-base text-ink sm:max-w-72"
+                                >
+                                    <option value="">All pages</option>
+                                    {pages.map((step) => (
+                                        <option key={step.block_key} value={step.block_key}>
+                                            {pageName(step)}
+                                        </option>
+                                    ))}
+                                    {blocks.length > pages.length && <option value="applets">Applet text only</option>}
+                                </select>
+                            )}
+                            <label className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+                                Find text
+                                <input
+                                    type="search"
+                                    onPaste={(event) => {
+                                        const text = event.clipboardData.getData('text/plain');
+                                        if (!/[\r\n]/.test(text)) return;
+                                        event.preventDefault();
+                                        const field = event.currentTarget;
+                                        field.setRangeText(
+                                            text.replace(/[\r\n]+/g, ' '),
+                                            field.selectionStart ?? 0,
+                                            field.selectionEnd ?? 0,
+                                            'end',
+                                        );
+                                        setSearch(field.value);
+                                    }}
+                                    placeholder="Paste a passage or find an applet"
+                                    value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                    className="min-w-0 flex-1 rounded-xl border border-rule bg-card px-3 py-2 text-base text-ink outline-none focus:border-ink"
+                                />
+                            </label>
                             <span className="text-xs text-ink-3 tabular-nums" role="status">
-                                {results.length} of {totalSteps} {isLesson ? 'steps' : 'blocks'}
+                                {results.length + captions.length} of {blocks.length} blocks
                             </span>
-                        </label>
+                        </div>
                     )}
                     {blocks.length === 0 && (
                         <div className="rounded-3xl border border-dashed border-rule bg-card p-8 text-center">
@@ -751,9 +845,10 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 className="flex scroll-mt-36 flex-col gap-4 rounded-3xl border border-rule bg-card p-5 sm:p-6"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
-                                    <div className="flex items-center gap-2.5">
-                                        <span className="grid size-6 place-items-center rounded-full bg-ink font-mono text-xs text-card">
-                                            {block.position + 1}
+                                    <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                                        <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 font-mono text-xs text-card">
+                                            {concept ? 'Page ' : 'Block '}
+                                            {pages.indexOf(block) + 1}
                                         </span>
                                         <span className="min-w-0 font-semibold text-ink">{block.label}</span>
                                         {unsaved && (
@@ -768,6 +863,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                         )}
                                     </div>
 
+                                    {selectPassage(block)}
                                     {viewMode !== 'preview' && insertable.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span className="font-mono text-[11px] text-ink-3">Insert slot:</span>
@@ -786,7 +882,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 </div>
 
                                 <StepFields
-                                    path={concept ? concept.slug + '/' + page.slug : ''}
+                                    path={path}
                                     block={block}
                                     onChange={(patch) => updateBlock(block.block_key, patch)}
                                     viewMode={viewMode}
@@ -797,18 +893,34 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             </article>
                         );
                     })}
-                    {other.length > 0 && (
+                    {captions.length > 0 && (
                         <details
-                            key={query ? 'results' : 'all'}
-                            open={!!query}
+                            ref={captionPanel}
+                            key={query || pageFilter ? 'results' : 'all'}
+                            open={!!query || !!pageFilter}
                             className="rounded-3xl border border-rule bg-card p-5 sm:p-6"
                         >
                             <summary className="cursor-pointer font-semibold text-ink">
-                                Figure labels, instructions and conditional text ({other.length})
+                                Applet text and captions ({captions.length})
                             </summary>
                             <div className="mt-4 divide-y divide-rule">
-                                {other.map((block) => (
-                                    <div key={block.block_key} className="grid min-w-0 gap-3 py-3 text-sm text-ink-2">
+                                {captions.map(({ block, applet, context }) => (
+                                    <div
+                                        key={block.block_key}
+                                        id={block.block_key}
+                                        className="grid min-w-0 scroll-mt-44 gap-3 py-3 text-sm text-ink-2 target:bg-series-1/10"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <h4 className="font-semibold text-ink">
+                                                    <a href={'#' + block.block_key} className="hover:underline">
+                                                        {applet}
+                                                    </a>
+                                                </h4>
+                                                <p className="text-xs leading-relaxed">{context}</p>
+                                            </div>
+                                            {selectPassage(block)}
+                                        </div>
                                         <label className="flex flex-col gap-1 text-xs font-medium">
                                             {block.label}
                                             {isUnsaved(block)
@@ -819,6 +931,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                             {viewMode !== 'preview' && (
                                                 <textarea
                                                     rows={2}
+                                                    ref={(el) => {
+                                                        textareaRefs.current[block.block_key] = el;
+                                                    }}
                                                     style={AUTO_GROW_STYLE}
                                                     data-markdown
                                                     value={block.body}

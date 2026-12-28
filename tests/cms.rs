@@ -44,12 +44,26 @@ async fn even_signed_in_editors_cannot_use_pangram_in_production(app: Applicatio
     let url = "/admin/concepts/normal-distribution/bell-curve/pangram";
     let session = json!({"cms_authenticated": true});
     app.get(url).with_session(session.clone()).await.assert_not_found();
-    app.post(url).with_session(session).await.assert_not_found();
+    app.post(url).with_session(session.clone()).await.assert_not_found();
+    app.post("/admin/concepts/normal-distribution/bell-curve/anagram")
+        .with_session(session)
+        .await
+        .assert_not_found();
 }
 
 #[laravel::test(app = local_app)]
 async fn local_pangram_submission_requires_the_copy_fingerprint(app: Application) {
     app.post("/admin/concepts/normal-distribution/bell-curve/pangram")
+        .header("host", "localhost:8100")
+        .with_ip([127, 0, 0, 1])
+        .await
+        .assert_status(StatusCode::BAD_REQUEST);
+}
+
+#[laravel::test(app = local_app)]
+async fn anagram_requires_the_saved_text_fingerprint(app: Application) {
+    let url = "/admin/concepts/normal-distribution/bell-curve/anagram";
+    app.post(url)
         .header("host", "localhost:8100")
         .with_ip([127, 0, 0, 1])
         .await
@@ -556,7 +570,7 @@ async fn every_concept_page_has_valid_editable_blocks(app: Application) -> larav
         ("normal-distributions-in-nature", "measurement", 7),
         ("normal-distributions-in-nature", "diffusion", 8),
         ("sampling-distribution", "sample-means", 7),
-        ("central-limit-theorem", "sample-means", 1),
+        ("central-limit-theorem", "sample-means", 5),
         ("when-the-clt-fails", "examples", 3),
         ("binomial-distribution", "overview", 1),
         ("geometric-distribution", "overview", 1),
@@ -1091,7 +1105,7 @@ async fn why_t_draft_keeps_each_simulation_in_its_editable_step(app: Application
             assert!(body.ends_with("On the next page, we explain *how* the t-distribution is derived."));
             assert!(body.contains("](/concepts/degrees-of-freedom/free-values)"));
             assert!(body.contains(r"$s^2$ an unbiased estimate of $\sigma^2$"));
-            assert!(body.contains("both the sample mean and the estimated standard error vary"));
+            assert!(body.contains("both the sample mean and the estimated standard error will vary"));
             assert!(!body.contains("Consequently, we observe **extreme test statistics**"));
             assert!(body.contains("\n\nThe practical consequence"));
             assert!(!body.contains("### Estimating the standard error"));
@@ -1380,7 +1394,7 @@ async fn confidence_intervals_opens_with_an_editable_population_and_sampling_dis
     let body = properties["body"].as_str().unwrap();
     assert_eq!(app::cms::extract_slots(body), ["normalCoverage"]);
     assert!(body.contains("[normally distributed population](/concepts/normal-distribution)"));
-    assert!(body.contains("/concepts/when-the-clt-fails#skewed-populations"));
+    assert!(body.contains("/concepts/central-limit-theorem#population-shape"));
     assert!(body.contains("10,000 independent samples of size $n$"));
     assert!(body.contains("[next page](/concepts/confidence-intervals#constructing-intervals)"));
 
@@ -1489,7 +1503,39 @@ async fn p_values_separates_the_question_simulation_and_calculation(app: Applica
 }
 
 #[laravel::test(app = cms_app)]
-async fn central_limit_inline_edit_keeps_the_population_and_experiment(app: Application) {
+async fn normal_approximation_pages_link_to_the_central_limit_theorem(app: Application) {
+    let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    for (path, steps) in [
+        (
+            "sampling-distribution/sample-means",
+            &["step-3", "step-normal-approximation", "step-quantifying-uncertainty"][..],
+        ),
+        ("normal-distribution/bell-curve", &["step-1"]),
+        ("confidence-intervals/mean", &["step-1", "step-2"]),
+        (
+            "sampling-distributions/averages",
+            &["step-4", "step-6", "step-7", "step-9", "step-11", "step-12"],
+        ),
+    ] {
+        for step in steps {
+            let block: Value = app
+                .get(format!("/admin/concepts/{path}/steps/{step}"))
+                .with_cookies_from(&login)
+                .await
+                .assert_ok()
+                .json();
+            let body = block["body"].as_str().unwrap();
+            assert_eq!(
+                body.matches("](/concepts/central-limit-theorem)").count(),
+                1,
+                "{path}/{step}"
+            );
+        }
+    }
+}
+
+#[laravel::test(app = cms_app)]
+async fn central_limit_inline_edit_preserves_the_sampling_steps(app: Application) {
     let login = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
     let path = "central-limit-theorem/sample-means";
     let (slug, page) = path.split_once('/').unwrap();
@@ -1500,13 +1546,87 @@ async fn central_limit_inline_edit_keeps_the_population_and_experiment(app: Appl
         .component("Concepts/CentralLimit")
         .equals(
             &format!("content.{page}.blocks.step-1.title"),
-            "What happens as the sample size increases?",
+            "What is the Central Limit Theorem?",
         );
+    let comparison: Value = app
+        .get(format!("/admin/concepts/{path}/steps/step-2"))
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(
+        comparison["slots"],
+        json!(["normal", "skewed", "bimodal", "commute", "rare", "village"])
+    );
+    let comparison_body = comparison["body"].as_str().unwrap();
+    assert!(comparison_body.contains("### A binomial process"));
+    assert!(comparison_body.contains("0.005%"));
+    assert!(comparison_body.contains("### What happens when we also estimate the standard error?"));
+    assert!(comparison_body.contains("the same sample means from a heavily right-skewed population"));
+    assert!(!comparison_body.contains("the same samples to construct 95% confidence intervals"));
+    assert!(!comparison_body.split("{{rare}}").next().unwrap().contains(":::details"));
+
+    let variance: Value = app
+        .get(format!("/admin/concepts/{path}/steps/step-5"))
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(variance["slots"], json!(["variance"]));
+    let variance_body = variance["body"].as_str().unwrap();
+    assert!(variance_body.contains(r"\operatorname{Var}(\bar X)"));
+    assert_eq!(app::cms::extract_slots(variance_body), ["variance"]);
+    assert!(!variance_body.contains("{{cauchy}}"));
+    assert!(!variance_body.contains("Cauchy"));
+
+    let scales: Value = app
+        .get(format!("/admin/concepts/{path}/steps/step-4"))
+        .with_cookies_from(&login)
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(scales["slots"], json!(["raw"]));
+    let scales_body = scales["body"].as_str().unwrap();
+    assert!(scales_body.starts_with("With large enough samples,"));
+    assert!(scales_body.contains("1,000,000 independent sample means"));
+    assert!(scales_body.contains(r"\operatorname{SD}(Z)=\frac{\operatorname{SD}(\bar X)}{\sigma/\sqrt n}"));
+    assert!(scales_body.contains("requires positive, finite variance."));
+    assert!(scales_body.contains("The bottom graph shows the same sample means"));
+    assert!(scales_body.contains(r"\mathrm{SE}=\sqrt{\frac{\sigma^2}{n}}"));
+
+    assert!(scales_body.contains("### Variance collapses as sample sizes increase toward infinity"));
+    assert!(!scales_body.contains("{{score}}"));
+    let mut revised = scales.clone();
+    let edited = format!("{scales_body}\n\nAn edit after the animation.");
+    revised["body"] = json!(edited);
+    app.put(format!("/admin/concepts/{path}/steps/step-4"))
+        .with_cookies_from(&login)
+        .json(json!({"previous": scales, "step": revised}))
+        .await
+        .assert_ok();
+    app.get(format!("/concepts/{slug}"))
+        .await
+        .assert_inertia()
+        .equals(&format!("content.{page}.blocks.step-4.body"), edited);
+
     let url = format!("/admin/concepts/{path}/steps/step-1");
     let original: Value = app.get(&url).with_cookies_from(&login).await.assert_ok().json();
     let mut step = original.clone();
-    assert!(original["body"].as_str().unwrap().contains("#normal-approximation"));
-    let replacement = "First paragraph\n\n{{population}}\n\n{{experiment}}";
+    let body = original["body"].as_str().unwrap();
+    assert!(body.contains("Click the button below to show the [standard normal curve]"));
+    assert!(body.contains("{{compare}}\n\nIf the standard normal curve"));
+    let widgets = [
+        "population",
+        "samples",
+        "means",
+        "standardError",
+        "standardize",
+        "plot",
+        "compare",
+    ];
+    assert_eq!(original["slots"], json!(widgets));
+    let (_, rest) = body.split_once("\n\n").unwrap();
+    let replacement = format!("New introduction\n\n{rest}");
     step["body"] = json!(replacement);
     app.put(&url)
         .with_cookies_from(&login)

@@ -2,6 +2,7 @@ import { expect, onTestFinished, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { review } from '../.agents/skills/writing/scripts/anagram.mjs';
 import { browserStatus, lookup, pageText } from '../.agents/skills/writing/scripts/pangram.mjs';
 import { HEIGHT, formatEffect, perCopyEffect } from '../resources/js/lib/examples';
 import catalog from '../resources/lesson-blocks.json';
@@ -94,6 +95,7 @@ test.each([0, 98, 99, 99.001, 99.8, 100])('stores the manual percentage %s once 
     const result = browserStatus({ ...about(), expected, percent }, dir);
     expect(result).toEqual({
         state: 'scored',
+        sha256: expected,
         text,
         percent,
         passed: percent > 99,
@@ -124,4 +126,40 @@ test('existing Pangram scores still appear on matching lessons', () => {
         JSON.stringify({ sha256, scores: { stage: 'STAGE_SUCCESS', fraction_human: 1 } }),
     );
     expect(browserStatus(about(), dir)).toMatchObject({ state: 'scored', percent: 100, passed: true });
+});
+
+test('Anagram checks the saved copy offline and reuses only results for identical text', () => {
+    const dir = cache();
+    const local = cache();
+    const input = about('A 🐈 sits here.');
+    const { sha256: expected } = browserStatus(input, dir);
+    const run = (text) => {
+        expect(text).toBe('A 🐈 sits here.');
+        return {
+            verdict: 'Mixed',
+            ai_share: 0.42,
+            coverage: { retained_fraction: 0.92 },
+            passages: [
+                {
+                    segments: [
+                        { label: 'H', source_ranges: [[0, 3]] },
+                        { label: 'AA', source_ranges: [[4, 8]] },
+                        { label: 'AG', source_ranges: [[9, 13]] },
+                    ],
+                },
+            ],
+        };
+    };
+    const result = review({ ...input, expected }, local, run);
+    expect(result.ranges).toEqual([
+        { start: 5, end: 9, label: 'AA' },
+        { start: 10, end: 14, label: 'AG' },
+    ]);
+    expect(result.coverage).toBe(0.92);
+    const unexpected = () => {
+        throw new Error('Should not run');
+    };
+    expect(review({ ...input, expected }, local, unexpected)).toEqual(result);
+    expect(review({ ...about('Changed'), expected }, local, unexpected)).toEqual({ state: 'changed' });
+    expect(browserStatus(input, dir).state).toBe('unchecked');
 });

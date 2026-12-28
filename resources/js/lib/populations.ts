@@ -280,7 +280,7 @@ export function serializeSamplingState(state: SamplingState): Record<string, str
     return { version: SAMPLING_STATE_VERSION, ...state };
 }
 
-function parseHeights(saved: unknown, bins: number): number[] | null {
+export function parseHeights(saved: unknown, bins: number): number[] | null {
     if (!Array.isArray(saved) || saved.length !== bins) return null;
     const heights = saved.map((height) => (typeof height === 'number' ? cleanHeight(Math.max(0, height)) : 0));
 

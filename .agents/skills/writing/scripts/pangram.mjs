@@ -119,7 +119,7 @@ function readRecord(file) {
     }
 }
 
-function fingerprint(text) {
+export function fingerprint(text) {
     if (!text.trim()) throw new Error('No prose to check.');
     return createHash('sha256').update(text).digest('hex');
 }
@@ -144,7 +144,7 @@ export function browserStatus({ path, props, expected, percent }, dir = director
     }
     if (!record) return { state: 'unchecked', sha256, text };
     const human = humanPercent(record);
-    return { state: 'scored', text, percent: human, passed: human > 99, checkedAt: record.checkedAt };
+    return { state: 'scored', sha256, text, percent: human, passed: human > 99, checkedAt: record.checkedAt };
 }
 
 function report(path, record) {
@@ -168,7 +168,8 @@ function report(path, record) {
 async function main(args) {
     if (args.length === 1 && args[0] === '--browser') {
         const input = JSON.parse(readFileSync(0, 'utf8'));
-        console.log(JSON.stringify(browserStatus(input)));
+        const { anagramInstalled } = await import('./anagram.mjs');
+        console.log(JSON.stringify({ ...browserStatus(input), anagramInstalled: anagramInstalled() }));
         return;
     }
     if (args.length === 1 && args[0] === '--history') {

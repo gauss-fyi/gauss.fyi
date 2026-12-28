@@ -19,7 +19,6 @@ const topics: Topic[] = [
     ['p-values', 'null-hypothesis'],
     ['normal-curve', 'formula'],
     ['central-limit-theorem', 'sample-means'],
-    ['when-the-clt-fails', 'examples'],
     ['student-t', 'overview'],
     ['why-t-draft', 'sampling-error'],
     ['binomial-distribution', 'overview'],

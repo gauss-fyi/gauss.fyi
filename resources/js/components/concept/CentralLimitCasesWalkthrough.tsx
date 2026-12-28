@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { SamplingComparison } from '@/components/viz/SamplingComparison';
 import { useDraws } from '@/hooks/useSimulation';
+import { useUnits } from '@/hooks/useUnits';
 import { useStats } from '@/hooks/useStats';
 import { CAT_WEIGHTS, KM, villageMoments } from '@/lib/catSampling';
 import {
@@ -16,6 +17,8 @@ import { randomSeed } from '@/lib/examples';
 import { percent } from '@/lib/probability';
 import { type Stats } from '@/lib/stats';
 import { studentMeanInterval } from '@/lib/studentT';
+import { measurement } from '@/lib/units';
+import { MeanSummary, SampleCount } from './CentralLimitComparisons';
 import { Walkthrough } from './Walkthrough';
 
 type State = ReturnType<typeof caseState>;
@@ -49,18 +52,26 @@ function Setting({
 }
 
 function Experiment({
+    label,
     children,
     readings,
+    summary,
     redraw,
     error,
 }: {
+    label?: string;
     children: ReactNode;
     readings: [string, string][];
+    summary?: ReactNode;
     redraw: () => void;
     error?: string;
 }) {
     return (
-        <div className="flex min-w-0 flex-col gap-3 py-2 text-ink">
+        <div
+            role={label ? 'group' : undefined}
+            aria-label={label}
+            className="flex min-w-0 flex-col gap-3 py-2 text-ink"
+        >
             {children}
             {error && <div role="alert">{error}</div>}
             <dl
@@ -74,6 +85,7 @@ function Experiment({
                     </div>
                 ))}
             </dl>
+            {summary}
             <button className="btn btn-sm self-center" type="button" onClick={redraw}>
                 Simulate again
             </button>
@@ -81,12 +93,14 @@ function Experiment({
     );
 }
 
-function Village({ state, seed, update, redraw, stats }: Loaded) {
+export function Village({ state, seed, update, stats }: Loaded) {
+    const draw = (changes: Partial<State> = {}) => update({ ...changes, villageSeed: randomSeed() });
     const { village: n, estimated } = state;
-    const { values, received, error } = useDraws(
+    const distance = measurement(useUnits(), 'km');
+    const { values, received, done, error } = useDraws(
         { kind: 'cat-statistic', statistic: 'interval', weights: CAT_WEIGHTS, sampleSize: n },
-        100_000,
-        seed,
+        state.villageCount,
+        state.villageSeed ?? seed,
     );
     // Each true-SE bin spans a whole number of possible sample means on the village distance grid.
     const spacing = KM / (villageMoments.sd * Math.sqrt(n));
@@ -101,7 +115,17 @@ function Village({ state, seed, update, redraw, stats }: Loaded) {
     const share = (count: number) => (received ? percent(count / received) : '—');
     return (
         <Experiment
-            redraw={redraw}
+            label="Cat village"
+            summary={
+                result.average !== null && (
+                    <MeanSummary
+                        population={distance.value(villageMoments.mean)}
+                        average={distance.value(result.average)}
+                        unit={distance.symbol}
+                    />
+                )
+            }
+            redraw={() => draw()}
             error={error}
             readings={[
                 [estimated ? 'Interval below μ' : 'Below −1.96', share(result.below)],
@@ -109,7 +133,8 @@ function Village({ state, seed, update, redraw, stats }: Loaded) {
                 [estimated ? 'Interval above μ' : 'Above +1.96', share(result.above)],
             ]}
         >
-            <Setting name="village" label="Sample size" state={state} update={update} />
+            <Setting name="village" label="Sample size" state={state} update={draw} />
+            <SampleCount count={state.villageCount} select={(villageCount) => draw({ villageCount })} />
             <div className={row}>
                 <Choices
                     label="Standard error"
@@ -128,6 +153,7 @@ function Village({ state, seed, update, redraw, stats }: Loaded) {
                 label={estimated ? 't-statistic' : 'Standardized sample mean'}
                 reference={estimated ? 't-distribution · df = ' + (n - 1) : 'Standard normal'}
                 cdf={(xs) => (estimated ? stats.t_cdf_grid(n - 1, xs) : stats.normal_cdf_grid(xs))}
+                estimateDensity={done ? stats.kernel_density : undefined}
                 cutoffs={critical}
             />
             {received > result.values.length && (
@@ -139,38 +165,49 @@ function Village({ state, seed, update, redraw, stats }: Loaded) {
     );
 }
 
-function RareEvents({ state, seed, update, redraw, stats }: Loaded) {
-    const n = state.rare;
-    const values = useMemo(() => eventCounts(n, seed, 10000), [n, seed]);
+export function RareEvents({ state, update, stats }: Loaded) {
+    const { rare: n, rareCount, rareSeed: seed } = state;
+    const draw = (changes: Partial<State>) => update({ ...changes, rareSeed: randomSeed() });
+    const values = useMemo(() => eventCounts(n, seed, rareCount), [n, seed, rareCount]);
     const mean = n * eventProbability;
     const sd = Math.sqrt(mean * (1 - eventProbability));
-    const low = Math.floor(mean - 4 * sd) - 0.5;
-    const high = Math.ceil(mean + 5 * sd) + 0.5;
-    const empty = values.reduce((acc, value) => acc + Number(value === 0), 0);
+    const scores = useMemo(() => values.map((k) => (k - mean) / sd), [values, mean, sd]);
+    // With only 30 trials, even a single event is over five standard errors above the mean.
+    const upper = Math.max(4, Math.ceil((1 - mean) / sd));
+    let empty = 0;
+    let events = 0;
+    for (const k of values) {
+        if (k === 0) empty++;
+        events += k;
+    }
     return (
         <Experiment
-            redraw={redraw}
+            label="Binomial example"
+            summary={<MeanSummary population={eventProbability} average={events / (n * values.length)} digits={7} />}
+            redraw={() => draw({})}
             readings={[
                 ['Expected count', number(mean)],
                 ['No events', percent(empty / values.length)],
                 ['Exact P(0)', percent((1 - eventProbability) ** n)],
             ]}
         >
-            <Setting name="rare" label="Trials per sample" state={state} update={update} />
+            <Setting name="rare" label="Trials per sample" state={state} update={draw} />
+            <SampleCount count={rareCount} select={(rareCount) => draw({ rareCount })} />
             <SamplingComparison
-                values={values}
-                domain={[low, high]}
-                bins={high - low}
-                label="Number of events"
-                discrete
-                reference="Normal approximation"
-                cdf={(xs) => stats.normal_cdf_grid(xs.map((x) => (x - mean) / sd))}
+                values={scores}
+                domain={[-4 - 1 / 12, upper + 1 / 12]}
+                bins={(upper + 4) * 6 + 1}
+                label="Standardized sample proportion"
+                reference="Standard normal"
+                cdf={(xs) => stats.normal_cdf_grid(xs)}
+                estimateDensity={stats.kernel_density}
+                cutoffs={1.96}
             />
         </Experiment>
     );
 }
 
-function Cauchy({ state, seed, update, redraw }: Props) {
+export function Cauchy({ state, seed, update, redraw }: Props) {
     const { values, received, error } = useDraws({ kind: 'cauchy-means', sampleSize: state.cauchy }, 5000, seed);
     const means = values.subarray(0, received);
     const inside = means.reduce((acc, x) => acc + Number(Math.abs(x) <= 1), 0);
@@ -197,7 +234,7 @@ function Cauchy({ state, seed, update, redraw }: Props) {
     );
 }
 
-function Groups({ state, seed, update, redraw, stats }: Loaded) {
+export function Groups({ state, seed, update, redraw, stats }: Loaded) {
     const { schools, students, correlation, adjusted } = state;
     const result = useMemo(
         () => schoolMeans(schools, students, correlation, seed, 10000),
@@ -256,14 +293,7 @@ export function CentralLimitCasesWalkthrough(props: Props) {
                     figure: null,
                     slots: {
                         village: stats && <Village {...props} stats={stats} />,
-                        rare: stats && (
-                            <RareEvents
-                                {...props}
-                                seed={state.rareSeed}
-                                redraw={() => update({ rareSeed: randomSeed() })}
-                                stats={stats}
-                            />
-                        ),
+                        rare: stats && <RareEvents {...props} stats={stats} />,
                     },
                 },
                 {
