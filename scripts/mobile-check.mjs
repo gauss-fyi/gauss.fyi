@@ -199,21 +199,26 @@ async function checkPage(page, path, failures) {
         }
         if (path === '/concepts/law-of-large-numbers') {
             const panel = (name) => page.getByRole('region', { name, exact: true });
+            const choose = (name) => page.getByRole('radio', { name, exact: true }).tap();
             const coin = panel('Coin flips');
             await coin.getByRole('button', { name: 'Add 1' }).tap();
             assert.match(await coin.innerText(), /Flips\s+11/);
+            await choose('20-sided die');
+            assert.equal(await coin.isVisible(), false);
             const die = panel('Die rolls');
             const faces = die.getByRole('button', { name: /^Face / });
             assert.equal(await faces.count(), 20);
             await faces.last().tap();
             assert.match(await die.innerText(), /Face 20 .* of 10 rolls/);
+            await choose('Heights');
             await panel('Heights').getByRole('button', { name: 'Reset' }).tap();
             assert.match(await panel('Heights').innerText(), /People\s+0/);
+            await choose('Incomes');
             const income = panel('Annual incomes');
-            await income.getByRole('button', { name: 'Run simulation' }).tap();
+            await income.getByRole('button', { name: 'Play' }).tap();
             await income.getByRole('button', { name: 'Pause' }).tap();
             if (page.viewportSize().width === 320) {
-                await income.getByRole('button', { name: 'Run simulation' }).tap();
+                await income.getByRole('button', { name: 'Play' }).tap();
                 const restart = income.getByRole('button', { name: 'New run' });
                 await restart.waitFor({ timeout: 20000 });
                 assert.match(await income.innerText(), /People\s+1,000,000/);
@@ -223,7 +228,11 @@ async function checkPage(page, path, failures) {
                 assert.doesNotMatch(await income.innerText(), /People\s+1,000,000/);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
             }
+            await income.getByRole('button', { name: 'Play' }).tap();
+            await choose('Coin flips');
             assert.match(await coin.innerText(), /Flips\s+11/);
+            await choose('Incomes');
+            await income.getByRole('button', { name: 'Play' }).waitFor();
         }
         if (path === '/concepts/central-limit-theorem') {
             const standardized = page.getByRole('img', {

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Choices } from '@/components/controls/Choices';
 import { Axes, frame, grid } from '@/components/viz/chart';
 import { useWidth } from '@/components/viz/useWidth';
 import { useUnits } from '@/hooks/useUnits';
 import { randomSeed } from '@/lib/examples';
 import { advance, type Experiment, limit, type Run, start, targets } from '@/lib/largeNumbers';
 import { measurement } from '@/lib/units';
+import { LessonText } from './LessonText';
 import { Walkthrough } from './Walkthrough';
 
 const labels = { coin: 'Flips', die: 'Rolls', height: 'People', income: 'People' };
@@ -163,23 +165,23 @@ function Faces({ run }: { run: Run }) {
     );
 }
 
-function ExperimentPanel({ kind }: { kind: Experiment }) {
+function ExperimentPanel({ kind, active = true }: { kind: Experiment; active?: boolean }) {
     const height = measurement(useUnits(), 'cm');
     const [run, setRun] = useState(() => advance(kind, start(initialSeeds[kind]), 10));
     const [playing, setPlaying] = useState(false);
     const done = run.count === limit;
     useEffect(() => {
-        if (!playing || done) return;
+        if (!playing || done || !active) return;
         const timer = window.setInterval(() => {
             setRun((previous) =>
                 advance(kind, previous, Math.min(limit, previous.count + Math.ceil(previous.count * 0.08) + 1)),
             );
         }, 50);
         return () => window.clearInterval(timer);
-    }, [playing, kind, done]);
+    }, [playing, kind, done, active]);
     useEffect(() => {
-        if (done) setPlaying(false);
-    }, [done]);
+        if (done || !active) setPlaying(false);
+    }, [done, active]);
     const fmt = (v: number) =>
         kind === 'income' ? dollars.format(v) : kind === 'height' ? height.format(v, 2) : percent(v);
     const recent = run.recent.slice(kind === 'income' || kind === 'height' ? -3 : -6);
@@ -245,7 +247,7 @@ function ExperimentPanel({ kind }: { kind: Experiment }) {
                         setPlaying(!playing);
                     }}
                 >
-                    {playing ? 'Pause' : done ? 'New run' : 'Run simulation'}
+                    {playing ? 'Pause' : done ? 'New run' : 'Play'}
                 </button>
                 <button
                     type="button"
@@ -270,6 +272,52 @@ function ExperimentPanel({ kind }: { kind: Experiment }) {
     );
 }
 
+const scenarios = [
+    { key: 'coin', label: 'Coin flips' },
+    { key: 'die', label: '20-sided die' },
+    { key: 'height', label: 'Heights' },
+    { key: 'income', label: 'Incomes' },
+] satisfies { key: Experiment; label: string }[];
+
+function Illustration() {
+    const [selected, setSelected] = useState('coin');
+    return (
+        <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex justify-center [&>[role=radiogroup]]:justify-center">
+                <Choices label="Scenario" options={scenarios} selected={selected} onSelect={setSelected} />
+            </div>
+            {selected === 'coin' && (
+                <LessonText name="lln-coin">
+                    If we count heads as 1 and tails as 0, the sample mean is the proportion of flips that come up
+                    heads.
+                </LessonText>
+            )}
+            {selected === 'die' && (
+                <LessonText name="lln-die">
+                    Each face of a fair 20-sided die has a 5% chance of coming up on each roll. Select a bar to follow
+                    one face.
+                </LessonText>
+            )}
+            {selected === 'height' && (
+                <LessonText name="lln-height">
+                    We draw heights from a simulated population with a normal distribution.
+                </LessonText>
+            )}
+            {selected === 'income' && (
+                <LessonText name="lln-income">
+                    Annual incomes in this simulated population are skewed to the right. Most people earn less than the
+                    mean. A few earn much more.
+                </LessonText>
+            )}
+            {scenarios.map(({ key }) => (
+                <div key={key} hidden={selected !== key}>
+                    <ExperimentPanel kind={key} active={selected === key} />
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export function LawOfLargeNumbersWalkthrough() {
     return (
         <Walkthrough
@@ -281,6 +329,8 @@ export function LawOfLargeNumbersWalkthrough() {
                     title: 'Sample proportions and means',
                     figure: null,
                     slots: {
+                        illustration: <Illustration />,
+                        // Earlier CMS revisions have four individual slots.
                         coin: <ExperimentPanel kind="coin" />,
                         die: <ExperimentPanel kind="die" />,
                         height: <ExperimentPanel kind="height" />,

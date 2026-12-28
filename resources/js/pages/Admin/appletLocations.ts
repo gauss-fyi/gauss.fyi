@@ -77,6 +77,12 @@ const locations: Record<string, Location[]> = {
         group('3', 'Tails of the t-distribution', 'offscale-tails interpret-p'),
         group('3', 'Test decision', 'test-decision'),
     ],
+    'law-of-large-numbers/overview': [
+        group('1', 'Coin flips', 'lln-coin'),
+        group('1', '20-sided die', 'lln-die'),
+        group('1', 'Heights', 'lln-height'),
+        group('1', 'Incomes', 'lln-income'),
+    ],
     'central-limit-theorem/sample-means': [group('1', 'Population graph', 'clt-draw')],
     'standard-deviation/spread': [
         group(

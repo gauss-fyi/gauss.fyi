@@ -681,7 +681,28 @@
             "body": "Every cat travels the same distance, so every sample has the same mean."
         }
     ],
-    "law-of-large-numbers/overview": [],
+    "law-of-large-numbers/overview": [
+        {
+            "key": "inline-lln-coin",
+            "kind": "Text",
+            "body": "If we count heads as 1 and tails as 0, the sample mean is the proportion of flips that come up heads."
+        },
+        {
+            "key": "inline-lln-die",
+            "kind": "Text",
+            "body": "Each face of a fair 20-sided die has a 5% chance of coming up on each roll. Select a bar to follow one face."
+        },
+        {
+            "key": "inline-lln-height",
+            "kind": "Text",
+            "body": "We draw heights from a simulated population with a normal distribution."
+        },
+        {
+            "key": "inline-lln-income",
+            "kind": "Text",
+            "body": "Annual incomes in this simulated population are skewed to the right. Most people earn less than the mean. A few earn much more."
+        }
+    ],
     "central-limit-theorem/sample-means": [
         {
             "key": "inline-clt-draw",

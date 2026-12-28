@@ -622,7 +622,7 @@ async fn central_limit_examples_share_one_lesson(app: Application) {
 }
 
 #[laravel::test]
-async fn law_of_large_numbers_has_four_examples_on_one_editable_page(app: Application) -> laravel::Result<()> {
+async fn law_of_large_numbers_has_one_editable_illustration(app: Application) -> laravel::Result<()> {
     app.get("/concepts/law-of-large-numbers")
         .await
         .assert_ok()
@@ -631,6 +631,11 @@ async fn law_of_large_numbers_has_four_examples_on_one_editable_page(app: Applic
         .equals("simulation", "overview")
         .equals("content.overview.blocks.step-1.title", "Sample proportions and means");
     let step = app::cms::editable_step("law-of-large-numbers", "overview", "step-1").await?;
-    assert_eq!(app::cms::extract_slots(&step.body), ["coin", "die", "height", "income"]);
+    assert_eq!(app::cms::extract_slots(&step.body), ["illustration"]);
+    assert_eq!(step.slots.0, ["illustration"]);
+    let (intro, survey) = step.body.split_once("{{illustration}}").unwrap();
+    assert!(intro.contains("### Independence"));
+    assert!(intro.contains("### Identically distributed"));
+    assert!(survey.contains("### Handling violations of i.i.d. in practice"));
     Ok(())
 }
