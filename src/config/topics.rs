@@ -6,7 +6,7 @@ pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
     "standard-deviation",
     "covariance",
     "correlation",
-    "degrees-of-freedom",
+    "law-of-large-numbers",
     "sampling-distribution",
     "central-limit-theorem",
     "normal-distribution",
@@ -15,6 +15,7 @@ pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
     "confidence-intervals",
     "p-values",
     "student-t",
+    "degrees-of-freedom",
     "why-t-draft",
 ];
 
@@ -66,6 +67,7 @@ mod tests {
         assert!(topics.is_published_in(&Environment::Production, "covariance"));
         assert!(topics.is_published_in(&Environment::Production, "correlation"));
         assert!(topics.is_published_in(&Environment::Production, "degrees-of-freedom"));
+        assert!(topics.is_published_in(&Environment::Production, "law-of-large-numbers"));
         assert!(topics.is_published_in(&Environment::Production, "sampling-distribution"));
         assert!(topics.is_published_in(&Environment::Production, "central-limit-theorem"));
         assert!(topics.is_published_in(&Environment::Production, "normal-distribution"));

@@ -14,13 +14,13 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .equals("concepts.0.level", "Beginner")
         .equals("concepts.1.slug", "covariance")
         .equals("concepts.2.slug", "correlation")
-        .equals("concepts.3.slug", "degrees-of-freedom")
-        .equals("concepts.3.level", "Intermediate")
-        .equals("concepts.4.slug", "law-of-large-numbers")
-        .equals("concepts.5.slug", "sampling-distribution")
-        .equals("concepts.6.slug", "central-limit-theorem")
-        .equals("concepts.7.slug", "confidence-intervals")
-        .equals("concepts.8.slug", "p-values")
+        .equals("concepts.3.slug", "law-of-large-numbers")
+        .equals("concepts.4.slug", "sampling-distribution")
+        .equals("concepts.5.slug", "central-limit-theorem")
+        .equals("concepts.6.slug", "confidence-intervals")
+        .equals("concepts.7.slug", "p-values")
+        .equals("concepts.8.slug", "degrees-of-freedom")
+        .equals("concepts.8.level", "Intermediate")
         .equals("concepts.9.slug", "why-t-draft")
         .equals("concepts.16.slug", "normal-distribution")
         .equals("concepts.17.slug", "normal-curve")
@@ -442,10 +442,10 @@ async fn the_index_groups_questions_into_sections(app: Application) {
         .equals("sections.0.concepts.1.slug", "covariance")
         .equals("sections.0.concepts.2.slug", "correlation")
         .equals("sections.1.title", "Basics of Frequentist Statistical Inference")
-        .equals("sections.1.concepts.0.slug", "degrees-of-freedom")
-        .equals("sections.1.concepts.1.slug", "law-of-large-numbers")
-        .equals("sections.1.concepts.2.slug", "sampling-distribution")
-        .equals("sections.1.concepts.3.slug", "central-limit-theorem")
+        .equals("sections.1.concepts.0.slug", "law-of-large-numbers")
+        .equals("sections.1.concepts.1.slug", "sampling-distribution")
+        .equals("sections.1.concepts.2.slug", "central-limit-theorem")
+        .equals("sections.1.concepts.5.slug", "degrees-of-freedom")
         .equals("sections.1.concepts.6.slug", "why-t-draft")
         .equals("sections.2.concepts.0.slug", "bayes-rule")
         .equals("sections.3.title", "Least squares regression")
@@ -635,6 +635,7 @@ async fn law_of_large_numbers_has_one_editable_illustration(app: Application) ->
     assert_eq!(step.slots.0, ["illustration"]);
     let (intro, survey) = step.body.split_once("{{illustration}}").unwrap();
     assert!(intro.contains("### Independence"));
+    assert!(intro.contains("gambler's fallacy"));
     assert!(intro.contains("### Identically distributed"));
     assert!(survey.contains("### Handling violations of i.i.d. in practice"));
     Ok(())
